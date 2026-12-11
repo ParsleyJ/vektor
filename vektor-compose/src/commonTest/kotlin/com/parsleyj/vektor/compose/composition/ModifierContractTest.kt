@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -25,10 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.compose.SlotInfo
-import com.parsleyj.vektor.compose.SlotResolver
+import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
@@ -90,7 +87,6 @@ class ModifierContractTest {
                     Vektor(
                         document = oneShapeDoc("target"),
                         modifier = Modifier.testTag("vektor").wrapContentSize(),
-                        slotResolver = slotResolver { null },
                     )
                 }
             }
@@ -110,8 +106,11 @@ class ModifierContractTest {
                     Vektor(
                         document = oneShapeDoc("target"),
                         modifier = Modifier.testTag("vektor").wrapContentSize(),
-                        slotResolver = remember { contractTagSlot("target", "slot") },
-                    )
+                    ) {
+                        Slot(key = "slot", placement = SlotPlacement.Element("target")) {
+                            Box(Modifier.fillMaxSize().testTag("slot"))
+                        }
+                    }
                 }
             }
             waitForIdle()
@@ -151,8 +150,11 @@ class ModifierContractTest {
                     Vektor(
                         document = oneShapeDoc("target"),
                         modifier = Modifier.fillMaxSize(),
-                        slotResolver = remember { contractTagSlot("target", "slot") },
-                    )
+                    ) {
+                        Slot(key = "slot", placement = SlotPlacement.Element("target")) {
+                            Box(Modifier.fillMaxSize().testTag("slot"))
+                        }
+                    }
                 }
             }
             waitForIdle()
@@ -218,22 +220,3 @@ private fun ContractSibling(counter: ContractRecompositionCounter) {
     SideEffect { counter.count++ }
     BasicText("sibling")
 }
-
-/**
- * A [SlotResolver] matching the node whose `id` is [matchId], overlaying a
- * tagged [Box]. Declared private to this file — the SlotDispatchTest
- * helpers of the same intent are private to that file.
- */
-private fun contractTagSlot(
-    matchId: String,
-    tag: String,
-): SlotResolver =
-    slotResolver { node ->
-        if (node.id == matchId) {
-            contractSlotContent(tag)
-        } else {
-            null
-        }
-    }
-
-private fun contractSlotContent(tag: String): @Composable (SlotInfo) -> Unit = { _ -> Box(Modifier.fillMaxSize().testTag(tag)) }

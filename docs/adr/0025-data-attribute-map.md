@@ -1,6 +1,8 @@
 # ADR-0025 — `data-*` attribute map on every node
 
-- Status: Accepted (2026-11-30)
+- Status: Accepted (2026-11-30) — partly
+  superseded by [ADR-0034](0034-slots-in-the-paint-pass.md)
+  (the slot API it cites: `slotResolver`, `SlotResolver`, `SlotInfo`)
 - Deciders: ParsleyJ
 
 ## Context

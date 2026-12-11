@@ -11,7 +11,6 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.render.PreparedSvg
 
 /**
@@ -22,29 +21,23 @@ import com.parsleyj.vektor.render.PreparedSvg
 private class LoadStamp(
     val document: SvgDocument,
     val assetResolver: AssetResolver,
-    val slotKeys: Any?,
-    val isSlot: (SvgNode) -> Boolean,
     val fontResolver: FontResolver?,
     val dependsOnFontResolver: Boolean,
 ) {
     fun sameInputs(
         document: SvgDocument,
         assetResolver: AssetResolver,
-        slotKeys: Any?,
-        isSlot: (SvgNode) -> Boolean,
         fontResolver: FontResolver?,
     ): Boolean =
         this.document === document &&
             this.assetResolver == assetResolver &&
-            this.slotKeys == slotKeys &&
-            this.isSlot == isSlot &&
             (!dependsOnFontResolver || this.fontResolver == fontResolver)
 }
 
 /**
  * Load + project [document] asynchronously, seeded with the unloaded
- * projection so frame 0 draws immediately. Keyed on the document, asset
- * resolver and slot identity; [fontResolver] joins the keys only once the last
+ * projection so frame 0 draws immediately. Keyed on the document and asset
+ * resolver; [fontResolver] joins the keys only once the last
  * load rasterized a nested-SVG `<image>` ([PreparedSvg.dependsOnFontResolver]). A document without nested SVG images
  * therefore never re-loads
  * on a resolver change, even an unremembered one.
@@ -53,8 +46,6 @@ private class LoadStamp(
 internal fun producePreparedSvg(
     document: SvgDocument,
     assetResolver: AssetResolver,
-    slotKeys: Any?,
-    isSlot: (SvgNode) -> Boolean,
     fontResolver: FontResolver?,
     onIssue: (SvgIssue) -> Unit,
 ): State<PreparedSvg> {
@@ -66,18 +57,16 @@ internal fun producePreparedSvg(
             null
         }
     return produceState(
-        initialValue = VektorRasterizer.prepareSvgUnloaded(document, isSlot, onIssue),
+        initialValue = VektorRasterizer.prepareSvgUnloaded(document, onIssue = onIssue),
         document,
         assetResolver,
-        slotKeys,
-        isSlot,
         fontKey,
     ) {
-        if (stamp.value?.sameInputs(document, assetResolver, slotKeys, isSlot, fontResolver) == true) {
+        if (stamp.value?.sameInputs(document, assetResolver, fontResolver) == true) {
             return@produceState
         }
-        val loaded = VektorRasterizer.prepareSvg(document, assetResolver, onIssue, isSlot, fontResolver)
+        val loaded = VektorRasterizer.prepareSvg(document, assetResolver, onIssue, fontResolver = fontResolver)
         value = loaded
-        stamp.value = LoadStamp(document, assetResolver, slotKeys, isSlot, fontResolver, loaded.dependsOnFontResolver)
+        stamp.value = LoadStamp(document, assetResolver, fontResolver, loaded.dependsOnFontResolver)
     }
 }

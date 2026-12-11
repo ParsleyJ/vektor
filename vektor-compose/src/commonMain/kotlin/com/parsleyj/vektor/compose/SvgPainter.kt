@@ -21,7 +21,6 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 
@@ -84,7 +83,7 @@ private class SvgPainter(
  * ```
  *
  * **Slots are not supported** through this path — a [Painter] has no
- * composition to overlay into. Use `Vektor` directly for slot dispatch.
+ * composition to lay slot content out in. Use `Vektor` directly for slots.
  *
  * Use [VektorPipeline.intrinsicBounds] to measure projected content separately
  * from the painter's viewBox-based intrinsic size.
@@ -126,13 +125,10 @@ public fun rememberSvgPainter(
             reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
         }
     }
-    val prepared by producePreparedSvg(document, assetResolver, null, NO_SLOTS, fontResolver, liveOnIssue)
+    val prepared by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
     val textMeasurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
     return remember(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {
         SvgPainter(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver)
     }
 }
-
-/** Stable no-slot predicate, so the painter's load key never changes on its account. */
-private val NO_SLOTS: (SvgNode) -> Boolean = { false }

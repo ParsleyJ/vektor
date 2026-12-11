@@ -11,6 +11,12 @@ any artifact publishing happen separately.
 
 ### Changed — breaking
 
+- **Slots are declared with `Vektor(...) { Slot(...) }`** — the `slotResolver`
+  parameter, `SlotResolver`, `slotResolver { }` and `SlotInfo` are removed. Both
+  `Vektor` overloads take a trailing `slots: @Composable VektorSlotScope.() -> Unit`;
+  `Slot(key, placement = SlotPlacement.Element(id)) { … }` replaces element `id`.
+  Slot content now paints in the template's paint order, under its clips, masks,
+  opacity and blend (ADR-0034).
 - **`Vektor` gained `onPointerEvent`** — both overloads take a new trailing parameter
   `onPointerEvent: ((SvgPointerEvent) -> Unit)? = null`. Source-compatible for Kotlin
   callers, but the JVM signature changed, so Java callers and prebuilt binaries that
@@ -74,9 +80,10 @@ any artifact publishing happen separately.
 - **Pure mutation API** — `doc.set(id, attr, value)` returns a new immutable
   document in `O(depth-of-node)` with structural sharing, plus `get` / `append` /
   `remove` / `replace`. Drives one attribute from app state without re-parsing.
-- **Slot dispatch** — `slotResolver` replaces any matched SVG node with a
-  developer `@Composable`, positioned, transformed, and clipped to the node's
-  place; unrelated mutations skip the slot's recomposition.
+- **Slots** — `Vektor(doc) { Slot(key, SlotPlacement.Element(id)) { … } }` replaces
+  an element with a developer `@Composable` painted at the element's place in the
+  template's paint order and clipped like a raster image there; unrelated
+  mutations skip the slot's recomposition.
 - **Headless rasterization** — `VektorRasterizer.rasterize(...)` → `ImageBitmap` and
   `rasterizeToPng(...)` → `ByteArray`, callable from a plain `main()` with no
   Compose runtime.

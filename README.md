@@ -184,35 +184,31 @@ and drop, transform handles and pan and zoom built on this.
 
 ## Slots
 
-Match any node and return a `@Composable`; VeKTor positions, transforms and clips
-it to that node's bounds. The replaced subtree is not drawn.
+Declare slots in `Vektor`'s trailing lambda. A slot names an element by id; its
+composable is laid out over the element's box and paints at the element's place
+in the template's paint order. Template content drawn earlier is under it, later
+content is over it, and the element's clip paths, masks, opacity and blend apply to
+it like a raster image there. The element itself is not drawn.
 
 ```kotlin
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.fillMaxSize
-import com.parsleyj.vektor.compose.slotResolver
+import com.parsleyj.vektor.compose.SlotPlacement
 
-val resolver: SlotResolver = remember {
-    slotResolver { node ->
-        if (node.id == "cta") {
-            { _ ->
-                Button(onClick = onCheckout, modifier = Modifier.fillMaxSize()) {
-                    Text("Buy now")
-                }
-            }
-        } else {
-            null
+Vektor(document = doc) {
+    Slot(key = "cta", placement = SlotPlacement.Element("cta")) {
+        Button(onClick = onCheckout, modifier = Modifier.fillMaxSize()) {
+            Text("Buy now")
         }
     }
 }
-
-Vektor(document = doc, slotResolver = resolver)
 ```
 
-The composable receives a `SlotInfo(bounds, ctm, node)` if it needs the node's
-geometry. Slot placement supports translate, scale and rotation; a skew on an
-ancestor transform is dropped and reported as a `Warning` through `onIssue`.
+The content is measured at the box's on-screen pixel size. Slot placement supports
+translate, scale and rotation; a skew on an ancestor transform is painted, but the
+slot's input and semantics are placed without it, and `onIssue` reports a
+`Warning`.
 
 ## Rasterize to PNG, headless
 

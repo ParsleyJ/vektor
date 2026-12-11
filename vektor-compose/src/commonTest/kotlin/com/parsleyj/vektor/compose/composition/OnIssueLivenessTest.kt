@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
  * `onIssue` liveness.
  *
  * `Vektor`'s `produceState` is keyed on
- * `(document, assetResolver, slotResolver.keys, isSlot)` — NOT on
+ * `(document, assetResolver)` — NOT on
  * `onIssue`. The issue's hazard is that a fresh `onIssue` (A→B) supplied
  * while those keys are unchanged AND an asset load is in flight could
  * leave the running `prepareSvg` reporting to the STALE callback (A); the
@@ -49,12 +49,9 @@ import kotlin.test.assertTrue
  *    PINS the live-delivery contract the fix must preserve, and would go
  *    RED only if a regression routed an in-flight load's issues to the
  *    stale callback.
- *  • Overlay channel: the `collectSlots` walk is memoized
- *    `remember(canvasTree, slotResolver)` — not keyed on `onIssue` — so an
- *    `onIssue`-only swap re-runs no walk on EITHER version (no RED
- *    driver), and a swap + `waitForIdle()` additionally trips the
- *    documented Skiko never-idle wedge. [mount_slot_warning_routes_to_onIssue]
- *    therefore pins the mount-time delivery contract WITHOUT a swap.
+ *  • Mount channel: a swap + `waitForIdle()` trips the documented Skiko
+ *    never-idle wedge, so [mount_load_warning_routes_to_onIssue] pins the
+ *    mount-time delivery contract WITHOUT a swap.
  *
  * The fix is consequently behaviour-preserving at the public surface
  * (defense-in-depth against the captured-vs-live divergence that a

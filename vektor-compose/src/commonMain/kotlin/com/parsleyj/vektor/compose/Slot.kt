@@ -2,95 +2,111 @@ package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import com.parsleyj.vektor.core.geometry.Affine
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.NodeId
+
+/** Where a slot sits in the template's paint order. Ids are SVG `id` attributes. */
+public sealed interface SlotPlacement {
+    /**
+     * Replaces element [id]. The slot box defaults to the element's bounds, and the element's
+     * clip, mask, opacity, blend and filter apply to the slot content. An id that matches no
+     * element places nothing.
+     */
+    public data class Element(
+        val id: String,
+    ) : SlotPlacement
+}
 
 /**
- * Maps source nodes to slot composables via a SINGLE match decision
- * ([matches]) shared by both resolver consultations, so they cannot
- * disagree about which nodes are slots.
+ * A slot box plus rotation and scale. [box] is in user units of the slot's frame; for
+ * [SlotPlacement.Element] that is the element's local frame (the frame of its bounds).
  *
- * [matches] is the one match decision: projection consults it to emit a
- * `SlotMarker` (pruning the node's subtree from the canvas), and the
- * overlay walk consults the same pair on the same post-expansion node to
- * resolve content. [content] produces the composable that REPLACES a
- * matched node, sized and clipped to its bounds and transformed by its
- * absolute CTM; it receives a [SlotInfo] each composition and may return
- * `null` (see the contract note below). [keys] is the projection re-key:
- * change it (the `LaunchedEffect` / `remember` `key` idiom) when [matches]
- * would decide differently, so projection re-runs; a stable [keys] never
- * re-projects (e.g. on resize). The bare lambda-identity contract this
- * type replaces was undocumented and load-bearing — [keys] makes it
- * typed and explicit.
+ * The slot content is measured at the box's on-screen pixel size. Rotation and scale apply
+ * about the box centre as a visual transform, like `graphicsLayer`: they do not change the
+ * content's layout constraints.
  *
- * Matching is by node, not id: the marker carries the post-expansion
- * source node directly, so a `<use>`-cloned slot (fresh node identity,
- * no resolvable id) still resolves.
- *
- * Contract: [content] must be non-null for every node where [matches] is
- * true. A violation (matched during projection, no content at overlay
- * time) renders nothing for that node and surfaces an `SvgIssue` Warning
- * through the overlay walk's `onIssue` sink, so the blank slot is
- * diagnosable rather than silent.
- *
- * Gotcha — slot placement supports translate/scale/rotation only. SVG
- * skew on a slot's ancestor transform chain (`skewX`/`skewY`) is DROPPED:
- * the slot is placed unsheared, unlike canvas-drawn siblings under the
- * same chain, which render the skew correctly. A non-trivial dropped
- * shear surfaces a `Severity.Warning` `SvgIssue` through this same
- * `onIssue` channel, so a mis-placed slot under skew is diagnosable
- * rather than silent. See [SlotInfo.ctm].
+ * @property box The slot box, in user units of the slot's frame.
+ * @property rotationDegrees Clockwise rotation about the box centre, in degrees.
+ * @property scaleX Horizontal scale about the box centre; visual only.
+ * @property scaleY Vertical scale about the box centre; visual only.
  */
 @Immutable
-public class SlotResolver(
-    public val keys: Any?,
-    public val matches: (SvgNode) -> Boolean,
-    public val content: (SvgNode) -> (@Composable (SlotInfo) -> Unit)?,
+public data class SlotGeometry(
+    val box: Rect,
+    val rotationDegrees: Float = 0f,
+    val scaleX: Float = 1f,
+    val scaleY: Float = 1f,
 )
 
-/**
- * Terse factory for the common slot case: one [resolve] lambda that
- * returns the slot composable for a matched node or `null` to leave the
- * node on the canvas. [matches] is derived as `resolve(node) != null`
- * and [content] is [resolve] directly, so the same decision drives both
- * legs. [keys] defaults to [Unit] (a stable matcher that never
- * re-projects on resize); pass a value that changes whenever [resolve]
- * would decide differently to drive re-projection.
- */
-public fun slotResolver(
-    keys: Any? = Unit,
-    resolve: (SvgNode) -> (@Composable (SlotInfo) -> Unit)?,
-): SlotResolver =
-    SlotResolver(
-        keys = keys,
-        matches = { node -> resolve(node) != null },
-        content = resolve,
+/** How the template clips a slot's content. */
+public enum class SlotClipping {
+    /**
+     * Clipped as print would clip a raster image there: by the element's and its ancestors'
+     * clip paths and masks, plus a rectangular clip to the slot box.
+     */
+    Template,
+
+    /**
+     * No box clip, and the clip paths of the element and its ancestors are lifted off the
+     * slot. Masks, opacity, blend and filters still apply.
+     */
+    None,
+}
+
+/** Receiver of [Vektor]'s `slots` lambda. Sealed: implemented only by vektor. */
+public sealed interface VektorSlotScope {
+    /**
+     * Declares one slot. Emit it conditionally to add or remove it.
+     *
+     * The content is laid out at the slot box's on-screen pixel size and recorded, not drawn
+     * in place: the template draws the recording at the slot's position in its paint order,
+     * so template elements painted later cover it and enclosing clips, masks, opacity and
+     * blend apply to it like to a raster image there.
+     *
+     * - [key] is the stable host key of the slot.
+     * - [order] breaks ties between slots at the same placement: a higher value paints higher;
+     *   equal orders keep declaration order.
+     * - [geometry] is read only in layout, never in composition, so changing the state it
+     *   reads moves the slot without recomposition. For [SlotPlacement.Element], `null` means
+     *   the element's own box.
+     * - [modifier] applies to the box the content is laid out in; what it draws is recorded
+     *   with the content.
+     */
+    @Composable
+    public fun Slot(
+        key: Any,
+        placement: SlotPlacement,
+        geometry: () -> SlotGeometry? = { null },
+        order: Int = 0,
+        clipping: SlotClipping = SlotClipping.Template,
+        modifier: Modifier = Modifier,
+        content: @Composable () -> Unit,
     )
+}
 
-/**
- * Placement and identity handed to a slot composable.
- *
- * [bounds] is the node-local AABB the slot is sized and clipped to —
- * exact geometry for shapes/images/containers, the generous core
- * estimate for `<text>`. [ctm] is the ABSOLUTE transform (fit ·
- * ancestors · node-local) mapping that box into canvas pixels, but slot
- * placement applies only its translate/scale/rotation decomposition —
- * any skew component of [ctm] is DROPPED (and, when non-trivial, warned
- * via `onIssue`; see [SlotResolver]). [node] is the matched source node,
- * so the composable can read its attributes.
- *
- * `@Immutable` makes [SlotInfo] a stable, skip-eligible Compose
- * parameter even though the core types it wraps are compiled without the
- * Compose compiler: an unrelated document mutation re-projects to a
- * value-equal `SlotInfo` (structural sharing keeps the slot's node,
- * bounds, and ctm equal), so the slot's `SlotBox` skips — the
- * recomposition-skip contract. A mutation to the slot's OWN node changes
- * [node] (and usually [bounds]/[ctm]), so the box recomposes.
- */
-@Immutable
-public data class SlotInfo(
-    val bounds: Rect,
-    val ctm: Affine,
-    val node: SvgNode,
-)
+/** The one [VektorSlotScope]: each [Slot] emits a [SlotBox] into the enclosing [SlotHost]. */
+internal object DefaultVektorSlotScope : VektorSlotScope {
+    @Composable
+    override fun Slot(
+        key: Any,
+        placement: SlotPlacement,
+        geometry: () -> SlotGeometry?,
+        order: Int,
+        clipping: SlotClipping,
+        modifier: Modifier,
+        content: @Composable () -> Unit,
+    ) {
+        androidx.compose.runtime.key(key) {
+            val markerId = remember { NodeId.mint() }
+            val layer = rememberGraphicsLayer()
+            val entry = SlotEntry(markerId, placement, geometry, order, clipping, layer)
+            SlotBox(entry, modifier, content)
+        }
+    }
+}
+
+/** The default `slots` lambda: declares nothing, so [Vektor] keeps its canvas-only path. */
+internal val NoSlots: @Composable VektorSlotScope.() -> Unit = {}

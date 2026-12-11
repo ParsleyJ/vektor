@@ -2,7 +2,6 @@ package com.parsleyj.vektor.compose.composition
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -14,9 +13,8 @@ import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.DebugOverlay
-import com.parsleyj.vektor.compose.SlotInfo
+import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -73,9 +71,10 @@ class DebugOverlayDrawTest {
                     Vektor(
                         document = slotDoc(),
                         modifier = Modifier.size(100.dp),
-                        slotResolver = remember { slot1Resolver() },
                         debug = DebugOverlay(bounds = true, ids = true, slots = true),
-                    )
+                    ) {
+                        Slot(key = "slot1", placement = SlotPlacement.Element("slot1")) {}
+                    }
                 }
             }
             waitForIdle()
@@ -105,22 +104,6 @@ class DebugOverlayDrawTest {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
                 rect(x = 10f, y = 10f, width = 40f, height = 40f, id = "slot1")
                 circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
-            }
-        }
-
-    // ---- T2: slot-path overlay smoke ----------------------------------------
-
-    /**
-     * A [com.parsleyj.vektor.compose.SlotResolver] that matches the node
-     * whose SVG `id` equals "slot1" and provides an empty composable in its
-     * place. File-level factory so its identity is stable once `remember`ed.
-     */
-    private fun slot1Resolver() =
-        slotResolver { node ->
-            if (node.id == "slot1") {
-                ({ _: SlotInfo -> })
-            } else {
-                null
             }
         }
 }

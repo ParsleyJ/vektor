@@ -19,12 +19,11 @@ import com.parsleyj.vektor.core.projection.anyNode
 import com.parsleyj.vektor.core.projection.walk
 
 // Link activation: the Compose activation hook for `<a>`
-// hyperlinks. Modeled after the SlotResolver/SlotBox precedent
-// (SlotBox.kt) — a projection-time tree walk collects absolute placement
-// information the Compose adapter overlays a click region onto — but a link
-// does NOT replace its subtree's rendered content the way a slot does: the
-// canvas keeps drawing the anchor's children/glyphs, and the activation
-// region is layered on top purely for hit-testing.
+// hyperlinks. A tree walk collects absolute placement information the
+// Compose adapter overlays a click region onto. A link does NOT replace its
+// subtree's rendered content: the canvas keeps drawing the anchor's
+// children/glyphs, and the activation region is layered on top purely for
+// hit-testing.
 
 /**
  * One activatable `<a>` region resolved from the projected tree
@@ -44,7 +43,7 @@ import com.parsleyj.vektor.core.projection.walk
  * time), not addressed here.
  *
  * [ctm] is the ABSOLUTE transform (fit · ancestors · node-local) mapping
- * [bounds] into canvas pixels — the same contract as [SlotInfo.ctm].
+ * [bounds] into canvas pixels.
  *
  * @property href the hyperlink target, after `xlink:href` fallback.
  * @property bounds the node-local AABB the activation region covers.
@@ -64,7 +63,7 @@ public data class LinkActivation(
  * at least one [com.parsleyj.vektor.core.projection.ResolvedTextRun.href]
  * contributes one [LinkActivation] per distinct href at the element's
  * [TextLike.localBounds] (see [LinkActivation]'s KDoc for the coarse
- * text-granularity rationale). Unlike [collectSlots], a linked container's
+ * text-granularity rationale). A linked container's
  * children are NOT pruned from the canvas — the walk recurses into every
  * [Container]'s children regardless of whether the container itself
  * carries a link, so nesting one anchor inside another (or inside plain
@@ -99,8 +98,7 @@ internal fun List<Renderable>.collectLinks(): List<LinkActivation> {
  * True when this canvas-space tree holds any activatable `<a>` region — a
  * [Container] with a non-null [Container.href], or a [TextLike] with at
  * least one linked run. Lets [Vektor] gate the link-overlay path on a cheap
- * boolean without allocating [collectLinks]' full list when a document has no anchors at all, mirroring [anySlot]'s role for
- * the slot overlay.
+ * boolean without allocating [collectLinks]' full list when a document has no anchors at all.
  */
 internal fun List<Renderable>.anyLink(): Boolean =
     anyNode { node ->
@@ -119,12 +117,11 @@ internal fun List<Renderable>.anyLink(): Boolean =
 /**
  * Lay an invisible click-catcher over the canvas at [link]'s region and
  * invoke [onActivate] with it on a tap.
- * Placed via [slotPlacement] — the same `graphicsLayer` decomposition
- * [SlotBox] uses to position a slot — so a rotated/scaled anchor region
- * is hit-tested where it visually sits. Unlike [SlotBox], this draws no
- * content and does not clip: the anchor's own children keep painting on
- * the canvas underneath (an activation region overlays hit-testing only,
- * it never replaces drawn content the way a slot does).
+ * Placed via [overlayPlacement], a `graphicsLayer` decomposition of the
+ * region's absolute transform, so a rotated/scaled anchor region is
+ * hit-tested where it visually sits. It draws no content and does not
+ * clip: the anchor's own children keep painting on the canvas underneath
+ * (an activation region overlays hit-testing only).
  *
  * The empty [Layout] reports [link]'s bounds (in pixels) as its own size
  * from `layout()` — there is no child to measure, only the sized,
@@ -135,7 +132,7 @@ internal fun LinkOverlayBox(
     link: LinkActivation,
     onActivate: (LinkActivation) -> Unit,
 ) {
-    val placement = remember(link.bounds, link.ctm) { slotPlacement(link.bounds, link.ctm) }
+    val placement = remember(link.bounds, link.ctm) { overlayPlacement(link.bounds, link.ctm) }
     Layout(
         content = {},
         modifier =

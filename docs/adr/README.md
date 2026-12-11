@@ -77,6 +77,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   single-page rendering by re-rooting
 - [0033](0033-pointer-dispatch-capture-and-coordinates.md) — Compose pointer
   dispatch: document-space coordinates, per-pointer capture, non-consumption
+- [0034](0034-slots-in-the-paint-pass.md) — Slots in the paint pass:
+  recorded layers, canvas-tree splice, shared input
 
 ## Vocabulary
 

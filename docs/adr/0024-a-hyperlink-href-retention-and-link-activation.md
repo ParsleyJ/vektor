@@ -1,6 +1,8 @@
 # ADR-0024 — `<a>` hyperlink: `href` retention and Compose link activation
 
-- Status: Accepted (2026-08-21)
+- Status: Accepted (2026-08-21) — partly
+  superseded by [ADR-0034](0034-slots-in-the-paint-pass.md)
+  (the slot API it cites: `SlotResolver`, `collectSlots`, `SlotBox` overlays)
 - Deciders: ParsleyJ
 
 ## Context

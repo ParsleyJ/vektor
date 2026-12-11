@@ -216,7 +216,7 @@ The wrinkle is deliberately module-local: keep it out of the convention plugin.
 ### 5. Compose — `vektor-compose`
 
 `@Composable Vektor(...)` (`Vektor.kt`), `rememberSvgPainter`
-(`SvgPainter.kt`), slot dispatch (`Slot.kt`, `SlotBox.kt`), issue surfacing
+(`SvgPainter.kt`), slots (`Slot.kt`, `SlotBox.kt`, `SlotHost.kt`), issue surfacing
 (`SvgIssues.kt`), `DebugOverlay.kt`. Opt-in pointer dispatch (`onPointerEvent`, `SvgPointer.kt`,
 ADR-0033) converts pointer input to document space and hit-tests the same `prepared.tree`.
 
