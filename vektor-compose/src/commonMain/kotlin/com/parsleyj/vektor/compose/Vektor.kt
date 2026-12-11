@@ -54,27 +54,19 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
 internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()
 
 /**
- * The shared match-nothing instance backing every composable `slotResolver`
- * default. Hoisted for the same reason as [DefaultAssetResolver]: the resolver's
- * `matches` lambda keys the `prepared` [produceState] (via `isSlot`), so an
- * inline `slotResolver { null }` default re-keys it every recomposition.
- */
-internal val NoopSlotResolver: SlotResolver = slotResolver { null }
-
-/**
  * Compose entry point — draw [document] into a [Canvas].
  *
  * `<image>` assets resolve asynchronously through the [VektorRasterizer.prepareSvg] seam
  * (load + projection): the document renders immediately (seeded by
  * [VektorRasterizer.prepareSvgUnloaded] so unresolved images reserve their bounds and
  * paint nothing), and a [produceState] keyed on [document] +
- * [assetResolver] + the slot inputs swaps in the loaded, prepared
+ * [assetResolver] swaps in the loaded, prepared
  * document when its asset load completes. Documents without images
  * resolve to the same instance and pay nothing.
  *
  * The prepared value (carrying the projected `Renderable` tree) is
  * memoized on the same keys: recompositions that supply the same
- * [document] instance (and unchanged slot inputs) pay no re-projection
+ * [document] instance pay no re-projection
  * cost. When [document] changes identity (e.g. after mutation via the
  * document API), it is re-prepared from the root.
  *
@@ -91,8 +83,7 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *
  * Threading: this composable creates no background dispatcher.
  * [onPointerEvent] and `onLinkActivate` fire from its pointer handling
- * on the composition (main) thread, and [onIssue] both synchronously
- * during composition (slot collection via `collectSlots`) and from the
+ * on the composition (main) thread, and [onIssue] from the
  * composition-coroutine work it launches — treat all three as
  * main-thread callbacks: keep them non-blocking, and marshal any
  * background work yourself. The [document] itself is immutable (see
@@ -100,15 +91,18 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *
  * @param document the parsed SVG model to render.
  * @param modifier the [Modifier] applied to the outer container that wraps the
- *   canvas (and any slot overlay), so the layout/measurement contract is
- *   identical whether or not [document] has slots.
+ *   canvas (and any slots), so the layout/measurement contract is
+ *   identical whether or not slots are declared.
  * @param contentScale how the document's viewBox is scaled to fit the canvas.
  *   Semantics match `androidx.compose.foundation.Image`: [ContentScale.Fit]
  *   (the default) scales uniformly to fit the smaller axis, letterboxing the
- *   other (SVG `xMidYMid meet` equivalent); [ContentScale.Crop] scales to fill
- *   and clips; [ContentScale.FillBounds] stretches non-uniformly;
+ *   other (SVG `xMidYMid meet` equivalent); [ContentScale.Crop] scales to fill;
+ *   [ContentScale.FillBounds] stretches non-uniformly;
  *   [ContentScale.None] applies no scaling. When [document] has no `viewBox`,
  *   this parameter is ignored and the content renders at its intrinsic size.
+ *   Unlike `Image`, `Vektor` does not clip to its bounds: content that
+ *   overflows (Crop, geometry outside the viewBox, unclipped slots) paints
+ *   past the canvas. Add `Modifier.clipToBounds()` to contain it.
  * @param alignment where the scaled content is anchored within the canvas when
  *   [contentScale] leaves empty space (e.g. the letterbox bars produced by
  *   [ContentScale.Fit]). Defaults to [Alignment.Center]. RTL is honoured for
@@ -130,16 +124,18 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
  *   so a callback swapped mid-load still receives that load's issues.
  *   Defaults to dropping them.
- * @param slotResolver replaces matched source nodes with a Compose
- *   composable (the flagship slot-dispatch feature). A node the resolver
- *   accepts is NOT drawn to the canvas; its [SlotResolver] composable is
- *   overlaid in a [SlotBox] sized, clipped, and transformed to the node's
- *   place. The default matches nothing, leaving the canvas-only fast path
- *   (resize repaints without recomposing); the overlay path engages only
- *   when at least one node matches. See [SlotResolver] / [SlotInfo].
- *   Pass a remembered/stable instance: the resolver's match predicate keys
- *   the prepared memo, so a resolver built inline in composition re-projects
- *   the document on every recomposition.
+ * @param viewState the zoom and pan applied after the content fit, and the geometry queries
+ *   (template to screen and back, each slot's screen transform and bounds) that place host
+ *   chrome over the template and its slots. [VektorViewState.viewTransform] is read only in
+ *   layout and draw: changing it redraws the template and re-places the slots without
+ *   recomposing or re-projecting.
+ * @param inputTargets ids of template elements that catch taps, reported through
+ *   [onInputTarget]. A target catches a tap only on its painted shape (its subtree's
+ *   fills, strokes, images and text bounds), and stacks with the slots in paint order:
+ *   a target painted above a slot takes the taps on its shape, and the slot below gets
+ *   the rest. Ids naming no painted element are ignored.
+ * @param onInputTarget receiver for taps on [inputTargets], with the element's id and the
+ *   tap position in template units. `null` (the default) leaves the targets inert.
  * @param debug when non-`null`, overlays a debug/inspector layer (node
  *   bounds, ids, slot regions, and/or recomposition-flash highlights per
  *   the toggled [DebugOverlay] flags) drawn on top of the rendered
@@ -148,14 +144,14 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  * @param onLinkActivate receiver for `<a>` hyperlink activation: a
  *   container `<a>` region or an inline `<a>` inside `<text>` invokes
  *   this with its [LinkActivation] when a host taps/clicks inside the
- *   region — that is, the tap/click completes the region's activation
+ *   region's painted content — that is, the tap/click completes the region's activation
  *   and the host decides what opening the link means. `null` (the
  *   default) is the inert fast path — no link-collection or overlay
  *   work is attempted, matching call sites that do not opt in.
  *   Opting in lays one invisible click-catcher
- *   ([LinkOverlayBox]) per resolved region on top of the canvas —
- *   mirroring [SlotBox]'s placement but never replacing the canvas-drawn
- *   content, so an anchor's children/glyphs keep painting underneath.
+ *   ([LinkOverlayBox]) per resolved region, stacked with the slots in
+ *   paint order, so a slot painted above a link keeps its taps —
+ *   never replacing the canvas-drawn content, so an anchor's children/glyphs keep painting underneath.
  *   An inline `<a>` inside `<text>` hit-tests against the WHOLE
  *   enclosing `<text>` element's bounds, not just the linked run's
  *   glyphs — see [LinkActivation]'s KDoc for why (core cannot measure
@@ -168,6 +164,12 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *   or a drag move of a pressed pointer, and then only when the event reports a node — so
  *   overlays above the canvas keep working, and an enclosing scrollable still receives
  *   scrolls and drag moves over empty space.
+ * @param slots declares Compose content painted inside the template with
+ *   [VektorSlotScope.Slot]: each slot replaces a template element in the paint
+ *   order, so later template elements cover it and enclosing clips, masks,
+ *   opacity and blend apply to it, while its input and semantics stay live.
+ *   The default declares none and keeps the canvas-only fast path (resize
+ *   repaints without recomposing).
  */
 @Composable
 public fun Vektor(
@@ -179,10 +181,13 @@ public fun Vektor(
     assetResolver: AssetResolver = DefaultAssetResolver,
     fontResolver: FontResolver? = null,
     onIssue: (SvgIssue) -> Unit = {},
-    slotResolver: SlotResolver = NoopSlotResolver,
+    viewState: VektorViewState = rememberVektorViewState(),
+    inputTargets: Set<String> = emptySet(),
+    onInputTarget: ((InputTargetTap) -> Unit)? = null,
     debug: DebugOverlay? = null,
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
+    slots: @Composable VektorSlotScope.() -> Unit = NoSlots,
 ) {
     val eff: String? =
         when {
@@ -205,14 +210,7 @@ public fun Vektor(
                 }
             }
         }
-    // The projection predicate IS the resolver's single match decision, so
-    // projection and the overlay walk cannot disagree about which nodes are
-    // slots. The prepared memo re-keys on slotResolver.keys (not just isSlot's
-    // lambda identity) so a behaviour-changing matcher paired with a changed
-    // keys re-projects; a stable keys never re-projects on resize.
-    val isSlot = remember(slotResolver) { slotResolver.matches }
-    // produceState is keyed on (document, assetResolver,
-    // slotResolver.keys, isSlot) — NOT onIssue — so a fresh onIssue with those
+    // produceState is keyed on (document, assetResolver) — NOT onIssue — so a fresh onIssue with those
     // keys unchanged leaves the IN-FLIGHT prepareSvg reporting to the OLD
     // callback. rememberUpdatedState yields a State whose .value tracks the
     // latest onIssue WITHOUT re-keying produceState (no extra recomposition,
@@ -224,23 +222,24 @@ public fun Vektor(
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
     if (fontResolver != null) {
         LaunchedEffect(document, fontResolver) {
-            reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document, isSlot).tree, fontResolver, liveOnIssue)
+            reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
         }
     }
     // One seam: load + project, async. Seeded with the synchronous projection
     // of the UNLOADED document so frame 0 draws the document immediately
     // (unresolved images reserve their bounds), then prepareSvg swaps in the
     // loaded version when its asset load completes. Keyed on everything the
-    // projection depends on — the document and asset resolver plus the slot
-    // identity (slotResolver.keys, isSlot) — and nothing else, so a resize
+    // projection depends on — the document and asset resolver — and nothing
+    // else, so a resize
     // never re-projects. The font resolver joins the keys only when the last
     // load rasterized a nested-SVG <image>.
-    val prepared by producePreparedSvg(document, assetResolver, slotResolver.keys, isSlot, fontResolver, liveOnIssue)
+    val prepared by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
     val viewBox = prepared.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
     val textMeasurer = rememberTextMeasurer()
-    val hasSlots = remember(prepared) { prepared.tree.anySlot() }
+    val instrumentation = LocalVektorInstrumentation.current
+    val hasSlots = slots !== NoSlots
     // Link activation: the tree scan (anyLink) runs regardless
     // of onLinkActivate — it's O(tree) and needed to decide whether the
     // overlay path is worth entering at all — but the overlay itself, and
@@ -255,6 +254,10 @@ public fun Vektor(
     val currentOnLinkActivate by rememberUpdatedState(onLinkActivate)
     val liveOnLinkActivate: (LinkActivation) -> Unit =
         remember { { link -> currentOnLinkActivate?.invoke(link) } }
+    val dispatchTargets = onInputTarget != null && inputTargets.isNotEmpty()
+    val currentOnInputTarget by rememberUpdatedState(onInputTarget)
+    val liveOnInputTarget: (InputTargetTap) -> Unit =
+        remember { { tap -> currentOnInputTarget?.invoke(tap) } }
 
     // Pointer dispatch (ADR-0033). The scene is a State, so a re-projection or
     // fit change reaches the pointer loop without restarting it and losing its
@@ -267,7 +270,7 @@ public fun Vektor(
         if (onPointerEvent == null) {
             Modifier
         } else {
-            rememberSvgPointerModifier(prepared.tree, viewBox, contentScale, alignment, liveOnPointerEvent)
+            rememberSvgPointerModifier(prepared.tree, viewBox, contentScale, alignment, viewState, liveOnPointerEvent)
         }
 
     // Flash state — only allocated when debug?.flash != null.
@@ -298,11 +301,11 @@ public fun Vektor(
     }
 
     // needsOverlay: whether the BoxWithConstraints branch below (fit computed
-    // outside the draw lambda) is required at all — either slots need to be
-    // placed, or link regions need to be laid out for dispatch. Both are
-    // false on every earlier call site, so that document keeps
+    // outside the draw lambda) is required at all — slots need to be placed, or
+    // link regions or input targets need to be laid out for dispatch. All three
+    // are false on call sites that opt into none, so that document keeps
     // the fast Canvas-only path unconditionally.
-    val needsOverlay = hasSlots || dispatchLinks
+    val needsOverlay = hasSlots || dispatchLinks || dispatchTargets
 
     // The caller modifier ALWAYS attaches to this outer Box, so the
     // layout/measurement contract is identical whether or not the document
@@ -324,7 +327,8 @@ public fun Vektor(
             // Fast path (no slots, no link dispatch): one fill-the-Box
             // Canvas, fit recomputed in the draw lambda from
             // DrawScope.size so a resize repaints without recomposing.
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize().publishFit(viewState, viewBox, contentScale, alignment)) {
+                instrumentation?.countTemplateDraw()
                 val fit =
                     composeContentFit(
                         viewBox = viewBox,
@@ -333,7 +337,16 @@ public fun Vektor(
                         alignment = alignment,
                         layoutDirection = layoutDirection,
                     )
-                prepared.draw(this, fit, textMeasurer, fontResolver)
+                val view = viewState.viewTransform
+                withView(view) {
+                    prepared.drawCanvasTree(
+                        this,
+                        prepared.canvasTree(fit),
+                        textMeasurer,
+                        fontResolver,
+                        initialAmbientScale = viewZoom(view),
+                    )
+                }
             }
             if (debug != null) {
                 if (debug.flash != null) {
@@ -364,7 +377,7 @@ public fun Vektor(
                             alignment = alignment,
                             layoutDirection = layoutDirection,
                         )
-                    val canvasTree = prepared.canvasTree(fit)
+                    val canvasTree = prepared.canvasTree(viewState.viewTransform * fit)
                     drawDebugOverlay(this, computeOverlay(canvasTree, debug), textMeasurer)
                     if (debug.flash != null) {
                         val nowNanos = nowNanosState.longValue
@@ -386,10 +399,11 @@ public fun Vektor(
                 }
             }
         } else {
-            // Overlay path: the canvas draws the non-slot renderables and each
-            // slot/link region is laid over it in a keyed SlotBox /
-            // LinkOverlayBox. Fit is computed from the pixel constraints (a
-            // resize recomposes — slots and link regions must relayout).
+            // Overlay path: the slots are spliced into the canvas tree and
+            // painted in the template draw; each link region and input target
+            // gets a keyed tap box among the slots. Fit is computed from the pixel
+            // constraints (a resize recomposes — slots and tap boxes must
+            // relayout).
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val fit =
                     composeContentFit(
@@ -400,31 +414,65 @@ public fun Vektor(
                         layoutDirection = LocalLayoutDirection.current,
                     )
                 val canvasTree = remember(prepared, fit) { prepared.canvasTree(fit) }
-                Canvas(Modifier.fillMaxSize()) {
-                    prepared.drawCanvasTree(this, canvasTree, textMeasurer, fontResolver)
-                }
-                // collectSlots resolves each slot's content once during the walk
-                // (carried on PlacedSlot), so the overlay loop only places it. The
-                // memo keys on slotResolver too — the walk now depends on it — so a
-                // stable canvasTree/resolver returns the same PlacedSlot (and the
-                // same content lambda identity), keeping SlotBox skippable. onIssue
-                // is threaded so a projected-slot-but-null-content node surfaces an
-                // SvgIssue Warning instead of being dropped silently.
-                for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver, liveOnIssue) }) {
-                    key(slot.nodeId) {
-                        SlotBox(slot.info, slot.content)
+                val links =
+                    if (dispatchLinks) {
+                        remember(canvasTree) { canvasTree.collectLinkTargets() }
+                    } else {
+                        emptyList()
                     }
-                }
-                // Link activation: one invisible click-catcher per
-                // resolved region, laid over the SAME canvasTree the Canvas above
-                // just drew (never pruned — see LinkOverlayBox's KDoc). Gated on
-                // dispatchLinks so a document with slots but no anchors (or a
-                // null onLinkActivate) allocates nothing here.
-                if (dispatchLinks) {
-                    for (link in remember(canvasTree) { canvasTree.collectLinks() }) {
-                        key(link) {
-                            LinkOverlayBox(link, liveOnLinkActivate)
+                val targets =
+                    if (dispatchTargets) {
+                        remember(canvasTree, document, inputTargets) { canvasTree.collectInputTargets(document, inputTargets) }
+                    } else {
+                        emptyList()
+                    }
+                val tapTargets =
+                    remember(links, targets) {
+                        links.mapTo(HashSet()) { link -> link.nodeId } + targets.map { target -> target.region.nodeId }
+                    }
+                // Placed before the canvas: the slots record their content
+                // before the template draws it at their markers. Link regions and
+                // input targets are tap boxes among the slots, stacked in paint
+                // order; they never replace the canvas-drawn content.
+                val reporter = remember { SlotIssueReporter(liveOnIssue) }
+                SlotHost(
+                    viewState = viewState,
+                    document = document,
+                    canvasTree = canvasTree,
+                    fit = fit,
+                    reporter = reporter,
+                    tapTargets = tapTargets,
+                    taps = {
+                        for (link in links) {
+                            key(link) {
+                                LinkOverlayBox(link, viewState, liveOnLinkActivate)
+                            }
                         }
+                        for (target in targets) {
+                            key(target) {
+                                TemplateTapBox(target.region, viewState) { canvasPoint ->
+                                    pointerToDocument(canvasPoint, fit)?.let { position ->
+                                        liveOnInputTarget(InputTargetTap(target.id, position))
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    slots = slots,
+                )
+                Canvas(Modifier.fillMaxSize().publishFit(viewState, viewBox, contentScale, alignment)) {
+                    instrumentation?.countTemplateDraw()
+                    val frame = publishedFrame(viewState.slotHost, hasSlots)
+                    val view = viewState.viewTransform
+                    withView(view) {
+                        prepared.drawCanvasTree(
+                            this,
+                            frame?.spliced?.tree ?: canvasTree,
+                            textMeasurer,
+                            fontResolver,
+                            frame?.painter,
+                            initialAmbientScale = viewZoom(view),
+                        )
                     }
                 }
                 if (debug != null) {
@@ -450,9 +498,11 @@ public fun Vektor(
                             prevSnapshot = curr
                         }
                     }
-                    val overlayItems = remember(canvasTree, debug) { computeOverlay(canvasTree, debug) }
                     Canvas(Modifier.fillMaxSize()) {
-                        drawDebugOverlay(this, overlayItems, textMeasurer)
+                        val frame = publishedFrame(viewState.slotHost, hasSlots)
+                        withView(viewState.viewTransform) {
+                            drawDebugOverlay(this, computeOverlay(frame?.spliced?.tree ?: canvasTree, debug), textMeasurer)
+                        }
                         if (debug.flash != null) {
                             val nowNanos = nowNanosState.longValue
                             // Hoist the snapshot once per draw frame (not once per flash entry)
@@ -468,7 +518,9 @@ public fun Vektor(
                                         snap[id]?.let { FlashRect(rect = it, alpha = a) }
                                     }
                                 }
-                            drawFlash(this, flashRects, debug.flash.color)
+                            withView(viewState.viewTransform) {
+                                drawFlash(this, flashRects, debug.flash.color)
+                            }
                         }
                     }
                 }
@@ -487,9 +539,9 @@ public fun Vektor(
  * render-time issues, so [rememberSvgIssues] collects diagnostics from both phases
  * in one channel.
  *
- * All layout, scaling, asset-resolution, and slot-dispatch parameters have the same
+ * All layout, scaling, asset-resolution, and slot parameters have the same
  * semantics as [Vektor] (document overload). For use cases that hold a [SvgDocument]
- * across recompositions — mutation via the document API, slot dispatch with structural
+ * across recompositions — mutation via the document API, slots placed by structural
  * sharing — prefer the document overload directly.
  *
  * **Gotchas:**
@@ -525,14 +577,18 @@ public fun Vektor(
  *   (default [UnknownPolicy.Drop]).
  * @param onIssue receiver for parse and render [SvgIssue]s. Defaults to dropping them.
  *   Use [rememberSvgIssues] to collect into an observable list.
- * @param slotResolver replaces matched source nodes with a Compose composable; see
- *   [Vektor] document overload.
  * @param debug overlays a debug/inspector layer when non-`null`; forwarded to the
  *   [Vektor] document overload, see there.
  * @param onLinkActivate receiver for `<a>` hyperlink activation;
  *   forwarded to the [Vektor] document overload, see there.
+ * @param viewState zoom and pan plus the template and slot geometry queries; forwarded to the
+ *   [Vektor] document overload, see there.
+ * @param inputTargets ids of template elements that catch taps; see [Vektor] document overload.
+ * @param onInputTarget receiver for taps on [inputTargets]; see [Vektor] document overload.
  * @param onPointerEvent receiver for pointer input (ADR-0033); forwarded to the [Vektor]
  *   document overload, see there.
+ * @param slots declares Compose content painted inside the template; see [Vektor]
+ *   document overload.
  * @see Vektor
  */
 @Composable
@@ -547,10 +603,13 @@ public fun Vektor(
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
     onIssue: (SvgIssue) -> Unit = {},
-    slotResolver: SlotResolver = NoopSlotResolver,
+    viewState: VektorViewState = rememberVektorViewState(),
+    inputTargets: Set<String> = emptySet(),
+    onInputTarget: ((InputTargetTap) -> Unit)? = null,
     debug: DebugOverlay? = null,
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
+    slots: @Composable VektorSlotScope.() -> Unit = NoSlots,
 ) {
     val currentOnIssue by rememberUpdatedState(onIssue)
     // Memoize parse on the string AND the parse-shaping params. parse is
@@ -581,10 +640,13 @@ public fun Vektor(
                 assetResolver = assetResolver,
                 fontResolver = fontResolver,
                 onIssue = currentOnIssue,
-                slotResolver = slotResolver,
+                viewState = viewState,
+                inputTargets = inputTargets,
+                onInputTarget = onInputTarget,
                 debug = debug,
                 onLinkActivate = onLinkActivate,
                 onPointerEvent = onPointerEvent,
+                slots = slots,
             )
         }
     }

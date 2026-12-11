@@ -30,10 +30,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.DebugOverlay
 import com.parsleyj.vektor.compose.FlashConfig
-import com.parsleyj.vektor.compose.SlotResolver
+import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberSvgPainter
-import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.get
@@ -102,26 +101,14 @@ internal fun PainterApiDemo() {
 
 /**
  * **Slot dispatch** demo: the basic-shapes document with its
- * `id="slotButton"` `<rect>` replaced by a real Material [Button] via
- * [Vektor]'s `slotResolver`. Clicking the button increments the counter
- * below the canvas, proving pointer input flows through the slot.
+ * `id="slotButton"` `<rect>` replaced by a real Material [Button] via a
+ * [Vektor] `Slot`. Clicking the button increments the counter below the
+ * canvas, proving pointer input flows through the slot.
  */
 @Composable
 internal fun SlotDispatchDemo() {
     val doc = remember { buildInitialDocument().doc }
     var slotClicks by remember { mutableStateOf(0) }
-    // remembered (no keys) so the resolver and its content lambda keep stable
-    // identity across recompositions — the SlotBox stays skip-eligible.
-    val slotResolver: SlotResolver =
-        remember {
-            slotResolver { node ->
-                if (node.id == SLOT_BUTTON_ID) {
-                    { _ -> SlotDemoButton(onClick = { slotClicks++ }) }
-                } else {
-                    null
-                }
-            }
-        }
     Column(
         verticalArrangement = Arrangement.spacedBy(DEMO_CONTROL_GAP_DP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -134,11 +121,11 @@ internal fun SlotDispatchDemo() {
                     .border(1.dp, MaterialTheme.colorScheme.outline),
             contentAlignment = Alignment.Center,
         ) {
-            Vektor(
-                document = doc,
-                modifier = Modifier.fillMaxSize(),
-                slotResolver = slotResolver,
-            )
+            Vektor(document = doc, modifier = Modifier.fillMaxSize()) {
+                Slot(key = SLOT_BUTTON_ID, placement = SlotPlacement.Element(SLOT_BUTTON_ID)) {
+                    SlotDemoButton(onClick = { slotClicks++ })
+                }
+            }
         }
         Text(
             text = "Slot button clicks: $slotClicks",

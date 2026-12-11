@@ -97,6 +97,9 @@ internal fun composeContentFit(
  * with `.inverse().apply(pixel)`. Pass the same [contentScale], [alignment] and layout direction the
  * [Vektor] uses, and the canvas size in pixels (for example from `DrawScope.size` or `onSizeChanged`).
  *
+ * This is [VektorViewState.templateToScreen] without the view transform; with a zoom or pan, query the
+ * view state instead.
+ *
  * Gotchas:
  * - The fit follows [contentScale] and [alignment] only; the document's `preserveAspectRatio` is not
  *   consulted, exactly as [Vektor] does.

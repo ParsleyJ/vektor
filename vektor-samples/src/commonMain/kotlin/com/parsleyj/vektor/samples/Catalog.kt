@@ -438,7 +438,7 @@ internal object Catalog {
                             title = "Slot dispatch",
                             description =
                                 "An id=\"slotButton\" <rect> replaced by a real Material Button via " +
-                                    "Vektor's slotResolver; clicking it increments the counter below.",
+                                    "a Vektor Slot; clicking it increments the counter below.",
                             content = { SlotDispatchDemo() },
                         ),
                         CustomExample(

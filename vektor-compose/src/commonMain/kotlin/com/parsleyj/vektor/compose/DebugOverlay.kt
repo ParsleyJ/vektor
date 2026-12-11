@@ -52,13 +52,12 @@ private val FlashHighlightColor: Color = Color(0xFFFFEB3B.toInt())
  * @property bounds when `true`, draws a stroked axis-aligned bounding box for every
  *   drawable node in the tree (geometry, image, text, container, and slot nodes).
  * @property ids when `true`, draws the node-id label at the top-left of each emitted
- *   bounding rect. For slotted nodes the label is the SVG `id` attribute of the
- *   source element (when present); for all other nodes it is the opaque internal
- *   node id.
+ *   bounding rect. For a slot marker that carries its source element the label is
+ *   that element's SVG `id` attribute (when present); for all other nodes it is the
+ *   opaque internal node id.
  * @property slots when `true`, draws a filled + stroked region box for each
- *   [SlotMarker] in the canvas tree. Slot regions only appear for nodes that were
- *   actually matched by the active [SlotResolver] during tree preparation; if no
- *   resolver is wired (or the resolver matches nothing), no slot regions are emitted.
+ *   [SlotMarker] in the canvas tree. [Vektor] passes the tree with its declared slots
+ *   spliced in, so a region appears for each placed slot; without slots, none.
  * @property flash when non-`null`, enables the recomposition-flash highlight: each
  *   node whose projected canvas rect newly appears or changes is briefly filled with
  *   the flash colour and fades out over [FlashConfig.fadeMillis]. Unlike [bounds],
@@ -126,7 +125,7 @@ public enum class OverlayKind {
     /** The axis-aligned bounding box of a drawable node (geometry, image, text, or container). */
     NodeBounds,
 
-    /** The region occupied by a slot node matched by the active [SlotResolver]. */
+    /** The region occupied by a placed slot's marker. */
     SlotRegion,
 }
 

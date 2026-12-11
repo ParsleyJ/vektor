@@ -168,11 +168,11 @@ internal fun buildInitialDocument(): InitialDocument {
                         r = INITIAL_R,
                         style = solid(0.2f, 0.7f, 0.3f),
                     ).nodeId
-                // A <rect> the slotResolver REPLACES with a Compose Button
-                // (issues 14/15): the rect never paints — Vektor overlays a
-                // real Material button sized and clipped to these bounds, and
-                // pointer input flows through to it. Placed here only to
-                // reserve the slot's geometry.
+                // A <rect> a Vektor Slot replaces with a Compose Button: the
+                // rect never paints; the button paints at its place in the
+                // template, sized and clipped to these bounds, and pointer
+                // input flows through to it. Placed here only to reserve the
+                // slot's geometry.
                 rect(
                     x = 55f,
                     y = 64f,
@@ -305,7 +305,7 @@ internal fun buildInitialDocument(): InitialDocument {
 /** Side length of the fixture's square viewBox, in user units. */
 private const val VIEWBOX_SIZE: Float = 200f
 
-/** The `<rect>` id the demo's slotResolver matches and replaces with a Button. */
+/** The `<rect>` id the demo's Slot replaces with a Button. */
 internal const val SLOT_BUTTON_ID: String = "slotButton"
 
 private const val PORTHOLE_CLIP_ID = "portholeClip"

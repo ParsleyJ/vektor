@@ -24,11 +24,10 @@ import kotlin.test.assertTrue
 /**
  * RED: `collectLinks` (`Link.kt`) is the pure, non-Compose
  * unit that walks a projected tree and resolves every activatable `<a>`
- * region — the same role [collectSlots] plays for slot dispatch, minus the
- * subtree replacement (a link's children keep drawing normally).
+ * region; a link's children keep drawing normally.
  *
  * `collectLinks` walks the projected tree via the shared `walk` seam
- * (mirroring [collectSlots]'s absolute-CTM threading) and produces one
+ * (threading the absolute CTM) and produces one
  * [LinkActivation] per [Container.href] and one per distinct
  * [ResolvedTextRun.href] within a [TextLike].
  */

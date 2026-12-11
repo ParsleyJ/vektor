@@ -21,7 +21,6 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 
@@ -84,7 +83,7 @@ private class SvgPainter(
  * ```
  *
  * **Slots are not supported** through this path — a [Painter] has no
- * composition to overlay into. Use `Vektor` directly for slot dispatch.
+ * composition to lay slot content out in. Use `Vektor` directly for slots.
  *
  * Use [VektorPipeline.intrinsicBounds] to measure projected content separately
  * from the painter's viewBox-based intrinsic size.
@@ -93,9 +92,11 @@ private class SvgPainter(
  * @param contentScale how the document's viewBox is scaled to fit the available
  *   space. Semantics match `androidx.compose.foundation.Image`:
  *   [ContentScale.Fit] (the default) scales uniformly to the smaller axis,
- *   letterboxing the other; [ContentScale.Crop] fills and clips;
+ *   letterboxing the other; [ContentScale.Crop] scales to fill;
  *   [ContentScale.FillBounds] stretches non-uniformly; [ContentScale.None]
- *   applies no scaling. Ignored when [document] has no viewBox.
+ *   applies no scaling. Ignored when [document] has no viewBox. The painter
+ *   does not clip: content that overflows the draw size (as with Crop) is
+ *   cut only if the host clips, as `Image` does.
  * @param alignment where scaled content is anchored within the canvas when
  *   [contentScale] leaves empty space. Defaults to [Alignment.Center]; RTL is
  *   honoured for start/end-relative alignments.
@@ -126,13 +127,10 @@ public fun rememberSvgPainter(
             reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
         }
     }
-    val prepared by producePreparedSvg(document, assetResolver, null, NO_SLOTS, fontResolver, liveOnIssue)
+    val prepared by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
     val textMeasurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
     return remember(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {
         SvgPainter(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver)
     }
 }
-
-/** Stable no-slot predicate, so the painter's load key never changes on its account. */
-private val NO_SLOTS: (SvgNode) -> Boolean = { false }

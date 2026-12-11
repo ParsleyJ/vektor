@@ -197,10 +197,9 @@ carriers instead of a new node type: `SvgG.href` for a container `<a>`
 `ResolvedTextRun.href` (an inline anchor's href is inherited by every nested
 tspan/text run under it, nearest enclosing anchor wins). The Compose surface
 is `Vektor(..., onLinkActivate: ((LinkActivation) -> Unit)? = null)`; the pure
-`collectLinks()` walk (mirroring `collectSlots`'s absolute-CTM threading, but
-never pruning a linked container's children) resolves every activatable
-region, and one invisible click-catcher (`LinkOverlayBox`, placed the same
-way `SlotBox` places a slot) is laid over each region to dispatch a tap/click
+`collectLinks()` walk (threading the absolute CTM, and never pruning a linked
+container's children) resolves every activatable region, and one invisible
+click-catcher (`LinkOverlayBox`) is laid over each region to dispatch a tap/click
 to `onLinkActivate` — without replacing the canvas-drawn content the way a
 slot does. Text hit-testing is coarse by construction — an inline anchor's
 region is the whole enclosing `<text>` element's bounds, not the linked run's
@@ -217,6 +216,24 @@ values are the raw strings. Reads and edits go through the existing lens API:
 CSS `[data-x]` selectors still match the raw attributes at parse time, so a
 post-parse data edit does not restyle. A `<use>` clone takes the use's data.
 The defs epoch ignores a definition's own data. Full decision: **ADR-0025**.
+
+### Slots (ADR-0034)
+
+- **Slot**: a Compose composable declared in `Vektor(...) { Slot(key, placement) { … } }`
+  that paints at its place in the template's paint order. It is clipped,
+  masked and blended there like a raster image.
+- **Content**: what the slot's lambda draws. It is laid out at the slot box's
+  on-screen pixel size, recorded into the slot's own `GraphicsLayer`, and drawn
+  by the template walk at the slot's `SlotMarker`.
+- **Chrome**: editor UI that is not template content (selection frames,
+  handles, markers, drag ghost, text cursor). It is not a slot: the host draws
+  it in its own layer above the whole template.
+- **Envelope**: what `spliceSlots` leaves in place of an element a slot
+  replaces. The element's own clip, mask, opacity, blend and filter stay, and
+  the marker takes the leaf's place, so the slot gets the element's effects.
+- **Input target**: a template element declared to take pointer input within
+  its exact shape, stacked with slots by paint index. Template elements are
+  otherwise not Compose nodes and never capture input.
 
 ### Font resolution (ADR-0026)
 

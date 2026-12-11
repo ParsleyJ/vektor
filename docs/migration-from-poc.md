@@ -17,7 +17,7 @@ else follows from that.
 | `com.parsleyj.vektor.poc.*` | `com.parsleyj.vektor.*` / `.core` / `.compose` |
 | `Vektor.parse(xml)` (object method) | `suspend fun parse(xml)` of `VektorParser` (call `VektorParser.parse(xml)`) |
 | mutable `SvgDocument` + `document.changes: Flow` | immutable `SvgDocument`; `doc.set(...)` returns a new one |
-| `slotResolver: (SvgNode) -> (@Composable () -> Unit)?` | `slotResolver: SlotResolver`, built with `slotResolver { node -> (@Composable (SlotInfo) -> Unit)? }` |
+| `slotResolver: (SvgNode) -> (@Composable () -> Unit)?` | trailing `slots` lambda: `Vektor(doc) { Slot(key, SlotPlacement.Element(id)) { … } }` |
 
 ## Parse
 
@@ -66,11 +66,11 @@ Vektor(
 
 ## Slot dispatch
 
-The slot composable now receives a `SlotInfo` (bounds, absolute CTM, source node),
-and resolution is by the node itself rather than a bare lambda.
+Slots are declared by element id in `Vektor`'s trailing lambda instead of
+being resolved per node. Each slot has a stable key.
 
 ```kotlin
-// POC — composable took no arguments
+// POC — a resolver per node
 Vektor(document, slotResolver = { node ->
     if (node.id == "cta") {
         { MyButton() }
@@ -79,14 +79,10 @@ Vektor(document, slotResolver = { node ->
     }
 })
 
-// now — composable receives SlotInfo; ignore it if you don't need geometry
-Vektor(doc, slotResolver = slotResolver { node ->
-    if (node.id == "cta") {
-        { info -> MyButton() }
-    } else {
-        null
-    }
-})
+// now — one Slot per element id
+Vektor(doc) {
+    Slot(key = "cta", placement = SlotPlacement.Element("cta")) { MyButton() }
+}
 ```
 
 ## Rasterize

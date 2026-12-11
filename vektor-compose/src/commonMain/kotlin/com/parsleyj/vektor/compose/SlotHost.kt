@@ -1,0 +1,475 @@
+package com.parsleyj.vektor.compose
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.unit.Constraints
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotSplice
+import com.parsleyj.vektor.core.projection.SpliceAnchor
+import com.parsleyj.vektor.core.projection.SplicedTree
+import com.parsleyj.vektor.core.projection.spliceSlots
+import com.parsleyj.vektor.render.SlotPainter
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+
+/**
+ * Radian threshold above which a slot frame's skew is reported as a Warning; below it,
+ * decompose round-trip noise on translate/scale/rotation frames is ignored.
+ */
+private const val SLOT_SKEW_EPSILON = 1e-4f
+
+/** How a diagnostic names a placement target. */
+private const val ELEMENT_LABEL = "element id"
+private const val GROUP_LABEL = "group id"
+private const val DOCUMENT_TOP_LABEL = "the document top"
+
+/** Smallest slot content size in pixels: a box under a pixel wide still lays out one. */
+private const val MIN_SLOT_PX = 1
+
+/** Degrees in a half turn, used to convert degrees to radians. */
+private const val HALF_TURN_DEGREES: Float = 180f
+
+/**
+ * One splice of the declared slots into the canvas tree: what the template draw reads.
+ * [fit] is the canvas fit the tree was spliced under; [layers] maps each marker to the
+ * recording of its slot's content.
+ */
+internal class SlotFrame(
+    internal val spliced: SplicedTree,
+    internal val fit: Affine,
+    internal val layers: Map<NodeId, GraphicsLayer>,
+) {
+    /** Draws a slot's recording at its marker, under the CTM the walk has applied there. */
+    internal val painter: SlotPainter =
+        SlotPainter { scope, marker ->
+            layers[marker.nodeId]?.let { layer -> scope.drawLayer(layer) }
+        }
+}
+
+/**
+ * The splice memo of one [SlotHost]. [published] changes only when the canvas tree, the fit
+ * or the declared slot set changes, so moving a slot or changing its content never redraws
+ * the template.
+ */
+internal class SlotHostState {
+    /** The last splice; written in layout, read by the template draw. `null` before the first layout. */
+    internal var published: SlotFrame? by mutableStateOf(null)
+        private set
+
+    /** The slots declared at the last layout, by key; written in layout, read by the geometry queries. */
+    internal var declared: Map<Any, SlotEntry> by mutableStateOf(emptyMap())
+
+    /** The hit shapes of the clipped slots; read and written in layout only. */
+    internal val hitShapes: SlotHitShapes = SlotHitShapes()
+
+    private var lastTree: List<Renderable>? = null
+    private var lastRequest: SpliceRequest? = null
+    private var last: SlotFrame? = null
+
+    /**
+     * The splice of [request] into [canvasTree]; re-run and re-published only when an input
+     * changed.
+     */
+    internal fun update(
+        canvasTree: List<Renderable>,
+        fit: Affine,
+        request: SpliceRequest,
+        layers: Map<NodeId, GraphicsLayer>,
+        instrumentation: VektorInstrumentation?,
+    ): SlotFrame {
+        val current = last
+        if (current != null &&
+            lastTree === canvasTree &&
+            current.fit == fit &&
+            lastRequest == request &&
+            current.layers == layers
+        ) {
+            return current
+        }
+        instrumentation?.countSplice()
+        val frame =
+            SlotFrame(canvasTree.spliceSlots(request.splices, inputTargets = request.tapTargets, fit = fit), fit, layers)
+        lastTree = canvasTree
+        lastRequest = request
+        last = frame
+        published = frame
+        return frame
+    }
+}
+
+/**
+ * Lays out the slots [slots] declares and the tap boxes [taps] emits over a [canvasTree] fitted
+ * by [fit].
+ *
+ * Measure splices the declared slots into [canvasTree] through [viewState]'s slot state, then
+ * measures each slot's box at its on-screen pixel size under the view transform. Placement
+ * writes the recording-layer properties that map the content onto its slot box (so the
+ * template draw needs no slot geometry) and places the box under the slot's screen transform
+ * for input and semantics. The host must be placed before the template's canvas, so the slots
+ * record before the template draws.
+ *
+ * Slot boxes and tap boxes (each a [TapEntry] node of [tapTargets]) share pointer input and are
+ * placed at z-indices from their paint order (see [hitZIndex]), so the box painted on top
+ * handles a change first and a change it leaves unconsumed reaches the box below. A slot under template clips
+ * has the clips' intersection as its hit shape, so a touch in a clipped-away corner falls
+ * through.
+ */
+@Composable
+internal fun SlotHost(
+    viewState: VektorViewState,
+    document: SvgDocument,
+    canvasTree: List<Renderable>,
+    fit: Affine,
+    reporter: SlotIssueReporter,
+    tapTargets: Set<NodeId>,
+    taps: @Composable () -> Unit,
+    slots: @Composable VektorSlotScope.() -> Unit,
+) {
+    val state = viewState.slotHost
+    val instrumentation = LocalVektorInstrumentation.current
+    DisposableEffect(state) {
+        onDispose { state.declared = emptyMap() }
+    }
+    Layout(
+        content = {
+            DefaultVektorSlotScope.slots()
+            taps()
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) { measurables, constraints ->
+        val entries = measurables.map { measurable -> measurable.layoutId as? SlotEntry }
+        val declared = entries.filterNotNull()
+        val anchors = declared.map { entry -> entry.anchor(document) }
+        val frame =
+            state.update(
+                canvasTree = canvasTree,
+                fit = fit,
+                request =
+                    SpliceRequest(
+                        splices = declared.mapIndexedNotNull { index, entry -> anchors[index]?.let { entry.splice(index, it) } },
+                        tapTargets = tapTargets,
+                    ),
+                layers = declared.associateBy({ entry -> entry.markerId }, { entry -> entry.layer }),
+                instrumentation = instrumentation,
+            )
+        state.declared = declared.associateBy { entry -> entry.key }
+        state.hitShapes.retain(declared.mapTo(HashSet()) { entry -> entry.markerId })
+        val placed = measureSlots(measurables, entries, frame, viewState.viewTransform * fit, state.hitShapes)
+        val tapBoxes = measureTaps(measurables, frame)
+        reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer })
+        layout(constraints.minWidth, constraints.minHeight) {
+            for (slot in placed) {
+                slot.layout.applyTo(slot.layer)
+                slot.placeable.placeWithLayer(0, 0, slot.zIndex) { slot.placeOn(this) }
+            }
+            for (tap in tapBoxes) {
+                tap.placeable.place(0, 0, tap.zIndex)
+            }
+        }
+    }
+}
+
+/** The frame the template draws: [state]'s published splice while slots are declared, else none. */
+internal fun publishedFrame(
+    state: SlotHostState,
+    hasSlots: Boolean,
+): SlotFrame? =
+    if (hasSlots) {
+        state.published
+    } else {
+        null
+    }
+
+/**
+ * Reports slot problems through [onIssue], each at most once per slot while it stays declared:
+ * a placement naming no element, an anchor missing from the canvas tree, a missing geometry on
+ * a placement with no default box, a clip that cannot be lifted off an unclipped slot, and a skewed frame (the slot's input and semantics drop the
+ * skew). A slot that stops being declared is forgotten, so a problem that returns is reported
+ * again.
+ */
+internal class SlotIssueReporter(
+    private val onIssue: (SvgIssue) -> Unit,
+) {
+    private val reported: MutableSet<SlotProblem> = LinkedHashSet()
+
+    internal fun report(
+        declared: List<SlotEntry>,
+        anchors: List<SpliceAnchor?>,
+        frame: SlotFrame,
+        placedLayers: Set<GraphicsLayer>,
+    ) {
+        val markers = declared.mapTo(HashSet()) { entry -> entry.markerId }
+        reported.retainAll { problem -> problem.markerId in markers }
+        for (index in declared.indices) {
+            val entry = declared[index]
+            val marker = entry.markerId
+            val frameCtm = frame.spliced.frames[marker]
+            val target = describe(entry.placement)
+            if (anchors[index] == null) {
+                warn(
+                    SlotProblem(marker, SlotProblemKind.UnknownElement),
+                    SvgIssue(Severity.Warning, "slot '${entry.key}' names $target, which does not exist; it places nothing", null),
+                )
+            } else if (marker in frame.spliced.missingAnchors) {
+                warn(
+                    SlotProblem(marker, SlotProblemKind.MissingAnchor),
+                    SvgIssue(
+                        Severity.Warning,
+                        "slot '${entry.key}' names $target, which is not in the painted tree; it places nothing",
+                        null,
+                    ),
+                )
+            } else if (frameCtm != null && entry.layer !in placedLayers) {
+                warn(
+                    SlotProblem(marker, SlotProblemKind.MissingGeometry),
+                    SvgIssue(Severity.Warning, "slot '${entry.key}' has no geometry and no default box for $target; it is hidden", null),
+                )
+            }
+            if (marker in frame.spliced.unliftableClips) {
+                warn(
+                    SlotProblem(marker, SlotProblemKind.UnliftableClip),
+                    SvgIssue(
+                        Severity.Warning,
+                        "slot '${entry.key}' is unclipped, but a filter encloses its clip; the clip stays on the slot",
+                        null,
+                    ),
+                )
+            }
+            val skewX = frameCtm?.let { ctm -> (frame.fit * ctm).decompose().skewX } ?: 0f
+            if (abs(skewX) > SLOT_SKEW_EPSILON) {
+                warn(
+                    SlotProblem(marker, SlotProblemKind.Skew),
+                    SvgIssue(
+                        Severity.Warning,
+                        "slot '${entry.key}' under a skewed transform: skewX=$skewX rad; " +
+                            "the slot paints with the skew, but its input and semantics are placed without it",
+                        null,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun warn(
+        problem: SlotProblem,
+        issue: SvgIssue,
+    ) {
+        if (reported.add(problem)) {
+            onIssue(issue)
+        }
+    }
+}
+
+/** What is wrong with one slot; one warning per [SlotProblem]. */
+private data class SlotProblem(
+    val markerId: NodeId,
+    val kind: SlotProblemKind,
+)
+
+private enum class SlotProblemKind { UnknownElement, MissingAnchor, MissingGeometry, Skew, UnliftableClip }
+
+/** What [placement] names, for a diagnostic. */
+private fun describe(placement: SlotPlacement): String =
+    when (placement) {
+        is SlotPlacement.Element -> "$ELEMENT_LABEL '${placement.id}'"
+        is SlotPlacement.Below -> "$ELEMENT_LABEL '${placement.id}'"
+        is SlotPlacement.Above -> "$ELEMENT_LABEL '${placement.id}'"
+        is SlotPlacement.TopOfGroup -> "$GROUP_LABEL '${placement.id}'"
+        SlotPlacement.Top -> DOCUMENT_TOP_LABEL
+    }
+
+/**
+ * A slot's on-screen layout. The content is [widthPx] × [heightPx] pixels; the recording
+ * layer maps it onto [geometry]'s box, scaling by ([unitsPerPxX], [unitsPerPxY]) back to user
+ * units; [input] places the content's node on screen.
+ */
+private class SlotLayout(
+    val widthPx: Int,
+    val heightPx: Int,
+    val geometry: SlotGeometry,
+    val unitsPerPxX: Float,
+    val unitsPerPxY: Float,
+    val input: OverlayPlacement,
+)
+
+/**
+ * A measured slot box with the layer it records into, its layout, the z-index of its paint
+ * order (see [hitZIndex]) and its hit shape (`null` for its rectangle).
+ */
+private class PlacedSlotBox(
+    val placeable: Placeable,
+    val layer: GraphicsLayer,
+    val layout: SlotLayout,
+    val zIndex: Float,
+    val hitShape: Shape?,
+) {
+    /** Places the box through [scope] under its screen transform, clipped to its hit shape when it has one. */
+    fun placeOn(scope: GraphicsLayerScope) {
+        scope.applyPlacement(layout.input)
+        if (hitShape != null) {
+            scope.shape = hitShape
+            scope.clip = true
+        }
+    }
+}
+
+/** The element id [placement] names, or `null` for [SlotPlacement.Top]. */
+private fun anchorId(placement: SlotPlacement): String? =
+    when (placement) {
+        is SlotPlacement.Element -> placement.id
+        is SlotPlacement.Below -> placement.id
+        is SlotPlacement.Above -> placement.id
+        is SlotPlacement.TopOfGroup -> placement.id
+        SlotPlacement.Top -> null
+    }
+
+/** The splice anchor of [entry] in [document], or `null` when its placement names no element. */
+private fun SlotEntry.anchor(document: SvgDocument): SpliceAnchor? {
+    val node = anchorId(placement)?.let { id -> document.getElementById(id) }
+    return when (placement) {
+        is SlotPlacement.Element -> node?.let { SpliceAnchor.Replace(it.nodeId) }
+        is SlotPlacement.Below -> node?.let { SpliceAnchor.Below(it.nodeId) }
+        is SlotPlacement.Above -> node?.let { SpliceAnchor.Above(it.nodeId) }
+        is SlotPlacement.TopOfGroup -> node?.let { SpliceAnchor.TopOf(it.nodeId) }
+        SlotPlacement.Top -> SpliceAnchor.Top
+    }
+}
+
+/** The splice of this slot at [anchor]. */
+private fun SlotEntry.splice(
+    declarationIndex: Int,
+    anchor: SpliceAnchor,
+): SlotSplice =
+    SlotSplice(
+        markerId = markerId,
+        anchor = anchor,
+        order = order,
+        declarationIndex = declarationIndex,
+        unclipped = clipping == SlotClipping.None,
+    )
+
+/** Measures each spliced slot's box at its on-screen size; unplaced slots are skipped. */
+private fun measureSlots(
+    measurables: List<Measurable>,
+    entries: List<SlotEntry?>,
+    frame: SlotFrame,
+    templateToScreen: Affine,
+    hitShapes: SlotHitShapes,
+): List<PlacedSlotBox> {
+    val placed = ArrayList<PlacedSlotBox>()
+    for (index in measurables.indices) {
+        val entry = entries[index]
+        val layout = entry?.let { slotPose(it, frame.spliced, templateToScreen) }?.let { pose -> slotLayout(pose) }
+        if (entry != null && layout != null) {
+            val placeable = measurables[index].measure(Constraints.fixed(layout.widthPx, layout.heightPx))
+            placed +=
+                PlacedSlotBox(
+                    placeable = placeable,
+                    layer = entry.layer,
+                    layout = layout,
+                    zIndex = hitZIndex(frame, entry.markerId),
+                    hitShape = hitShapes.shapeFor(entry, frame.spliced, Affine.scale(layout.unitsPerPxX, layout.unitsPerPxY)),
+                )
+        }
+    }
+    return placed
+}
+
+/**
+ * Where a slot's box lands on screen. [unscaled] is `A = templateToScreen · frame · T(box.xy + c) · R(θ)`
+ * with `c` the box centre: the slot's transform to its box centre, without its own scale.
+ */
+internal class SlotPose(
+    internal val geometry: SlotGeometry,
+    internal val unscaled: Affine,
+) {
+    /** Box space (`0..box.width × 0..box.height`, user units) to screen: `A · S(scale) · T(-c)`. */
+    internal val boxToScreen: Affine
+        get() =
+            unscaled *
+                Affine.scale(geometry.scaleX, geometry.scaleY) *
+                Affine.translate(-geometry.box.width / 2f, -geometry.box.height / 2f)
+}
+
+/**
+ * The pose of [entry] in [spliced] under [templateToScreen], or `null` when the slot has no
+ * marker or no box. Reads the slot's geometry, so callers see its current state.
+ */
+internal fun slotPose(
+    entry: SlotEntry,
+    spliced: SplicedTree,
+    templateToScreen: Affine,
+): SlotPose? {
+    val frameCtm = spliced.frames[entry.markerId] ?: return null
+    val geometry =
+        entry.geometry() ?: spliced.elementBoxes[entry.markerId]?.let { box -> SlotGeometry(box) } ?: return null
+    val box = geometry.box
+    val radians = geometry.rotationDegrees * PI.toFloat() / HALF_TURN_DEGREES
+    val unscaled =
+        templateToScreen * frameCtm * Affine.translate(box.x + box.width / 2f, box.y + box.height / 2f) * Affine.rotate(radians)
+    return SlotPose(geometry, unscaled)
+}
+
+/**
+ * The on-screen layout of a slot at [pose]: the content measures `box.size × (|A·x̂|, |A·ŷ|)`
+ * pixels, its on-screen size excluding the slot's own scale.
+ */
+private fun slotLayout(pose: SlotPose): SlotLayout {
+    val box = pose.geometry.box
+    val unscaled = pose.unscaled
+    val widthPx = (box.width * hypot(unscaled.a, unscaled.b)).roundToInt().coerceAtLeast(MIN_SLOT_PX)
+    val heightPx = (box.height * hypot(unscaled.c, unscaled.d)).roundToInt().coerceAtLeast(MIN_SLOT_PX)
+    val unitsPerPxX = box.width / widthPx
+    val unitsPerPxY = box.height / heightPx
+    return SlotLayout(
+        widthPx = widthPx,
+        heightPx = heightPx,
+        geometry = pose.geometry,
+        unitsPerPxX = unitsPerPxX,
+        unitsPerPxY = unitsPerPxY,
+        input =
+            overlayPlacement(
+                Rect(0f, 0f, widthPx.toFloat(), heightPx.toFloat()),
+                pose.boxToScreen * Affine.scale(unitsPerPxX, unitsPerPxY),
+            ),
+    )
+}
+
+/**
+ * Writes the terms that map the recorded content onto its box into [layer]: scale by the
+ * slot scale times units per pixel and rotate, both about the content centre, then translate
+ * the centre onto the box centre. The marker's CTM supplies every ancestor transform.
+ */
+private fun SlotLayout.applyTo(layer: GraphicsLayer) {
+    val pivotX = widthPx / 2f
+    val pivotY = heightPx / 2f
+    val box = geometry.box
+    layer.pivotOffset = Offset(pivotX, pivotY)
+    layer.scaleX = geometry.scaleX * unitsPerPxX
+    layer.scaleY = geometry.scaleY * unitsPerPxY
+    layer.rotationZ = geometry.rotationDegrees
+    layer.translationX = box.x + box.width / 2f - pivotX
+    layer.translationY = box.y + box.height / 2f - pivotY
+}
