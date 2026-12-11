@@ -122,12 +122,56 @@ public final class com/parsleyj/vektor/compose/SlotGeometry {
 public abstract interface class com/parsleyj/vektor/compose/SlotPlacement {
 }
 
+public final class com/parsleyj/vektor/compose/SlotPlacement$Above : com/parsleyj/vektor/compose/SlotPlacement {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/parsleyj/vektor/compose/SlotPlacement$Above;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/compose/SlotPlacement$Above;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/compose/SlotPlacement$Above;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/compose/SlotPlacement$Below : com/parsleyj/vektor/compose/SlotPlacement {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/parsleyj/vektor/compose/SlotPlacement$Below;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/compose/SlotPlacement$Below;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/compose/SlotPlacement$Below;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/parsleyj/vektor/compose/SlotPlacement$Element : com/parsleyj/vektor/compose/SlotPlacement {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun copy (Ljava/lang/String;)Lcom/parsleyj/vektor/compose/SlotPlacement$Element;
 	public static synthetic fun copy$default (Lcom/parsleyj/vektor/compose/SlotPlacement$Element;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/compose/SlotPlacement$Element;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/compose/SlotPlacement$Top : com/parsleyj/vektor/compose/SlotPlacement {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/parsleyj/vektor/compose/SlotPlacement$Top;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/compose/SlotPlacement$TopOfGroup : com/parsleyj/vektor/compose/SlotPlacement {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/parsleyj/vektor/compose/SlotPlacement$TopOfGroup;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/compose/SlotPlacement$TopOfGroup;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/compose/SlotPlacement$TopOfGroup;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/lang/String;
 	public fun hashCode ()I

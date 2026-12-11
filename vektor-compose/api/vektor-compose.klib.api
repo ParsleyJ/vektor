@@ -43,6 +43,32 @@ final enum class com.parsleyj.vektor.compose/SvgPointerKind : kotlin/Enum<com.pa
 }
 
 sealed interface com.parsleyj.vektor.compose/SlotPlacement { // com.parsleyj.vektor.compose/SlotPlacement|null[0]
+    final class Above : com.parsleyj.vektor.compose/SlotPlacement { // com.parsleyj.vektor.compose/SlotPlacement.Above|null[0]
+        constructor <init>(kotlin/String) // com.parsleyj.vektor.compose/SlotPlacement.Above.<init>|<init>(kotlin.String){}[0]
+
+        final val id // com.parsleyj.vektor.compose/SlotPlacement.Above.id|{}id[0]
+            final fun <get-id>(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.Above.id.<get-id>|<get-id>(){}[0]
+
+        final fun component1(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.Above.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.parsleyj.vektor.compose/SlotPlacement.Above // com.parsleyj.vektor.compose/SlotPlacement.Above.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.compose/SlotPlacement.Above.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.parsleyj.vektor.compose/SlotPlacement.Above.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.Above.toString|toString(){}[0]
+    }
+
+    final class Below : com.parsleyj.vektor.compose/SlotPlacement { // com.parsleyj.vektor.compose/SlotPlacement.Below|null[0]
+        constructor <init>(kotlin/String) // com.parsleyj.vektor.compose/SlotPlacement.Below.<init>|<init>(kotlin.String){}[0]
+
+        final val id // com.parsleyj.vektor.compose/SlotPlacement.Below.id|{}id[0]
+            final fun <get-id>(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.Below.id.<get-id>|<get-id>(){}[0]
+
+        final fun component1(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.Below.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.parsleyj.vektor.compose/SlotPlacement.Below // com.parsleyj.vektor.compose/SlotPlacement.Below.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.compose/SlotPlacement.Below.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.parsleyj.vektor.compose/SlotPlacement.Below.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.Below.toString|toString(){}[0]
+    }
+
     final class Element : com.parsleyj.vektor.compose/SlotPlacement { // com.parsleyj.vektor.compose/SlotPlacement.Element|null[0]
         constructor <init>(kotlin/String) // com.parsleyj.vektor.compose/SlotPlacement.Element.<init>|<init>(kotlin.String){}[0]
 
@@ -54,6 +80,25 @@ sealed interface com.parsleyj.vektor.compose/SlotPlacement { // com.parsleyj.vek
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.compose/SlotPlacement.Element.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.compose/SlotPlacement.Element.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.Element.toString|toString(){}[0]
+    }
+
+    final class TopOfGroup : com.parsleyj.vektor.compose/SlotPlacement { // com.parsleyj.vektor.compose/SlotPlacement.TopOfGroup|null[0]
+        constructor <init>(kotlin/String) // com.parsleyj.vektor.compose/SlotPlacement.TopOfGroup.<init>|<init>(kotlin.String){}[0]
+
+        final val id // com.parsleyj.vektor.compose/SlotPlacement.TopOfGroup.id|{}id[0]
+            final fun <get-id>(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.TopOfGroup.id.<get-id>|<get-id>(){}[0]
+
+        final fun component1(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.TopOfGroup.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.parsleyj.vektor.compose/SlotPlacement.TopOfGroup // com.parsleyj.vektor.compose/SlotPlacement.TopOfGroup.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.compose/SlotPlacement.TopOfGroup.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.parsleyj.vektor.compose/SlotPlacement.TopOfGroup.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.TopOfGroup.toString|toString(){}[0]
+    }
+
+    final object Top : com.parsleyj.vektor.compose/SlotPlacement { // com.parsleyj.vektor.compose/SlotPlacement.Top|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.compose/SlotPlacement.Top.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.parsleyj.vektor.compose/SlotPlacement.Top.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.parsleyj.vektor.compose/SlotPlacement.Top.toString|toString(){}[0]
     }
 }
 
@@ -206,7 +251,11 @@ final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_FlashConfig$st
 final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_LinkActivation$stableprop // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_LinkActivation$stableprop|#static{}com_parsleyj_vektor_compose_LinkActivation$stableprop[0]
 final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_OverlayItem$stableprop // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_OverlayItem$stableprop|#static{}com_parsleyj_vektor_compose_OverlayItem$stableprop[0]
 final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotGeometry$stableprop // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotGeometry$stableprop|#static{}com_parsleyj_vektor_compose_SlotGeometry$stableprop[0]
+final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Above$stableprop // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Above$stableprop|#static{}com_parsleyj_vektor_compose_SlotPlacement_Above$stableprop[0]
+final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Below$stableprop // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Below$stableprop|#static{}com_parsleyj_vektor_compose_SlotPlacement_Below$stableprop[0]
 final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Element$stableprop // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Element$stableprop|#static{}com_parsleyj_vektor_compose_SlotPlacement_Element$stableprop[0]
+final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Top$stableprop // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Top$stableprop|#static{}com_parsleyj_vektor_compose_SlotPlacement_Top$stableprop[0]
+final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_TopOfGroup$stableprop // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_TopOfGroup$stableprop|#static{}com_parsleyj_vektor_compose_SlotPlacement_TopOfGroup$stableprop[0]
 final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SvgIssues$stableprop // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SvgIssues$stableprop|#static{}com_parsleyj_vektor_compose_SvgIssues$stableprop[0]
 final val com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SvgPointerEvent$stableprop // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SvgPointerEvent$stableprop|#static{}com_parsleyj_vektor_compose_SvgPointerEvent$stableprop[0]
 
@@ -217,7 +266,11 @@ final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_FlashConfig$st
 final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_LinkActivation$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_LinkActivation$stableprop_getter|com_parsleyj_vektor_compose_LinkActivation$stableprop_getter(){}[0]
 final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_OverlayItem$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_OverlayItem$stableprop_getter|com_parsleyj_vektor_compose_OverlayItem$stableprop_getter(){}[0]
 final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotGeometry$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotGeometry$stableprop_getter|com_parsleyj_vektor_compose_SlotGeometry$stableprop_getter(){}[0]
+final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Above$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Above$stableprop_getter|com_parsleyj_vektor_compose_SlotPlacement_Above$stableprop_getter(){}[0]
+final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Below$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Below$stableprop_getter|com_parsleyj_vektor_compose_SlotPlacement_Below$stableprop_getter(){}[0]
 final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Element$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Element$stableprop_getter|com_parsleyj_vektor_compose_SlotPlacement_Element$stableprop_getter(){}[0]
+final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Top$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_Top$stableprop_getter|com_parsleyj_vektor_compose_SlotPlacement_Top$stableprop_getter(){}[0]
+final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_TopOfGroup$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SlotPlacement_TopOfGroup$stableprop_getter|com_parsleyj_vektor_compose_SlotPlacement_TopOfGroup$stableprop_getter(){}[0]
 final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SvgIssues$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SvgIssues$stableprop_getter|com_parsleyj_vektor_compose_SvgIssues$stableprop_getter(){}[0]
 final fun com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SvgPointerEvent$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.compose/com_parsleyj_vektor_compose_SvgPointerEvent$stableprop_getter|com_parsleyj_vektor_compose_SvgPointerEvent$stableprop_getter(){}[0]
 final fun com.parsleyj.vektor.compose/computeOverlay(kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable>, com.parsleyj.vektor.compose/DebugOverlay): kotlin.collections/List<com.parsleyj.vektor.compose/OverlayItem> // com.parsleyj.vektor.compose/computeOverlay|computeOverlay(kotlin.collections.List<com.parsleyj.vektor.core.projection.Renderable>;com.parsleyj.vektor.compose.DebugOverlay){}[0]

@@ -15,7 +15,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -385,12 +384,8 @@ public fun Vektor(
                 if (hasSlots) {
                     // Placed before the canvas: the slots record their content
                     // before the template draws it at their markers.
-                    SlotHost(hostState, document, canvasTree, fit, slots)
-                    LaunchedEffect(hostState) {
-                        snapshotFlow { hostState.published }.collect { frame ->
-                            frame?.let { reportSkewedSlots(it, liveOnIssue) }
-                        }
-                    }
+                    val reporter = remember { SlotIssueReporter(liveOnIssue) }
+                    SlotHost(hostState, document, canvasTree, fit, reporter, slots)
                 }
                 Canvas(Modifier.fillMaxSize()) {
                     val frame = publishedFrame(hostState, hasSlots)

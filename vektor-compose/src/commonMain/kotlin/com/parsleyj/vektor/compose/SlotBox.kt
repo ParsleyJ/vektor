@@ -26,10 +26,12 @@ import kotlin.math.roundToInt
 private const val HALF_TURN_DEGREES: Float = 180f
 
 /**
- * One declared slot, carried to [SlotHost] as the [SlotBox]'s layout id. [markerId] is the id
- * of the slot's marker in the spliced tree; [layer] holds the content's recording.
+ * One declared slot, carried to [SlotHost] as the [SlotBox]'s layout id. [key] is its host key;
+ * [markerId] is the id of the slot's marker in the spliced tree; [layer] holds the content's
+ * recording.
  */
 internal data class SlotEntry(
+    val key: Any,
     val markerId: NodeId,
     val placement: SlotPlacement,
     val geometry: () -> SlotGeometry?,

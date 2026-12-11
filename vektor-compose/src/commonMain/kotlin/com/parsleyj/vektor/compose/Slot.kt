@@ -13,16 +13,36 @@ public sealed interface SlotPlacement {
     /**
      * Replaces element [id]. The slot box defaults to the element's bounds, and the element's
      * clip, mask, opacity, blend and filter apply to the slot content. An id that matches no
-     * element places nothing.
+     * element places nothing and reports a Warning.
      */
     public data class Element(
         val id: String,
     ) : SlotPlacement
+
+    /** Painted just below element [id], in [id]'s parent frame. */
+    public data class Below(
+        val id: String,
+    ) : SlotPlacement
+
+    /** Painted just above element [id], in [id]'s parent frame. */
+    public data class Above(
+        val id: String,
+    ) : SlotPlacement
+
+    /** Painted above every child of group [id], in that group's child frame. */
+    public data class TopOfGroup(
+        val id: String,
+    ) : SlotPlacement
+
+    /** Painted above the whole document, in root user space (template coordinates). */
+    public data object Top : SlotPlacement
 }
 
 /**
  * A slot box plus rotation and scale. [box] is in user units of the slot's frame; for
- * [SlotPlacement.Element] that is the element's local frame (the frame of its bounds).
+ * [SlotPlacement.Element] that is the element's local frame (the frame of its bounds), for
+ * [SlotPlacement.Below] and [SlotPlacement.Above] the anchor's parent frame, for
+ * [SlotPlacement.TopOfGroup] the group's child frame and for [SlotPlacement.Top] root user space.
  *
  * The slot content is measured at the box's on-screen pixel size. Rotation and scale apply
  * about the box centre as a visual transform, like `graphicsLayer`: they do not change the
@@ -66,12 +86,16 @@ public sealed interface VektorSlotScope {
      * so template elements painted later cover it and enclosing clips, masks, opacity and
      * blend apply to it like to a raster image there.
      *
-     * - [key] is the stable host key of the slot.
+     * - [key] is the stable host key of the slot: its content state survives a change of
+     *   [order], [placement] or [geometry]. To keep state across a reorder of the
+     *   declarations themselves, declare slots in a loop under Compose's own `key(key)`, as for
+     *   any list.
      * - [order] breaks ties between slots at the same placement: a higher value paints higher;
      *   equal orders keep declaration order.
      * - [geometry] is read only in layout, never in composition, so changing the state it
      *   reads moves the slot without recomposition. For [SlotPlacement.Element], `null` means
-     *   the element's own box.
+     *   the element's own box; for every other placement, `null` hides the slot and reports a
+     *   Warning.
      * - [modifier] applies to the box the content is laid out in; what it draws is recorded
      *   with the content.
      */
@@ -102,7 +126,7 @@ internal object DefaultVektorSlotScope : VektorSlotScope {
         androidx.compose.runtime.key(key) {
             val markerId = remember { NodeId.mint() }
             val layer = rememberGraphicsLayer()
-            val entry = SlotEntry(markerId, placement, geometry, order, clipping, layer)
+            val entry = SlotEntry(key, markerId, placement, geometry, order, clipping, layer)
             SlotBox(entry, modifier, content)
         }
     }

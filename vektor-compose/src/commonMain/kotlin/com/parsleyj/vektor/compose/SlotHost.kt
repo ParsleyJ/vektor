@@ -37,6 +37,11 @@ import kotlin.math.roundToInt
  */
 private const val SLOT_SKEW_EPSILON = 1e-4f
 
+/** How a diagnostic names a placement target. */
+private const val ELEMENT_LABEL = "element id"
+private const val GROUP_LABEL = "group id"
+private const val DOCUMENT_TOP_LABEL = "the document top"
+
 /** Smallest slot content size in pixels: a box under a pixel wide still lays out one. */
 private const val MIN_SLOT_PX = 1
 
@@ -114,6 +119,7 @@ internal fun SlotHost(
     document: SvgDocument,
     canvasTree: List<Renderable>,
     fit: Affine,
+    reporter: SlotIssueReporter,
     slots: @Composable VektorSlotScope.() -> Unit,
 ) {
     Layout(
@@ -122,14 +128,16 @@ internal fun SlotHost(
     ) { measurables, constraints ->
         val entries = measurables.map { measurable -> measurable.layoutId as? SlotEntry }
         val declared = entries.filterNotNull()
+        val anchors = declared.map { entry -> entry.anchor(document) }
         val frame =
             state.update(
                 canvasTree = canvasTree,
                 fit = fit,
-                splices = declared.mapIndexedNotNull { index, entry -> entry.splice(index, document) },
+                splices = declared.mapIndexedNotNull { index, entry -> anchors[index]?.let { entry.splice(index, it) } },
                 layers = declared.associateBy({ entry -> entry.markerId }, { entry -> entry.layer }),
             )
         val placed = measureSlots(measurables, entries, frame)
+        reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer })
         layout(constraints.minWidth, constraints.minHeight) {
             for (slot in placed) {
                 slot.layout.applyTo(slot.layer)
@@ -150,25 +158,93 @@ internal fun publishedFrame(
         null
     }
 
-/** Reports each slot of [frame] whose frame is skewed: its input and semantics drop the skew. */
-internal fun reportSkewedSlots(
-    frame: SlotFrame,
-    onIssue: (SvgIssue) -> Unit,
+/**
+ * Reports slot problems through [onIssue], each at most once per slot while it stays declared:
+ * a placement naming no element, an anchor missing from the canvas tree, a missing geometry on
+ * a placement with no default box, and a skewed frame (the slot's input and semantics drop the
+ * skew). A slot that stops being declared is forgotten, so a problem that returns is reported
+ * again.
+ */
+internal class SlotIssueReporter(
+    private val onIssue: (SvgIssue) -> Unit,
 ) {
-    for (entry in frame.spliced.frames) {
-        val skewX = (frame.fit * entry.value).decompose().skewX
-        if (abs(skewX) > SLOT_SKEW_EPSILON) {
-            onIssue(
-                SvgIssue(
-                    Severity.Warning,
-                    "slot under a skewed transform: skewX=$skewX rad (markerId=${entry.key.raw}); " +
-                        "the slot paints with the skew, but its input and semantics are placed without it",
-                    null,
-                ),
-            )
+    private val reported: MutableSet<SlotProblem> = LinkedHashSet()
+
+    internal fun report(
+        declared: List<SlotEntry>,
+        anchors: List<SpliceAnchor?>,
+        frame: SlotFrame,
+        placedLayers: Set<GraphicsLayer>,
+    ) {
+        val markers = declared.mapTo(HashSet()) { entry -> entry.markerId }
+        reported.retainAll { problem -> problem.markerId in markers }
+        for (index in declared.indices) {
+            val entry = declared[index]
+            val marker = entry.markerId
+            val frameCtm = frame.spliced.frames[marker]
+            val target = describe(entry.placement)
+            if (anchors[index] == null) {
+                warn(
+                    SlotProblem(marker, SlotProblemKind.UnknownElement),
+                    SvgIssue(Severity.Warning, "slot '${entry.key}' names $target, which does not exist; it places nothing", null),
+                )
+            } else if (marker in frame.spliced.missingAnchors) {
+                warn(
+                    SlotProblem(marker, SlotProblemKind.MissingAnchor),
+                    SvgIssue(
+                        Severity.Warning,
+                        "slot '${entry.key}' names $target, which is not in the painted tree; it places nothing",
+                        null,
+                    ),
+                )
+            } else if (frameCtm != null && entry.layer !in placedLayers) {
+                warn(
+                    SlotProblem(marker, SlotProblemKind.MissingGeometry),
+                    SvgIssue(Severity.Warning, "slot '${entry.key}' has no geometry and no default box for $target; it is hidden", null),
+                )
+            }
+            val skewX = frameCtm?.let { ctm -> (frame.fit * ctm).decompose().skewX } ?: 0f
+            if (abs(skewX) > SLOT_SKEW_EPSILON) {
+                warn(
+                    SlotProblem(marker, SlotProblemKind.Skew),
+                    SvgIssue(
+                        Severity.Warning,
+                        "slot '${entry.key}' under a skewed transform: skewX=$skewX rad; " +
+                            "the slot paints with the skew, but its input and semantics are placed without it",
+                        null,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun warn(
+        problem: SlotProblem,
+        issue: SvgIssue,
+    ) {
+        if (reported.add(problem)) {
+            onIssue(issue)
         }
     }
 }
+
+/** What is wrong with one slot; one warning per [SlotProblem]. */
+private data class SlotProblem(
+    val markerId: NodeId,
+    val kind: SlotProblemKind,
+)
+
+private enum class SlotProblemKind { UnknownElement, MissingAnchor, MissingGeometry, Skew }
+
+/** What [placement] names, for a diagnostic. */
+private fun describe(placement: SlotPlacement): String =
+    when (placement) {
+        is SlotPlacement.Element -> "$ELEMENT_LABEL '${placement.id}'"
+        is SlotPlacement.Below -> "$ELEMENT_LABEL '${placement.id}'"
+        is SlotPlacement.Above -> "$ELEMENT_LABEL '${placement.id}'"
+        is SlotPlacement.TopOfGroup -> "$GROUP_LABEL '${placement.id}'"
+        SlotPlacement.Top -> DOCUMENT_TOP_LABEL
+    }
 
 /**
  * A slot's on-screen layout. The content is [widthPx] × [heightPx] pixels; the recording
@@ -191,27 +267,40 @@ private class PlacedSlotBox(
     val layout: SlotLayout,
 )
 
-/** The splice of this slot, or `null` when its placement names no element of [document]. */
-private fun SlotEntry.splice(
-    declarationIndex: Int,
-    document: SvgDocument,
-): SlotSplice? {
-    val anchor: SpliceAnchor? =
-        when (placement) {
-            is SlotPlacement.Element -> {
-                document.getElementById(placement.id)?.let { node -> SpliceAnchor.Replace(node.nodeId) }
-            }
-        }
-    return anchor?.let { target ->
-        SlotSplice(
-            markerId = markerId,
-            anchor = target,
-            order = order,
-            declarationIndex = declarationIndex,
-            unclipped = clipping == SlotClipping.None,
-        )
+/** The element id [placement] names, or `null` for [SlotPlacement.Top]. */
+private fun anchorId(placement: SlotPlacement): String? =
+    when (placement) {
+        is SlotPlacement.Element -> placement.id
+        is SlotPlacement.Below -> placement.id
+        is SlotPlacement.Above -> placement.id
+        is SlotPlacement.TopOfGroup -> placement.id
+        SlotPlacement.Top -> null
+    }
+
+/** The splice anchor of [entry] in [document], or `null` when its placement names no element. */
+private fun SlotEntry.anchor(document: SvgDocument): SpliceAnchor? {
+    val node = anchorId(placement)?.let { id -> document.getElementById(id) }
+    return when (placement) {
+        is SlotPlacement.Element -> node?.let { SpliceAnchor.Replace(it.nodeId) }
+        is SlotPlacement.Below -> node?.let { SpliceAnchor.Below(it.nodeId) }
+        is SlotPlacement.Above -> node?.let { SpliceAnchor.Above(it.nodeId) }
+        is SlotPlacement.TopOfGroup -> node?.let { SpliceAnchor.TopOf(it.nodeId) }
+        SlotPlacement.Top -> SpliceAnchor.Top
     }
 }
+
+/** The splice of this slot at [anchor]. */
+private fun SlotEntry.splice(
+    declarationIndex: Int,
+    anchor: SpliceAnchor,
+): SlotSplice =
+    SlotSplice(
+        markerId = markerId,
+        anchor = anchor,
+        order = order,
+        declarationIndex = declarationIndex,
+        unclipped = clipping == SlotClipping.None,
+    )
 
 /** Measures each spliced slot's box at its on-screen size; unplaced slots are skipped. */
 private fun measureSlots(
