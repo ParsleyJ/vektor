@@ -2,13 +2,20 @@ package com.parsleyj.vektor.compose.composition
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.compose.SlotClipping
+import com.parsleyj.vektor.compose.SlotPlacement
+import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** With [com.parsleyj.vektor.compose.SlotClipping.Template] the template clips a slot like a raster image there. */
 @OptIn(ExperimentalTestApi::class)
@@ -97,6 +104,76 @@ class SlotClipTest {
             val px = pixels("c")
             px.assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "content inside the box")
             px.assertColorAt(5f, 5f, Color.White, TOLERANCE, "oversized content outside the box")
+        }
+
+    /** R18: with `None` the element's clip is lifted and the box clip is gone, so the slot shows past both. */
+    @Test
+    fun clipping_none_shows_overflow() =
+        runComposeUiTest {
+            val defs = """<defs><clipPath id="own"><circle cx="50" cy="50" r="35"/></clipPath></defs>"""
+            setContent {
+                SlottedCanvas(
+                    svg("$defs${photo("clip-path=\"url(#own)\"")}"),
+                    "none",
+                    clipping = SlotClipping.None,
+                    content = { Box(Modifier.requiredSize(1000.dp).background(SlotBlue)) },
+                )
+            }
+            waitForIdle()
+            val none = pixels("none")
+            none.assertColorAt(12f, 12f, SlotBlue, TOLERANCE, "None lifts the element clip")
+            none.assertColorAt(5f, 5f, SlotBlue, TOLERANCE, "None has no box clip")
+        }
+
+    /** R18: lifting an ancestor clip frees the slot and keeps clipping its siblings. */
+    @Test
+    fun clipping_none_keeps_clipping_siblings() =
+        runComposeUiTest {
+            val defs = """<defs><clipPath id="band"><rect x="0" y="25" width="100" height="50"/></clipPath></defs>"""
+            val sibling = """<rect x="0" y="0" width="100" height="100" fill="#00ff00"/>"""
+            setContent {
+                SlottedCanvas(
+                    svg("$defs<g clip-path=\"url(#band)\">$sibling${photo()}</g>"),
+                    "c",
+                    clipping = SlotClipping.None,
+                    content = { Box(Modifier.requiredSize(1000.dp).background(SlotBlue)) },
+                )
+            }
+            waitForIdle()
+            val px = pixels("c")
+            px.assertColorAt(5f, 5f, SlotBlue, TOLERANCE, "slot escapes the band")
+            px.assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "slot over the sibling")
+        }
+
+    /** R18: a filter around the clip makes it unliftable; one warning, and the clip stays. */
+    @Test
+    fun unliftable_clip_warns_once() =
+        runComposeUiTest {
+            val defs =
+                """
+                <defs>
+                  <clipPath id="band"><rect x="0" y="25" width="100" height="50"/></clipPath>
+                  <filter id="blur"><feGaussianBlur stdDeviation="1"/></filter>
+                </defs>
+                """
+            val sibling = """<rect x="0" y="0" width="100" height="100" fill="#00ff00"/>"""
+            val issues = mutableListOf<SvgIssue>()
+            setContent {
+                Box(Modifier.requiredSize(100.dp)) {
+                    Vektor(
+                        svg = svg("$defs<g clip-path=\"url(#band)\" filter=\"url(#blur)\">$sibling${photo()}</g>"),
+                        modifier = Modifier.fillMaxSize(),
+                        onIssue = { issues += it },
+                    ) {
+                        Slot(key = "photo", placement = SlotPlacement.Element("photo"), clipping = SlotClipping.None) {
+                            Box(Modifier.fillMaxSize().background(SlotBlue))
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            val warnings = issues.filter { it.severity == Severity.Warning && "filter encloses" in it.message }
+            assertEquals(1, warnings.size, "one unliftable-clip warning; got $issues")
         }
 }
 

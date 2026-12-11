@@ -175,7 +175,7 @@ internal fun publishedFrame(
 /**
  * Reports slot problems through [onIssue], each at most once per slot while it stays declared:
  * a placement naming no element, an anchor missing from the canvas tree, a missing geometry on
- * a placement with no default box, and a skewed frame (the slot's input and semantics drop the
+ * a placement with no default box, a clip that cannot be lifted off an unclipped slot, and a skewed frame (the slot's input and semantics drop the
  * skew). A slot that stops being declared is forgotten, so a problem that returns is reported
  * again.
  */
@@ -217,6 +217,16 @@ internal class SlotIssueReporter(
                     SvgIssue(Severity.Warning, "slot '${entry.key}' has no geometry and no default box for $target; it is hidden", null),
                 )
             }
+            if (marker in frame.spliced.unliftableClips) {
+                warn(
+                    SlotProblem(marker, SlotProblemKind.UnliftableClip),
+                    SvgIssue(
+                        Severity.Warning,
+                        "slot '${entry.key}' is unclipped, but a filter encloses its clip; the clip stays on the slot",
+                        null,
+                    ),
+                )
+            }
             val skewX = frameCtm?.let { ctm -> (frame.fit * ctm).decompose().skewX } ?: 0f
             if (abs(skewX) > SLOT_SKEW_EPSILON) {
                 warn(
@@ -248,7 +258,7 @@ private data class SlotProblem(
     val kind: SlotProblemKind,
 )
 
-private enum class SlotProblemKind { UnknownElement, MissingAnchor, MissingGeometry, Skew }
+private enum class SlotProblemKind { UnknownElement, MissingAnchor, MissingGeometry, Skew, UnliftableClip }
 
 /** What [placement] names, for a diagnostic. */
 private fun describe(placement: SlotPlacement): String =
