@@ -92,9 +92,11 @@ private class SvgPainter(
  * @param contentScale how the document's viewBox is scaled to fit the available
  *   space. Semantics match `androidx.compose.foundation.Image`:
  *   [ContentScale.Fit] (the default) scales uniformly to the smaller axis,
- *   letterboxing the other; [ContentScale.Crop] fills and clips;
+ *   letterboxing the other; [ContentScale.Crop] scales to fill;
  *   [ContentScale.FillBounds] stretches non-uniformly; [ContentScale.None]
- *   applies no scaling. Ignored when [document] has no viewBox.
+ *   applies no scaling. Ignored when [document] has no viewBox. The painter
+ *   does not clip: content that overflows the draw size (as with Crop) is
+ *   cut only if the host clips, as `Image` does.
  * @param alignment where scaled content is anchored within the canvas when
  *   [contentScale] leaves empty space. Defaults to [Alignment.Center]; RTL is
  *   honoured for start/end-relative alignments.

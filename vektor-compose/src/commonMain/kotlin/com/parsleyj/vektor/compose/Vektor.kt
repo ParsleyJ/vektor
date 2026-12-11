@@ -96,10 +96,13 @@ internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()
  * @param contentScale how the document's viewBox is scaled to fit the canvas.
  *   Semantics match `androidx.compose.foundation.Image`: [ContentScale.Fit]
  *   (the default) scales uniformly to fit the smaller axis, letterboxing the
- *   other (SVG `xMidYMid meet` equivalent); [ContentScale.Crop] scales to fill
- *   and clips; [ContentScale.FillBounds] stretches non-uniformly;
+ *   other (SVG `xMidYMid meet` equivalent); [ContentScale.Crop] scales to fill;
+ *   [ContentScale.FillBounds] stretches non-uniformly;
  *   [ContentScale.None] applies no scaling. When [document] has no `viewBox`,
  *   this parameter is ignored and the content renders at its intrinsic size.
+ *   Unlike `Image`, `Vektor` does not clip to its bounds: content that
+ *   overflows (Crop, geometry outside the viewBox, unclipped slots) paints
+ *   past the canvas. Add `Modifier.clipToBounds()` to contain it.
  * @param alignment where the scaled content is anchored within the canvas when
  *   [contentScale] leaves empty space (e.g. the letterbox bars produced by
  *   [ContentScale.Fit]). Defaults to [Alignment.Center]. RTL is honoured for
