@@ -146,3 +146,14 @@ internal val STRUCT_DISPLAY_VISIBILITY_SVG: String =
   <rect x="130" y="90" width="30" height="30" fill="#F5A623"/>
 </svg>
     """.trimIndent()
+
+/** "Slot z-order": the circle follows the slot-target rect in document order. */
+internal val SLOT_Z_ORDER_SVG: String =
+    """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
+  <rect x="0" y="0" width="200" height="120" fill="#EDEDF2"/>
+  <rect id="slot-target" x="20" y="30" width="110" height="50" fill="#3373D9"/>
+  <circle cx="130" cy="55" r="38" fill="#E6404D" fill-opacity="0.55"/>
+  <text x="100" y="110" font-family="sans-serif" font-size="8" text-anchor="middle" fill="#333333">circle comes after the rect in the document</text>
+</svg>
+    """.trimIndent()

@@ -442,6 +442,13 @@ internal object Catalog {
                             content = { SlotDispatchDemo() },
                         ),
                         CustomExample(
+                            title = "Slot z-order",
+                            description =
+                                "A translucent circle follows the slot in document order, so it should be " +
+                                    "drawn over the slotted button; toggle the slot to compare.",
+                            content = { SlotZOrderDemo() },
+                        ),
+                        CustomExample(
                             title = "Reactive mutation",
                             description =
                                 "A slider drives the centre circle's radius through SvgDocument.set; " +

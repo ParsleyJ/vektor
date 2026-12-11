@@ -110,6 +110,10 @@ private fun isSampleCopy(
             }
         }
 
+        "$SAMPLE_PATH/SlotZOrderDemo.kt" -> {
+            function == "SlotZOrderDemo" && name == "Text" && argument.isArgument(call, "text", 0)
+        }
+
         "$SAMPLE_PATH/DemoDocument.kt" -> {
             function == "buildInitialDocument" && name == "title" && argument.isArgument(call, "text", 0) && call.isInArtworkDocument()
         }
