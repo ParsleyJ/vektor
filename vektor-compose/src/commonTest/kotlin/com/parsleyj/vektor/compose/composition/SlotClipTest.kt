@@ -2,9 +2,11 @@ package com.parsleyj.vektor.compose.composition
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
@@ -120,6 +122,39 @@ class SlotClipTest {
                 )
             }
             waitForIdle()
+            val none = pixels("none")
+            none.assertColorAt(12f, 12f, SlotBlue, TOLERANCE, "None lifts the element clip")
+            none.assertColorAt(5f, 5f, SlotBlue, TOLERANCE, "None has no box clip")
+        }
+
+    /**
+     * R17, R18: beside an unclipped slot, a `Template` slot keeps its clip. `Vektor` does not clip
+     * its drawing to its own bounds, for template content and `None` slots alike, so overflow
+     * that should stay inside the canvas needs a host `clipToBounds`; inside it the overflow
+     * still shows.
+     */
+    @Test
+    fun clipping_none_overflow_stays_inside_a_clipped_host() =
+        runComposeUiTest {
+            val defs = """<defs><clipPath id="own"><circle cx="50" cy="50" r="35"/></clipPath></defs>"""
+            val document = svg("$defs${photo("clip-path=\"url(#own)\"")}")
+            setContent {
+                Row {
+                    SlottedCanvas(document, "template")
+                    Box(Modifier.clipToBounds()) {
+                        SlottedCanvas(
+                            document,
+                            "none",
+                            clipping = SlotClipping.None,
+                            content = { Box(Modifier.requiredSize(1000.dp).background(SlotBlue)) },
+                        )
+                    }
+                }
+            }
+            waitForIdle()
+            val template = pixels("template")
+            template.assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "Template slot inside its clip")
+            template.assertColorAt(12f, 12f, Color.White, TOLERANCE, "Template slot outside its clip")
             val none = pixels("none")
             none.assertColorAt(12f, 12f, SlotBlue, TOLERANCE, "None lifts the element clip")
             none.assertColorAt(5f, 5f, SlotBlue, TOLERANCE, "None has no box clip")
