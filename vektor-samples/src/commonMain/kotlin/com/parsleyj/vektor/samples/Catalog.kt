@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.samples
 
+import com.parsleyj.vektor.samples.slots.SLOTS_EXAMPLE_GROUP
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -580,6 +581,7 @@ internal object Catalog {
                         ),
                     ),
             ),
+            SLOTS_EXAMPLE_GROUP,
         )
 
     /**

@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 
 internal const val SAMPLE_PATH: String = "vektor-samples/src/commonMain/kotlin/com/parsleyj/vektor/samples"
+internal const val SLOTS_DEMO_PATH: String = "$SAMPLE_PATH/slots"
 internal const val DESKTOP_LAUNCHER_PATH: String = "desktopApp/src/main/kotlin/com/parsleyj/vektor/main.kt"
 
 private val svgRoot = Regex("^<svg(?=\\s|>)")
@@ -43,7 +44,12 @@ internal fun isInlineSampleContent(
     path: String,
     literal: KtExpression,
 ): Boolean {
-    if (path.substringBeforeLast('/') != SAMPLE_PATH && path != DESKTOP_LAUNCHER_PATH) {
+    val directory = path.substringBeforeLast('/')
+    if (directory == SLOTS_DEMO_PATH && !path.endsWith("Svgs.kt")) {
+        // The Slots demos are all sample content: UI copy, template ids, artwork and layout numbers.
+        return literal is KtStringTemplateExpression || literal is KtConstantExpression
+    }
+    if (directory != SAMPLE_PATH && directory != SLOTS_DEMO_PATH && path != DESKTOP_LAUNCHER_PATH) {
         return false
     }
     val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
