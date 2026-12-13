@@ -23,7 +23,7 @@ Today no named family can ever be honoured:
   the Compose generics (`serif`, `sans-serif`, `monospace`, `cursive`) and
   sends every other name to `FontFamily.Default`. Its KDoc says by-name lookup
   is "not currently supported".
-- The July demo stash ("TEMP demo: Photosi cover viewer") patched the `else`
+- A July cover-viewer demo stash patched the `else`
   branch with a global `TempFontRegistry.families[name]` map. That is the idea
   this ADR replaces: a global mutable registry keyed on the lowercased first
   name, with no fallback and no diagnostics.
