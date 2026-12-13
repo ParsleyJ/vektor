@@ -4,7 +4,9 @@ The agent-facing rules live in `.claude/rules/talkative-*.md`. Konsist scans
 `src/main`, `src/*Main`, `src/test`, `src/*Test` and `src/testFixtures` in
 vektor-core, vektor-build, vektor-build-ksp, vektor-parser, vektor-render,
 vektor-compose, vektor-conformance, vektor-konsist, vektor-test-support,
-vektor-samples, androidApp, desktopApp and webApp. This includes platform actuals,
+vektor-samples, androidApp, desktopApp and webApp, plus the published-artifact
+consumers `verification/consumers/jvm-kotlin` and `verification/consumers/replay`.
+`verification/consumers/perf` and `jvm-java` are not scanned. This includes platform actuals,
 the KSP processor, and the conformance and test harnesses. Generated outputs
 (including KSP) and vendored submodules live outside these authored roots.
 Gradle build logic and the Swift iOS launcher are outside the Kotlin source-set
@@ -38,6 +40,8 @@ from its main source set, so K-01 applies there.
 | K-16 | In, except `runBlocking` | In | The kit's `runBlocking` ban is production-only; tests may bridge a synchronous runner to suspending code. Unscoped work and ambient dispatchers still hinder repeatable tests. |
 | K-17 | In | In | Tests and demos should use injected time, randomness and IDs for reproducible behavior. |
 | K-18 | In | In | VeKTor extension beyond the kit: no source set is exempt, because a stale ticket reference misleads in tests and demos as much as in the library. |
+| K-19 | In | In | VeKTor extension: role packages keep their direction in every source set. |
+| K-20 | In | In | VeKTor extension: a test reaching another module's internals is an edge like any other. Friend grants open main compilations only, so friend-opened symbols are checked in main sources. |
 
 Kotlin 2.4.21 does not have Kotlin 2.5's name-based destructuring. Access domain
 properties explicitly. Map iteration (`for ((key, value) in map)`), Map.Entry
@@ -192,6 +196,16 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   Limitation: a bare all-digit `#222` or `#080` is read as a colour when a colour
   word (colour, fill, stroke, background, hex, rgb) precedes it on the same line;
   otherwise it counts as a reference. Production main findings cannot be baselined.
+- **K-19 (VeKTor extension):** Role packages follow ADR-0035 by package name. A
+  package segment `internal.domain`, `internal.inbound` or `internal.outbound`
+  gives the role; the lowercase segment after `inbound`/`outbound` names one
+  adapter. Domain code may not import or fully qualify an adapter package or a
+  platform, UI, DI or I/O namespace (`android.`, `androidx.`, `org.jetbrains.compose.`,
+  `org.koin.`, Skia/Skiko, `java.io.`/`nio.`/`net.`, `javax.`, `kotlinx.browser.`,
+  `platform.`). An adapter may not name another adapter. No role packages exist
+  yet, so the rule passes on today's code; fixtures prove it.
+- **K-20 (VeKTor extension):** Every cross-module edge is declared in the edge
+  manifest. See the section below.
 
 ## Baseline workflow
 
@@ -213,3 +227,54 @@ baselines in one command:
 
 Review the diff for unexpected growth and run again without the flag. A missing
 or empty file means the rule has no grandfathered findings.
+
+## Edge manifest
+
+`config/konsist/edges.tsv` lists every edge between scanned modules. It is
+separate from the `K-*.txt` baselines and is never rewritten by
+`-PupdateKonsistBaselines`. The first line is the header; each row has eight
+tab-separated, non-empty fields, sorted by the first six, which form the key:
+
+| Field | Meaning |
+| --- | --- |
+| consumer, provider | Module paths, e.g. `vektor-build`, `verification/consumers/replay` |
+| sourceSet | Consumer source set (`commonMain`, `jvmTest`, `main` for a bare `dependencies {}`), or `-` |
+| variant | Gradle configuration for `module`, compile task for `friend-grant`, else `-` |
+| signature | Qualified provider symbol, the compiler flag for `friend-grant`, or `-` |
+| access | `module`, `friend-grant`, `internal` or `string` |
+| owner | Accountable owner id from `verification/ownership-map.md` (`O1`...) |
+| reason | Why the edge exists |
+
+Access kinds:
+
+- `module`: a `projects.x`, `project(":x")` or `com.parsleyj:vektor-x:` dependency
+  in a scanned `build.gradle.kts`, read as text.
+- `friend-grant`: a `-Xfriend-paths`, `-Xfriend-modules`, `-friend-modules` or
+  `associateWith(` literal. The provider is the script's single `project(":x")`;
+  the variant is the nearest preceding `"compile..."` task name.
+- `internal`: a source file using another module's declaration that sits in an
+  `internal` package or, where a friend grant opens the provider, carries the
+  `internal` modifier. The signature drops `.Companion`.
+- `string`: added by hand. It holds while the consumer's main sources contain the
+  exact literal `"<signature>"` and the provider declares that name.
+
+Each access kind is a separate `K-20` test. New (undeclared) and stale (declared,
+no longer found) rows both fail. To add an edge, add the row the failure prints,
+with an owner and a reason; to remove one, delete the row. A detector that
+misfires can be withdrawn by putting `@Ignore("reason")` on its test: Gradle
+reports it skipped, its rows stay in the manifest, and work touching that access
+kind waits until the detector is repaired.
+
+Known limits, all syntactic (there is no type resolution):
+
+- A friend member (a property or function inside a class) matches by simple name
+  when the file also names its class and no public declaration in the provider
+  shares the name. It can report a same-named local or consumer symbol (the
+  `SvgDocument.parentOf` row is such a match) and misses a member reached only
+  through an inferred type.
+- Members of an internal class are reported through the class, not one by one.
+- Same-package and star-imported top-level names count when the provider declares
+  that exact qualified name. Typealiases and import aliases are not followed.
+- A string edge built from a template (`"$PACKAGE.$NAME"`) cannot be checked.
+- Build scripts are parsed as text: dependencies added through helper functions,
+  variables or `buildSrc` conventions are not seen.

@@ -1,0 +1,48 @@
+consumer	provider	sourceSet	variant	signature	access	owner	reason
+androidApp	vektor-samples	main	implementation	-	module	O11	host shell launches the sample catalog
+desktopApp	vektor-samples	main	implementation	-	module	O11	host shell launches the sample catalog
+vektor-build	vektor-build-ksp	main	kspCommonMainMetadata	-	module	O2	KSP processor that generates the DSL twins from commonMain
+vektor-build	vektor-core	-	compileAndroidMain	-Xfriend-paths	friend-grant	O1	edit layer mutates the document through core internals
+vektor-build	vektor-core	-	compileKotlinIosArm64	-friend-modules	friend-grant	O1	edit layer mutates the document through core internals
+vektor-build	vektor-core	-	compileKotlinIosSimulatorArm64	-friend-modules	friend-grant	O1	edit layer mutates the document through core internals
+vektor-build	vektor-core	-	compileKotlinJs	-Xfriend-modules	friend-grant	O1	edit layer mutates the document through core internals
+vektor-build	vektor-core	-	compileKotlinJvm	-Xfriend-paths	friend-grant	O1	edit layer mutates the document through core internals
+vektor-build	vektor-core	-	compileKotlinMetadata	-Xfriend-paths	friend-grant	O1	edit layer mutates the document through core internals
+vektor-build	vektor-core	-	compileKotlinWasmJs	-Xfriend-modules	friend-grant	O1	edit layer mutates the document through core internals
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.SvgDocument.fromRoot	internal	O1	rebuilds a document from an edited root
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.SvgDocument.parentOf	internal	O1	name match; SvgReorder calls the public build extension of the same name, kept until type resolution tells them apart
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.appendInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.getAttrInternal	internal	O1	attribute read without public validation
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.indexInParentInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.moveInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.nodeIdForSvgId	internal	O1	id lookup for edit targets
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.parentContainerInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.removeInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.replaceInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.setAttrInternal	internal	O1	attribute write without public validation
+vektor-build	vektor-core	commonMain	api	-	module	O2	provider types appear in the consumer public API
+vektor-build	vektor-test-support	commonTest	implementation	-	module	O2	test fixtures and document builders for tests
+vektor-build-ksp	vektor-build	main	-	com.parsleyj.vektor.build.DslTwin	string	O2	KSP processor finds the annotation by its qualified name
+vektor-compose	vektor-build	commonTest	implementation	-	module	O8	test fixtures and document builders for tests
+vektor-compose	vektor-render	commonMain	api	-	module	O8	provider types appear in the consumer public API
+vektor-compose	vektor-test-support	commonTest	implementation	-	module	O8	test fixtures and document builders for tests
+vektor-core	vektor-build	commonTest	implementation	-	module	O1	test fixtures and document builders for tests
+vektor-core	vektor-test-support	commonTest	implementation	-	module	O1	test fixtures and document builders for tests
+vektor-parser	vektor-build	commonMain	implementation	-	module	O3	consumer implementation calls the provider
+vektor-parser	vektor-core	commonMain	implementation	-	module	O3	consumer implementation calls the provider
+vektor-parser	vektor-test-support	commonTest	implementation	-	module	O3	test fixtures and document builders for tests
+vektor-render	vektor-build	commonTest	implementation	-	module	O7	test fixtures and document builders for tests
+vektor-render	vektor-build	jvmTest	implementation	-	module	O7	test fixtures and document builders for tests
+vektor-render	vektor-core	commonMain	api	-	module	O7	provider types appear in the consumer public API
+vektor-render	vektor-parser	commonMain	api	-	module	O7	provider types appear in the consumer public API
+vektor-render	vektor-parser	jvmTest	implementation	-	module	O7	test fixtures and document builders for tests
+vektor-render	vektor-test-support	commonTest	implementation	-	module	O7	test fixtures and document builders for tests
+vektor-samples	vektor-build	commonMain	implementation	-	module	O11	consumer implementation calls the provider
+vektor-samples	vektor-compose	commonMain	implementation	-	module	O11	consumer implementation calls the provider
+vektor-test-support	vektor-build	commonMain	api	-	module	O10	shared test helpers build and inspect documents
+vektor-test-support	vektor-core	commonMain	api	-	module	O10	shared test helpers build and inspect documents
+verification/consumers/jvm-kotlin	vektor-build	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
+verification/consumers/jvm-kotlin	vektor-render	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
+verification/consumers/replay	vektor-build	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
+verification/consumers/replay	vektor-render	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
+webApp	vektor-samples	commonMain	implementation	-	module	O11	host shell launches the sample catalog

@@ -28,6 +28,11 @@ private const val SCOPE_PROBE_PARENT = "vektor-konsist/build"
 private const val SCOPE_PROBE_PREFIX = "scope-"
 private const val RENDER_MODULE = "vektor-render"
 private const val SAMPLES_MODULE = "vektor-samples"
+private const val CORE_MODULE = "vektor-core"
+private const val BUILD_MODULE = "vektor-build"
+private const val PARSER_MODULE = "vektor-parser"
+private const val CORE_MAIN = "$CORE_MODULE/src/commonMain/kotlin/com/parsleyj/vektor/core"
+private const val PARSER_MAIN = "$PARSER_MODULE/src/commonMain/kotlin/com/parsleyj/vektor/parser"
 private const val TEST_PROBE = "$RENDER_MODULE/src/jvmTest/kotlin/Probe.kt"
 private const val SAMPLE_PROBE = "$SAMPLES_MODULE/src/commonMain/kotlin/Probe.kt"
 private const val GENERATED_PROBE = "$RENDER_MODULE/build/generated/ksp/jvmTest/kotlin/Probe.kt"
@@ -96,6 +101,28 @@ public class TalkativeCodeTest {
 
     @Test
     public fun `K-18 no tracker references in comments`(): Unit = verify("K-18", ::trackerReferences)
+
+    @Test
+    public fun `K-19 role packages depend inward`(): Unit = verify("K-19", ::rolePackageImports)
+
+    @Test
+    public fun `K-20 edge manifest is well-formed`() {
+        assertTrue(edgeManifest.isNotEmpty(), "$EDGE_MANIFEST_PATH declares no edges")
+    }
+
+    // Each detector is its own test so a faulty one can be withdrawn with @Ignore for repair.
+    @Test
+    public fun `K-20 module edges match the manifest`(): Unit = verifyEdges(EdgeAccess.MODULE, buildScriptEdges)
+
+    @Test
+    public fun `K-20 friend grants match the manifest`(): Unit = verifyEdges(EdgeAccess.FRIEND, buildScriptEdges)
+
+    @Test
+    public fun `K-20 internal uses match the manifest`(): Unit =
+        verifyEdges(EdgeAccess.INTERNAL, internalUses(sources, sources, friendPairs(buildScriptEdges)))
+
+    @Test
+    public fun `K-20 string edges match the manifest`(): Unit = verifyEdges(EdgeAccess.STRING, stringEdges(edgeManifest, sources))
 }
 
 public class ReviewRuleTest {
@@ -688,6 +715,143 @@ public class ReviewRuleTest {
             )
         assertEquals(emptyList(), trackerReferences(source).map { it.identity })
     }
+
+    @Test
+    public fun `K-19 flags sibling adapters and platform types in role packages`() {
+        val inbound =
+            fixture(
+                """
+            package com.parsleyj.vektor.render.internal.inbound.gesture
+            import com.parsleyj.vektor.render.internal.outbound.skia.SkiaCanvas
+            import com.parsleyj.vektor.render.internal.inbound.keyboard.KeyMap
+            fun wire() = com.parsleyj.vektor.render.internal.outbound.cache.Cache()
+            """,
+            )
+        val domain =
+            fixture(
+                """
+            package com.parsleyj.vektor.render.internal.domain
+            import org.koin.core.module.Module
+            import androidx.compose.ui.graphics.Canvas
+            import com.parsleyj.vektor.render.internal.inbound.gesture.Tap
+            """,
+            )
+        assertEquals(
+            listOf("adapter-imports-adapter", "adapter-imports-adapter", "adapter-imports-adapter"),
+            rolePackageImports(inbound).map { it.reason },
+        )
+        assertEquals(
+            listOf("domain-imports-platform", "domain-imports-platform", "domain-imports-adapter"),
+            rolePackageImports(domain).map { it.reason },
+        )
+    }
+
+    @Test
+    public fun `K-19 accepts adapters wired through the domain`() {
+        val sources =
+            listOf(
+                """
+                package com.parsleyj.vektor.render.internal.inbound.gesture
+                import com.parsleyj.vektor.render.internal.domain.Scene
+                import com.parsleyj.vektor.render.internal.inbound.gesture.detail.Velocity
+                import androidx.compose.ui.input.pointer.PointerEvent
+                """,
+                """
+                package com.parsleyj.vektor.render.internal.outbound.skia
+                import com.parsleyj.vektor.render.internal.domain.Scene
+                import org.jetbrains.skia.Canvas
+                """,
+                """
+                package com.parsleyj.vektor.render.internal.domain
+                import com.parsleyj.vektor.core.model.SvgDocument
+                import kotlinx.coroutines.flow.Flow
+                """,
+            ).map(::fixture)
+        assertEquals(emptyList(), sources.flatMap(::rolePackageImports).map { it.reason })
+    }
+
+    @Test
+    public fun `K-20 rejects an import or qualified call of another module's internals`() {
+        val provider =
+            listOf(
+                fixture("package com.parsleyj.vektor.parser.internal\npublic class Lexer").copy(path = "$PARSER_MAIN/internal/Lexer.kt"),
+                fixture("package com.parsleyj.vektor.core.internal\npublic const val FRAGMENT_PREFIX: String = \"#\"")
+                    .copy(path = "$CORE_MAIN/internal/Fragments.kt"),
+            )
+        val render =
+            fixture("package com.parsleyj.vektor.render\nimport com.parsleyj.vektor.parser.internal.Lexer\nfun lex() = Lexer()")
+                .copy(path = "$RENDER_MODULE/src/commonMain/kotlin/Lex.kt")
+        val build =
+            fixture("package com.parsleyj.vektor.build\nfun prefix() = com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX")
+                .copy(path = "$BUILD_MODULE/src/commonMain/kotlin/Prefix.kt")
+        val detected = internalUses(listOf(render, build), provider, emptySet())
+        assertEquals(
+            listOf(
+                "New undeclared edge: $BUILD_MODULE\t$CORE_MODULE\tcommonMain\t-\tcom.parsleyj.vektor.core.internal.FRAGMENT_PREFIX\tinternal",
+                "New undeclared edge: $RENDER_MODULE\t$PARSER_MODULE\tcommonMain\t-\tcom.parsleyj.vektor.parser.internal.Lexer\tinternal",
+            ),
+            manifestMismatches(EdgeAccess.INTERNAL, detected, emptyList()),
+        )
+    }
+
+    @Test
+    public fun `K-20 rejects a hidden friend grant and the internals it opens`() {
+        val script =
+            """
+            kotlin { sourceSets { commonMain.dependencies { api(project(":vektor-core")) } } }
+            tasks.named("compileKotlinJvm") { compilerOptions.freeCompilerArgs.add("-Xfriend-paths=/tmp/core.jar") }
+            """
+        val edges = scriptEdges(PARSER_MODULE, script)
+        assertEquals(
+            listOf("New undeclared edge: $PARSER_MODULE\t$CORE_MODULE\t-\tcompileKotlinJvm\t-Xfriend-paths\tfriend-grant"),
+            manifestMismatches(EdgeAccess.FRIEND, edges, emptyList()),
+        )
+        val parser =
+            fixture(
+                "package com.parsleyj.vektor.parser\nimport com.parsleyj.vektor.core.model.SvgDocument\nfun find(doc: SvgDocument) = doc.nodeById(\"a\")",
+            ).copy(path = "$PARSER_MAIN/Find.kt")
+        val opened = internalUses(listOf(parser), listOf(coreDocument()), friendPairs(edges))
+        assertEquals(setOf("com.parsleyj.vektor.core.model.SvgDocument.nodeById"), opened.map { it.signature }.toSet())
+    }
+
+    @Test
+    public fun `K-20 accepts declared wiring and reports stale rows`() {
+        val script = "kotlin { sourceSets { commonMain.dependencies { api(projects.vektorCore) } } }"
+        val moduleEdge = Edge(BUILD_MODULE, CORE_MODULE, "commonMain", "api", NOT_APPLICABLE, EdgeAccess.MODULE)
+        val friendUse =
+            Edge(
+                BUILD_MODULE,
+                CORE_MODULE,
+                "commonMain",
+                NOT_APPLICABLE,
+                "com.parsleyj.vektor.core.model.SvgDocument.nodeById",
+                EdgeAccess.INTERNAL,
+            )
+        val twin = Edge("vektor-build-ksp", BUILD_MODULE, "main", NOT_APPLICABLE, "com.parsleyj.vektor.build.DslTwin", EdgeAccess.STRING)
+        val manifest = listOf(moduleEdge, friendUse, twin).map { ManifestRow(it, owner = "O2", reason = "fixture") }
+        val build =
+            fixture(
+                "package com.parsleyj.vektor.build\nimport com.parsleyj.vektor.core.model.SvgDocument\nfun find(doc: SvgDocument) = doc.nodeById(\"a\")",
+            ).copy(path = "$BUILD_MODULE/src/commonMain/kotlin/Find.kt")
+        val friends = setOf(FriendPair(BUILD_MODULE, CORE_MODULE))
+        assertEquals(emptyList(), manifestMismatches(EdgeAccess.MODULE, scriptEdges(BUILD_MODULE, script), manifest))
+        assertEquals(
+            emptyList(),
+            manifestMismatches(EdgeAccess.INTERNAL, internalUses(listOf(build), listOf(coreDocument()), friends), manifest),
+        )
+        assertEquals(
+            listOf("Remove stale edge: ${friendUse.key}"),
+            manifestMismatches(EdgeAccess.INTERNAL, internalUses(listOf(build), listOf(coreDocument()), emptySet()), manifest),
+        )
+        assertEquals(
+            listOf("Remove stale edge: ${twin.key}"),
+            manifestMismatches(EdgeAccess.STRING, stringEdges(manifest, listOf(build)), manifest),
+        )
+    }
+
+    private fun coreDocument(): Source =
+        fixture("package com.parsleyj.vektor.core.model\npublic class SvgDocument { internal fun nodeById(id: String): Int = 0 }")
+            .copy(path = "$CORE_MAIN/model/SvgDocument.kt")
 }
 
 internal data class Source(
@@ -743,6 +907,32 @@ private fun loadSources(
 }
 
 private val sources: List<Source> by lazy { loadSources(repository, requiredProperty("konsist.modules").split(',')) }
+
+private val edgeManifest: List<ManifestRow> by lazy { parseEdgeManifest(repository.resolve(EDGE_MANIFEST_PATH).readLines()) }
+
+private val buildScriptEdges: Set<Edge> by lazy {
+    requiredProperty("konsist.modules")
+        .split(',')
+        .flatMap { module ->
+            val script: File = repository.resolve("$module/build.gradle.kts")
+            if (script.isFile) {
+                scriptEdges(module, script.readText())
+            } else {
+                emptySet()
+            }
+        }.toSet()
+}
+
+private fun verifyEdges(
+    access: EdgeAccess,
+    detected: Set<Edge>,
+) {
+    val mismatches = manifestMismatches(access, detected, edgeManifest)
+    assertTrue(
+        mismatches.isEmpty(),
+        "$EDGE_MANIFEST_PATH ${access.label} mismatch; add or remove rows by hand:\n${mismatches.joinToString("\n")}",
+    )
+}
 
 private fun fixture(text: String): Source =
     Source("fixture.kt", KtPsiFactory(sources.first().psi.project, markGenerated = false).createFile(text.trimIndent()))
