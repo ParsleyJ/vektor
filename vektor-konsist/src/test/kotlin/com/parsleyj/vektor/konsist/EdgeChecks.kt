@@ -53,6 +53,8 @@ private val friendFlag = Regex(""""(-X?friend-(?:paths|modules))[="]""")
 private val associateCall = Regex("""\bassociateWith\(""")
 private val compilationName = Regex(""""(compile\w*)"""")
 private val upperCase = Regex("[A-Z]")
+private const val INTERNAL_SEGMENT = "internal"
+private val roleSegments: Set<String> = setOf("domain", "inbound", "outbound")
 
 private val qualifiedRoots: List<String> =
     listOf("com.", "org.", "android.", "androidx.", "java.", "javax.", "kotlinx.", "platform.")
@@ -290,6 +292,26 @@ internal fun rolePackageImports(source: Source): List<Finding> {
         reason?.let { Finding(reference.element, it, reference.name) }
     }
 }
+
+/**
+ * True when [packageName] has an `internal` segment not followed by `domain`, `inbound` or `outbound`.
+ * Deeper subpackages of a role package are inside the roles.
+ */
+internal fun isOutsideRolePackages(packageName: String): Boolean {
+    val segments = packageName.split('.')
+    return segments.indices.any { index ->
+        segments[index] == INTERNAL_SEGMENT && segments.getOrNull(index + 1) !in roleSegments
+    }
+}
+
+/** Sorted distinct packages of main [sources] that hold code under `internal` outside the three role packages. */
+internal fun internalPackagesOutsideRoles(sources: List<Source>): List<String> =
+    sources
+        .filterNot { it.isTestSource }
+        .map { it.psi.packageFqName.asString() }
+        .filter(::isOutsideRolePackages)
+        .distinct()
+        .sorted()
 
 private fun parseManifestRow(
     lineNumber: Int,
