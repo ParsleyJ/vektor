@@ -49,9 +49,9 @@ import com.parsleyj.vektor.render.DocumentProjectionCache
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.RenderKoin
 import com.parsleyj.vektor.render.SlotPainter
-import com.parsleyj.vektor.render.SvgAwareImageDecoder
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.encodeImage
+import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
 import com.parsleyj.vektor.render.platformTextMeasurer
 import com.parsleyj.vektor.render.reportDroppedEffectPrimitives
 import com.parsleyj.vektor.render.reportUnresolvedFonts

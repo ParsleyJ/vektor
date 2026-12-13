@@ -172,9 +172,10 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   exact companion signature (owner, name, parameter types and return type).
   Review that values are immutable and functions really construct or parse.
 - **K-15:** `ImageDecoding.skiko.kt` is a broad-catch exception because it adapts
-  a platform decoder's failures to a nullable return. In `SvgImageDecoding.kt`,
-  only the catch directly around the nested SVG parse in `SvgAwareImageDecoder.decode`
-  may translate parser exceptions to an unresolved image (`null`); the parser
+  a platform decoder's failures to a nullable return. In
+  `render/internal/outbound/NestedSvgBindings.kt`, only the single catch around
+  the nested SVG parse in `VektorNestedSvgParser.parse` may translate parser
+  exceptions to `NestedParse.Unparseable` (an unresolved image); the parser
   has no single documented exception for this boundary. Invalid UTF-8 is
   handled separately as `CharacterCodingException`. Empty catches still fail.
    Apart from the JVM parity inspection above, there are no K-14 boundary

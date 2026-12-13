@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 /**
  * Characterization of the image-loading path behind
  * [VektorRasterizer.prepareSvg] and [VektorRasterizer.rasterize]:
- * [SvgAwareImageDecoder] over [DefaultImageDecoder], the nested-SVG
+ * [com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder] over [DefaultImageDecoder], the nested-SVG
  * recursion guard, intrinsic sizes, foreign handles, issue order, font
  * lookups and the projection cache's treatment of the caller's decoder.
  *
