@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.internal.domain.LoadAssets
+import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
+import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.ExpandUses
@@ -58,6 +61,32 @@ internal val coreToCanvasModule: Module =
         single<ToCanvas> { RootFitToCanvas() }
     }
 
+/** Koin parameter index of the per-call [AssetResolver] for [LoadAssets]. */
+internal const val LOAD_ASSETS_RESOLVER_PARAMETER: Int = 0
+
+/** Koin parameter index of the per-call [ImageDecoder] for [LoadAssets]. */
+internal const val LOAD_ASSETS_DECODER_PARAMETER: Int = 1
+
+/**
+ * The [LoadAssets] use case, apart from the projection stages and
+ * [ToCanvas]: it runs before [VektorPipeline.renderTree], not inside it.
+ *
+ * A `factory`, because its outbound adapters wrap per-call values: look it
+ * up with `parametersOf(resolver, decoder)` (an [AssetResolver] then an
+ * [ImageDecoder], at [LOAD_ASSETS_RESOLVER_PARAMETER] and
+ * [LOAD_ASSETS_DECODER_PARAMETER]). Indexed, not by type, so one object
+ * implementing both ports cannot be picked up in the wrong role.
+ */
+internal val coreAssetsModule: Module =
+    module {
+        factory { parameters ->
+            LoadAssets(
+                ResolverAssetSource(parameters.get<AssetResolver>(LOAD_ASSETS_RESOLVER_PARAMETER)),
+                DecoderImageCodec(parameters.get<ImageDecoder>(LOAD_ASSETS_DECODER_PARAMETER)),
+            )
+        }
+    }
+
 /**
  * Isolated Koin container for `:vektor-core`, per Koin's documented
  * SDK pattern: the library never calls `startKoin`, so a consuming
@@ -67,5 +96,5 @@ internal val coreToCanvasModule: Module =
  * across Gradle-module boundaries.
  */
 internal object CoreKoin {
-    internal val koin: Koin = koinApplication { modules(corePipelineModule, coreToCanvasModule) }.koin
+    internal val koin: Koin = koinApplication { modules(corePipelineModule, coreToCanvasModule, coreAssetsModule) }.koin
 }
