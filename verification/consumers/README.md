@@ -79,6 +79,16 @@ are labelled by SVG id.
   oracle role, schema mismatch, malformed row, missing oracle).
 - Oracles and runs are git-ignored.
 
+`verification/negative-controls.sh /abs/root [oracle-dir]` proves the
+comparator catches real regressions in the recorded evidence, not just in its
+unit tests: it copies the oracle to a temp dir, first compares it unmutated
+(must PASS), then widens the `groups` element box of the stroked `frames` group
+slot by 1.0 and drops the spread's
+`slot:textbox1` element box, each on a fresh copy, and requires exit code 1
+with the mutated case named. The original oracle is never touched (its digest
+is checked before and after); it prints one `OK`/`BAD` line per control and
+exits 0 only if all three behave.
+
 Cases:
 
 - `parse/policy-order`: wrong root and a mixed document, strict and lenient,
@@ -97,7 +107,8 @@ Cases:
   a replacement load.
 - `slots/replacement-box`: `spliceSlots` element boxes, frames, paint order,
   clip chains, missing anchors and the spliced tree on a small template and on
-  the reference spread; geometric rows name their unit (template units or
+  the reference spread, plus group slots on the spread (`decor`, the stroked
+  `frames`, `overlay`); geometric rows name their unit (template units or
   canvas px).
 - `text/default-and-explicit`: headless default measurer vs explicit
   instance vs explicit `null`, with and without text.
