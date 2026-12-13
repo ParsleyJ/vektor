@@ -51,6 +51,19 @@ class SlotSpliceTest {
         assertTrue(result.missingAnchors.isEmpty())
     }
 
+    /** R1: a stroked path's slot box is its geometry box, not the stroke-outset paint bounds. */
+    @Test
+    fun `replace_uses_geometry_box_without_stroke`() {
+        val stroked = leaf().copy(bounds = Rect(-1f, -1f, 12f, 12f))
+
+        val result = listOf<Renderable>(stroked).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(stroked.nodeId))))
+
+        val envelope = assertIs<Container>(result.tree.single())
+        assertEquals(square, assertIs<SlotMarker>(envelope.children.single()).bounds)
+        assertEquals(square, envelope.bounds)
+        assertEquals(square, result.elementBoxes[slotA])
+    }
+
     /** R1 */
     @Test
     fun `replace_keeps_group_effect_and_replaces_children`() {
