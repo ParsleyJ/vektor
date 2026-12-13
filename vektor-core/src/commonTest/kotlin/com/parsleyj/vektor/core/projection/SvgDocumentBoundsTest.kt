@@ -174,8 +174,8 @@ class SvgDocumentBoundsTest {
         val geometry = BasicShapesProjectGeometry()
         val shift = Affine.translate(40f, 60f)
         val shiftedGeometry =
-            ProjectGeometry { document, isSlot, viewport, onIssue ->
-                geometry(document, isSlot, viewport, onIssue).map { it.withCtm(shift * it.ctm) }
+            ProjectGeometry { document, viewport, onIssue ->
+                geometry(document, viewport, onIssue).map { it.withCtm(shift * it.ctm) }
             }
         val pipeline = VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), shiftedGeometry, RootFitToCanvas())
 

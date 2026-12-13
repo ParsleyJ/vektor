@@ -38,7 +38,7 @@ class DisplayNoneProjectionTest {
                     circle(cx = 10f, cy = 10f, r = 5f, style = Style(display = Display.None))
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         assertTrue(
             root.children.isEmpty(),
             "display:none circle must produce no children in the container; " +
@@ -60,7 +60,7 @@ class DisplayNoneProjectionTest {
                     }
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         assertTrue(
             root.children.isEmpty(),
             "display:none container must be pruned entirely; got ${root.children.size} children",
@@ -78,7 +78,7 @@ class DisplayNoneProjectionTest {
                     circle(cx = 20f, cy = 0f, r = 5f)
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         assertEquals(
             1,
             root.children.size,
@@ -111,7 +111,7 @@ class DisplayNoneProjectionTest {
                     }
                 }
             }
-        val svgRoot = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val svgRoot = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val groupContainer = assertIs<Container>(svgRoot.children.single())
         assertEquals(
             Rect(5f, 5f, 10f, 10f),
@@ -132,7 +132,7 @@ class DisplayNoneProjectionTest {
                     circle(cx = 10f, cy = 10f, r = 5f)
                 }
             }
-        val tree = pg(doc, { false }, null, NoopIssueSink)
+        val tree = pg(doc, null, NoopIssueSink)
         assertTrue(
             tree.isEmpty(),
             "display:none on the SVG root must produce an empty render tree; got $tree",

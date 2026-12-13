@@ -62,13 +62,6 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
 internal const val MAX_QUALITY: Int = 100
 
 /**
- * Sentinel [DocProjectionKey.isSlotToken] for the full-document (no-slot)
- * render path. Its stable reference identity lets repeated [rasterize]
- * calls on the same document share one cache entry.
- */
-private val SLOT_NONE: (SvgNode) -> Boolean = { false }
-
-/**
  * The `:vektor-render` entry points: headless rasterization ([rasterize],
  * [rasterizeTo], [rasterizeToPng], [rasterizeSvg], [rasterizeSvgTo]), draw
  * preparation ([prepareSvg], [prepareSvgUnloaded]) and tree drawing ([draw]).
@@ -175,7 +168,6 @@ public open class VektorRasterizer internal constructor(
             DocProjectionKey(
                 document = document,
                 resolverToken = assetResolver,
-                isSlotToken = SLOT_NONE,
                 viewport = null,
             )
         val tree =
@@ -424,8 +416,6 @@ public open class VektorRasterizer internal constructor(
      * (plus the platform [DefaultImageDecoder]) and project to a viewBox-space
      * renderable tree.
      *
-     * [isSlot] marks nodes for slot dispatch (default: none — the headless
-     * contract); pass the Compose slot resolver's matcher to engage overlay slots.
      * Lenient: asset problems report through [onIssue] and never throw. `suspend`
      * because asset resolution is asynchronous.
      *
@@ -447,12 +437,11 @@ public open class VektorRasterizer internal constructor(
         document: SvgDocument,
         resolver: AssetResolver,
         onIssue: (SvgIssue) -> Unit = {},
-        isSlot: (SvgNode) -> Boolean = { false },
         fontResolver: FontResolver? = null,
     ): PreparedSvg {
         val decoder = SvgAwareImageDecoder(this, DefaultImageDecoder, resolver, fontResolver = fontResolver)
         val loaded = loadAssets(document, resolver, decoder, onIssue)
-        val tree = pipeline.renderTree(loaded, isSlot, onIssue = onIssue)
+        val tree = pipeline.renderTree(loaded, onIssue = onIssue)
         reportDroppedEffectPrimitives(tree, onIssue)
         return PreparedSvg(this, loaded.root.viewBox, tree, loaded, decoder.decodedSvg)
     }
@@ -468,10 +457,9 @@ public open class VektorRasterizer internal constructor(
      */
     public fun prepareSvgUnloaded(
         document: SvgDocument,
-        isSlot: (SvgNode) -> Boolean = { false },
         onIssue: (SvgIssue) -> Unit = {},
     ): PreparedSvg {
-        val tree = pipeline.renderTree(document, isSlot, onIssue = onIssue)
+        val tree = pipeline.renderTree(document, onIssue = onIssue)
         reportDroppedEffectPrimitives(tree, onIssue)
         return PreparedSvg(this, document.root.viewBox, tree, document)
     }

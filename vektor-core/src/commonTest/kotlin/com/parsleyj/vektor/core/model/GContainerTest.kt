@@ -98,7 +98,7 @@ class GContainerTest {
                     }
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val outer = assertIs<Container>(root.children.single())
         assertEquals(t10, outer.ctm, "outer g carries its own transform only")
         val inner = assertIs<Container>(outer.children.single())
@@ -123,7 +123,7 @@ class GContainerTest {
                     }
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val g = assertIs<Container>(root.children.single())
         assertEquals(Rect(-1f, -1f, 2f, 2f), g.bounds, "g bounds = child AABB in g-local frame")
         assertEquals(Rect(9f, -1f, 2f, 2f), root.bounds, "root bounds = g bounds mapped by g ctm")
@@ -135,7 +135,7 @@ class GContainerTest {
             Build.document {
                 svg(viewBox = null) { g { } }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val g = assertIs<Container>(root.children.single())
         assertEquals(0, g.children.size)
     }

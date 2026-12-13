@@ -149,7 +149,7 @@ class ClipPropertyProjectionTest {
                 }
             }
         val pg = BasicShapesProjectGeometry()
-        val renderables = pg(doc, { false }, null, NoopIssueSink)
+        val renderables = pg(doc, null, NoopIssueSink)
         val root = assertIs<Container>(renderables.single())
         val imageLike = assertIs<ImageLike>(root.children.single())
         val clipDef = imageLike.clip.let(::assertNotNull)
@@ -200,7 +200,7 @@ class ClipPropertyProjectionTest {
                 }
             }
         val pg = BasicShapesProjectGeometry()
-        val renderables = pg(doc, { false }, null, NoopIssueSink)
+        val renderables = pg(doc, null, NoopIssueSink)
         val root = assertIs<Container>(renderables.single())
         val imageLike = assertIs<ImageLike>(root.children.single())
         val clip0 = imageLike.clip.let(::assertNotNull)
@@ -240,7 +240,7 @@ class ClipPropertyProjectionTest {
                 }
             }
         val pg = BasicShapesProjectGeometry()
-        val renderables = pg(doc, { false }, null, NoopIssueSink)
+        val renderables = pg(doc, null, NoopIssueSink)
         val root = assertIs<Container>(renderables.single())
         val pathLike = assertIs<PathLike>(root.children.single())
         assertNull(

@@ -205,7 +205,7 @@ class TextModelTest {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f)
                 }
             }
-        val root = assertIs<Container>(pg(cascade(doc, NoopIssueSink), { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(cascade(doc, NoopIssueSink), null, NoopIssueSink).single())
         assertEquals(1, root.children.size)
         assertIs<PathLike>(root.children.single())
     }
@@ -229,7 +229,7 @@ class TextModelTest {
 
     private fun projectText(doc: SvgDocument): TextLike {
         val cascaded = cascade(doc, NoopIssueSink)
-        val root = assertIs<Container>(pg(cascaded, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(cascaded, null, NoopIssueSink).single())
         return assertIs<TextLike>(root.children.single())
     }
 }

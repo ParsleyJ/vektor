@@ -249,7 +249,7 @@ class SvgPathTest {
             Build.document {
                 svg(viewBox = null) { path { } }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         assertEquals(0, root.children.size)
     }
 
@@ -295,7 +295,7 @@ class SvgPathTest {
     // (see `custom context-parameter helpers compose into the dsl`)
 
     private fun projectSingle(doc: SvgDocument): PathLike {
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         return assertIs<PathLike>(root.children.single())
     }
 }

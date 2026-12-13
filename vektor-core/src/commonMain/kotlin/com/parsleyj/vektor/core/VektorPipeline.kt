@@ -53,10 +53,6 @@ public open class VektorPipeline internal constructor(
      * un-expanded `<use>` reaches it.
      *
      * @param document The document to project.
-     * @param isSlot Predicate marking source nodes for slot dispatch: a node it
-     *   accepts projects to a [SlotMarker] (its subtree pruned) instead of the
-     *   usual renderable. The Compose adapter overlays the resolved composable
-     *   there; the headless rasterize path draws nothing in its place.
      * @param viewport Optional cull rectangle in **user/viewBox space**. `null`
      *   (the default) disables culling entirely. When supplied, a subtree whose
      *   mapped bounds fall entirely outside this rectangle is skipped (returns no
@@ -82,14 +78,13 @@ public open class VektorPipeline internal constructor(
      */
     public fun renderTree(
         document: SvgDocument,
-        isSlot: (SvgNode) -> Boolean = { false },
         viewport: Rect? = null,
         onIssue: (SvgIssue) -> Unit = {},
     ): List<Renderable> {
         val sink = IssueSink(onIssue)
         val expanded = expandUses(document, sink)
         val cascaded = cascadeStyle(expanded, sink)
-        return projectGeometry(cascaded, isSlot, viewport, sink)
+        return projectGeometry(cascaded, viewport, sink)
     }
 
     /**

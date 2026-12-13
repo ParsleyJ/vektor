@@ -357,14 +357,14 @@ class ShapeProjectionTest {
 
     private fun projectSingle(block: context(ContainerScope) () -> Unit): PathLike {
         val doc = Build.document { svg(viewBox = null) { block() } }
-        val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
+        val root = pg(doc, null, NoopIssueSink).single() as Container
         assertEquals(1, root.children.size, "expected exactly one projected leaf")
         return root.children[0] as? PathLike ?: fail("child should be a PathLike")
     }
 
     private fun projectNothing(block: context(ContainerScope) () -> Unit) {
         val doc = Build.document { svg(viewBox = null) { block() } }
-        val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
+        val root = pg(doc, null, NoopIssueSink).single() as Container
         assertEquals(0, root.children.size, "expected no projected leaves")
     }
 }

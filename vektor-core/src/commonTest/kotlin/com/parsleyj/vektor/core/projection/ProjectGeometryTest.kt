@@ -61,7 +61,7 @@ class ProjectGeometryTest {
             svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
                 circle(cx = 50f, cy = 50f, r = 10f, style = Style(fill = redFill))
             }
-        val tree = pg(doc, { false }, null, NoopIssueSink)
+        val tree = pg(doc, null, NoopIssueSink)
         assertEquals(1, tree.size)
         val root = tree[0] as? Container ?: fail("root should be a Container")
         assertEquals(1, root.children.size)
@@ -76,7 +76,7 @@ class ProjectGeometryTest {
             svgDoc {
                 circle(cx = 50f, cy = 60f, r = 10f)
             }
-        val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
+        val root = pg(doc, null, NoopIssueSink).single() as Container
         val leaf = root.children[0] as PathLike
         assertEquals(Rect(40f, 50f, 20f, 20f), leaf.bounds)
     }
@@ -89,7 +89,7 @@ class ProjectGeometryTest {
             svgDoc {
                 c = circle(cx = 0f, cy = 0f, r = 1f, transform = xform)
             }
-        val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
+        val root = pg(doc, null, NoopIssueSink).single() as Container
         val leaf = root.children[0] as PathLike
         assertEquals(xform, leaf.ctm)
         // PathLike.nodeId comes from the source SvgCircle.
@@ -102,7 +102,7 @@ class ProjectGeometryTest {
             svgDoc {
                 circle(cx = 10f, cy = 20f, r = 4f)
             }
-        val leaf = (pg(doc, { false }, null, NoopIssueSink).single() as Container).children[0] as PathLike
+        val leaf = (pg(doc, null, NoopIssueSink).single() as Container).children[0] as PathLike
         val commands = leaf.path.commands
         // MoveTo + 4 CubicTo + Close = 6 commands.
         assertEquals(6, commands.size)
@@ -124,7 +124,7 @@ class ProjectGeometryTest {
                 circle(cx = 10f, cy = 10f, r = 5f)
                 circle(cx = 50f, cy = 50f, r = 5f)
             }
-        val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
+        val root = pg(doc, null, NoopIssueSink).single() as Container
         // Both children have identity ctm and local AABBs:
         //   (5,5)-(15,15) and (45,45)-(55,55)
         // Union: (5,5)-(55,55) → Rect(5, 5, 50, 50).
@@ -134,7 +134,7 @@ class ProjectGeometryTest {
     @Test
     fun `empty SvgSvg projects to an empty Container with zero bounds`() {
         val doc = Build.document { svg(viewBox = null) {} }
-        val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
+        val root = pg(doc, null, NoopIssueSink).single() as Container
         assertEquals(0, root.children.size)
         assertEquals(Rect(0f, 0f, 0f, 0f), root.bounds)
     }
@@ -164,95 +164,11 @@ class ProjectGeometryTest {
     @Test
     fun `renderTree runs the injected ProjectGeometry once`() {
         val geometry = mock<ProjectGeometry>()
-        every { geometry.invoke(any(), any(), any(), any()) } returns emptyList()
+        every { geometry.invoke(any(), any(), any()) } returns emptyList()
         val doc = Build.document { svg(viewBox = null) {} }
         val tree = pipelineWith(geometry).renderTree(doc)
-        verify(VerifyMode.exactly(1)) { geometry.invoke(any(), any(), any(), any()) }
+        verify(VerifyMode.exactly(1)) { geometry.invoke(any(), any(), any()) }
         assertEquals(0, tree.size)
-    }
-
-    @Test
-    fun `renderTree forwards isSlot to projectGeometry`() {
-        val geometry = mock<ProjectGeometry>()
-        every { geometry.invoke(any(), any(), any(), any()) } returns emptyList()
-        val doc = Build.document { svg(viewBox = null) {} }
-        val predicate: (SvgNode) -> Boolean = { true }
-        pipelineWith(geometry).renderTree(doc, isSlot = predicate)
-        verify { geometry.invoke(any(), predicate, any(), any()) }
-    }
-
-    @Test
-    fun `isSlot match on a shape emits a SlotMarker carrying node-local ctm and bounds`() {
-        val xform = Affine.translate(5f, 7f)
-        lateinit var c: SvgCircle
-        val doc =
-            svgDoc {
-                c = circle(cx = 50f, cy = 60f, r = 10f, transform = xform)
-            }
-        val root = pg(doc, { it === c }, null, NoopIssueSink).single() as Container
-        val marker = root.children.single() as? SlotMarker ?: fail("child should be a SlotMarker")
-        assertEquals(c.nodeId, marker.nodeId)
-        assertEquals(SlotUnderlyingKind.Geometry, marker.underlyingKind)
-        // ctm is node-local (the fit/ancestor transforms are applied later);
-        // bounds is the geometry AABB, independent of the ctm.
-        assertEquals(xform, marker.ctm)
-        assertEquals(Rect(40f, 50f, 20f, 20f), marker.bounds)
-        // The marker carries the post-expansion source node directly.
-        assertSame(c, marker.node)
-        // The underlying PathLike is NOT emitted for the matched node.
-        assertTrue(root.children.none { it is PathLike }, "the slotted shape's PathLike must be dropped")
-    }
-
-    @Test
-    fun `isSlot match on text emits a SlotMarker tagged Text with the generous estimate`() {
-        lateinit var t: SvgText
-        val doc =
-            svgDoc {
-                t = text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"Hi" }
-            }
-        val root = pg(doc, { it === t }, null, NoopIssueSink).single() as Container
-        val marker = root.children.single() as? SlotMarker ?: fail("child should be a SlotMarker")
-        assertEquals(t.nodeId, marker.nodeId)
-        assertEquals(SlotUnderlyingKind.Text, marker.underlyingKind)
-        // Reuses the core text-bounds estimate: width = chars·fontSize,
-        // box = (anchor.x − w, anchor.y − 2·font, 2w, 4·font).
-        assertEquals(Rect(-38f, -8f, 96f, 96f), marker.bounds)
-        assertTrue(root.children.none { it is TextLike }, "the slotted text's TextLike must be dropped")
-    }
-
-    @Test
-    fun `isSlot match on a container emits one SlotMarker and drops the whole subtree`() {
-        lateinit var grp: SvgG
-        val doc =
-            svgDoc {
-                grp =
-                    g {
-                        circle(cx = 0f, cy = 0f, r = 5f)
-                        circle(cx = 20f, cy = 20f, r = 5f)
-                    }
-            }
-        val root = pg(doc, { it === grp }, null, NoopIssueSink).single() as Container
-        val marker = root.children.single() as? SlotMarker ?: fail("child should be a SlotMarker")
-        assertEquals(grp.nodeId, marker.nodeId)
-        assertEquals(SlotUnderlyingKind.Geometry, marker.underlyingKind)
-        // bounds is the union of the (excluded) children's mapped AABBs.
-        assertEquals(Rect(-5f, -5f, 30f, 30f), marker.bounds)
-        // A SlotMarker has no children field; the subtree is gone by construction.
-        assertSame(grp, marker.node)
-    }
-
-    @Test
-    fun `non-matched siblings project normally alongside a slot`() {
-        lateinit var slotted: SvgCircle
-        val doc =
-            svgDoc {
-                slotted = circle(cx = 10f, cy = 10f, r = 5f)
-                circle(cx = 50f, cy = 50f, r = 5f)
-            }
-        val root = pg(doc, { it === slotted }, null, NoopIssueSink).single() as Container
-        assertEquals(2, root.children.size)
-        assertTrue(root.children[0] is SlotMarker, "matched sibling is a SlotMarker")
-        assertTrue(root.children[1] is PathLike, "unmatched sibling still projects to a PathLike")
     }
 }
 

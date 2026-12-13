@@ -25,8 +25,7 @@ import com.parsleyj.vektor.core.projection.Renderable
  * raw `tree` was), not from an annotation.
  *
  * @property viewBox the resolved root's viewBox, for the caller's fit math.
- * @property tree the viewBox-space projection output (carries `SlotMarker`s
- *   when, and only when, the caller's `isSlot` matched a node).
+ * @property tree the viewBox-space projection output.
  */
 public class PreparedSvg internal constructor(
     // The rasterizer that prepared this value; draws and fits through its

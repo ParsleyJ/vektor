@@ -17,6 +17,13 @@ any artifact publishing happen separately.
   `Slot(key, placement = SlotPlacement.Element(id)) { … }` replaces element `id`.
   Slot content now paints in the template's paint order, under its clips, masks,
   opacity and blend (ADR-0034).
+- **Projection-time slot dispatch is removed** — the `isSlot` parameter is gone from
+  `VektorPipeline.renderTree`, `VektorRasterizer.prepareSvg` and
+  `VektorRasterizer.prepareSvgUnloaded`, so `renderTree` now takes
+  `(document, viewport, onIssue)` and `prepareSvg` takes
+  `(document, resolver, onIssue, fontResolver)`. Slots are spliced into the canvas
+  tree after projection (ADR-0034); a projected tree never contains a `SlotMarker`,
+  and the projection cache no longer keys on a slot predicate.
 - **Links hit their painted shape** — a link's tap area is now the painted shape of
   its content, not its bounding box, and links stack with slots and input targets
   in paint order: whatever paints on top gets the tap first.
@@ -74,7 +81,7 @@ any artifact publishing happen separately.
   (`"Arial, serif"` renders as `serif`). Text inside nested-SVG `<image>`s uses the
   resolver too; for documents with such images a new resolver instance re-loads
   their assets, so pass a stable one (#342). `prepareSvg` gained a trailing
-  `fontResolver` parameter (a trailing lambda after `isSlot` now binds to it). New public `PreparedSvg.dependsOnFontResolver` reports whether the load rasterized
+  `fontResolver` parameter (a trailing lambda after `onIssue` binds to it). New public `PreparedSvg.dependsOnFontResolver` reports whether the load rasterized
   a nested SVG, so the resolver affects the loaded tree.
 - **Data attribute map** — every node retains its `data-*` attributes (keys without
   the prefix, case-preserved) as `SvgNode.data`; read or swap one entry through
@@ -159,9 +166,9 @@ deferred). No CLI binary, no batch rasterize API, no encoder other than PNG.
 
 - **Cross-platform output is not byte-identical.** The contract is a per-surface
   SSIM ≥ 90 bar (±5 for text-heavy content), not pixel parity.
-- **Slot dispatch ignores skew.** A node's transform is decomposed into
-  translate/rotate/scale for the Compose layer; SVG `skewX`/`skewY` on a slotted
-  node is dropped.
+- **Slot input ignores skew.** Slot content paints under the full template CTM, but
+  a slot frame's `skewX`/`skewY` is dropped from its input and semantics, with a
+  Warning issue.
 - **`rasterize` ignores slots** — slot dispatch is a Compose-runtime feature; the
   headless path renders the underlying SVG node instead.
 - **Resvg acceptance is JVM-measured in this release.** Desktop and headless JVM

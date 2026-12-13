@@ -35,7 +35,7 @@ class DisplayNoneExpandUsesTest {
             }
         // Expand uses first, then project.
         val expanded = InliningExpandUses().invoke(doc, NoopIssueSink)
-        val root = assertIs<Container>(pg(expanded, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(expanded, null, NoopIssueSink).single())
         // The defs container and the display:none use clone must both produce nothing.
         // Expect zero rendered children (defs always project to null; use clone pruned).
         assertTrue(
@@ -65,7 +65,7 @@ class DisplayNoneExpandUsesTest {
                 }
             }
         val expanded = InliningExpandUses().invoke(doc, NoopIssueSink)
-        val root = assertIs<Container>(pg(expanded, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(expanded, null, NoopIssueSink).single())
         // display:none on <use> must suppress the clone even when the target
         // carries an explicit display:inline; root must have no rendered children.
         assertTrue(

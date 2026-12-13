@@ -27,7 +27,7 @@ class StageOrderContractTest {
     @Test
     fun `un-expanded use reaching projection reports a Warning and renders nothing`() {
         val issues = mutableListOf<SvgIssue>()
-        val out = pg(docWithUse(), { false }, null, IssueSink { issues += it })
+        val out = pg(docWithUse(), null, IssueSink { issues += it })
 
         val root = assertIs<Container>(out.single())
         assertTrue(root.children.isEmpty(), "the raw <use> must project to nothing; got ${root.children}")
