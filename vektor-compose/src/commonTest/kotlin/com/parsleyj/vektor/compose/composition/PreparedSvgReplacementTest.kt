@@ -1,0 +1,180 @@
+package com.parsleyj.vektor.compose.composition
+
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.runComposeUiTest
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.image
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.compose.producePreparedSvg
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.PreparedSvg
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * Characterization of document replacement in `producePreparedSvg`: what the
+ * prepared value shows when the document key changes while a load is still
+ * suspended in the asset resolver.
+ *
+ * Document A holds one `<image>` whose resolver call waits on a gate;
+ * document B has no image and loads without suspending. The prepared value is
+ * labelled by its viewBox width (A is 10 wide, B is 20) and, for A, by
+ * whether its image is resolved.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal class PreparedSvgReplacementTest {
+    @Test
+    fun `a cancellable load of A switched to B never shows A under B`() =
+        runComposeUiTest {
+            val resolver = GatedResolver(isCancellable = true)
+            val document = mutableStateOf(DOCUMENT_A)
+            val holder = StateHolder()
+            setContent { holder.state = producePreparedSvg(document.value, resolver, null, {}) }
+            waitForIdle()
+            assertEquals("A unloaded", holder.label())
+
+            document.value = DOCUMENT_B
+            waitForIdle()
+            assertEquals("B", holder.label())
+
+            resolver.gate.complete(Unit)
+            waitForIdle()
+            assertEquals("B", holder.label())
+            assertEquals(listOf(GATED_HREF), resolver.calls)
+            assertEquals(0, resolver.returned, "the cancelled resolver call never returns")
+        }
+
+    @Test
+    fun `a cancellable load A to B to A loads A again and shows it once the gate opens`() =
+        runComposeUiTest {
+            val resolver = GatedResolver(isCancellable = true)
+            val document = mutableStateOf(DOCUMENT_A)
+            val holder = StateHolder()
+            setContent { holder.state = producePreparedSvg(document.value, resolver, null, {}) }
+            waitForIdle()
+
+            document.value = DOCUMENT_B
+            waitForIdle()
+            document.value = DOCUMENT_A
+            waitForIdle()
+            // The previous loaded value stays until the new load assigns; the
+            // unloaded seed of A is not shown again.
+            assertEquals("B", holder.label())
+
+            resolver.gate.complete(Unit)
+            waitUntil { resolver.returned == 1 }
+            waitForIdle()
+            assertEquals("A loaded", holder.label())
+            assertEquals(listOf(GATED_HREF, GATED_HREF), resolver.calls)
+        }
+
+    @Test
+    fun `a non-cancellable load of A switched to B publishes stale A under B at baseline`() =
+        runComposeUiTest {
+            val resolver = GatedResolver(isCancellable = false)
+            val document = mutableStateOf(DOCUMENT_A)
+            val holder = StateHolder()
+            setContent { holder.state = producePreparedSvg(document.value, resolver, null, {}) }
+            waitForIdle()
+
+            document.value = DOCUMENT_B
+            waitForIdle()
+            assertEquals("B", holder.label())
+
+            resolver.gate.complete(Unit)
+            waitUntil { resolver.returned == 1 }
+            waitForIdle()
+            // Baseline behaviour, not a goal: produceState writes the value
+            // without checking that its producer is still active, so a load that
+            // outlives its cancellation publishes A while the key is B.
+            assertEquals("A loaded", holder.label())
+            assertEquals(DOCUMENT_B, document.value)
+            assertEquals(listOf(GATED_HREF), resolver.calls)
+        }
+}
+
+/** Receives the prepared state from composition so the test can read it. */
+private class StateHolder {
+    var state: State<PreparedSvg>? = null
+
+    fun label(): String = label(requireNotNull(state) { "content not composed" }.value)
+}
+
+/**
+ * Resolves [GATED_HREF] to a red PNG after [gate] opens. When [isCancellable]
+ * is false the wait ignores cancellation, like a callback bridge that cannot
+ * be interrupted.
+ */
+private class GatedResolver(
+    private val isCancellable: Boolean,
+) : AssetResolver {
+    val gate: CompletableDeferred<Unit> = CompletableDeferred()
+    val calls: MutableList<String> = mutableListOf()
+    var returned: Int = 0
+
+    override suspend fun resolve(href: String): ByteArray? {
+        calls += href
+        if (isCancellable) {
+            gate.await()
+        } else {
+            withContext(NonCancellable) { gate.await() }
+        }
+        returned++
+        return DataUriAssetResolver().resolve(RED_PNG)
+    }
+}
+
+private fun label(prepared: PreparedSvg): String =
+    when (prepared.viewBox?.width) {
+        A_WIDTH -> "A " + imageState(prepared.tree)
+        B_WIDTH -> "B"
+        else -> "unknown viewBox ${prepared.viewBox}"
+    }
+
+private fun imageState(tree: List<Renderable>): String {
+    val image = images(tree).single()
+    return when (image.source) {
+        is ImageRef.Resolved -> "loaded"
+        is ImageRef.Unresolved -> "unloaded"
+    }
+}
+
+private fun images(nodes: List<Renderable>): List<ImageLike> =
+    nodes.filterIsInstance<ImageLike>() + nodes.filterIsInstance<Container>().flatMap { images(it.children) }
+
+private const val GATED_HREF = "gate://a"
+
+private const val A_WIDTH = 10f
+
+private const val B_WIDTH = 20f
+
+/** Solid-red 8×8 PNG. */
+private const val RED_PNG: String =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC"
+
+private val DOCUMENT_A: SvgDocument =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, A_WIDTH, A_WIDTH)) {
+            image(href = GATED_HREF, width = A_WIDTH, height = A_WIDTH)
+        }
+    }
+
+private val DOCUMENT_B: SvgDocument =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, B_WIDTH, B_WIDTH)) {
+            rect(x = 0f, y = 0f, width = B_WIDTH, height = B_WIDTH)
+        }
+    }
