@@ -24,6 +24,34 @@ private const val HEX_RADIX: Int = 16
 private const val BYTE_MASK: Int = 0xff
 private const val HASH_ALGORITHM: String = "SHA-256"
 
+private const val KEY_SCHEMA: String = "schema"
+private const val KEY_CASE: String = "case"
+private const val KEY_REVISION: String = "revision"
+private const val KEY_ROLE: String = "role"
+private const val KEY_ROOT: String = "root"
+private const val KEY_CLEAN_TREE: String = "cleanTree"
+private const val KEY_RECORDED_AT: String = "recordedAt"
+private const val KEY_RUNNER: String = "runner"
+private const val KEY_JDK: String = "jdk"
+private const val KEY_KOTLIN: String = "kotlin"
+private const val KEY_GRADLE: String = "gradle"
+private const val KEY_HOST: String = "host"
+private const val KEY_OS: String = "os"
+private const val KEY_ARCH: String = "arch"
+private const val KEY_INPUTS: String = "inputs"
+private const val KEY_FIXTURE: String = "fixture"
+private const val KEY_DRIVER: String = "driver"
+private const val KEY_ORDINAL: String = "ordinal"
+private const val KEY_STEP: String = "step"
+private const val KEY_KIND: String = "kind"
+private const val KEY_PAYLOAD: String = "payload"
+private const val KEY_FLOATS: String = "floats"
+
+private const val NO_MANIFEST: String = "no $MANIFEST_FILE in "
+private const val NO_OUTCOMES: String = "no $OUTCOMES_FILE in "
+private const val UNREADABLE_JSON: String = "unreadable JSON: "
+private const val SCHEMA_MISMATCH: String = "schema mismatch: "
+
 /** One observation: discrete fields compare exactly, [floats] by per-field tolerance. */
 internal data class OutcomeRow(
     val ordinal: Int,
@@ -54,16 +82,16 @@ internal data class Manifest(
 
 /** A case directory read back from disk. */
 internal sealed interface CaseRead {
-    data class Loaded(
+    public data class Loaded(
         val manifest: Manifest,
         val rows: List<OutcomeRow>,
     ) : CaseRead
 
-    data class Missing(
+    public data class Missing(
         val what: String,
     ) : CaseRead
 
-    data class Malformed(
+    public data class Malformed(
         val reason: String,
     ) : CaseRead
 }
@@ -74,9 +102,9 @@ internal class Trace(
 ) {
     private val collected: MutableList<OutcomeRow> = mutableListOf()
 
-    val rows: List<OutcomeRow> get() = collected.toList()
+    internal val rows: List<OutcomeRow> get() = collected.toList()
 
-    fun add(
+    internal fun add(
         step: String,
         kind: String,
         payload: String,
@@ -100,8 +128,8 @@ internal fun readCase(dir: File): CaseRead {
     val manifestFile = File(dir, MANIFEST_FILE)
     val outcomesFile = File(dir, OUTCOMES_FILE)
     return when {
-        !manifestFile.isFile -> CaseRead.Missing("no $MANIFEST_FILE in $dir")
-        !outcomesFile.isFile -> CaseRead.Missing("no $OUTCOMES_FILE in $dir")
+        !manifestFile.isFile -> CaseRead.Missing(NO_MANIFEST + dir)
+        !outcomesFile.isFile -> CaseRead.Missing(NO_OUTCOMES + dir)
         else -> parseCase(manifestFile, outcomesFile)
     }
 }
@@ -116,7 +144,7 @@ internal fun discoverCases(root: File): Map<String, File> =
 
 /** Hash of every file under [dir], by relative path then bytes, so a rename also changes it. */
 internal fun treeHash(dir: File): String {
-    val digest = MessageDigest.getInstance(HASH_ALGORITHM)
+    val digest: MessageDigest = MessageDigest.getInstance(HASH_ALGORITHM)
     dir
         .walkTopDown()
         .filter { file -> file.isFile }
@@ -147,88 +175,88 @@ private fun parseCase(
                 .map { line -> parseRow(Json.parseToJsonElement(line).jsonObject) }
         CaseRead.Loaded(manifest, rows)
     } catch (error: SerializationException) {
-        CaseRead.Malformed("unreadable JSON: ${error.message}")
+        CaseRead.Malformed(UNREADABLE_JSON + error.message)
     } catch (error: IllegalArgumentException) {
-        CaseRead.Malformed("schema mismatch: ${error.message}")
+        CaseRead.Malformed(SCHEMA_MISMATCH + error.message)
     }
 
 private fun manifestJson(manifest: Manifest): JsonObject =
     JsonObject(
         linkedMapOf(
-            "schema" to JsonPrimitive(manifest.schema),
-            "case" to JsonPrimitive(manifest.case),
-            "revision" to JsonPrimitive(manifest.revision),
-            "role" to JsonPrimitive(manifest.role),
-            "root" to JsonPrimitive(manifest.root),
-            "cleanTree" to JsonPrimitive(manifest.cleanTree),
-            "recordedAt" to JsonPrimitive(manifest.recordedAt),
-            "runner" to
+            KEY_SCHEMA to JsonPrimitive(manifest.schema),
+            KEY_CASE to JsonPrimitive(manifest.case),
+            KEY_REVISION to JsonPrimitive(manifest.revision),
+            KEY_ROLE to JsonPrimitive(manifest.role),
+            KEY_ROOT to JsonPrimitive(manifest.root),
+            KEY_CLEAN_TREE to JsonPrimitive(manifest.cleanTree),
+            KEY_RECORDED_AT to JsonPrimitive(manifest.recordedAt),
+            KEY_RUNNER to
                 JsonObject(
                     linkedMapOf(
-                        "jdk" to JsonPrimitive(manifest.jdk),
-                        "kotlin" to JsonPrimitive(manifest.kotlin),
-                        "gradle" to JsonPrimitive(manifest.gradle),
+                        KEY_JDK to JsonPrimitive(manifest.jdk),
+                        KEY_KOTLIN to JsonPrimitive(manifest.kotlin),
+                        KEY_GRADLE to JsonPrimitive(manifest.gradle),
                     ),
                 ),
-            "host" to JsonObject(linkedMapOf("os" to JsonPrimitive(manifest.os), "arch" to JsonPrimitive(manifest.arch))),
-            "inputs" to
+            KEY_HOST to JsonObject(linkedMapOf(KEY_OS to JsonPrimitive(manifest.os), KEY_ARCH to JsonPrimitive(manifest.arch))),
+            KEY_INPUTS to
                 JsonObject(
                     linkedMapOf(
-                        "fixture" to JsonPrimitive(manifest.fixtureHash),
-                        "driver" to JsonPrimitive(manifest.driverHash),
+                        KEY_FIXTURE to JsonPrimitive(manifest.fixtureHash),
+                        KEY_DRIVER to JsonPrimitive(manifest.driverHash),
                     ),
                 ),
         ),
     )
 
 private fun parseManifest(json: JsonObject): Manifest {
-    val runner = json.requireObject("runner")
-    val host = json.requireObject("host")
-    val inputs = json.requireObject("inputs")
+    val runner = json.requireObject(KEY_RUNNER)
+    val host = json.requireObject(KEY_HOST)
+    val inputs = json.requireObject(KEY_INPUTS)
     return Manifest(
-        schema = json.requireString("schema"),
-        case = json.requireString("case"),
-        revision = json.requireString("revision"),
-        role = json.requireString("role"),
-        root = json.requireString("root"),
-        cleanTree = requireNotNull(json.requirePrimitive("cleanTree").booleanOrNull) { "cleanTree is not a boolean" },
-        recordedAt = json.requireString("recordedAt"),
-        jdk = runner.requireString("jdk"),
-        kotlin = runner.requireString("kotlin"),
-        gradle = runner.requireString("gradle"),
-        os = host.requireString("os"),
-        arch = host.requireString("arch"),
-        fixtureHash = inputs.requireString("fixture"),
-        driverHash = inputs.requireString("driver"),
+        schema = json.requireString(KEY_SCHEMA),
+        case = json.requireString(KEY_CASE),
+        revision = json.requireString(KEY_REVISION),
+        role = json.requireString(KEY_ROLE),
+        root = json.requireString(KEY_ROOT),
+        cleanTree = requireNotNull(json.requirePrimitive(KEY_CLEAN_TREE).booleanOrNull) { "cleanTree is not a boolean" },
+        recordedAt = json.requireString(KEY_RECORDED_AT),
+        jdk = runner.requireString(KEY_JDK),
+        kotlin = runner.requireString(KEY_KOTLIN),
+        gradle = runner.requireString(KEY_GRADLE),
+        os = host.requireString(KEY_OS),
+        arch = host.requireString(KEY_ARCH),
+        fixtureHash = inputs.requireString(KEY_FIXTURE),
+        driverHash = inputs.requireString(KEY_DRIVER),
     )
 }
 
 private fun rowJson(row: OutcomeRow): JsonObject {
     val fields =
         linkedMapOf<String, JsonElement>(
-            "ordinal" to JsonPrimitive(row.ordinal),
-            "case" to JsonPrimitive(row.case),
-            "step" to JsonPrimitive(row.step),
-            "kind" to JsonPrimitive(row.kind),
-            "payload" to JsonPrimitive(row.payload),
+            KEY_ORDINAL to JsonPrimitive(row.ordinal),
+            KEY_CASE to JsonPrimitive(row.case),
+            KEY_STEP to JsonPrimitive(row.step),
+            KEY_KIND to JsonPrimitive(row.kind),
+            KEY_PAYLOAD to JsonPrimitive(row.payload),
         )
     if (row.floats.isNotEmpty()) {
-        fields["floats"] = JsonObject(row.floats.mapValuesTo(linkedMapOf()) { entry -> JsonPrimitive(entry.value) })
+        fields[KEY_FLOATS] = JsonObject(row.floats.mapValuesTo(linkedMapOf()) { entry -> JsonPrimitive(entry.value) })
     }
     return JsonObject(fields)
 }
 
 private fun parseRow(json: JsonObject): OutcomeRow {
     val floats =
-        json["floats"]?.jsonObject?.mapValuesTo(linkedMapOf()) { entry ->
+        json[KEY_FLOATS]?.jsonObject?.mapValuesTo(linkedMapOf()) { entry ->
             requireNotNull(entry.value.jsonPrimitive.doubleOrNull) { "float field ${entry.key} is not a number" }
         } ?: emptyMap()
     return OutcomeRow(
-        ordinal = requireNotNull(json.requirePrimitive("ordinal").intOrNull) { "ordinal is not an integer" },
-        case = json.requireString("case"),
-        step = json.requireString("step"),
-        kind = json.requireString("kind"),
-        payload = json.requireString("payload"),
+        ordinal = requireNotNull(json.requirePrimitive(KEY_ORDINAL).intOrNull) { "ordinal is not an integer" },
+        case = json.requireString(KEY_CASE),
+        step = json.requireString(KEY_STEP),
+        kind = json.requireString(KEY_KIND),
+        payload = json.requireString(KEY_PAYLOAD),
         floats = floats,
     )
 }

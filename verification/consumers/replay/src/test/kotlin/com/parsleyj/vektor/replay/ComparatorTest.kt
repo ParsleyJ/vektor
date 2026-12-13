@@ -30,7 +30,15 @@ class ComparatorTest {
     @Test
     fun corruptedHashFails() {
         val original = rows()
-        assertFail(verdictOf(original.map { row -> if (row.kind == "pixels") row.copy(payload = "4x4 sha256:00") else row }))
+        val corrupted =
+            original.map { row ->
+                if (row.kind == "pixels") {
+                    row.copy(payload = "4x4 sha256:00")
+                } else {
+                    row
+                }
+            }
+        assertFail(verdictOf(corrupted))
     }
 
     @Test

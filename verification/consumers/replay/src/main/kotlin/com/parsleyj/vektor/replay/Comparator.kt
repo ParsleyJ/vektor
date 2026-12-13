@@ -13,17 +13,61 @@ internal const val POLICY_SCHEMA_ID: String = "vektor.replay.comparators/v1"
 
 private const val MAX_REPORTED_DIFFERENCES: Int = 20
 
+private const val KEY_SCHEMA: String = "schema"
+private const val KEY_FLOAT_TOLERANCE: String = "floatTolerance"
+private const val KEY_DEFAULT: String = "default"
+private const val KEY_FIELDS: String = "fields"
+
+private const val WILDCARD: String = "*"
+private const val SLASH: String = "/"
+private const val NO_POLICY_PREFIX: String = "no comparator policy at "
+private const val UNREADABLE_POLICY_PREFIX: String = "unreadable policy: "
+private const val POLICY_SCHEMA_MISMATCH_PREFIX: String = "policy schema mismatch: "
+private const val MISSING_ORACLE_PREFIX: String = "missing oracle: "
+private const val EMPTY_ORACLE_PREFIX: String = "oracle has no cases: "
+private const val CASE_NOT_IN_ORACLE: String = "case not in oracle"
+private const val CASE_MISSING_FROM_RUN: String = "case missing from run"
+private const val NO_CASES_COMPARED: String = "no cases compared"
+private const val ORACLE_PREFIX: String = "oracle: "
+private const val RUN_PREFIX: String = "run: "
+private const val ORACLE_SCHEMA_PREFIX: String = "oracle schema "
+private const val RUN_SCHEMA_PREFIX: String = "run schema "
+private const val EXPECTED_MIDDLE: String = ", expected "
+private const val ORACLE_ROLE_PREFIX: String = "oracle role is "
+private const val NOT_MIDDLE: String = ", not "
+private const val CASE_NAME_PREFIX: String = "case name "
+private const val CASE_NAME_MIDDLE: String = " does not match oracle "
+private const val FIXTURE_HASH_PREFIX: String = "fixture hash differs (oracle "
+private const val DRIVER_HASH_PREFIX: String = "driver hash differs (oracle "
+private const val RUN_MIDDLE: String = ", run "
+private const val CLOSING_PAREN: String = ")"
+private const val HOST_DIFFERS_PREFIX: String = "host differs (oracle "
+private const val ROW_COUNT_PREFIX: String = "row count "
+private const val ORACLE_MIDDLE: String = ", oracle "
+private const val ROW_PREFIX: String = "row "
+private const val ROW_WHERE_OPEN: String = " ("
+private const val CLOSING_PAREN_ROW: String = ")"
+private const val ORDINAL_MIDDLE: String = ": ordinal "
+private const val GOT_MIDDLE: String = ": got "
+private const val PAYLOAD_MIDDLE: String = ": payload '"
+private const val ORACLE_QUOTE_MIDDLE: String = "', oracle '"
+private const val FLOAT_FIELDS_MIDDLE: String = ": float fields "
+private const val FIELD_MIDDLE: String = ": "
+private const val EQUALS: String = "="
+private const val CLOSING_QUOTE: String = "'"
+private const val POLICY_SCHEMA_PREFIX: String = "policy schema "
+
 /** Outcome of comparing one case, or a whole run. */
 internal sealed interface Verdict {
-    data object Pass : Verdict
+    public data object Pass : Verdict
 
     /** The evidence is comparable and differs. */
-    data class Fail(
+    public data class Fail(
         val reasons: List<String>,
     ) : Verdict
 
     /** The evidence is missing or not comparable; no claim either way. */
-    data class Blocked(
+    public data class Blocked(
         val reason: String,
     ) : Verdict
 }
@@ -33,7 +77,7 @@ internal data class ComparatorPolicy(
     val default: Double,
     val fields: Map<String, Double>,
 ) {
-    fun toleranceFor(field: String): Double = fields[field] ?: default
+    internal fun toleranceFor(field: String): Double = fields[field] ?: default
 }
 
 internal data class CaseVerdict(
@@ -42,25 +86,25 @@ internal data class CaseVerdict(
 )
 
 internal sealed interface PolicyRead {
-    data class Loaded(
+    public data class Loaded(
         val policy: ComparatorPolicy,
     ) : PolicyRead
 
-    data class Invalid(
+    public data class Invalid(
         val reason: String,
     ) : PolicyRead
 }
 
 internal fun readPolicy(file: File): PolicyRead =
     if (!file.isFile) {
-        PolicyRead.Invalid("no comparator policy at $file")
+        PolicyRead.Invalid(NO_POLICY_PREFIX + file)
     } else {
         try {
             parsePolicy(Json.parseToJsonElement(file.readText()).jsonObject)
         } catch (error: SerializationException) {
-            PolicyRead.Invalid("unreadable policy: ${error.message}")
+            PolicyRead.Invalid(UNREADABLE_POLICY_PREFIX + error.message)
         } catch (error: IllegalArgumentException) {
-            PolicyRead.Invalid("policy schema mismatch: ${error.message}")
+            PolicyRead.Invalid(POLICY_SCHEMA_MISMATCH_PREFIX + error.message)
         }
     }
 
@@ -71,11 +115,11 @@ internal fun compareRuns(
     policy: ComparatorPolicy,
 ): List<CaseVerdict> {
     if (!oracleDir.isDirectory) {
-        return listOf(CaseVerdict("*", Verdict.Blocked("missing oracle: $oracleDir")))
+        return listOf(CaseVerdict(WILDCARD, Verdict.Blocked(MISSING_ORACLE_PREFIX + oracleDir)))
     }
     val oracleCases = discoverCases(oracleDir)
     if (oracleCases.isEmpty()) {
-        return listOf(CaseVerdict("*", Verdict.Blocked("oracle has no cases: $oracleDir")))
+        return listOf(CaseVerdict(WILDCARD, Verdict.Blocked(EMPTY_ORACLE_PREFIX + oracleDir)))
     }
     val runCases =
         if (runDir.isDirectory) {
@@ -88,8 +132,8 @@ internal fun compareRuns(
         val run = runCases[case]
         val verdict =
             when {
-                oracle == null -> Verdict.Blocked("case not in oracle")
-                run == null -> Verdict.Blocked("case missing from run")
+                oracle == null -> Verdict.Blocked(CASE_NOT_IN_ORACLE)
+                run == null -> Verdict.Blocked(CASE_MISSING_FROM_RUN)
                 else -> compareCase(readCase(oracle), readCase(run), policy)
             }
         CaseVerdict(case, verdict)
@@ -101,7 +145,7 @@ internal fun overall(verdicts: List<CaseVerdict>): Verdict {
     val fails = verdicts.filter { entry -> isFail(entry.verdict) }
     val blocked = verdicts.filter { entry -> isBlocked(entry.verdict) }
     return when {
-        verdicts.isEmpty() -> Verdict.Blocked("no cases compared")
+        verdicts.isEmpty() -> Verdict.Blocked(NO_CASES_COMPARED)
         fails.isNotEmpty() -> Verdict.Fail(fails.map { entry -> entry.case })
         blocked.isNotEmpty() -> Verdict.Blocked(blocked.joinToString(", ") { entry -> entry.case })
         else -> Verdict.Pass
@@ -115,17 +159,17 @@ internal fun compareCase(
 ): Verdict =
     when (oracle) {
         is CaseRead.Missing -> {
-            Verdict.Blocked("oracle: ${oracle.what}")
+            Verdict.Blocked(ORACLE_PREFIX + oracle.what)
         }
 
         is CaseRead.Malformed -> {
-            Verdict.Blocked("oracle: ${oracle.reason}")
+            Verdict.Blocked(ORACLE_PREFIX + oracle.reason)
         }
 
         is CaseRead.Loaded -> {
             when (run) {
-                is CaseRead.Missing -> Verdict.Blocked("run: ${run.what}")
-                is CaseRead.Malformed -> Verdict.Blocked("run: ${run.reason}")
+                is CaseRead.Missing -> Verdict.Blocked(RUN_PREFIX + run.what)
+                is CaseRead.Malformed -> Verdict.Blocked(RUN_PREFIX + run.reason)
                 is CaseRead.Loaded -> compareLoaded(oracle, run, policy)
             }
         }
@@ -171,14 +215,37 @@ private fun comparabilityProblem(
     run: Manifest,
 ): String? =
     when {
-        oracle.schema != SCHEMA_ID -> "oracle schema ${oracle.schema}, expected $SCHEMA_ID"
-        run.schema != SCHEMA_ID -> "run schema ${run.schema}, expected $SCHEMA_ID"
-        oracle.role != ROLE_BASELINE -> "oracle role is ${oracle.role}, not $ROLE_BASELINE"
-        oracle.case != run.case -> "case name ${run.case} does not match oracle ${oracle.case}"
-        oracle.fixtureHash != run.fixtureHash -> "fixture hash differs (oracle ${oracle.fixtureHash}, run ${run.fixtureHash})"
-        oracle.driverHash != run.driverHash -> "driver hash differs (oracle ${oracle.driverHash}, run ${run.driverHash})"
-        oracle.os != run.os || oracle.arch != run.arch -> "host differs (oracle ${oracle.os}/${oracle.arch}, run ${run.os}/${run.arch})"
-        else -> null
+        oracle.schema != SCHEMA_ID -> {
+            ORACLE_SCHEMA_PREFIX + oracle.schema + EXPECTED_MIDDLE + SCHEMA_ID
+        }
+
+        run.schema != SCHEMA_ID -> {
+            RUN_SCHEMA_PREFIX + run.schema + EXPECTED_MIDDLE + SCHEMA_ID
+        }
+
+        oracle.role != ROLE_BASELINE -> {
+            ORACLE_ROLE_PREFIX + oracle.role + NOT_MIDDLE + ROLE_BASELINE
+        }
+
+        oracle.case != run.case -> {
+            CASE_NAME_PREFIX + run.case + CASE_NAME_MIDDLE + oracle.case
+        }
+
+        oracle.fixtureHash != run.fixtureHash -> {
+            FIXTURE_HASH_PREFIX + oracle.fixtureHash + RUN_MIDDLE + run.fixtureHash + CLOSING_PAREN
+        }
+
+        oracle.driverHash != run.driverHash -> {
+            DRIVER_HASH_PREFIX + oracle.driverHash + RUN_MIDDLE + run.driverHash + CLOSING_PAREN
+        }
+
+        oracle.os != run.os || oracle.arch != run.arch -> {
+            HOST_DIFFERS_PREFIX + oracle.os + SLASH + oracle.arch + RUN_MIDDLE + run.os + SLASH + run.arch + CLOSING_PAREN
+        }
+
+        else -> {
+            null
+        }
     }
 
 private fun rowDifferences(
@@ -188,7 +255,7 @@ private fun rowDifferences(
 ): List<String> {
     val differences = mutableListOf<String>()
     if (expected.size != actual.size) {
-        differences += "row count ${actual.size}, oracle ${expected.size}"
+        differences += ROW_COUNT_PREFIX + actual.size + ORACLE_MIDDLE + expected.size
     }
     expected.zip(actual).forEachIndexed { index, pair ->
         differences += rowDifference(index, pair.first, pair.second, policy)
@@ -202,24 +269,24 @@ private fun rowDifference(
     actual: OutcomeRow,
     policy: ComparatorPolicy,
 ): List<String> {
-    val where = "row $index (${expected.step}/${expected.kind})"
+    val where = ROW_PREFIX + index + ROW_WHERE_OPEN + expected.step + SLASH + expected.kind + CLOSING_PAREN_ROW
     val differences = mutableListOf<String>()
     if (expected.ordinal != actual.ordinal || actual.ordinal != index) {
-        differences += "$where: ordinal ${actual.ordinal}, oracle ${expected.ordinal}"
+        differences += where + ORDINAL_MIDDLE + actual.ordinal + ORACLE_MIDDLE + expected.ordinal
     }
     if (expected.case != actual.case || expected.step != actual.step || expected.kind != actual.kind) {
-        differences += "$where: got ${actual.case}/${actual.step}/${actual.kind}"
+        differences += where + GOT_MIDDLE + actual.case + SLASH + actual.step + SLASH + actual.kind
     }
     if (expected.payload != actual.payload) {
-        differences += "$where: payload '${actual.payload}', oracle '${expected.payload}'"
+        differences += where + PAYLOAD_MIDDLE + actual.payload + ORACLE_QUOTE_MIDDLE + expected.payload + CLOSING_QUOTE
     }
     if (expected.floats.keys.toList() != actual.floats.keys.toList()) {
-        differences += "$where: float fields ${actual.floats.keys}, oracle ${expected.floats.keys}"
+        differences += where + FLOAT_FIELDS_MIDDLE + actual.floats.keys + ORACLE_MIDDLE + expected.floats.keys
     } else {
         expected.floats.forEach { entry ->
             val got = actual.floats.getValue(entry.key)
             if (abs(got - entry.value) > policy.toleranceFor(entry.key) || got.isNaN() != entry.value.isNaN()) {
-                differences += "$where: ${entry.key}=$got, oracle ${entry.value}"
+                differences += where + FIELD_MIDDLE + entry.key + EQUALS + got + ORACLE_MIDDLE + entry.value
             }
         }
     }
@@ -227,14 +294,14 @@ private fun rowDifference(
 }
 
 private fun parsePolicy(json: JsonObject): PolicyRead {
-    val schema = json["schema"]?.jsonPrimitive?.content
+    val schema = json[KEY_SCHEMA]?.jsonPrimitive?.content
     if (schema != POLICY_SCHEMA_ID) {
-        return PolicyRead.Invalid("policy schema $schema, expected $POLICY_SCHEMA_ID")
+        return PolicyRead.Invalid(POLICY_SCHEMA_PREFIX + schema + EXPECTED_MIDDLE + POLICY_SCHEMA_ID)
     }
-    val tolerances = requireNotNull(json["floatTolerance"]) { "missing floatTolerance" }.jsonObject
-    val default = requireNotNull(tolerances["default"]?.jsonPrimitive?.doubleOrNull) { "missing floatTolerance.default" }
+    val tolerances = requireNotNull(json[KEY_FLOAT_TOLERANCE]) { "missing floatTolerance" }.jsonObject
+    val default = requireNotNull(tolerances[KEY_DEFAULT]?.jsonPrimitive?.doubleOrNull) { "missing floatTolerance.default" }
     val fields =
-        tolerances["fields"]?.jsonObject?.mapValues { entry ->
+        tolerances[KEY_FIELDS]?.jsonObject?.mapValues { entry ->
             requireNotNull(entry.value.jsonPrimitive.doubleOrNull) { "tolerance ${entry.key} is not a number" }
         } ?: emptyMap()
     return PolicyRead.Loaded(ComparatorPolicy(default, fields))

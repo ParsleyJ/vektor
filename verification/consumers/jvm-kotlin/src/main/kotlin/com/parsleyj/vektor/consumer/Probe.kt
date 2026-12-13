@@ -49,7 +49,6 @@ import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.unsupportedFeatures
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.set
-import kotlinx.coroutines.runBlocking
 import java.nio.ByteBuffer
 import java.util.zip.CRC32
 import androidx.compose.ui.geometry.Size as ComposeSize
@@ -69,9 +68,62 @@ private const val PNG_SIGNATURE_BYTES: Int = 4
 private const val BYTES_PER_PIXEL: Int = 4
 private const val OUTSIDE: Float = 200f
 
+private const val HEX_BYTE_FORMAT: String = "%02x"
+private const val SIZE_SEPARATOR: String = "x"
+private const val KNOB: String = "knob"
+private const val BG: String = "bg"
+private const val TILE: String = "tile"
+private const val BUILT: String = "built"
+private const val TRI: String = "tri"
+private const val NONE: String = "none"
+private const val MISSING: String = "missing"
+private const val ANONYMOUS: String = "anonymous"
+private const val BG_FILL: String = "#336699"
+private const val KNOB_FILL: String = "#ffcc00"
+
+private const val PARSE_ELEMENTS: String = "parse.elements"
+private const val PARSE_VIEWBOX: String = "parse.viewBox"
+private const val PARSE_ISSUES: String = "parse.issues"
+private const val PARSE_ISSUE: String = "parse.issue"
+private const val PARSE_UNSUPPORTED: String = "parse.unsupported"
+private const val PARSE_TRI: String = "parse.tri"
+private const val TILE_PNG_SIGNATURE: String = "tile.pngSignature"
+private const val TILE_CRC: String = "tile.crc"
+private const val TILE_JPEG_SIGNATURE: String = "tile.jpegSignature"
+private const val BUILD_ELEMENTS: String = "build.elements"
+private const val BUILD_KNOB_R: String = "build.knobR"
+private const val WRITE_LENGTH: String = "write.length"
+private const val WRITE_CRC: String = "write.crc"
+private const val WRITE_ISSUES: String = "write.issues"
+private const val PIPELINE_INTRINSIC_BOUNDS: String = "pipeline.intrinsicBounds"
+private const val PIPELINE_KINDS: String = "pipeline.kinds"
+private const val PIPELINE_ISSUES: String = "pipeline.issues"
+private const val HIT_KNOB: String = "hit.knob"
+private const val HIT_TILE: String = "hit.tile"
+private const val HIT_CORNER: String = "hit.corner"
+private const val HIT_OUTSIDE: String = "hit.outside"
+private const val HIT_ALL_AT_KNOB: String = "hit.allAtKnob"
+private const val RASTER_SIZE: String = "raster.size"
+private const val RASTER_ISSUES: String = "raster.issues"
+private const val RASTER_ASSET_REQUESTS: String = "raster.assetRequests"
+private const val RASTER_CRC: String = "raster.crc"
+private const val SLOTS_KINDS: String = "slots.kinds"
+private const val SLOTS_FRAMES: String = "slots.frames"
+private const val SLOTS_ELEMENT_BOXES: String = "slots.elementBoxes"
+private const val SLOTS_MISSING_ANCHORS: String = "slots.missingAnchors"
+private const val SLOTS_UNLIFTABLE: String = "slots.unliftable"
+private const val SLOTS_PAINTED: String = "slots.painted"
+private const val SLOTS_CRC: String = "slots.crc"
+
+private const val CONTAINER_KIND: String = "Container"
+private const val IMAGE_LIKE_KIND: String = "ImageLike"
+private const val PATH_LIKE_KIND: String = "PathLike"
+private const val SLOT_MARKER_KIND: String = "SlotMarker"
+private const val TEXT_LIKE_KIND: String = "TextLike"
+
 private val SLOT_COLOR: ComposeColor = ComposeColor(red = 1f, green = 0f, blue = 1f, alpha = 1f)
 
-private val PARSED_SVG: String =
+private const val PARSED_SVG_TEXT: String =
     """
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
       <style>.warm { fill: #cc3300; }</style>
@@ -85,74 +137,75 @@ private val PARSED_SVG: String =
       <blink id="unknown"/>
       <circle id="bad" cx="10" cy="10" r="-3"/>
     </svg>
-    """.trimIndent()
+    """
 
-private val TILE_SVG: String =
+private val PARSED_SVG: String = PARSED_SVG_TEXT.trimIndent()
+
+private const val TILE_SVG: String =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#ff8800"/></svg>"""
 
 /** Runs the probe scenario and returns its deterministic text summary. */
-public fun probeSummary(): String =
-    runBlocking {
-        val out = StringBuilder()
-        probeParser(out)
-        val tilePng = probeTile(out)
-        val built = probeBuild(out)
-        probePipeline(out, built)
-        probeRaster(out, built, tilePng)
-        probeSlots(out, built, tilePng)
-        out.toString()
-    }
+public suspend fun probeSummary(): String {
+    val out = StringBuilder()
+    probeParser(out)
+    val tilePng = probeTile(out)
+    val built = probeBuild(out)
+    probePipeline(out, built)
+    probeRaster(out, built, tilePng)
+    probeSlots(out, built, tilePng)
+    return out.toString()
+}
 
 private suspend fun probeParser(out: StringBuilder) {
     val parsed = VektorParser.parse(PARSED_SVG, css = CssPolicy.Inline)
-    out.line("parse.elements", countNodes(parsed.doc))
+    out.line(PARSE_ELEMENTS, countNodes(parsed.doc))
     out.line(
-        "parse.viewBox",
+        PARSE_VIEWBOX,
         parsed.doc.root.viewBox
-            ?.let(::formatRect) ?: "none",
+            ?.let(::formatRect) ?: NONE,
     )
-    out.line("parse.issues", parsed.issues.size)
+    out.line(PARSE_ISSUES, parsed.issues.size)
     parsed.issues
         .map(::formatIssue)
         .sorted()
-        .forEach { issue -> out.line("parse.issue", issue) }
-    out.line("parse.unsupported", parsed.unsupportedFeatures().map { feature -> feature.toString() }.sorted())
-    out.line("parse.tri", parsed.doc.getElementById("tri")?.id ?: "missing")
+        .forEach { issue -> out.line(PARSE_ISSUE, issue) }
+    out.line(PARSE_UNSUPPORTED, parsed.unsupportedFeatures().map { feature -> feature.toString() }.sorted())
+    out.line(PARSE_TRI, parsed.doc.getElementById(TRI)?.id ?: MISSING)
 }
 
 private suspend fun probeTile(out: StringBuilder): ByteArray {
     val tileDoc = VektorParser.parse(TILE_SVG).doc
     val png = VektorRasterizer.rasterizeToPng(tileDoc, IntSize(TILE_PX, TILE_PX))
-    out.line("tile.pngSignature", png.take(PNG_SIGNATURE_BYTES).joinToString("") { byte -> "%02x".format(byte) })
+    out.line(TILE_PNG_SIGNATURE, png.take(PNG_SIGNATURE_BYTES).joinToString("") { byte -> HEX_BYTE_FORMAT.format(byte) })
     val bitmap = VektorRasterizer.rasterize(tileDoc, IntSize(TILE_PX, TILE_PX)).bitmap
-    out.line("tile.crc", pixelCrc(bitmap))
-    out.line("tile.jpegSignature", bitmap.encode(ImageFormat.JPEG).take(2).joinToString("") { byte -> "%02x".format(byte) })
+    out.line(TILE_CRC, pixelCrc(bitmap))
+    out.line(TILE_JPEG_SIGNATURE, bitmap.encode(ImageFormat.JPEG).take(2).joinToString("") { byte -> HEX_BYTE_FORMAT.format(byte) })
     return png
 }
 
 private fun probeBuild(out: StringBuilder): SvgDocument {
     val doc =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, CANVAS_SIZE, CANVAS_SIZE), id = "built") {
+            svg(viewBox = Rect(0f, 0f, CANVAS_SIZE, CANVAS_SIZE), id = BUILT) {
                 rect(
                     x = 0f,
                     y = 0f,
                     width = CANVAS_SIZE,
                     height = CANVAS_SIZE,
-                    style = Style(fill = Paint.Solid(hex("#336699"))),
-                    id = "bg",
+                    style = Style(fill = Paint.Solid(hex(BG_FILL))),
+                    id = BG,
                 )
-                image(href = TILE_HREF, x = TILE_ORIGIN, y = TILE_ORIGIN, width = TILE_SIZE, height = TILE_SIZE, id = "tile")
-                circle(cx = KNOB_CENTER, cy = KNOB_CENTER, r = KNOB_RADIUS, style = Style(fill = Paint.Solid(hex("#ffcc00"))), id = "knob")
+                image(href = TILE_HREF, x = TILE_ORIGIN, y = TILE_ORIGIN, width = TILE_SIZE, height = TILE_SIZE, id = TILE)
+                circle(cx = KNOB_CENTER, cy = KNOB_CENTER, r = KNOB_RADIUS, style = Style(fill = Paint.Solid(hex(KNOB_FILL))), id = KNOB)
             }
         }
-    val edited = doc.set("knob", SvgCircle.R, EDITED_RADIUS)
-    out.line("build.elements", countNodes(edited))
-    out.line("build.knobR", edited.get("knob", SvgCircle.R) ?: "missing")
+    val edited = doc.set(KNOB, SvgCircle.R, EDITED_RADIUS)
+    out.line(BUILD_ELEMENTS, countNodes(edited))
+    out.line(BUILD_KNOB_R, edited.get(KNOB, SvgCircle.R) ?: MISSING)
     val written = writeSvg(edited)
-    out.line("write.length", written.svg.length)
-    out.line("write.crc", textCrc(written.svg))
-    out.line("write.issues", written.issues.size)
+    out.line(WRITE_LENGTH, written.svg.length)
+    out.line(WRITE_CRC, textCrc(written.svg))
+    out.line(WRITE_ISSUES, written.issues.size)
     return edited
 }
 
@@ -162,15 +215,15 @@ private fun probePipeline(
 ) {
     val issues = mutableListOf<SvgIssue>()
     val tree = VektorPipeline.renderTree(doc, onIssue = { issue -> issues += issue })
-    out.line("pipeline.intrinsicBounds", formatRect(VektorPipeline.intrinsicBounds(doc)))
-    out.line("pipeline.kinds", tallyKinds(tree))
-    out.line("pipeline.issues", issues.map(::formatIssue).sorted())
+    out.line(PIPELINE_INTRINSIC_BOUNDS, formatRect(VektorPipeline.intrinsicBounds(doc)))
+    out.line(PIPELINE_KINDS, tallyKinds(tree))
+    out.line(PIPELINE_ISSUES, issues.map(::formatIssue).sorted())
     val canvas = VektorPipeline.toCanvas(tree, canvasFit(doc))
-    out.line("hit.knob", svgIdOf(doc, canvas.hitTest(Point(KNOB_CENTER, KNOB_CENTER))))
-    out.line("hit.tile", svgIdOf(doc, canvas.hitTest(Point(TILE_ORIGIN + 1f, TILE_ORIGIN + 1f))))
-    out.line("hit.corner", svgIdOf(doc, canvas.hitTest(Point(CANVAS_SIZE - 1f, 1f))))
-    out.line("hit.outside", svgIdOf(doc, canvas.hitTest(Point(OUTSIDE, OUTSIDE))))
-    out.line("hit.allAtKnob", canvas.hitTestAll(Point(KNOB_CENTER, KNOB_CENTER)).map { id -> svgIdOf(doc, id) })
+    out.line(HIT_KNOB, svgIdOf(doc, canvas.hitTest(Point(KNOB_CENTER, KNOB_CENTER))))
+    out.line(HIT_TILE, svgIdOf(doc, canvas.hitTest(Point(TILE_ORIGIN + 1f, TILE_ORIGIN + 1f))))
+    out.line(HIT_CORNER, svgIdOf(doc, canvas.hitTest(Point(CANVAS_SIZE - 1f, 1f))))
+    out.line(HIT_OUTSIDE, svgIdOf(doc, canvas.hitTest(Point(OUTSIDE, OUTSIDE))))
+    out.line(HIT_ALL_AT_KNOB, canvas.hitTestAll(Point(KNOB_CENTER, KNOB_CENTER)).map { id -> svgIdOf(doc, id) })
 }
 
 private suspend fun probeRaster(
@@ -181,10 +234,10 @@ private suspend fun probeRaster(
     val requests = mutableListOf<String>()
     val resolver = probeResolver(tilePng, requests)
     val result = VektorRasterizer.rasterize(doc, IntSize(CANVAS_PX, CANVAS_PX), assetResolver = resolver)
-    out.line("raster.size", "${result.bitmap.width}x${result.bitmap.height}")
-    out.line("raster.issues", result.issues.map(::formatIssue).sorted())
-    out.line("raster.assetRequests", requests.sorted())
-    out.line("raster.crc", pixelCrc(result.bitmap))
+    out.line(RASTER_SIZE, result.bitmap.width.toString() + SIZE_SEPARATOR + result.bitmap.height)
+    out.line(RASTER_ISSUES, result.issues.map(::formatIssue).sorted())
+    out.line(RASTER_ASSET_REQUESTS, requests.sorted())
+    out.line(RASTER_CRC, pixelCrc(result.bitmap))
 }
 
 private suspend fun probeSlots(
@@ -193,8 +246,8 @@ private suspend fun probeSlots(
     tilePng: ByteArray,
 ) {
     val prepared = VektorRasterizer.prepareSvg(doc, probeResolver(tilePng, mutableListOf()))
-    val knob = doc.getElementById("knob")?.nodeId ?: error("built document lost #knob")
-    val bg = doc.getElementById("bg")?.nodeId ?: error("built document lost #bg")
+    val knob = doc.getElementById(KNOB)?.nodeId ?: error("built document lost #knob")
+    val bg = doc.getElementById(BG)?.nodeId ?: error("built document lost #bg")
     val slots =
         listOf(
             SlotSplice(markerId = NodeId.mint(), anchor = SpliceAnchor.Replace(knob), order = 0, declarationIndex = 0, unclipped = false),
@@ -209,18 +262,18 @@ private suspend fun probeSlots(
         )
     val fit = canvasFit(doc)
     val spliced = prepared.canvasTree(fit).spliceSlots(slots, fit = fit)
-    out.line("slots.kinds", tallyKinds(spliced.tree))
-    out.line("slots.frames", spliced.frames.size)
-    out.line("slots.elementBoxes", spliced.elementBoxes.values.map(::formatRect))
-    out.line("slots.missingAnchors", spliced.missingAnchors.size)
-    out.line("slots.unliftable", spliced.unliftableClips.size)
+    out.line(SLOTS_KINDS, tallyKinds(spliced.tree))
+    out.line(SLOTS_FRAMES, spliced.frames.size)
+    out.line(SLOTS_ELEMENT_BOXES, spliced.elementBoxes.values.map(::formatRect))
+    out.line(SLOTS_MISSING_ANCHORS, spliced.missingAnchors.size)
+    out.line(SLOTS_UNLIFTABLE, spliced.unliftableClips.size)
     val painter = CountingSlotPainter()
     val bitmap = ImageBitmap(CANVAS_PX, CANVAS_PX)
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), ComposeSize(CANVAS_SIZE, CANVAS_SIZE)) {
         prepared.drawCanvasTree(this, spliced.tree, textMeasurer = null, slotPainter = painter)
     }
-    out.line("slots.painted", painter.painted)
-    out.line("slots.crc", pixelCrc(bitmap))
+    out.line(SLOTS_PAINTED, painter.painted)
+    out.line(SLOTS_CRC, pixelCrc(bitmap))
 }
 
 private class CountingSlotPainter : SlotPainter {
@@ -265,11 +318,11 @@ private fun tallyKinds(tree: List<Renderable>): String {
     tree.walk(Affine.identity()) { node, _ ->
         val kind =
             when (node) {
-                is Container -> "Container"
-                is ImageLike -> "ImageLike"
-                is PathLike -> "PathLike"
-                is SlotMarker -> "SlotMarker"
-                is TextLike -> "TextLike"
+                is Container -> CONTAINER_KIND
+                is ImageLike -> IMAGE_LIKE_KIND
+                is PathLike -> PATH_LIKE_KIND
+                is SlotMarker -> SLOT_MARKER_KIND
+                is TextLike -> TEXT_LIKE_KIND
             }
         tally[kind] = (tally[kind] ?: 0) + 1
     }
@@ -281,9 +334,9 @@ private fun svgIdOf(
     id: NodeId?,
 ): String =
     if (id == null) {
-        "none"
+        NONE
     } else {
-        doc.findById(id)?.id ?: "anonymous"
+        doc.findById(id)?.id ?: ANONYMOUS
     }
 
 private fun formatIssue(issue: SvgIssue): String = "${issue.severity}:${issue.message}"
@@ -293,7 +346,7 @@ private fun formatRect(rect: Rect): String = "${rect.x},${rect.y},${rect.width},
 private fun pixelCrc(bitmap: ImageBitmap): Long {
     val pixels = IntArray(bitmap.width * bitmap.height)
     bitmap.readPixels(pixels)
-    val bytes = ByteBuffer.allocate(pixels.size * BYTES_PER_PIXEL)
+    val bytes: ByteBuffer = ByteBuffer.allocate(pixels.size * BYTES_PER_PIXEL)
     bytes.asIntBuffer().put(pixels)
     val crc = CRC32()
     crc.update(bytes.array())
