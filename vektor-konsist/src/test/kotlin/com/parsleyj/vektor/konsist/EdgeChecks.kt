@@ -3,12 +3,16 @@ package com.parsleyj.vektor.konsist
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBlockExpression
+import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtEnumEntry
+import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtModifierListOwner
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtPackageDirective
@@ -17,7 +21,9 @@ import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.KtUserType
+import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
+import org.jetbrains.kotlin.psi.psiUtil.parents
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 
 internal const val EDGE_MANIFEST_PATH = "config/konsist/edges.tsv"
@@ -33,15 +39,19 @@ private val ownerPattern = Regex("O\\d+")
 
 private val lineComment = Regex("(^|\\s)//.*$", RegexOption.MULTILINE)
 private val blockComment = Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL)
-private val accessorDependency = Regex("""(\w+)\(\s*projects\.(\w+)\s*\)""")
-private val namedAccessorDependency = Regex("""add\(\s*"(\w+)"\s*,\s*projects\.(\w+)\s*\)""")
-private val pathDependency = Regex("""(\w+)\(\s*project\(\s*":([\w-]+)"\s*\)\s*\)""")
-private val coordinateDependency = Regex("""(\w+)\(\s*"com\.parsleyj:(vektor-[\w-]+):""")
+
+private const val ADD_CALL = "add"
+private const val PROJECT_CALL = "project"
+private const val PROJECTS_ACCESSOR = "projects"
+private const val PATH_ARGUMENT = "path"
+private const val NOTATION_ARGUMENT = "dependencyNotation"
+private const val CONFIGURATION_ARGUMENT = "configurationName"
+private val notationWrappers: Set<String> = setOf("testFixtures", "platform", "enforcedPlatform")
+private val coordinatePrefix = Regex("""^com\.parsleyj:(vektor-[\w-]+):""")
+private val coordinateWhole = Regex("""^com\.parsleyj:(vektor-[\w-]+)$""")
 private val friendFlag = Regex(""""(-X?friend-(?:paths|modules))[="]""")
 private val associateCall = Regex("""\bassociateWith\(""")
 private val compilationName = Regex(""""(compile\w*)"""")
-private val projectReference = Regex("""project\(\s*":([\w-]+)"\s*\)""")
-private val blockLabel = Regex("""([\w.]+)\s*(\([^()]*\))?\s*$""")
 private val upperCase = Regex("[A-Z]")
 
 private val qualifiedRoots: List<String> =
@@ -151,26 +161,19 @@ internal fun manifestMismatches(
     return added + stale
 }
 
-/** Module and friend-grant edges declared in one Gradle build script, read as text. */
+/**
+ * Module and friend-grant edges declared in one parsed Gradle build script. A module edge is a
+ * call argument that is a project accessor, a literal `project(":path")` or a literal coordinate;
+ * friend grants are read from the script text.
+ */
 internal fun scriptEdges(
     module: String,
-    script: String,
+    script: KtFile,
 ): Set<Edge> {
-    val text = script.replace(blockComment, "").replace(lineComment, "$1")
-    val accessorEdges =
-        listOf(accessorDependency, namedAccessorDependency).flatMap { pattern ->
-            pattern.findAll(text).mapNotNull { match -> moduleEdge(module, text, match, kebabCase(match.groupValues[2])) }.toList()
-        }
-    val pathEdges =
-        listOf(pathDependency, coordinateDependency).flatMap { pattern ->
-            pattern.findAll(text).mapNotNull { match -> moduleEdge(module, text, match, match.groupValues[2]) }.toList()
-        }
-    val friendProvider =
-        projectReference
-            .findAll(text)
-            .map { it.groupValues[1] }
-            .toSet()
-            .singleOrNull() ?: UNKNOWN
+    val text = script.text.replace(blockComment, "").replace(lineComment, "$1")
+    val calls = script.collectDescendantsOfType<KtCallExpression>()
+    val moduleEdges = calls.flatMap { call -> callEdges(module, call) }
+    val friendProvider = calls.mapNotNull(::projectPath).toSet().singleOrNull() ?: UNKNOWN
     val flags =
         friendFlag.findAll(text).map { match ->
             Edge(
@@ -186,7 +189,7 @@ internal fun scriptEdges(
         associateCall.findAll(text).map { match ->
             Edge(module, friendProvider, NOT_APPLICABLE, compilationBefore(text, match.range.first), ASSOCIATE_WITH, EdgeAccess.FRIEND)
         }
-    return (accessorEdges + pathEdges + flags + associations).toSet()
+    return (moduleEdges + flags + associations).toSet()
 }
 
 internal fun friendPairs(edges: Set<Edge>): Set<FriendPair> =
@@ -221,6 +224,10 @@ internal fun internalUses(
                     friends
                 }
             val names = simpleNames(source)
+            // An import alias names one qualified class; plain names match any class of that name.
+            val aliases = importAliases(source)
+            val plainNames = names - aliases.keys
+            val aliasTargets = names.mapNotNull { aliases[it] }.toSet()
             // ponytail: members match by name when the file also names their class; type resolution would remove the guess.
             val reachable =
                 referencedNames(source).flatMap { byName[it].orEmpty() }.filter { reachesInternals(module, it, opened) } +
@@ -228,33 +235,28 @@ internal fun internalUses(
                         .flatMap { members[it].orEmpty() }
                         .filter { member ->
                             member.module != module && member.isMarkedInternal && FriendPair(module, member.module) in opened &&
-                                member.ownerName in names && member.name !in openNames[member.module].orEmpty()
+                                (member.ownerName in plainNames || member.fqName.removeSuffix(".${member.name}") in aliasTargets) &&
+                                member.name !in openNames[member.module].orEmpty()
                         }
             reachable.map { Edge(module, it.module, sourceSet, NOT_APPLICABLE, it.fqName, EdgeAccess.INTERNAL) }
         }.toSet()
 }
 
-/** Manual string edges that still hold: the consumer spells the literal and the provider declares it. */
-internal fun stringEdges(
-    manifest: List<ManifestRow>,
-    sources: List<Source>,
-): Set<Edge> {
+/** String edges: a main source spells, as a plain literal, the qualified name of another module's main declaration. */
+internal fun stringEdges(sources: List<Source>): Set<Edge> {
     val main = sources.filterNot { it.isTestSource }
-    val literals =
-        main
-            .groupBy { "${moduleOf(it.path)}\t${sourceSetOf(it.path)}" }
-            .mapValues { entry ->
-                entry.value
-                    .flatMap { source ->
-                        source.psi.collectDescendantsOfType<KtStringTemplateExpression>().map { it.text }
-                    }.toSet()
-            }
-    val declared = main.flatMap(::declarations).map { "${it.module}\t${it.fqName}" }.toSet()
-    return manifest
-        .map { it.edge }
-        .filter { edge ->
-            edge.access == EdgeAccess.STRING && "\"${edge.signature}\"" in literals["${edge.consumer}\t${edge.sourceSet}"].orEmpty() &&
-                "${edge.provider}\t${edge.signature}" in declared
+    val providers = main.flatMap(::declarations).groupBy({ it.fqName }, { it.module })
+    return main
+        .flatMap { source ->
+            val module = moduleOf(source.path)
+            source.psi
+                .collectDescendantsOfType<KtStringTemplateExpression>()
+                .mapNotNull(::literalText)
+                .flatMap { name ->
+                    providers[name].orEmpty().filter { it != module }.map { provider ->
+                        Edge(module, provider, sourceSetOf(source.path), NOT_APPLICABLE, name, EdgeAccess.STRING)
+                    }
+                }
         }.toSet()
 }
 
@@ -309,54 +311,215 @@ private fun parseManifestRow(
     return ManifestRow(Edge(fields[0], fields[1], fields[2], fields[3], fields[4], access), owner = fields[6], reason = fields[7])
 }
 
-private fun moduleEdge(
+private data class Placement(
+    val configuration: String,
+    val sourceSet: String,
+)
+
+// Edges for the dependency notations passed to one configuration call: `api(notation)`,
+// `"api"(notation)`, `add("api", notation)`, `dependencies.add("api", notation)`.
+private fun callEdges(
     module: String,
-    text: String,
-    match: MatchResult,
-    provider: String,
-): Edge? {
-    val block = enclosingLabels(text, match.range.first).lastOrNull { it == DEPENDENCIES_BLOCK || it.endsWith(".$DEPENDENCIES_BLOCK") }
-    val sourceSet =
-        when (block) {
-            null -> return null
-            DEPENDENCIES_BLOCK -> MAIN_SOURCE_SET
-            else -> block.removeSuffix(".$DEPENDENCIES_BLOCK")
-        }
-    return Edge(module, provider, sourceSet, match.groupValues[1], NOT_APPLICABLE, EdgeAccess.MODULE)
+    call: KtCallExpression,
+): List<Edge> {
+    val name = calleeName(call)
+    if (name == null || name == PROJECT_CALL || name in notationWrappers) {
+        return emptyList()
+    }
+    val providers =
+        call.valueArguments
+            .filter { argument -> argumentName(argument).let { it == null || it == NOTATION_ARGUMENT } }
+            .mapNotNull { argument -> argument.getArgumentExpression()?.let(::notationProvider) }
+    if (providers.isEmpty()) {
+        return emptyList()
+    }
+    val placement = placement(call, name) ?: return emptyList()
+    return providers.map { provider ->
+        Edge(module, provider, placement.sourceSet, placement.configuration, NOT_APPLICABLE, EdgeAccess.MODULE)
+    }
 }
 
-// Labels of the blocks open at offset, outermost first: `commonMain.dependencies`, `kotlin`, ...
-private fun enclosingLabels(
-    text: String,
-    offset: Int,
-): List<String> {
-    val labels = ArrayDeque<String>()
-    var statementStart = 0
-    for (index in 0 until offset) {
-        when (text[index]) {
-            '{' -> {
-                labels.addLast(
-                    blockLabel
-                        .find(text.substring(statementStart, index))
-                        ?.groupValues
-                        ?.get(1)
-                        .orEmpty(),
-                )
-                statementStart = index + 1
-            }
+// `dependencies.add(...)`, with or without a receiver, reaches the project dependencies from any
+// block; every other call counts only inside a `dependencies {}` block.
+private fun placement(
+    call: KtCallExpression,
+    name: String,
+): Placement? {
+    if (name != ADD_CALL) {
+        return dependenciesBlockSourceSet(call)?.let { Placement(name, it) }
+    }
+    val configuration = addConfiguration(call)
+    return if (receiverSelectorName(call) == DEPENDENCIES_BLOCK) {
+        Placement(configuration, MAIN_SOURCE_SET)
+    } else {
+        dependenciesBlockSourceSet(call)?.let { Placement(configuration, it) }
+    }
+}
 
-            '}' -> {
-                labels.removeLastOrNull()
-                statementStart = index + 1
-            }
+// The innermost enclosing `dependencies {}` block: `commonMain.dependencies` names its source set.
+private fun dependenciesBlockSourceSet(call: KtCallExpression): String? {
+    val block =
+        call.parents.filterIsInstance<KtCallExpression>().firstOrNull {
+            calleeName(it) == DEPENDENCIES_BLOCK && it.lambdaArguments.isNotEmpty()
+        } ?: return null
+    return receiverOf(block) ?: MAIN_SOURCE_SET
+}
 
-            '\n', ';' -> {
-                statementStart = index + 1
+private fun addConfiguration(call: KtCallExpression): String {
+    val argument =
+        call.valueArguments.firstOrNull { argumentName(it) == CONFIGURATION_ARGUMENT }
+            ?: call.valueArguments.firstOrNull { argumentName(it) == null }
+    val expression = argument?.getArgumentExpression()
+    return if (expression is KtStringTemplateExpression) {
+        literalText(expression) ?: UNKNOWN
+    } else {
+        UNKNOWN
+    }
+}
+
+private fun notationProvider(expression: KtExpression): String? =
+    when (expression) {
+        is KtDotQualifiedExpression -> {
+            accessorPath(expression)
+        }
+
+        is KtCallExpression -> {
+            if (calleeName(expression) in notationWrappers) {
+                expression.valueArguments
+                    .singleOrNull()
+                    ?.getArgumentExpression()
+                    ?.let(::notationProvider)
+            } else {
+                projectPath(expression)
             }
+        }
+
+        is KtStringTemplateExpression -> {
+            coordinateArtifact(expression)
+        }
+
+        else -> {
+            null
         }
     }
-    return labels.toList()
+
+// `projects.vektorCore` names `vektor-core`; nested accessors name nested project paths.
+private fun accessorPath(expression: KtDotQualifiedExpression): String? {
+    val segments = nameChain(expression)
+    return if (segments != null && segments.size > 1 && segments.first() == PROJECTS_ACCESSOR) {
+        segments.drop(1).joinToString("/", transform = ::kebabCase)
+    } else {
+        null
+    }
 }
+
+// `project(":path")` with a literal path; a computed path names no project the scanner can trust.
+private fun projectPath(call: KtCallExpression): String? {
+    if (calleeName(call) != PROJECT_CALL) {
+        return null
+    }
+    val argument =
+        call.valueArguments.firstOrNull { argumentName(it) == PATH_ARGUMENT }
+            ?: call.valueArguments.firstOrNull { argumentName(it) == null }
+    val expression = argument?.getArgumentExpression()
+    val path =
+        if (expression is KtStringTemplateExpression) {
+            literalText(expression)
+        } else {
+            null
+        }
+    return if (path != null && path.startsWith(':')) {
+        path.removePrefix(":").replace(':', '/')
+    } else {
+        null
+    }
+}
+
+// A coordinate whose leading `group:artifact` is literal; the version may be interpolated.
+private fun coordinateArtifact(literal: KtStringTemplateExpression): String? {
+    val prefix = literal.entries.takeWhile { it is KtLiteralStringTemplateEntry }.joinToString("") { it.text }
+    val match =
+        coordinatePrefix.find(prefix) ?: if (literal.hasInterpolation()) {
+            null
+        } else {
+            coordinateWhole.find(prefix)
+        }
+    return match?.groupValues?.get(1)
+}
+
+private fun calleeName(call: KtCallExpression): String? =
+    when (val callee = call.calleeExpression) {
+        is KtNameReferenceExpression -> callee.getReferencedName()
+        is KtStringTemplateExpression -> literalText(callee)
+        else -> null
+    }
+
+private fun receiverOf(call: KtCallExpression): String? {
+    val parent = call.parent
+    return if (parent is KtDotQualifiedExpression && parent.selectorExpression == call) {
+        nameChain(parent.receiverExpression)?.joinToString(".")
+    } else {
+        null
+    }
+}
+
+// The last name of the receiver, whatever qualifies it: `dependencies`, `(project).dependencies`, `this.dependencies`.
+private fun receiverSelectorName(call: KtCallExpression): String? {
+    val parent = call.parent
+    val receiver =
+        if (parent is KtDotQualifiedExpression && parent.selectorExpression == call) {
+            parent.receiverExpression
+        } else {
+            null
+        }
+    val name =
+        if (receiver is KtDotQualifiedExpression) {
+            receiver.selectorExpression
+        } else {
+            receiver
+        }
+    return if (name is KtNameReferenceExpression) {
+        name.getReferencedName()
+    } else {
+        null
+    }
+}
+
+// The names of a plain `a.b.c` chain, read from the tree so comments and spacing never leak in;
+// null when any link is a call or another expression.
+private fun nameChain(expression: KtExpression?): List<String>? =
+    when (expression) {
+        is KtNameReferenceExpression -> {
+            listOf(expression.getReferencedName())
+        }
+
+        is KtDotQualifiedExpression -> {
+            val selector = expression.selectorExpression
+            if (selector is KtNameReferenceExpression) {
+                nameChain(expression.receiverExpression)?.plus(selector.getReferencedName())
+            } else {
+                null
+            }
+        }
+
+        else -> {
+            null
+        }
+    }
+
+private fun argumentName(argument: KtValueArgument): String? = argument.getArgumentName()?.asName?.asString()
+
+private fun literalText(literal: KtStringTemplateExpression): String? =
+    if (literal.hasInterpolation()) {
+        null
+    } else {
+        literal.entries.joinToString("") { it.text }
+    }
+
+private fun importAliases(source: Source): Map<String, String> =
+    source.psi.importDirectives
+        .mapNotNull { directive -> directive.aliasName?.let { alias -> alias to importPath(directive) } }
+        .toMap()
 
 private fun compilationBefore(
     text: String,
