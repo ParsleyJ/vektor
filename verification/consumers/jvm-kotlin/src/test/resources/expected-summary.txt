@@ -1,0 +1,33 @@
+parse.elements=8
+parse.viewBox=0.0,0.0,64.0,64.0
+parse.issues=1
+parse.issue=Info:skipping unsupported element <blink>
+parse.unsupported=[element:blink]
+parse.tri=tri
+tile.pngSignature=89504e47
+tile.crc=2130849174
+tile.jpegSignature=ffd8
+build.elements=4
+build.knobR=16.0
+write.length=325
+write.crc=244524247
+write.issues=0
+pipeline.intrinsicBounds=0.0,0.0,64.0,64.0
+pipeline.kinds=Container=1,ImageLike=1,PathLike=2
+pipeline.issues=[Warning:image not loaded; reserving bounds and painting nothing]
+hit.knob=knob
+hit.tile=tile
+hit.corner=bg
+hit.outside=none
+hit.allAtKnob=[knob, bg]
+raster.size=64x64
+raster.issues=[]
+raster.assetRequests=[probe://tile.png]
+raster.crc=738903378
+slots.kinds=Container=2,ImageLike=1,PathLike=1,SlotMarker=2
+slots.frames=2
+slots.elementBoxes=[24.0,24.0,32.0,32.0]
+slots.missingAnchors=1
+slots.unliftable=0
+slots.painted=2
+slots.crc=1189372438

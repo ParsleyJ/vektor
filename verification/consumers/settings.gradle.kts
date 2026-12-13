@@ -1,0 +1,67 @@
+// Consumer probes: a standalone build that sees VeKTor only through the
+// coordinates an external consumer would use. The library comes from the
+// worktree named by -PvektorRoot, included as a composite build.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = "vektor-consumers"
+
+val vektorRootProperty: String =
+    providers.gradleProperty("vektorRoot").orNull
+        ?: error("pass -PvektorRoot=/absolute/path/to/a/vektor/worktree")
+val vektorRoot: File = File(vektorRootProperty)
+require(vektorRoot.isAbsolute) { "vektorRoot must be an absolute path, got '$vektorRootProperty'" }
+require(File(vektorRoot, "settings.gradle.kts").isFile) { "vektorRoot has no settings.gradle.kts: $vektorRoot" }
+
+val vektorHead: String =
+    providers
+        .exec { commandLine("git", "-C", vektorRoot.path, "rev-parse", "HEAD") }
+        .standardOutput.asText
+        .get()
+        .trim()
+val vektorDirt: String =
+    providers
+        .exec { commandLine("git", "-C", vektorRoot.path, "status", "--porcelain") }
+        .standardOutput.asText
+        .get()
+        .trim()
+println("vektor-consumers: root=$vektorRoot")
+println("vektor-consumers: head=$vektorHead")
+if (vektorDirt.isEmpty()) {
+    println("vektor-consumers: tree=clean")
+} else {
+    println("vektor-consumers: tree=DIRTY (results do not describe commit $vektorHead)")
+    logger.warn("vektor-consumers: WARNING vektorRoot has uncommitted changes:\n$vektorDirt")
+}
+
+dependencyResolutionManagement {
+    repositories {
+        google {
+            mavenContent {
+                includeGroupAndSubgroups("androidx")
+                includeGroupAndSubgroups("com.android")
+                includeGroupAndSubgroups("com.google")
+            }
+        }
+        mavenCentral()
+    }
+    // Same tool and dependency versions as the library under test.
+    versionCatalogs {
+        create("libs") { from(files(File(vektorRoot, "gradle/libs.versions.toml"))) }
+    }
+}
+
+includeBuild(vektorRoot) {
+    dependencySubstitution {
+        listOf("vektor-core", "vektor-build", "vektor-parser", "vektor-render").forEach { module ->
+            substitute(module("com.parsleyj:$module")).using(project(":$module"))
+        }
+    }
+}
+
+include(":jvm-kotlin")
+include(":jvm-java")
