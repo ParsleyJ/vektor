@@ -64,6 +64,20 @@ class SlotSpliceTest {
         assertEquals(square, result.elementBoxes[slotA])
     }
 
+    /** R1: a group's slot box is the union of its children's geometry boxes, not their stroke-outset bounds. */
+    @Test
+    fun `replace_group_uses_children_geometry_box_without_stroke`() {
+        val stroked = leaf(ctm = Affine.translate(5f, 0f)).copy(bounds = Rect(-1f, -1f, 12f, 12f))
+        val group = group(listOf(stroked)).copy(bounds = Rect(4f, -1f, 13f, 13f))
+        val geometry = Rect(5f, 0f, 10f, 10f)
+
+        val result = listOf<Renderable>(group).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(group.nodeId))))
+
+        val envelope = assertIs<Container>(result.tree.single())
+        assertEquals(geometry, assertIs<SlotMarker>(envelope.children.single()).bounds)
+        assertEquals(geometry, result.elementBoxes[slotA])
+    }
+
     /** R1 */
     @Test
     fun `replace_keeps_group_effect_and_replaces_children`() {
