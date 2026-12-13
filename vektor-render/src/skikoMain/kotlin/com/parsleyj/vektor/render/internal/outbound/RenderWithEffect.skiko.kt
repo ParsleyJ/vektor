@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas
@@ -8,6 +8,10 @@ import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.domain.EffectTriage
+import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
+import com.parsleyj.vektor.render.internal.domain.triageEffect
+import com.parsleyj.vektor.render.toArgb
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.ImageFilter
@@ -64,15 +68,20 @@ internal actual fun renderWithEffect(
             r = bounds.x + bounds.width,
             b = bounds.y + bounds.height,
         )
-    if (nodes.isEmpty()) {
-        withGroupAlphaLayer(scope, skiaRect, opacity, drawChildren)
-        return
-    }
+    when (triageEffect(effect)) {
+        EffectTriage.Unfiltered -> {
+            withGroupAlphaLayer(scope, skiaRect, opacity, drawChildren)
+            return
+        }
 
-    // SVG §15.18: an in-error feConvolveMatrix anywhere in the filter makes the
-    // whole filtered element fully transparent — nothing is drawn.
-    if (nodes.any { (it.op as? RenderEffectSpec.ConvolveMatrix)?.disabled == true }) {
-        return
+        // SVG §15.18: the whole filtered element is fully transparent — nothing is drawn.
+        EffectTriage.Suppressed -> {
+            return
+        }
+
+        EffectTriage.Filtered -> {
+            Unit
+        }
     }
 
     // Single-node feFlood fast path: a GENERATOR that paints
@@ -280,11 +289,3 @@ private val SOURCE_ALPHA_MATRIX =
         1f,
         0f,
     )
-
-/** SVG disable semantics: the op passes its input through unchanged. */
-private fun isDisabledPassThrough(op: RenderEffectSpec): Boolean =
-    when (op) {
-        is RenderEffectSpec.Blur -> op.radius <= 0f
-        is RenderEffectSpec.Morphology -> op.rx <= 0f || op.ry <= 0f
-        else -> false
-    }

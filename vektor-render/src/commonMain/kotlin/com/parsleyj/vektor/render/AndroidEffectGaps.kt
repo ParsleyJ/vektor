@@ -9,6 +9,9 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.forEachNode
+import com.parsleyj.vektor.render.internal.domain.EffectTriage
+import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
+import com.parsleyj.vektor.render.internal.domain.triageEffect
 
 // SVG element names used when reporting filter primitives dropped by the Android backend.
 private const val FE_TURBULENCE: String = "feTurbulence"
@@ -67,19 +70,24 @@ internal fun androidDroppedFilterPrimitives(
     effect: FilterGraphSpec,
     apiLevel: Int,
 ): List<String> {
+    when (triageEffect(effect)) {
+        // SVG §15.18 in-error: the whole element is suppressed on both platforms —
+        // consistent output, nothing silently dropped.
+        EffectTriage.Unfiltered,
+        EffectTriage.Suppressed,
+        -> {
+            return emptyList()
+        }
+
+        EffectTriage.Filtered -> {
+            Unit
+        }
+    }
     val nodes = effect.nodes
-    if (nodes.isEmpty()) {
-        return emptyList()
-    }
-    // SVG §15.18 in-error: the whole element is suppressed on both platforms —
-    // consistent output, nothing silently dropped.
-    if (nodes.any { (it.op as? RenderEffectSpec.ConvolveMatrix)?.disabled == true }) {
-        return emptyList()
-    }
     val dropped = LinkedHashSet<String>()
     // Non-final nodes: dropped wholesale by the final-node-only collapse.
     for (node in nodes.dropLast(1)) {
-        if (!isSpecDisabledPassThrough(node.op)) {
+        if (!isDisabledPassThrough(node.op)) {
             dropped += primitiveName(node.op)
         }
     }
@@ -124,37 +132,6 @@ internal fun collectAndroidDroppedFilterPrimitives(
     }
     return dropped.toList()
 }
-
-/**
- * SVG disable semantics (mirrors `isDisabledPassThrough` in
- * `RenderWithEffect.skiko.kt` and the Android early-out guards): the op
- * passes its input through unchanged on BOTH platforms, so dropping it
- * loses no output.
- */
-private fun isSpecDisabledPassThrough(op: RenderEffectSpec): Boolean =
-    when (op) {
-        is RenderEffectSpec.Blur -> op.radius <= 0f
-
-        is RenderEffectSpec.Morphology -> op.rx <= 0f || op.ry <= 0f
-
-        is RenderEffectSpec.DropShadow,
-        is RenderEffectSpec.Flood,
-        is RenderEffectSpec.ColorMatrix,
-        is RenderEffectSpec.ComponentTransfer,
-        is RenderEffectSpec.Offset,
-        is RenderEffectSpec.ConvolveMatrix,
-        is RenderEffectSpec.Blend,
-        is RenderEffectSpec.Composite,
-        RenderEffectSpec.Merge,
-        is RenderEffectSpec.DisplacementMap,
-        RenderEffectSpec.Tile,
-        is RenderEffectSpec.DiffuseLighting,
-        is RenderEffectSpec.SpecularLighting,
-        is RenderEffectSpec.Turbulence,
-        is RenderEffectSpec.ImageRaster,
-        is RenderEffectSpec.ImageFragment,
-        -> false
-    }
 
 /**
  * Whether the Android seam renders the graph's FINAL node as an unfiltered

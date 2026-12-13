@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.domain
 
 import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.math.ceil

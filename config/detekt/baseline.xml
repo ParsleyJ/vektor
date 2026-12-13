@@ -91,7 +91,7 @@
     <ID>TooManyFunctions:ParseContext.kt:ParseContext</ID>
     <ID>TooManyFunctions:PathBounds.kt:com.parsleyj.vektor.core.path.PathBounds.kt</ID>
     <ID>TooManyFunctions:PatternProjection.kt:com.parsleyj.vektor.core.paint.internal.PatternProjection.kt</ID>
-    <ID>TooManyFunctions:RenderWithEffect.android.kt:com.parsleyj.vektor.render.RenderWithEffect.android.kt</ID>
+    <ID>TooManyFunctions:RenderWithEffect.android.kt:com.parsleyj.vektor.render.internal.outbound.RenderWithEffect.android.kt</ID>
     <ID>TooManyFunctions:StyleAttributeReader.kt:StyleAttributeReader</ID>
     <ID>TooManyFunctions:StyleBuild.kt:com.parsleyj.vektor.build.StyleBuild.kt</ID>
     <ID>TooManyFunctions:SvgDocument.kt:SvgDocument</ID>

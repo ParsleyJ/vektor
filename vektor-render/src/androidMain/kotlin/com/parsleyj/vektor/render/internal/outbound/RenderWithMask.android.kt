@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.MaskType
+import com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry
 
 /** Rec. 709 luma weights (SVG 1.1 section 16.6.3) that turn colour into the luminance mask alpha. */
 private const val LUMA_RED_WEIGHT: Float = 0.2125f

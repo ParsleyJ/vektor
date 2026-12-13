@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import android.graphics.BlurMaskFilter
 import android.os.Build
@@ -18,6 +18,20 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.AndroidEffectPlan
+import com.parsleyj.vektor.render.CHANNEL_MAX
+import com.parsleyj.vektor.render.ShadowGeometry
+import com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry
+import com.parsleyj.vektor.render.internal.domain.EffectTriage
+import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
+import com.parsleyj.vektor.render.internal.domain.deviceIsotropic
+import com.parsleyj.vektor.render.internal.domain.deviceX
+import com.parsleyj.vektor.render.internal.domain.deviceY
+import com.parsleyj.vektor.render.internal.domain.effectLayerGeometry
+import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
+import com.parsleyj.vektor.render.internal.domain.triageEffect
+import com.parsleyj.vektor.render.planAndroidEffect
+import com.parsleyj.vektor.render.toArgb
 import kotlin.math.roundToInt
 
 /** Name given to the offscreen [android.graphics.RenderNode] of an effect layer. */
@@ -114,25 +128,36 @@ internal actual fun renderWithEffect(
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    val nodes = effect.nodes
-    if (nodes.isEmpty()) {
-        scope.drawChildren()
-        return
+    when (triageEffect(effect)) {
+        EffectTriage.Unfiltered -> {
+            scope.drawChildren()
+        }
+
+        // SVG §15.18: the whole filtered element is fully transparent — nothing is drawn.
+        EffectTriage.Suppressed -> {
+            Unit
+        }
+
+        EffectTriage.Filtered -> {
+            renderFinalNode(scope, bounds, effect.nodes.last().op, opacity, drawChildren)
+        }
     }
-    // SVG §15.18: an in-error feConvolveMatrix anywhere in the filter makes the
-    // whole filtered element fully transparent — nothing is drawn.
-    if (nodes.any { (it.op as? RenderEffectSpec.ConvolveMatrix)?.disabled == true }) {
-        return
-    }
-    val lastOp = nodes.last().op
+}
+
+/**
+ * Applies [lastOp], the graph's final primitive, to [drawChildren]: the only
+ * node Android renders.
+ */
+private fun renderFinalNode(
+    scope: DrawScope,
+    bounds: Rect,
+    lastOp: RenderEffectSpec,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
     // Disable guards from before graph lowering, preserved for the final node: blur with
-    // σ ≤ 0
-    // and morphology with any radius ≤ 0 pass the source through unchanged.
-    if (lastOp is RenderEffectSpec.Blur && lastOp.radius <= 0f) {
-        scope.drawChildren()
-        return
-    }
-    if (lastOp is RenderEffectSpec.Morphology && (lastOp.rx <= 0f || lastOp.ry <= 0f)) {
+    // σ ≤ 0 and morphology with any radius ≤ 0 pass the source through unchanged.
+    if (isDisabledPassThrough(lastOp)) {
         scope.drawChildren()
         return
     }
