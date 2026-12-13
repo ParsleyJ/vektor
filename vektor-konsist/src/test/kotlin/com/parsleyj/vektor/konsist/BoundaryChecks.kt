@@ -50,22 +50,24 @@ private fun isNestedSvgParseBoundary(
     clause: KtCatchClause,
     type: String,
 ): Boolean {
-    // The image-decoder contract maps nested parser failures to an unresolved image (null).
-    val path = "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/SvgImageDecoding.kt"
+    // The nested-SVG parse binding maps parser failures to an unparseable result (an unresolved image).
+    val path = "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/NestedSvgBindings.kt"
     if (source.path != path || type != "Exception") {
         return false
     }
     val function = clause.getStrictParentOfType<KtNamedFunction>() ?: return false
     val attempt = clause.parent as? KtTryExpression ?: return false
-    return function.fqName?.asString() == "com.parsleyj.vektor.render.SvgAwareImageDecoder.decode" &&
+    return function.fqName?.asString() == "com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser.parse" &&
         function.valueParameters
             .singleOrNull()
             ?.typeReference
-            ?.text == "ByteArray" &&
+            ?.text == "String" &&
         attempt.tryBlock.statements
             .singleOrNull()
-            ?.text == "rasterizer.parser.parse(text).doc" &&
-        (clause.catchBody as? KtBlockExpression)?.statements?.singleOrNull()?.text == "return null"
+            ?.text == "NestedParse.Parsed(parser(text))" &&
+        attempt.catchClauses.size == 1 &&
+        attempt.finallyBlock == null &&
+        (clause.catchBody as? KtBlockExpression)?.statements?.singleOrNull()?.text == "NestedParse.Unparseable"
 }
 
 // The JVM benchmark's monotonic-clock adapter: elapsed time is the measurement itself, and the
