@@ -36,7 +36,7 @@ internal fun exceptionHandlers(source: Source): List<Finding> =
             if (isBroad &&
                 source.path !in broadCatchBoundaries &&
                 !isNestedSvgParseBoundary(source, clause, type) &&
-                !isAssetCancellationBoundary(source, clause, type)
+                !isResolverReadBoundary(source, clause, type)
             ) {
                 Finding(clause, "broad-catch", type)
             } else {
@@ -74,14 +74,14 @@ private const val MONOTONIC_CLOCK_ADAPTER = "com.parsleyj.vektor.perf.SystemMono
 private const val MONOTONIC_CLOCK_BODY = "System.nanoTime()"
 private const val NANO_TIME = "System.nanoTime"
 
-private fun isAssetCancellationBoundary(
+private fun isResolverReadBoundary(
     source: Source,
     clause: KtCatchClause,
     type: String,
 ): Boolean {
-    // Asset loading rethrows the resolver's own cancellation first, then checks the job is active
-    // after a resolver exception and rethrows that exception unchanged.
-    val path = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/Images.kt"
+    // The asset source binding rethrows the resolver's own cancellation first, then reports any
+    // other resolver exception as a failed read carrying that exception.
+    val path = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/internal/outbound/AssetBindings.kt"
     if (source.path != path || type != "Exception") {
         return false
     }
@@ -91,10 +91,10 @@ private fun isAssetCancellationBoundary(
     val cancellation = catches.firstOrNull() ?: return false
     val cancellationBody = (cancellation.catchBody as? KtBlockExpression)?.statements.orEmpty()
     val body = (clause.catchBody as? KtBlockExpression)?.statements.orEmpty()
-    return function.fqName?.asString() == "com.parsleyj.vektor.core.resolveUnlessCancelled" &&
+    return function.fqName?.asString() == "com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource.readOnce" &&
         attempt.tryBlock.statements
             .singleOrNull()
-            ?.text == "resolver.resolve(href)" &&
+            ?.text == "resolver.resolve(href)?.let(AssetRead::Found) ?: AssetRead.Missing" &&
         catches.size == 2 &&
         attempt.finallyBlock == null &&
         catches.last() === clause &&
@@ -106,11 +106,7 @@ private fun isAssetCancellationBoundary(
                 .orEmpty(),
         ).substringAfterLast('.') == "CancellationException" &&
         cancellationBody.singleOrNull()?.text == "throw ${cancellation.catchParameter?.name}" &&
-        body.map { it.text } ==
-        listOf(
-            "currentCoroutineContext().ensureActive()",
-            "throw ${clause.catchParameter?.name}",
-        )
+        body.singleOrNull()?.text == "AssetRead.Failed(${clause.catchParameter?.name})"
 }
 
 internal fun coroutineGlobals(source: Source): List<Finding> =
