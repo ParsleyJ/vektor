@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.filter
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
@@ -10,6 +11,7 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
@@ -17,7 +19,14 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -439,6 +448,169 @@ class ImageAssetsTest {
             )
             assertEquals(1, decoder.calls, "decoder must be called once for the nested tile image")
         }
+
+    // ---- cancellation while the resolver runs -----------------------------
+
+    @Test
+    fun `loadAssets ends cancelled when cancelled while resolving an image`() =
+        runTest {
+            val decoder = stubDecoder()
+            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { ByteArray(1) }
+            assertIs<CancellationException>(failure)
+            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+        }
+
+    @Test
+    fun `loadAssets ends cancelled when cancelled while resolving a pattern tile image`() =
+        runTest {
+            val decoder = stubDecoder()
+            val failure = loadWithSelfCancellingResolver(patternDocument(), decoder) { ByteArray(1) }
+            assertIs<CancellationException>(failure)
+            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+        }
+
+    @Test
+    fun `cancellation wins over a resolver exception`() =
+        runTest {
+            val decoder = stubDecoder()
+            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { error("resolver failed") }
+            assertIs<CancellationException>(failure)
+            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+        }
+
+    @Test
+    fun `loadAssets ends cancelled when the resolver returns null after cancelling`() =
+        runTest {
+            val decoder = stubDecoder()
+            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { null }
+            assertIs<CancellationException>(failure)
+            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+        }
+
+    @Test
+    fun `a resolver's own cancellation surfaces unchanged`() =
+        runTest {
+            val thrown = CancellationException("resolver")
+            val failure =
+                runCatching {
+                    loadAssets(imageDocument(), AssetResolver { throw thrown }, stubDecoder())
+                }.exceptionOrNull()
+            assertSame(thrown, failure)
+        }
+
+    @Test
+    fun `a resolver's own cancellation surfaces unchanged even when cancelled`() =
+        runTest {
+            val decoder = stubDecoder()
+            val thrown = CancellationException("resolver")
+            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { throw thrown }
+            assertSame(thrown, failure)
+            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+        }
+
+    @Test
+    fun `a resolver error surfaces unchanged even when cancelled`() =
+        runTest {
+            val decoder = stubDecoder()
+            val thrown = AssertionError("resolver")
+            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { throw thrown }
+            assertSame(thrown, failure)
+            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+        }
+
+    @Test
+    fun `loadAssets ends cancelled when cancelled while resolving a raster feImage`() =
+        runTest {
+            val decoder = stubDecoder()
+            val failure = loadWithSelfCancellingResolver(feImageDocument(), decoder) { ByteArray(1) }
+            assertIs<CancellationException>(failure)
+            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+        }
+
+    @Test
+    fun `a resolver exception surfaces unchanged when not cancelled`() =
+        runTest {
+            val thrown = IllegalStateException("resolver failed")
+            val failure =
+                runCatching {
+                    loadAssets(imageDocument(), AssetResolver { throw thrown }, stubDecoder())
+                }.exceptionOrNull()
+            assertSame(thrown, failure)
+        }
+
+    private suspend fun loadWithSelfCancellingResolver(
+        doc: SvgDocument,
+        decoder: ImageDecoder,
+        outcome: () -> ByteArray?,
+    ): Throwable? {
+        var failure: Throwable? = null
+        coroutineScope {
+            launch {
+                failure = runCatching { loadAssets(doc, SelfCancellingResolver(outcome), decoder) }.exceptionOrNull()
+            }.join()
+        }
+        return failure
+    }
+
+    private fun imageDocument(): SvgDocument =
+        Build.document {
+            svg(viewBox = null) {
+                image(href = pngDataUri, x = 0f, y = 0f, width = 4f, height = 4f)
+            }
+        }
+
+    private fun patternDocument(): SvgDocument =
+        SvgDocument.fromRoot(
+            Build.svg(
+                viewBox = null,
+                children =
+                    persistentListOf(
+                        Build.pattern(
+                            id = "pat",
+                            tile =
+                                persistentListOf(
+                                    Build.image(href = ImageRef.Unresolved(pngDataUri), x = 0f, y = 0f, width = 10f, height = 10f),
+                                ),
+                            width = Length(10f, LengthUnit.USER),
+                            height = Length(10f, LengthUnit.USER),
+                        ),
+                    ),
+            ),
+        )
+
+    private fun feImageDocument(): SvgDocument =
+        Build.document {
+            svg(viewBox = null) {
+                filter(
+                    id = "f",
+                    primitives =
+                        persistentListOf(
+                            FilterPrimitive.Image(
+                                href = pngDataUri,
+                                preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+                                image = ImageRef.Unresolved(pngDataUri),
+                            ),
+                        ),
+                )
+                rect(
+                    x = 0f,
+                    y = 0f,
+                    width = 4f,
+                    height = 4f,
+                    style = Style(filter = FilterValue.Ref("f")),
+                )
+            }
+        }
+
+    /** Cancels its own coroutine, then returns or throws whatever [outcome] does. */
+    private class SelfCancellingResolver(
+        private val outcome: () -> ByteArray?,
+    ) : AssetResolver {
+        override suspend fun resolve(href: String): ByteArray? {
+            currentCoroutineContext().cancel()
+            return outcome()
+        }
+    }
 
     // ---- tile <image> asset loading ---------------------------------
     //
