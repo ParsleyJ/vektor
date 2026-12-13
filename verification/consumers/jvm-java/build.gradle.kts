@@ -1,0 +1,20 @@
+plugins {
+    java
+    application
+}
+
+val vektorVersion: String = "0.0.0-SNAPSHOT"
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+dependencies {
+    implementation("com.parsleyj:vektor-parser:$vektorVersion")
+    implementation("com.parsleyj:vektor-build:$vektorVersion")
+    implementation(libs.kotlinx.coroutinesCore)
+}
+
+application {
+    mainClass = "com.parsleyj.vektor.consumer.JavaProbe"
+}
