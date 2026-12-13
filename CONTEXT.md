@@ -22,6 +22,13 @@ rule, and the rationale are recorded in **ADR-0001**; the per-module Koin DI
 isolation in **ADR-0002**, and the one-public-class-per-module shape with
 constructor injection in **ADR-0030** (`docs/adr/`).
 
+Inside an area's `internal` package, code is grouped by role (**ADR-0035**):
+a **use case** is a stateless `internal` class with one `operator fun invoke`
+in `<area>.internal.domain`; **inbound** adapters (`.internal.inbound`)
+translate caller input into use-case calls; **outbound** ports and their
+implementations (`.internal.outbound`) do I/O and platform work. Dependencies
+point inward: inbound → domain ← outbound.
+
 Visibility is **explicit**: every library module compiles with
 `explicitApi()` in strict mode, so a main-source declaration must say `public`,
 `internal` or `private`, and a public function or property must state its
@@ -79,8 +86,9 @@ KDoc gate covers it automatically: the gate derives its module list from the
 
 **Project** = a stage turning a node into a renderable (`*Projection.project`);
 **Resolve** = looking up a referenced resource (paint server, gradient,
-pattern). Expand, Cascade, Flatten and Lower are distinct verbs; Inline is an
-Expand strategy. Definitions in **ADR-0029**.
+pattern). Expand, Cascade, Flatten, Lower, **Load** (fetch external bytes into
+the model) and **HitTest** (map a point to painted targets) are distinct verbs;
+Inline is an Expand strategy. Definitions in **ADR-0029**.
 
 ### CSS cascade (STR-1, ADR-0011)
 
