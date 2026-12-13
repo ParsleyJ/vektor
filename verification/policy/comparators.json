@@ -1,0 +1,7 @@
+{
+  "schema": "vektor.replay.comparators/v1",
+  "floatTolerance": {
+    "default": 0.0,
+    "fields": {}
+  }
+}

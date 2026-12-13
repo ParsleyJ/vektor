@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>#a { fill: #00ff00; } rect { fill: #0000ff; }</style>
+  <rect id="a" x="4" y="4" width="24" height="24" fill="#ff0000" style="fill: #ffff00" data-role="tile" data-index="1"/>
+  <blink id="unknown"><rect id="inside-unknown" x="36" y="4" width="8" height="8"/></blink>
+  <switch>
+    <rect id="it" systemLanguage="it" x="36" y="36" width="24" height="24" fill="#008800"/>
+    <rect id="en" systemLanguage="en" x="36" y="36" width="24" height="24" fill="#880000"/>
+    <circle id="fallback" cx="48" cy="48" r="8"/>
+  </switch>
+  <use id="dangling" href="#nowhere"/>
+  <circle id="bad" cx="10" cy="40" r="-3"/>
+  <rect id="unpainted" x="4" y="36" width="8" height="8" fill="url(#nopaint)"/>
+</svg>
