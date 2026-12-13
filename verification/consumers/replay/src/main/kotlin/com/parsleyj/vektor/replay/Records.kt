@@ -11,6 +11,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 
 /** Schema identifier carried by every manifest; see `verification/schema/replay-v1.json`. */
@@ -19,6 +20,13 @@ internal const val SCHEMA_ID: String = "vektor.replay/v1"
 internal const val MANIFEST_FILE: String = "manifest.json"
 internal const val OUTCOMES_FILE: String = "outcomes.jsonl"
 internal const val ROLE_BASELINE: String = "baseline"
+
+/** Row kind of a probe wait that hit its deadline: the behaviour under test was not observed. */
+internal const val KIND_TIMEOUT: String = "timeout"
+
+/** A full commit id, as `verification/schema/replay-v1.json` requires for `revision`. */
+private const val COMMIT_ID_PATTERN: String = "[0-9a-f]{40}"
+internal val COMMIT_ID: Regex = Regex(COMMIT_ID_PATTERN)
 
 private const val HEX_RADIX: Int = 16
 private const val BYTE_MASK: Int = 0xff
@@ -102,8 +110,11 @@ internal class Trace(
 ) {
     private val collected: MutableList<OutcomeRow> = mutableListOf()
 
-    internal val rows: List<OutcomeRow> get() = collected.toList()
+    // Probe loads may still write after their case gave up on them, from another thread.
+    internal val rows: List<OutcomeRow>
+        @Synchronized get() = collected.toList()
 
+    @Synchronized
     internal fun add(
         step: String,
         kind: String,
@@ -178,6 +189,8 @@ private fun parseCase(
         CaseRead.Malformed(UNREADABLE_JSON + error.message)
     } catch (error: IllegalArgumentException) {
         CaseRead.Malformed(SCHEMA_MISMATCH + error.message)
+    } catch (error: IOException) {
+        CaseRead.Malformed(error.toString())
     }
 
 private fun manifestJson(manifest: Manifest): JsonObject =
@@ -219,7 +232,7 @@ private fun parseManifest(json: JsonObject): Manifest {
         revision = json.requireString(KEY_REVISION),
         role = json.requireString(KEY_ROLE),
         root = json.requireString(KEY_ROOT),
-        cleanTree = requireNotNull(json.requirePrimitive(KEY_CLEAN_TREE).booleanOrNull) { "cleanTree is not a boolean" },
+        cleanTree = json.requireBoolean(KEY_CLEAN_TREE),
         recordedAt = json.requireString(KEY_RECORDED_AT),
         jdk = runner.requireString(KEY_JDK),
         kotlin = runner.requireString(KEY_KOTLIN),
@@ -249,10 +262,12 @@ private fun rowJson(row: OutcomeRow): JsonObject {
 private fun parseRow(json: JsonObject): OutcomeRow {
     val floats =
         json[KEY_FLOATS]?.jsonObject?.mapValuesTo(linkedMapOf()) { entry ->
-            requireNotNull(entry.value.jsonPrimitive.doubleOrNull) { "float field ${entry.key} is not a number" }
+            val value = entry.value.jsonPrimitive
+            require(!value.isString) { "float field ${entry.key} is not a number" }
+            requireNotNull(value.doubleOrNull) { "float field ${entry.key} is not a number" }
         } ?: emptyMap()
     return OutcomeRow(
-        ordinal = requireNotNull(json.requirePrimitive(KEY_ORDINAL).intOrNull) { "ordinal is not an integer" },
+        ordinal = json.requireInt(KEY_ORDINAL),
         case = json.requireString(KEY_CASE),
         step = json.requireString(KEY_STEP),
         kind = json.requireString(KEY_KIND),
@@ -267,6 +282,20 @@ private fun JsonObject.requireString(key: String): String {
     val value = requirePrimitive(key)
     require(value.isString) { "field $key is not a string" }
     return value.content
+}
+
+/** A JSON integer literal; a quoted number is not one. */
+private fun JsonObject.requireInt(key: String): Int {
+    val value = requirePrimitive(key)
+    require(!value.isString) { "field $key is not an integer" }
+    return requireNotNull(value.intOrNull) { "field $key is not an integer" }
+}
+
+/** A JSON `true`/`false` literal; the quoted string `"true"` is not evidence. */
+private fun JsonObject.requireBoolean(key: String): Boolean {
+    val value = requirePrimitive(key)
+    require(!value.isString) { "field $key is not a boolean" }
+    return requireNotNull(value.booleanOrNull) { "field $key is not a boolean" }
 }
 
 private fun JsonObject.requireObject(key: String): JsonObject = requireNotNull(this[key]) { "missing field $key" }.jsonObject

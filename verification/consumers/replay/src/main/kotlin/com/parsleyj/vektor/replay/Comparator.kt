@@ -2,11 +2,13 @@ package com.parsleyj.vektor.replay
 
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.io.IOException
 import kotlin.math.abs
 
 internal const val POLICY_SCHEMA_ID: String = "vektor.replay.comparators/v1"
@@ -80,6 +82,14 @@ internal data class ComparatorPolicy(
     internal fun toleranceFor(field: String): Double = fields[field] ?: default
 }
 
+/**
+ * What an oracle must have been recorded from: [expectedBaseline], a clean tree, and not the
+ * candidate's own revision unless that revision is the baseline itself.
+ */
+internal data class Provenance(
+    val expectedBaseline: String,
+)
+
 internal data class CaseVerdict(
     val case: String,
     val verdict: Verdict,
@@ -105,14 +115,20 @@ internal fun readPolicy(file: File): PolicyRead =
             PolicyRead.Invalid(UNREADABLE_POLICY_PREFIX + error.message)
         } catch (error: IllegalArgumentException) {
             PolicyRead.Invalid(POLICY_SCHEMA_MISMATCH_PREFIX + error.message)
+        } catch (error: IOException) {
+            PolicyRead.Invalid(error.toString())
         }
     }
 
-/** Compares every case of [oracleDir] against [runDir]. A case on only one side is BLOCKED. */
+/**
+ * Compares every case of [oracleDir] against [runDir]. A case on only one side is BLOCKED, and so
+ * is every case whose oracle fails [provenance] (`null` when sealing, where both sides are fresh).
+ */
 internal fun compareRuns(
     oracleDir: File,
     runDir: File,
     policy: ComparatorPolicy,
+    provenance: Provenance? = null,
 ): List<CaseVerdict> {
     if (!oracleDir.isDirectory) {
         return listOf(CaseVerdict(WILDCARD, Verdict.Blocked(MISSING_ORACLE_PREFIX + oracleDir)))
@@ -134,7 +150,7 @@ internal fun compareRuns(
             when {
                 oracle == null -> Verdict.Blocked(CASE_NOT_IN_ORACLE)
                 run == null -> Verdict.Blocked(CASE_MISSING_FROM_RUN)
-                else -> compareCase(readCase(oracle), readCase(run), policy)
+                else -> compareCase(readCase(oracle), readCase(run), policy, provenance)
             }
         CaseVerdict(case, verdict)
     }
@@ -156,6 +172,7 @@ internal fun compareCase(
     oracle: CaseRead,
     run: CaseRead,
     policy: ComparatorPolicy,
+    provenance: Provenance? = null,
 ): Verdict =
     when (oracle) {
         is CaseRead.Missing -> {
@@ -170,7 +187,7 @@ internal fun compareCase(
             when (run) {
                 is CaseRead.Missing -> Verdict.Blocked(RUN_PREFIX + run.what)
                 is CaseRead.Malformed -> Verdict.Blocked(RUN_PREFIX + run.reason)
-                is CaseRead.Loaded -> compareLoaded(oracle, run, policy)
+                is CaseRead.Loaded -> compareLoaded(oracle, run, policy, provenance)
             }
         }
     }
@@ -197,16 +214,58 @@ private fun compareLoaded(
     oracle: CaseRead.Loaded,
     run: CaseRead.Loaded,
     policy: ComparatorPolicy,
+    provenance: Provenance?,
 ): Verdict {
-    val blocker = comparabilityProblem(oracle.manifest, run.manifest)
+    val blocker =
+        try {
+            provenance?.let { expected -> requireTrustedOracle(oracle.manifest, run.manifest, expected) }
+            comparabilityProblem(oracle.manifest, run.manifest)
+        } catch (untrusted: UntrustedOracleException) {
+            untrusted.reason
+        }
     if (blocker != null) {
         return Verdict.Blocked(blocker)
     }
-    val differences = rowDifferences(oracle.rows, run.rows, policy)
+    // A timeout means the behaviour was never observed, so matching timeouts are not agreement.
+    val timeouts = timeoutReasons(ORACLE_PREFIX, oracle.rows) + timeoutReasons(RUN_PREFIX, run.rows)
+    val differences = timeouts + rowDifferences(oracle.rows, run.rows, policy)
     return if (differences.isEmpty()) {
         Verdict.Pass
     } else {
         Verdict.Fail(differences.take(MAX_REPORTED_DIFFERENCES))
+    }
+}
+
+private fun timeoutReasons(
+    side: String,
+    rows: List<OutcomeRow>,
+): List<String> = rows.filter { row -> row.kind == KIND_TIMEOUT }.map { row -> "$side${row.step}/${row.kind}/${row.payload}" }
+
+/** The oracle cannot stand for the expected baseline; the message says why. Reported as BLOCKED. */
+private class UntrustedOracleException(
+    val reason: String,
+) : Exception(reason)
+
+/** Revisions must be full commit ids before they are compared, so an abbreviation cannot match itself. */
+private fun requireTrustedOracle(
+    oracle: Manifest,
+    run: Manifest,
+    provenance: Provenance,
+) {
+    if (!COMMIT_ID.matches(provenance.expectedBaseline)) {
+        throw UntrustedOracleException("expected baseline ${provenance.expectedBaseline} is not a 40-digit lowercase commit id")
+    }
+    if (!COMMIT_ID.matches(oracle.revision)) {
+        throw UntrustedOracleException("oracle revision ${oracle.revision} is not a 40-digit lowercase commit id")
+    }
+    if (!COMMIT_ID.matches(run.revision)) {
+        throw UntrustedOracleException("run revision ${run.revision} is not a 40-digit lowercase commit id")
+    }
+    if (oracle.revision != provenance.expectedBaseline) {
+        throw UntrustedOracleException("oracle was recorded at ${oracle.revision}, expected baseline ${provenance.expectedBaseline}")
+    }
+    if (!oracle.cleanTree) {
+        throw UntrustedOracleException("oracle was recorded from a dirty tree at ${oracle.revision}")
     }
 }
 
@@ -299,10 +358,20 @@ private fun parsePolicy(json: JsonObject): PolicyRead {
         return PolicyRead.Invalid(POLICY_SCHEMA_PREFIX + schema + EXPECTED_MIDDLE + POLICY_SCHEMA_ID)
     }
     val tolerances = requireNotNull(json[KEY_FLOAT_TOLERANCE]) { "missing floatTolerance" }.jsonObject
-    val default = requireNotNull(tolerances[KEY_DEFAULT]?.jsonPrimitive?.doubleOrNull) { "missing floatTolerance.default" }
+    val default = tolerance(tolerances[KEY_DEFAULT], KEY_DEFAULT)
     val fields =
-        tolerances[KEY_FIELDS]?.jsonObject?.mapValues { entry ->
-            requireNotNull(entry.value.jsonPrimitive.doubleOrNull) { "tolerance ${entry.key} is not a number" }
-        } ?: emptyMap()
+        tolerances[KEY_FIELDS]?.jsonObject?.mapValues { entry -> tolerance(entry.value, entry.key) } ?: emptyMap()
     return PolicyRead.Loaded(ComparatorPolicy(default, fields))
+}
+
+/** A tolerance must be a finite JSON number, not below zero; a quoted `"NaN"` would pass every comparison. */
+private fun tolerance(
+    value: JsonElement?,
+    name: String,
+): Double {
+    val primitive = requireNotNull(value) { "missing tolerance $name" }.jsonPrimitive
+    require(!primitive.isString) { "tolerance $name is a string, not a number" }
+    val number = requireNotNull(primitive.doubleOrNull) { "tolerance $name is not a number" }
+    require(number.isFinite() && number >= 0.0) { "tolerance $name must be finite and at least 0, got $number" }
+    return number
 }

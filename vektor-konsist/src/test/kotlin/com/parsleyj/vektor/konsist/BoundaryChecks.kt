@@ -64,6 +64,12 @@ private fun isNestedSvgParseBoundary(
         (clause.catchBody as? KtBlockExpression)?.statements?.singleOrNull()?.text == "return null"
 }
 
+// The JVM benchmark's monotonic-clock adapter: elapsed time is the measurement itself, and the
+// harness receives this clock by injection. Only this exact declaration and body are exempt.
+private const val MONOTONIC_CLOCK_ADAPTER = "com.parsleyj.vektor.perf.SystemMonotonicClock.nanos"
+private const val MONOTONIC_CLOCK_BODY = "System.nanoTime()"
+private const val NANO_TIME = "System.nanoTime"
+
 internal fun coroutineGlobals(source: Source): List<Finding> =
     forbiddenReferences(source) { name ->
         val simpleName = name.substringAfterLast('.')
@@ -84,7 +90,7 @@ private val ambientSources: Set<String> =
         "UUID.randomUUID",
         "Uuid.random",
         "currentTimeMillis",
-        "System.nanoTime",
+        NANO_TIME,
         "TimeSource.Monotonic",
         "Instant.now",
         "Math.random",
@@ -96,6 +102,14 @@ private val defaultRandomExtensions: Set<String> = setOf("shuffled", "random", S
 
 internal fun nondeterministicGlobals(source: Source): List<Finding> =
     forbiddenReferences(source, forbiddenCall = ::usesAmbientRandomCall, forbidden = ::usesAmbientSource)
+        .filterNot(::isMonotonicClockAdapter)
+
+private fun isMonotonicClockAdapter(finding: Finding): Boolean {
+    val function = finding.element.getStrictParentOfType<KtNamedFunction>() ?: return false
+    return (finding.identity == NANO_TIME || finding.identity.endsWith(".$NANO_TIME")) &&
+        function.fqName?.asString() == MONOTONIC_CLOCK_ADAPTER &&
+        function.bodyExpression?.text == MONOTONIC_CLOCK_BODY
+}
 
 private fun usesAmbientSource(name: String): Boolean =
     ambientSources.any { name == it || name.endsWith(".$it") } || ambientRandomMethod.matches(name)

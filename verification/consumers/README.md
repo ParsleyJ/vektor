@@ -52,26 +52,50 @@ float tolerances in `verification/policy/comparators.json` (all 0 for now).
 
 ```sh
 export ANDROID_HOME=$HOME/Library/Android/sdk
-verification/replay.sh record  /abs/baseline     # -> verification/oracle/<sha>/jvm/<case>/
-verification/replay.sh compare /abs/candidate    # -> verification/runs/<sha>/<run-id>/<case>/
-verification/replay.sh compare /abs/candidate /abs/oracle/dir
+verification/replay.sh record  /abs/baseline     # -> verification/oracle/<sha>/jvm/<group>/<case>/
+verification/replay.sh compare /abs/candidate    # -> verification/runs/<sha>/<timestamp>-XXXXXX/capture/<group>/<case>/
+verification/replay.sh compare /abs/candidate /abs/oracle/dir <full-baseline-sha>
 ```
+
+`compare` trusts an oracle only if every manifest records a clean tree at the
+expected baseline, a full 40-digit lowercase commit id. The default is
+`DEFAULT_BASELINE` in `replay.sh` (`5217aff3e9d73c4e50f4b3d00abccef82530e36a`)
+with the oracle under `verification/oracle/<that sha>/jvm`; a custom oracle
+recorded at another revision needs that revision as the fourth argument.
 
 Each case directory holds `manifest.json` (revision, role, root, clean tree,
 JDK/Kotlin/Gradle, OS/arch, fixture and driver hashes, timestamp) and
 `outcomes.jsonl`. Rows hold no clock readings and no `NodeId` values; nodes
 are labelled by SVG id.
 
-- `record` refuses a dirty tree and an existing oracle. It captures twice, each
+- `record` refuses a dirty tree and an existing oracle (BLOCKED). It captures twice, each
   in a fresh JVM, and seals the first capture only if the second matches it.
 - `compare` captures the candidate (dirty trees allowed, recorded as such) and
   compares it with the oracle: payloads exactly, float fields within the
   per-field tolerance, row order and count exactly.
-- Exit codes: 0 PASS, 1 FAIL, 2 BLOCKED, 64 usage or refusal. BLOCKED means
-  the evidence is not comparable: a case missing on either side, no oracle,
-  a schema mismatch, a different fixture or driver hash, a different host, an
-  oracle whose role is not `baseline`, or an unreadable file. FAIL wins over
-  BLOCKED in the overall verdict.
+- Exit codes: 0 PASS, 1 FAIL, 2 BLOCKED. BLOCKED means the evidence is not
+  comparable or could not be produced: a case missing on either side, no oracle, a schema mismatch, a different fixture or driver
+  hash, a different host, an oracle whose role is not `baseline`, an oracle
+  not recorded from a clean tree at the expected baseline, an unreadable or
+  malformed file or policy, a failed setup step (`git`, hashing, run
+  directory), a failed replay build, a capture that did not complete, or an
+  oracle that could not be moved into place, and also a usage error, a
+  missing SDK configuration or a refusal. FAIL wins over BLOCKED in the
+  overall verdict. Every run ends with exactly one `verdict:` line; exit 1
+  only follows a FAIL the comparator confirmed. The script forwards the JVM's
+  output only when it holds exactly one complete verdict line, last and
+  matching the exit status; otherwise it ends as
+  `verdict: BLOCKED (<step>: ambiguous verdict)`. Any other step that fails
+  ends as `verdict: BLOCKED (<step>)`. Printed diagnostics escape CR and LF,
+  so a path or reason cannot forge a line.
+  `record` prints PASS only after the oracle is in place.
+- A probe wait that hits its deadline writes a `timeout` row. The behaviour
+  was not observed, so a case holding a timeout row on either side FAILs even
+  when both sides timed out alike, and `record` refuses to seal it.
+- Each capture JVM runs under a hard wall-clock deadline
+  (`CAPTURE_DEADLINE_SECONDS` in `replay.sh`, 300 s). A load that ignores
+  cancellation keeps the probes' scope open; at the deadline the script kills
+  the JVM and ends with `verdict: BLOCKED (capture timed out)`.
 - An exception escaping a case becomes a `crash` row, so it FAILs instead of
   disappearing.
 - `ComparatorTest` holds the negative controls (reordered rows, dropped row,
@@ -79,7 +103,7 @@ are labelled by SVG id.
   oracle role, schema mismatch, malformed row, missing oracle).
 - Oracles and runs are git-ignored.
 
-`verification/negative-controls.sh /abs/root [oracle-dir]` proves the
+`verification/negative-controls.sh /abs/root [oracle-dir] [expected-baseline-sha]` proves the
 comparator catches real regressions in the recorded evidence, not just in its
 unit tests: it copies the oracle to a temp dir, first compares it unmutated
 (must PASS), then widens the `groups` element box of the stroked `frames` group
@@ -155,7 +179,8 @@ order ABBA. Each process measures every workload: 100 warm-up samples, 100
 timed samples of a fixed op count, `System.nanoTime` per sample, JVM-wide
 heap allocation over the timed samples divided by the op count, a sink fed
 by every op result and printed, and an untimed checksum of the full result
-(pixel CRC, node counts, slot boxes). It prints one JSON line per workload.
+(pixel CRC, node counts; for splices every node's label, kind and absolute
+CTM in traversal order plus each slot's frame, box and paint index). It prints one JSON line per workload.
 Output lands in `verification/runs/perf/<baseline-sha>-vs-<candidate-sha>/`
 (`+dirty` marks a tree with changes, `-self` the same root twice):
 `baseline-NN.jsonl`, `candidate-NN.jsonl`, `order.txt`, `manifest.txt`,
@@ -176,9 +201,25 @@ for each number and the pilot noise per workload. Per workload and metric
 - **UNSTABLE**: significant but not repeatable across halves, or a side's
   relative IQR across processes above `maxRelativeIqr` (0.15). The run cannot
   rule out a slowdown and decides nothing; it blocks like a FAIL until a
-  rerun on a quieter machine passes.
+  rerun on a quieter machine passes. A workload whose allocation figure is
+  missing in any process is UNSTABLE too (unless it FAILs), and the row names
+  those processes.
 
-Exit codes: 0 PASS, 1 FAIL, 2 UNSTABLE, 64 usage. The noise pilot is the same
+The gate compares per-process medians and bytes per op only; tail latency
+within a process (the p95 recorded per line) is not gated.
+
+Before any statistic, `manifest.txt` must declare the pair count N
+(`runs=N`, written before the first pair runs), and the run directory must
+hold exactly `baseline-NN.jsonl` and `candidate-NN.jsonl` for every index
+0..N-1 and no other process file. Each must be a readable regular file,
+non-empty, holding every workload exactly once with a positive finite
+`medianNsPerOp`, a `checksum` in the writer's form (lowercase hexadecimal
+`Long`, no leading zeros) and a `bytesPerOp` that is a finite number >= 0,
+null or absent; otherwise the verdict is BLOCKED. A run cut short of its declared count is BLOCKED, not a smaller run. A run with fewer
+pairs than `runs` in the policy prints its rows, then
+`verdict: DIAGNOSTIC (non-gating, N pairs < required M)`, and exits 2.
+
+Exit codes: 0 PASS, 1 FAIL, 2 UNSTABLE, BLOCKED or DIAGNOSTIC, 64 usage. The noise pilot is the same
 root passed twice; it must PASS for every workload before the policy changes.
 The pilot at the baseline (12 pairs, shared machine) passed every workload;
 the widest spread was 0.054 (`raster/text-free-control`), 0.085 in an

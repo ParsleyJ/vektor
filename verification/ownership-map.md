@@ -135,7 +135,7 @@ All are declared in `vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/
 | `parentContainerInternal` | `:675` | `SvgReorder.kt` |
 | `indexInParentInternal` | `:685` | `SvgReorder.kt` |
 
-`vektor-core` itself also calls `setAttrInternal` from `loadAssets` (`Images.kt:342,356,366`), which is a same-module use.
+`vektor-core` itself also calls `setAttrInternal` from `loadAssets` (`Images.kt:342,358,368`), which is a same-module use.
 
 ### 1.4 Task, file-input and name edges
 

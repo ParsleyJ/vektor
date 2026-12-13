@@ -15,7 +15,8 @@ dependencies {
 val productionModules =
     listOf("core", "build", "build-ksp", "parser", "render", "compose", "conformance")
         .map { "vektor-$it" }
-val consumerModules = listOf("verification/consumers/jvm-kotlin", "verification/consumers/replay")
+val consumerModules =
+    listOf("verification/consumers/jvm-kotlin", "verification/consumers/replay", "verification/consumers/perf")
 val scannedModules =
     productionModules + listOf("vektor-konsist", "vektor-test-support", "vektor-samples", "androidApp", "desktopApp", "webApp") +
         consumerModules

@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.replay
 
 import java.io.File
+import java.io.IOException
 import kotlin.system.exitProcess
 
 /** Process exit codes; `replay.sh` passes them through. */
@@ -17,7 +18,7 @@ private const val USAGE_TEXT: String =
       replay capture --fixtures DIR --out DIR --revision SHA --role baseline|candidate --root PATH
                      --clean true|false --recorded-at TIMESTAMP --driver HASH
       replay seal --first DIR --second DIR --oracle DIR --policy FILE
-      replay compare --oracle DIR --run DIR --policy FILE
+      replay compare --oracle DIR --run DIR --policy FILE --expected-baseline SHA
     """
 
 private val USAGE: String = USAGE_TEXT.trimIndent()
@@ -39,6 +40,7 @@ private const val OPT_SECOND: String = "second"
 private const val OPT_ORACLE: String = "oracle"
 private const val OPT_RUN: String = "run"
 private const val OPT_POLICY: String = "policy"
+private const val OPT_EXPECTED_BASELINE: String = "expected-baseline"
 
 private const val CAPTURE_NEEDS: String = "capture needs --"
 private const val SEAL_NEEDS: String = "seal needs --"
@@ -54,19 +56,11 @@ private const val GRADLE_PROPERTY: String = "replay.gradle"
 private const val OS_NAME_PROPERTY: String = "os.name"
 private const val OS_ARCH_PROPERTY: String = "os.arch"
 
-private const val REFUSING_EXISTING_OUT_PREFIX: String = "replay: refusing to write into existing "
 private const val CAPTURED_PREFIX: String = "captured "
 private const val CAPTURED_MIDDLE: String = ": "
 private const val CAPTURED_SUFFIX: String = " rows"
-private const val MISSING_FIXTURE_PREFIX: String = "replay: missing fixture "
-private const val MISSING_FIXTURE_MIDDLE: String = "; case "
-private const val MISSING_FIXTURE_SUFFIX: String = " not captured"
-private const val REFUSING_OVERWRITE_ORACLE_PREFIX: String = "replay: refusing to overwrite existing oracle "
-private const val NOT_REPEATABLE: String = "replay: baseline is not repeatable; nothing sealed"
 private const val SEALED_PREFIX: String = "sealed "
 private const val SEALED_MIDDLE: String = " cases into "
-private const val POLICY_REQUIRED: String = "replay: --policy is required"
-private const val BLOCKED_POLICY_PREFIX: String = "BLOCKED policy: "
 private const val PASS_PREFIX: String = "PASS    "
 private const val BLOCKED_PREFIX: String = "BLOCKED "
 private const val BLOCKED_MIDDLE: String = ": "
@@ -76,20 +70,35 @@ private const val VERDICT_FAIL_PREFIX: String = "verdict: FAIL ("
 private const val VERDICT_BLOCKED_PREFIX: String = "verdict: BLOCKED ("
 private const val CLOSING_PAREN: String = ")"
 private const val REPLAY_PREFIX: String = "replay: "
+private const val LINE_FEED: String = "\n"
+private const val CARRIAGE_RETURN: String = "\r"
+private const val ESCAPED_LINE_FEED: String = "\\n"
+private const val ESCAPED_CARRIAGE_RETURN: String = "\\r"
 
 public suspend fun main(args: Array<String>) {
     val command = args.firstOrNull()
     val options = parseOptions(args.drop(1))
     val status =
-        when {
-            options == null -> usage(OPTIONS_MUST_BE_PAIRS)
-            command == COMMAND_CAPTURE -> capture(options)
-            command == COMMAND_SEAL -> seal(options)
-            command == COMMAND_COMPARE -> compare(options)
-            else -> usage(UNKNOWN_COMMAND_PREFIX + command + CLOSING_QUOTE)
+        try {
+            when {
+                options == null -> usage(OPTIONS_MUST_BE_PAIRS)
+                command == COMMAND_CAPTURE -> capture(options)
+                command == COMMAND_SEAL -> seal(options)
+                command == COMMAND_COMPARE -> compare(options)
+                else -> usage(UNKNOWN_COMMAND_PREFIX + command + CLOSING_QUOTE)
+            }
+        } catch (blocked: BlockedException) {
+            reportBlocked(command, blocked.message)
+        } catch (unreadable: IOException) {
+            reportBlocked(command, unreadable.toString())
         }
     exitProcess(status)
 }
+
+/** An infrastructure failure or refusal (policy, file system, fixtures) that ends the command as BLOCKED, never FAIL. */
+private class BlockedException(
+    message: String,
+) : Exception(message)
 
 private suspend fun capture(options: Map<String, String>): Int {
     val fixtures = File(options[OPT_FIXTURES] ?: return usage(CAPTURE_NEEDS + OPT_FIXTURES))
@@ -112,10 +121,9 @@ private suspend fun capture(options: Map<String, String>): Int {
             driverHash = options[OPT_DRIVER] ?: return usage(CAPTURE_NEEDS + OPT_DRIVER),
         )
     if (out.exists()) {
-        System.err.println(REFUSING_EXISTING_OUT_PREFIX + out)
-        return EXIT_USAGE
+        throw BlockedException("refusing to write into existing $out")
     }
-    var missing = 0
+    val missing = mutableListOf<String>()
     REPLAY_CASES.forEach { replayCase ->
         val fixtureDir = File(fixtures, replayCase.name)
         if (fixtureDir.isDirectory) {
@@ -124,15 +132,13 @@ private suspend fun capture(options: Map<String, String>): Int {
             writeCase(File(out, replayCase.name), manifest, rows)
             println(CAPTURED_PREFIX + replayCase.name + CAPTURED_MIDDLE + rows.size + CAPTURED_SUFFIX)
         } else {
-            System.err.println(MISSING_FIXTURE_PREFIX + fixtureDir + MISSING_FIXTURE_MIDDLE + replayCase.name + MISSING_FIXTURE_SUFFIX)
-            missing += 1
+            missing += replayCase.name
         }
     }
-    return if (missing == 0) {
-        EXIT_PASS
-    } else {
-        EXIT_BLOCKED
+    if (missing.isNotEmpty()) {
+        throw BlockedException("missing fixtures under $fixtures; not captured: ${missing.joinToString()}")
     }
+    return EXIT_PASS
 }
 
 /** Record mode: two independent captures must agree before the first becomes the oracle. */
@@ -140,62 +146,73 @@ private fun seal(options: Map<String, String>): Int {
     val first = File(options[OPT_FIRST] ?: return usage(SEAL_NEEDS + OPT_FIRST))
     val second = File(options[OPT_SECOND] ?: return usage(SEAL_NEEDS + OPT_SECOND))
     val oracle = File(options[OPT_ORACLE] ?: return usage(SEAL_NEEDS + OPT_ORACLE))
-    val policy = loadPolicy(options) ?: return EXIT_BLOCKED
+    val policy = loadPolicy(File(options[OPT_POLICY] ?: return usage(SEAL_NEEDS + OPT_POLICY)))
     if (oracle.exists()) {
-        System.err.println(REFUSING_OVERWRITE_ORACLE_PREFIX + oracle)
-        return EXIT_USAGE
+        throw BlockedException("refusing to overwrite existing oracle $oracle")
     }
     val verdicts = compareRuns(first, second, policy)
-    val status = report(verdicts)
-    if (status != EXIT_PASS) {
-        System.err.println(NOT_REPEATABLE)
-        return status
+    if (overall(verdicts) !is Verdict.Pass) {
+        // The two baseline captures disagree: the report names the cases, and nothing is sealed.
+        return report(verdicts)
     }
+    // Published before the verdict, so PASS is printed only for an oracle that is in place.
     oracle.parentFile.mkdirs()
-    check(first.renameTo(oracle)) { "could not move $first to $oracle" }
-    println(SEALED_PREFIX + verdicts.size + SEALED_MIDDLE + oracle)
-    return EXIT_PASS
+    if (!first.renameTo(oracle)) {
+        throw BlockedException("could not move $first to $oracle")
+    }
+    println(oneLine(SEALED_PREFIX + verdicts.size + SEALED_MIDDLE + oracle))
+    return report(verdicts)
 }
 
 private fun compare(options: Map<String, String>): Int {
     val oracle = File(options[OPT_ORACLE] ?: return usage(COMPARE_NEEDS + OPT_ORACLE))
     val run = File(options[OPT_RUN] ?: return usage(COMPARE_NEEDS + OPT_RUN))
-    val policy = loadPolicy(options) ?: return EXIT_BLOCKED
-    return report(compareRuns(oracle, run, policy))
+    val expectedBaseline = options[OPT_EXPECTED_BASELINE] ?: return usage(COMPARE_NEEDS + OPT_EXPECTED_BASELINE)
+    val policy = loadPolicy(File(options[OPT_POLICY] ?: return usage(COMPARE_NEEDS + OPT_POLICY)))
+    return report(compareRuns(oracle, run, policy, Provenance(expectedBaseline)))
 }
 
-private fun loadPolicy(options: Map<String, String>): ComparatorPolicy? {
-    val path = options[OPT_POLICY]
-    if (path == null) {
-        System.err.println(POLICY_REQUIRED)
-        return null
-    }
-    return when (val read = readPolicy(File(path))) {
+private fun loadPolicy(file: File): ComparatorPolicy =
+    when (val read = readPolicy(file)) {
         is PolicyRead.Loaded -> {
             read.policy
         }
 
         is PolicyRead.Invalid -> {
-            System.err.println(BLOCKED_POLICY_PREFIX + read.reason)
-            null
+            throw BlockedException("policy ${read.reason}")
         }
     }
+
+/**
+ * Seal and compare end with the one `verdict:` line their caller reads. A capture is not a
+ * verdict, so its failure goes to stderr and `replay.sh` concludes.
+ */
+private fun reportBlocked(
+    command: String?,
+    reason: String?,
+): Int {
+    if (command == COMMAND_CAPTURE) {
+        System.err.println(oneLine(REPLAY_PREFIX + reason))
+    } else {
+        println(oneLine(VERDICT_BLOCKED_PREFIX + reason + CLOSING_PAREN))
+    }
+    return EXIT_BLOCKED
 }
 
 private fun report(verdicts: List<CaseVerdict>): Int {
     verdicts.forEach { entry ->
         when (val verdict = entry.verdict) {
             is Verdict.Pass -> {
-                println(PASS_PREFIX + entry.case)
+                println(oneLine(PASS_PREFIX + entry.case))
             }
 
             is Verdict.Blocked -> {
-                println(BLOCKED_PREFIX + entry.case + BLOCKED_MIDDLE + verdict.reason)
+                println(oneLine(BLOCKED_PREFIX + entry.case + BLOCKED_MIDDLE + verdict.reason))
             }
 
             is Verdict.Fail -> {
-                println(FAIL_PREFIX + entry.case)
-                verdict.reasons.forEach { reason -> println("        $reason") }
+                println(oneLine(FAIL_PREFIX + entry.case))
+                verdict.reasons.forEach { reason -> println(oneLine("        $reason")) }
             }
         }
     }
@@ -206,16 +223,19 @@ private fun report(verdicts: List<CaseVerdict>): Int {
         }
 
         is Verdict.Fail -> {
-            println(VERDICT_FAIL_PREFIX + total.reasons.joinToString(", ") + CLOSING_PAREN)
+            println(oneLine(VERDICT_FAIL_PREFIX + total.reasons.joinToString(", ") + CLOSING_PAREN))
             EXIT_FAIL
         }
 
         is Verdict.Blocked -> {
-            println(VERDICT_BLOCKED_PREFIX + total.reason + CLOSING_PAREN)
+            println(oneLine(VERDICT_BLOCKED_PREFIX + total.reason + CLOSING_PAREN))
             EXIT_BLOCKED
         }
     }
 }
+
+/** Escapes CR and LF so diagnostic data (paths, reasons) cannot forge a stdout line such as a verdict. */
+internal fun oneLine(text: String): String = text.replace(CARRIAGE_RETURN, ESCAPED_CARRIAGE_RETURN).replace(LINE_FEED, ESCAPED_LINE_FEED)
 
 private fun parseOptions(args: List<String>): Map<String, String>? {
     if (args.size % 2 != 0) {
@@ -229,7 +249,7 @@ private fun parseOptions(args: List<String>): Map<String, String>? {
 }
 
 private fun usage(problem: String): Int {
-    System.err.println(REPLAY_PREFIX + problem)
+    System.err.println(oneLine(REPLAY_PREFIX + problem))
     System.err.println(USAGE)
     return EXIT_USAGE
 }

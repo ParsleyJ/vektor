@@ -3,8 +3,9 @@
 # root, run as independent JVM processes in ABBA order, compared per workload.
 #
 # usage: perf.sh <abs-baseline-root> <abs-candidate-root> [runs]
-#   runs defaults to the frozen value in verification/policy/perf.json.
-# Exit codes: 0 PASS, 1 FAIL, 2 UNSTABLE, 64 usage.
+#   runs defaults to the frozen value in verification/policy/perf.json. Fewer runs
+#   than that is a non-gating DIAGNOSTIC run (exit 2 whatever the rows say).
+# Exit codes: 0 PASS, 1 FAIL, 2 UNSTABLE, BLOCKED or DIAGNOSTIC, 64 usage.
 # Passing the same root twice is the noise pilot (baseline vs baseline).
 set -euo pipefail
 
@@ -22,7 +23,8 @@ usage() {
 [ $# -ge 2 ] || usage
 BASELINE="$1"
 CANDIDATE="$2"
-RUNS="${3:-$(jq -r .runs "$POLICY")}"
+REQUIRED_RUNS="$(jq -r .runs "$POLICY")"
+RUNS="${3:-$REQUIRED_RUNS}"
 for root in "$BASELINE" "$CANDIDATE"; do
     case "$root" in
         /*) ;;
@@ -34,7 +36,14 @@ for root in "$BASELINE" "$CANDIDATE"; do
         exit 64
     fi
 done
-[ $((RUNS % 4)) -eq 0 ] && [ "$RUNS" -gt 0 ] || { echo "perf: runs must be a positive multiple of 4 (ABBA halves)" >&2; exit 64; }
+case "$RUNS" in
+    '' | *[!0-9]*) echo "perf: runs must be a positive integer" >&2; exit 64 ;;
+esac
+if [ "$RUNS" -ge "$REQUIRED_RUNS" ]; then
+    [ $((RUNS % 4)) -eq 0 ] || { echo "perf: runs must be a multiple of 4 (ABBA halves)" >&2; exit 64; }
+else
+    [ $((RUNS % 2)) -eq 0 ] && [ "$RUNS" -gt 0 ] || { echo "perf: diagnostic runs must be a positive even number" >&2; exit 64; }
+fi
 
 revision() { # root -> short sha, plus +dirty when the tree has changes
     local sha
@@ -101,10 +110,15 @@ set +e
 java -cp "$(cat "$RUN/classpath-baseline.txt")" "$MAIN" compare "$POLICY" "$RUN" | tee "$RUN/summary.txt"
 STATUS=${PIPESTATUS[0]}
 set -e
+if [ "$RUNS" -lt "$REQUIRED_RUNS" ]; then
+    # The comparator printed the DIAGNOSTIC verdict; whatever it returned, a short run never gates.
+    echo "perf: DIAGNOSTIC ($RUNS pairs < required $REQUIRED_RUNS)"
+    exit 2
+fi
 case "$STATUS" in
     0) echo "perf: PASS" ;;
     1) echo "perf: FAIL" ;;
-    2) echo "perf: UNSTABLE" ;;
+    2) echo "perf: UNSTABLE or BLOCKED" ;;
     *) echo "perf: compare exited $STATUS" ;;
 esac
 exit "$STATUS"

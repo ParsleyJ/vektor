@@ -5,8 +5,8 @@ The agent-facing rules live in `.claude/rules/talkative-*.md`. Konsist scans
 vektor-core, vektor-build, vektor-build-ksp, vektor-parser, vektor-render,
 vektor-compose, vektor-conformance, vektor-konsist, vektor-test-support,
 vektor-samples, androidApp, desktopApp and webApp, plus the published-artifact
-consumers `verification/consumers/jvm-kotlin` and `verification/consumers/replay`.
-`verification/consumers/perf` and `jvm-java` are not scanned. This includes platform actuals,
+consumers `verification/consumers/jvm-kotlin`, `verification/consumers/replay` and
+`verification/consumers/perf`. `jvm-java` is not scanned. This includes platform actuals,
 the KSP processor, and the conformance and test harnesses. Generated outputs
 (including KSP) and vendored submodules live outside these authored roots.
 Gradle build logic and the Swift iOS launcher are outside the Kotlin source-set
@@ -178,7 +178,11 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   has no single documented exception for this boundary. Invalid UTF-8 is
   handled separately as `CharacterCodingException`. Empty catches still fail.
    Apart from the JVM parity inspection above, there are no K-14 boundary
-   exceptions. K-16 and K-17 have no boundary exceptions. Add exceptions only
+   exceptions. K-16 has no boundary exceptions. The only K-17 boundary is the JVM
+   benchmark's monotonic-clock adapter, `SystemMonotonicClock.nanos` in
+   `verification/consumers/perf`, whose body is exactly `System.nanoTime()`: elapsed
+   time is the measurement itself, and the harness receives the clock by injection.
+   Add exceptions only
    for genuine boundaries and put a reason beside each exact path.
 - **K-17:** Ban `Clock.System`, `System.currentTimeMillis()`, `System.nanoTime()`,
   `TimeSource.Monotonic`, `Instant.now()`, `Random.Default`, `Random.Companion`,

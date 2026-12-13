@@ -7,9 +7,22 @@ private const val FNV_OFFSET: Long = -0x340d631b7bdddcdbL
 private const val FNV_PRIME: Long = 0x100000001b3L
 private const val P95: Double = 0.95
 
-/** One timed operation. A fun interface, not `() -> Long`, so the result is not boxed. */
-internal fun interface Op {
-    fun run(): Long
+/** One timed operation. */
+internal sealed interface Op {
+    /** A synchronous op; a fun interface, not `() -> Long`, so the result is not boxed. */
+    public fun interface Blocking : Op {
+        public fun run(): Long
+    }
+
+    /** A suspending op, run inside the suspending sample loop with no bridge per op. */
+    public fun interface Suspending : Op {
+        public suspend fun run(): Long
+    }
+}
+
+/** Monotonic nanoseconds; the JVM clock enters through [SystemMonotonicClock] only. */
+internal fun interface MonotonicClock {
+    public fun nanos(): Long
 }
 
 /**
@@ -18,34 +31,34 @@ internal fun interface Op {
  * untimed, and digests the full result so both sides can be checked for equal output.
  */
 internal class Workload(
-    val name: String,
-    val opsPerSample: Int,
-    val op: Op,
-    val checksum: () -> Long,
+    internal val name: String,
+    internal val opsPerSample: Int,
+    internal val op: Op,
+    internal val checksum: suspend () -> Long,
 )
 
 /** Sampling parameters, read from the frozen policy. */
 internal class Protocol(
-    val warmupSamples: Int,
-    val samples: Int,
+    internal val warmupSamples: Int,
+    internal val samples: Int,
 )
 
 /** What one process measured for one workload. */
 internal class Measurement(
-    val workload: String,
-    val opsPerSample: Int,
-    val nanosPerOp: List<Double>,
-    val bytesPerOp: Double?,
-    val checksum: Long,
-    val sink: Long,
+    internal val workload: String,
+    internal val opsPerSample: Int,
+    internal val nanosPerOp: List<Double>,
+    internal val bytesPerOp: Double?,
+    internal val checksum: Long,
+    internal val sink: Long,
 )
 
 /** Accumulates op results inside timing (one xor-multiply per op). */
 internal class Sink {
-    var value: Long = FNV_OFFSET
+    internal var value: Long = FNV_OFFSET
         private set
 
-    fun add(result: Long) {
+    internal fun add(result: Long) {
         value = mix(value, result)
     }
 }
@@ -55,9 +68,10 @@ internal class Sink {
  * ops each. Allocation is the JVM-wide heap allocation over the measured samples
  * divided by the op count, so work moved to another thread still counts.
  */
-internal fun measure(
+internal suspend fun measure(
     workload: Workload,
     protocol: Protocol,
+    clock: MonotonicClock,
 ): Measurement {
     val sink = Sink()
     repeat(protocol.warmupSamples) {
@@ -67,9 +81,9 @@ internal fun measure(
     val samples = LongArray(protocol.samples)
     val allocatedBefore: Long? = allocatedBytes()
     for (index in samples.indices) {
-        val start = System.nanoTime()
+        val start = clock.nanos()
         runBatch(workload, sink)
-        samples[index] = System.nanoTime() - start
+        samples[index] = clock.nanos() - start
     }
     val allocatedAfter: Long? = allocatedBytes()
     val ops: Long = protocol.samples.toLong() * workload.opsPerSample
@@ -115,15 +129,30 @@ internal fun p95(values: List<Double>): Double {
     return sorted[rank - 1]
 }
 
-private fun runBatch(
+private suspend fun runBatch(
     workload: Workload,
     sink: Sink,
 ) {
-    repeat(workload.opsPerSample) {
-        sink.add(workload.op.run())
+    when (val op = workload.op) {
+        is Op.Blocking -> {
+            repeat(workload.opsPerSample) {
+                sink.add(op.run())
+            }
+        }
+
+        is Op.Suspending -> {
+            repeat(workload.opsPerSample) {
+                sink.add(op.run())
+            }
+        }
     }
 }
 
+/**
+ * Heap bytes allocated by all threads since JVM start (`getTotalThreadAllocatedBytes`), not the
+ * calling thread's counter, so a dispatcher hop between the two reads in [measure] cannot pair
+ * figures from different threads. `null` when the JVM does not track allocation.
+ */
 private fun allocatedBytes(): Long? {
     val bean = ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean ?: return null
     if (!bean.isThreadAllocatedMemorySupported || !bean.isThreadAllocatedMemoryEnabled) {
