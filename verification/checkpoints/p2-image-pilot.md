@@ -13,7 +13,7 @@ Asset loading moved behind the role packages:
 | `AssetSource`, `AssetRead`, `ImageCodec` | `core.internal.domain` | Ports. A read is `Found`, `Missing` or `Failed`; cancellation is never a read. |
 | `ResolverAssetSource`, `DecoderImageCodec` | `core.internal.outbound` | Adapters over the public `AssetResolver` and `ImageDecoder`. The only cancellation boundary in the image path. |
 | `LoadAssets` | `core.internal.domain` | Use case holding the former body of `loadAssets`. |
-| `loadAssets` | `core` (public, signature unchanged) | Builds the adapters and the use case from its arguments. |
+| `loadAssets` | `core` (public, signature unchanged) | Looks `LoadAssets` up from `CoreKoin`, passing its resolver and decoder as parameters. |
 
 ## Evidence
 
@@ -40,8 +40,9 @@ boundary. The use case is tested with plain fakes. `ImageCodec` mirrors
 
 | Item | Status |
 |---|---|
-| `ResolveNestedSvg` | Not extracted. The nested SVG parse boundary and the raster size type both sit in the render module's decoder; moving them needs a decision on where that boundary lives. |
-| Use-case binding | `LoadAssets` is built by the public `loadAssets` from its call arguments rather than bound in `CoreKoin`, because the resolver and decoder are per-call values. |
+| `ResolveNestedSvg` | Done after this checkpoint: the use case sits in `render.internal.domain` behind a nested-parse port (the adapter holds the one broad catch) and a raster port taking a pixel size; `RenderKoin` binds it; `SvgAwareImageDecoder` moved to `render.internal.inbound`. Replay PASS. |
+| Use-case binding | Done after this checkpoint: every use case is bound in its module's Koin container, with per-call values passed as Koin parameters. |
+| Role-package layout | `:vektor-konsist:finalGateTest` checks that main code under `internal` lives only in `domain`, `inbound` or `outbound`. It fails until the remaining packages move and must pass at the final gate. |
 | Non-JVM replay, device and browser runs | Final-gate items, as at P0–P1 |
 
 ## Decision
