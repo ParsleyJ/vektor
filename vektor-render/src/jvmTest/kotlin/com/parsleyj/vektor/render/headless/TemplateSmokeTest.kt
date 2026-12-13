@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.paint.Color as PaintColor
 
 /**
- * End-to-end template smoke test (PhotoSì-style): a card template arrives as
+ * End-to-end template smoke test: a card template arrives as
  * a plain SVG whose editable parts are tagged by id convention and whose
  * metadata rides in `data-*` (ADR-0025). The test parses the template, reads
  * the data map back, swaps the title text, the background colour and the
