@@ -151,7 +151,10 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   `context(TextScope) String.unaryPlus()` and `invoke` signatures on
   `ExpandUses`, `ProjectGeometry`, `ToCanvas` and `CascadeStyle` retain
   their operator modifiers for source compatibility with existing DSL and
-  projection calls.
+  projection calls. `operator fun invoke` is also allowed on a stateless
+  class whose only function member it is: no `var` or `lateinit` in the body
+  or primary constructor, no receiver or context parameters, no function type
+  parameters, and explicit `public` or `internal` visibility.
 - **K-12/K-13:** Preserve the relative order of properties and `init` blocks
   when moving other members. Nested types and enum entries are outside member
   ranking; protected methods sort with non-private methods. The companion check accepts
