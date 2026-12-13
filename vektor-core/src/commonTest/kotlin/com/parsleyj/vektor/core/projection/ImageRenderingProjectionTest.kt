@@ -47,7 +47,7 @@ class ImageRenderingProjectionTest {
                     )
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val img = assertIs<ImageLike>(root.children.single())
         assertEquals(
             ImageRendering.Pixelated,
@@ -80,7 +80,7 @@ class ImageRenderingProjectionTest {
                     )
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val img = assertIs<ImageLike>(root.children.single())
         assertEquals(
             ImageRendering.Smooth,

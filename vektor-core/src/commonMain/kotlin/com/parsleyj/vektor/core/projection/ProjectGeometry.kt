@@ -59,11 +59,6 @@ import kotlinx.collections.immutable.toPersistentList
  * into a tree of [Renderable]s ready for the on-screen renderer
  * or the off-screen rasterize path.
  *
- * The [isSlot] predicate routes a matched node into a [SlotMarker]
- * (pruning its subtree) instead of projecting it as a
- * `PathLike`/`Container`/…; the Compose adapter overlays a user
- * composable there.
- *
  * **Stage contract:** input must already be use-expanded
  * ([ExpandUses], stage 1) and cascade-resolved (`CascadeStyle`, stage 2).
  * Violations fail soft but not silently: a raw [SvgUse] reaching this
@@ -75,7 +70,6 @@ import kotlinx.collections.immutable.toPersistentList
 internal fun interface ProjectGeometry {
     public operator fun invoke(
         doc: SvgDocument,
-        isSlot: (SvgNode) -> Boolean,
         viewport: Rect?,
         onIssue: IssueSink,
     ): List<Renderable>
@@ -153,7 +147,6 @@ internal class BasicShapesProjectGeometry(
 
     override fun invoke(
         doc: SvgDocument,
-        isSlot: (SvgNode) -> Boolean,
         viewport: Rect?,
         onIssue: IssueSink,
     ): List<Renderable> =
@@ -162,10 +155,8 @@ internal class BasicShapesProjectGeometry(
                 doc.root,
                 ProjectionContext(
                     doc = doc,
-                    isSlot = isSlot,
                     onIssue = onIssue,
                     defsEpoch = computeDefsEpochForDoc(doc),
-                    isSlotToken = isSlot,
                     // Quantise ONCE here so the bucket is the same operand used
                     // BOTH as the cache-key axis AND as the cull intersect rect
                     // null viewport → the stable None sentinel; a
@@ -207,21 +198,20 @@ internal class BasicShapesProjectGeometry(
             }
 
             else -> {
-                // The viewport bucket is the 4th key axis: a node
+                // The viewport bucket is the second key axis: a node
                 // culled to null against one bucket recomputes under a different
                 // bucket, so scroll-back projects correctly instead of serving a
                 // stale culled null. None on the no-cull path keeps the key
                 // the same shape as before culling existed.
                 cache.getOrComputeNullable(
-                    ProjectionKey(node, ctx.defsEpoch, ctx.isSlotToken, ctx.viewportBucket),
+                    ProjectionKey(node, ctx.defsEpoch, ctx.viewportBucket),
                 ) { projectUncached(node, ctx, parentCtm, emptySet()) }
             }
         }
 
     /**
      * Today's projection body, lifted out of [project] so the memo can wrap
-     * it: route a slot-matched node to a [SlotMarker], everything else to
-     * its normal [projectNode] lowering.
+     * it: lower the node via [projectNode].
      *
      * When a viewport is active, a pre-projection cull gate
      * ([isCulled]) runs FIRST — a node whose mapped bounds fall entirely
@@ -238,7 +228,7 @@ internal class BasicShapesProjectGeometry(
         when (val bucket = ctx.viewportBucket) {
             // No viewport supplied: no cull gate, exactly today's behaviour.
             ViewportBucket.None -> {
-                projectBody(node, ctx, parentCtm, visited)
+                projectNode(node, ctx, parentCtm, visited)
             }
 
             // Viewport active: gate on the bucket before the expensive body.
@@ -246,57 +236,10 @@ internal class BasicShapesProjectGeometry(
                 if (ViewportCulling.isCulled(node, parentCtm, bucket)) {
                     null
                 } else {
-                    projectBody(node, ctx, parentCtm, visited)
+                    projectNode(node, ctx, parentCtm, visited)
                 }
             }
         }
-
-    /**
-     * The un-gated projection body: route a slot-matched node to a
-     * [SlotMarker], everything else to its normal [projectNode] lowering.
-     * Kept separate from [projectUncached] so the cull gate wraps it without
-     * duplicating the slot dispatch.
-     */
-    private fun projectBody(
-        node: SvgNode,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-    ): Renderable? =
-        if (ctx.isSlot(node)) {
-            slotMarker(node, ctx, parentCtm, visited)
-        } else {
-            projectNode(node, ctx, parentCtm, visited)
-        }
-
-    /**
-     * Project [node] as a [SlotMarker]: the Compose adapter replaces
-     * the entire subtree with a user composable, so we emit ONE marker
-     * (carrying the node-local ctm, the geometry/text bounds, and the
-     * source node) and drop the underlying renderable AND its subtree.
-     *
-     * Bounds and kind are read off the node's NORMAL projection via
-     * [projectNode] — which never routes back through the slot gate, so
-     * there is no recursion — reusing every shape's existing bounds math
-     * instead of duplicating it. A node that would project to nothing
-     * (degenerate shape, empty `<text>`, fully-clipped) yields no marker
-     * either: there is no box to place a composable in.
-     */
-    private fun slotMarker(
-        node: SvgNode,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-    ): SlotMarker? {
-        val underlying = projectNode(node, ctx, parentCtm, visited) ?: return null
-        return SlotMarker(
-            nodeId = node.nodeId,
-            ctm = underlying.ctm,
-            bounds = underlying.localBounds,
-            node = node,
-            underlyingKind = underlyingKindOf(underlying),
-        )
-    }
 
     /**
      * @param mode see [ProjectionScope.lower] for the Rendered-vs-ClipSilhouette
@@ -478,20 +421,6 @@ private fun projectShapeLeaf(
     scope: ProjectionScope,
     mode: ProjectionMode,
 ): Renderable? = EffectWrapping.withMarkers(EffectWrapping.wrap(style, geometry, scope, mode), geometry, style, scope, mode)
-
-/** Tag a normally-projected renderable as a slot's underlying kind. */
-private fun underlyingKindOf(underlying: Renderable): SlotUnderlyingKind =
-    when (underlying) {
-        is TextLike -> SlotUnderlyingKind.Text
-
-        is PathLike,
-        is Container,
-        is ImageLike,
-        -> SlotUnderlyingKind.Geometry
-
-        // projectNode is the non-slot dispatch; it can never produce one.
-        is SlotMarker -> error("projectNode produced a SlotMarker for ${underlying.nodeId}")
-    }
 
 /**
  * Geometry lowering for `<text>` into a [TextLike] (folded from the

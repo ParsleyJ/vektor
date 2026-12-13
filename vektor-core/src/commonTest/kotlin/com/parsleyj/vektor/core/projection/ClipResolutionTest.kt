@@ -463,7 +463,7 @@ class ClipResolutionTest {
     // ---- stroke-box plumbing integration --------------------------------
 
     private fun roots(doc: SvgDocument): List<Renderable> {
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         return root.children
     }
 }

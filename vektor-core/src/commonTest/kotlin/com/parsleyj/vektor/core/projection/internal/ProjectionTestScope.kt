@@ -45,14 +45,11 @@ internal fun projectionTestScope(
     onIssue: IssueSink = NoopIssueSink,
     lower: NodeLowering = NodeLowering { _, _, _, _, _ -> fail("ProjectionScope.lower must not be invoked in this test") },
 ): ProjectionScope {
-    val isSlot: (SvgNode) -> Boolean = { false }
     val ctx =
         ProjectionContext(
             doc = doc,
-            isSlot = isSlot,
             onIssue = onIssue,
             defsEpoch = computeDefsEpochForDoc(doc),
-            isSlotToken = isSlot,
             viewportBucket = ViewportCulling.bucketFor(null),
         )
     return ProjectionScope(ctx, parentCtm, visited, lower)

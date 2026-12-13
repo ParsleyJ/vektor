@@ -36,7 +36,6 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
         val tree: List<Renderable> = emptyList()
@@ -56,7 +55,6 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
         // Use a distinct non-singleton list so assertSame is meaningful.
@@ -85,7 +83,6 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
 
@@ -107,7 +104,6 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
         val tree: List<Renderable> = emptyList()
@@ -134,7 +130,6 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
 
@@ -154,7 +149,7 @@ class DocumentProjectionCacheUnitTest {
     // -------------------------------------------------------------------------
     // U3 — distinct keys don't collide
     //
-    // Keys that differ only on ONE axis (resolverToken / isSlotToken / viewport)
+    // Keys that differ only on ONE axis (resolverToken / viewport)
     // must be separate entries. Putting under key-A must NOT satisfy get(key-B).
     // -------------------------------------------------------------------------
 
@@ -168,14 +163,12 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = resolverA,
-                isSlotToken = Unit,
                 viewport = null,
             )
         val keyB =
             DocProjectionKey(
                 document = doc,
                 resolverToken = resolverB,
-                isSlotToken = Unit,
                 viewport = null,
             )
         val treeA: List<Renderable> = listOf()
@@ -189,36 +182,6 @@ class DocumentProjectionCacheUnitTest {
     }
 
     @Test
-    fun `U3 keys differing by isSlotToken are distinct entries`() {
-        val cache = DocumentProjectionCache()
-        val doc = simpleSvgDoc()
-        val slotTokenA = object : Any() {}
-        val slotTokenB = object : Any() {}
-        val keyA =
-            DocProjectionKey(
-                document = doc,
-                resolverToken = Unit,
-                isSlotToken = slotTokenA,
-                viewport = null,
-            )
-        val keyB =
-            DocProjectionKey(
-                document = doc,
-                resolverToken = Unit,
-                isSlotToken = slotTokenB,
-                viewport = null,
-            )
-        val treeA: List<Renderable> = listOf()
-
-        cache.put(keyA, treeA)
-
-        assertNull(
-            cache.get(keyB),
-            "get(keyB) should be null — isSlotToken differs; the two keys must not share an entry",
-        )
-    }
-
-    @Test
     fun `U3 keys differing by viewport value are distinct entries`() {
         val cache = DocumentProjectionCache()
         val doc = simpleSvgDoc()
@@ -228,14 +191,12 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = viewportA,
             )
         val keyB =
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = viewportB,
             )
         val treeA: List<Renderable> = listOf()
@@ -256,14 +217,12 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
         val keyNonNull =
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = Rect(0f, 0f, 100f, 100f),
             )
         val tree: List<Renderable> = listOf()
@@ -293,14 +252,12 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
         val key2 =
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
         val tree: List<Renderable> = ArrayList()
@@ -322,14 +279,12 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc1,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
         val key2 =
             DocProjectionKey(
                 document = doc2,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
         val tree: List<Renderable> = ArrayList()
@@ -356,9 +311,9 @@ class DocumentProjectionCacheUnitTest {
         val doc1 = simpleSvgDoc()
         val doc2 = simpleSvgDoc()
         val doc3 = simpleSvgDoc()
-        val k1 = DocProjectionKey(document = doc1, resolverToken = Unit, isSlotToken = Unit, viewport = null)
-        val k2 = DocProjectionKey(document = doc2, resolverToken = Unit, isSlotToken = Unit, viewport = null)
-        val k3 = DocProjectionKey(document = doc3, resolverToken = Unit, isSlotToken = Unit, viewport = null)
+        val k1 = DocProjectionKey(document = doc1, resolverToken = Unit, viewport = null)
+        val k2 = DocProjectionKey(document = doc2, resolverToken = Unit, viewport = null)
+        val k3 = DocProjectionKey(document = doc3, resolverToken = Unit, viewport = null)
         val tree1: List<Renderable> = ArrayList()
         val tree2: List<Renderable> = ArrayList()
         val tree3: List<Renderable> = ArrayList()
@@ -397,7 +352,6 @@ class DocumentProjectionCacheUnitTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                isSlotToken = Unit,
                 viewport = null,
             )
         val tree: List<Renderable> = listOf()
@@ -415,8 +369,8 @@ class DocumentProjectionCacheUnitTest {
         val cache = DocumentProjectionCache(maxEntries = 0)
         val doc1 = simpleSvgDoc()
         val doc2 = simpleSvgDoc()
-        val k1 = DocProjectionKey(document = doc1, resolverToken = Unit, isSlotToken = Unit, viewport = null)
-        val k2 = DocProjectionKey(document = doc2, resolverToken = Unit, isSlotToken = Unit, viewport = null)
+        val k1 = DocProjectionKey(document = doc1, resolverToken = Unit, viewport = null)
+        val k2 = DocProjectionKey(document = doc2, resolverToken = Unit, viewport = null)
 
         cache.put(k1, emptyList())
         cache.put(k2, emptyList())

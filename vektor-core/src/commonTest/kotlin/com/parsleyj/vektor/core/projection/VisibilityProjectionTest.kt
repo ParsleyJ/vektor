@@ -48,7 +48,7 @@ class VisibilityProjectionTest {
                     circle(cx = 10f, cy = 10f, r = 5f, style = Style(visibility = Visibility.Hidden))
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         assertEquals(
             1,
             root.children.size,
@@ -69,7 +69,7 @@ class VisibilityProjectionTest {
                     circle(cx = 10f, cy = 10f, r = 5f, style = Style(visibility = Visibility.Hidden))
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
         assertFalse(
             leaf.visible,
@@ -113,7 +113,7 @@ class VisibilityProjectionTest {
                 }
             }
         val cascaded = cascade(doc, NoopIssueSink)
-        val svgRoot = assertIs<Container>(pg(cascaded, { false }, null, NoopIssueSink).single())
+        val svgRoot = assertIs<Container>(pg(cascaded, null, NoopIssueSink).single())
         val groupContainer = assertIs<Container>(svgRoot.children.single())
         assertEquals(
             Rect(0f, 0f, 100f, 100f),
@@ -152,7 +152,7 @@ class VisibilityProjectionTest {
                 }
             }
         val cascaded = cascade(doc, NoopIssueSink)
-        val svgRoot = assertIs<Container>(pg(cascaded, { false }, null, NoopIssueSink).single())
+        val svgRoot = assertIs<Container>(pg(cascaded, null, NoopIssueSink).single())
         val groupContainer = assertIs<Container>(svgRoot.children.single())
         assertEquals(
             2,

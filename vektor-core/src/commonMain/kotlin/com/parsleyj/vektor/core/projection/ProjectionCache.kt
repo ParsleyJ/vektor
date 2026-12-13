@@ -11,7 +11,7 @@ import kotlinx.atomicfu.locks.synchronized
  * structurally shared after a `doc.set` — skip re-projection entirely.
  *
  * Keys on [ProjectionKey] (post-cascade subtree value + definition epoch +
- * slot-predicate token + viewport-cull bucket) → the `Renderable?` that
+ * viewport-cull bucket) → the `Renderable?` that
  * subtree produces. A single instance survives across `renderTree()` calls;
  * different `SvgDocument` instances sharing subtrees reuse each other's
  * entries — the structural-sharing win the immutable model depends on.
@@ -166,10 +166,6 @@ internal class ProjectionCache(
  *   that stays value-equal misses when only its referenced definition
  *   changed. Over-invalidation (epoch bumps for unrelated defs) is safe.
  *
- * - [isSlotToken] — the slot-predicate identity, compared by REFERENCE.
- *   Prevents entries being shared across `renderTree()` calls that use
- *   different `isSlot` predicates.
- *
  * - [viewportBucket] — the viewport-cull bucket, compared by VALUE.
  *   [ViewportBucket.None] for the no-cull path (a stable constant, so the key shape is
  *   identical to the pre-culling one and the incremental-projection tests are unaffected);
@@ -185,7 +181,6 @@ internal class ProjectionCache(
  *
  * @property subtree post-cascade node being projected (value-equality axis).
  * @property defsEpoch document-wide definition version (value axis).
- * @property isSlotToken slot-predicate identity token (reference axis).
  * @property viewportBucket viewport-cull bucket (value axis);
  *   defaults to [ViewportBucket.None] so construction sites predating the
  *   cull stay on the no-cull path unchanged.
@@ -193,7 +188,6 @@ internal class ProjectionCache(
 internal data class ProjectionKey(
     val subtree: SvgNode,
     val defsEpoch: Int,
-    val isSlotToken: Any,
     val viewportBucket: ViewportBucket = ViewportBucket.None,
 )
 

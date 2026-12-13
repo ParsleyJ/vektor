@@ -22,7 +22,7 @@ private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.core.projection"
 private val publishedInvokeSignatures: Set<String> =
     setOf(
         "$PROJECTION_PACKAGE.ExpandUses.invoke(SvgDocument,IssueSink):SvgDocument",
-        "$PROJECTION_PACKAGE.ProjectGeometry.invoke(SvgDocument,(SvgNode)->Boolean,Rect?,IssueSink):List<Renderable>",
+        "$PROJECTION_PACKAGE.ProjectGeometry.invoke(SvgDocument,Rect?,IssueSink):List<Renderable>",
         "$PROJECTION_PACKAGE.ToCanvas.invoke(List<Renderable>,Affine):List<Renderable>",
         "com.parsleyj.vektor.core.style.CascadeStyle.invoke(SvgDocument,IssueSink):SvgDocument",
     )

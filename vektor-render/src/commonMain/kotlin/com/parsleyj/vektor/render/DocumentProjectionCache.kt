@@ -17,7 +17,7 @@ import kotlinx.atomicfu.locks.synchronized
  * reference-keyed.
  *
  * The cache is keyed on [DocProjectionKey]: document reference identity,
- * asset-resolver token, slot-predicate token, and viewport. One entry
+ * asset-resolver token, and viewport. One entry
  * serves all output densities and sizes, because the stored tree is in
  * viewBox user-space; per-density scaling is applied downstream after the
  * cache lookup.
@@ -41,11 +41,10 @@ import kotlinx.atomicfu.locks.synchronized
  *   and the same instance is passed to [VektorRasterizer.rasterize] again, the cache returns
  *   the stale pre-mutation projection — callers that modify a document must
  *   supply a fresh instance (or the structural-sharing copy) to force a miss.
- * - The [DocProjectionKey.resolverToken] and [DocProjectionKey.isSlotToken]
- *   axes are also reference-compared. Pass STABLE token instances (a
- *   singleton, an object, or a hoisted `val`) across calls; a fresh lambda
- *   or `object` literal per call produces a different reference each time
- *   and always misses.
+ * - The [DocProjectionKey.resolverToken] axis is also reference-compared.
+ *   Pass a STABLE token instance (a singleton, an object, or a hoisted
+ *   `val`) across calls; a fresh lambda or `object` literal per call
+ *   produces a different reference each time and always misses.
  *
  * @property maxEntries bounded-LRU capacity; `0` disables caching (every
  *   [put] counts as a miss and nothing is stored).
@@ -157,9 +156,6 @@ internal class DocumentProjectionCache(
  *   REFERENCE. A different resolver may load different `<image>` bytes;
  *   pass the same stable instance (e.g. a singleton or hoisted `val`)
  *   across calls to share cache entries.
- * @property isSlotToken the slot-predicate identity. Compared by REFERENCE.
- *   Different predicates produce different cache entries. Pass a stable
- *   instance (e.g. a file-scope `val`) to enable hits.
  * @property viewport the viewport passed to the projection, or `null` for
  *   the no-culling path. Compared by VALUE — two equal [Rect] instances
  *   share one cache entry.
@@ -171,7 +167,6 @@ internal class DocumentProjectionCache(
 internal data class DocProjectionKey(
     val document: SvgDocument,
     val resolverToken: Any,
-    val isSlotToken: Any,
     val viewport: Rect?,
 )
 

@@ -21,19 +21,18 @@ import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.SlotSplice
+import com.parsleyj.vektor.core.projection.SpliceAnchor
+import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Paint as ComposePaint
@@ -94,24 +93,36 @@ class PreparedSvgTest {
 
     // ---- T2: prepareSvgUnloaded projects synchronously, no asset load -------
 
+    // ---- T2b: spliced slots draw through the painter, never headlessly -------
+
+    /** A replaced element is not drawn; the painter paints its marker, and without a painter nothing draws there. */
     @Test
-    fun `prepareSvg threads isSlot into projection so matched nodes become slot markers`() {
+    fun `spliced replace slot paints through the painter and draws nothing without one`() {
         val doc = greenCircleDoc(circleId = "x")
+        val prepared = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver()) }
+        val fit = identityFitFor(doc, width = 100, height = 100)
+        val target = assertIs<Container>(prepared.tree.single()).children.single().nodeId
+        val markerId = NodeId.mint()
+        val spliced =
+            prepared
+                .canvasTree(fit)
+                .spliceSlots(listOf(SlotSplice(markerId, SpliceAnchor.Replace(target), order = 0, declarationIndex = 0, unclipped = false)))
+                .tree
+        val painted = mutableListOf<NodeId>()
 
-        val withSlot = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver(), isSlot = { it.id == "x" }) }
-        val withoutSlot = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver()) }
+        val withPainter =
+            drawIntoBitmap(width = 100, height = 100, background = Color.White) { scope ->
+                prepared.drawCanvasTree(scope, spliced, textMeasurer = null, slotPainter = { _, marker -> painted += marker.nodeId })
+            }
+        val withoutPainter =
+            drawIntoBitmap(width = 100, height = 100, background = Color.White) { scope ->
+                prepared.drawCanvasTree(scope, spliced, textMeasurer = null)
+            }
 
-        assertTrue(
-            withSlot.tree.hasSlotMarker(),
-            "isSlot matching node 'x' must project a SlotMarker through the seam",
-        )
-        assertFalse(
-            withoutSlot.tree.hasSlotMarker(),
-            "default isSlot must produce no SlotMarker",
-        )
+        assertEquals(listOf(markerId), painted, "the painter must be called once for the spliced marker")
+        assertEquals(Color.White, withPainter[50, 50], "the replaced circle must not draw")
+        assertEquals(Color.White, withoutPainter[50, 50], "without a painter the slot draws nothing")
     }
-
-    // ---- T2b: isSlot flows through the seam into projection -----------------
 
     @Test
     fun `draw maps the tree by fit and renders the shape into the canvas`() {
@@ -216,18 +227,3 @@ private fun drawIntoBitmap(
     }
     return bitmap.toPixelMap()
 }
-
-/** True iff any node in this viewBox-space tree is (or contains) a [SlotMarker]. */
-private fun List<Renderable>.hasSlotMarker(): Boolean =
-    any { node ->
-        when (node) {
-            is SlotMarker -> true
-
-            is Container -> node.children.hasSlotMarker()
-
-            is PathLike,
-            is ImageLike,
-            is TextLike,
-            -> false
-        }
-    }

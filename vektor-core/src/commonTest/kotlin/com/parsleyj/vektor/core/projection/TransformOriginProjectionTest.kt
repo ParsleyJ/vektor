@@ -93,7 +93,7 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Expected: T(100,100) * rotate(90°) * T(-100,-100) = Affine.rotate(π/2, 100f, 100f).
@@ -142,7 +142,7 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
 
         val expectedCtm = Affine.rotate(radians(90f), 64f, 64f)
@@ -174,7 +174,7 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Pivot (0,0) → no change to ctm; expect exactly node.transform.
@@ -221,7 +221,7 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Expected: T(200,200) * rotate(90°) * T(-200,-200) = Affine.rotate(π/2, 200f, 200f).
@@ -281,7 +281,7 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Expected: T(10,10) * rotate(90°) * T(-10,-10) = Affine.rotate(π/2, 10f, 10f).
@@ -327,7 +327,7 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
 
         assertEquals(
@@ -375,7 +375,7 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Expected: T(0,0) * rotate(90°) * T(0,0) = Affine.rotate(90°, 0f, 0f).
@@ -435,7 +435,7 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Expected: T(100,100) * rotate(90°) * T(-100,-100) = Affine.rotate(π/2, 100f, 100f).

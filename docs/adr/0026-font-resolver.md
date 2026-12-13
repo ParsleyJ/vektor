@@ -254,7 +254,7 @@ dedups by the key above, and calls the §3 walk per distinct key.
   null`. The issues land in `RasterizeResult.issues`.
 - `Vektor()` and `rememberSvgPainter` call it from `LaunchedEffect(document,
   fontResolver)` with `liveOnIssue`, on a tree projected **inside the
-  effect**: `prepareSvgUnloaded(document, isSlot).tree` (painter:
+  effect**: `prepareSvgUnloaded(document).tree` (painter:
   `prepareSvgUnloaded(document).tree`), with the default silent `onIssue` so
   projection issues are not reported twice. It must not read the
   `produceState` value: that state's `remember` has no keys, so right after a
@@ -433,10 +433,9 @@ without a `FontResolver` named entries are skipped until a generic (#339).
   through the resolver at any depth (#342). The resolver re-loads assets only
   for documents whose load rasterized a nested SVG (§5). Font misses inside
   nested SVGs are silent.
-- `prepareSvg` gained a trailing `fontResolver` parameter after `isSlot`.
-  This is **not** source-compatible: a trailing lambda after `isSlot`
-  (`prepareSvg(doc, r, onIssue) { node -> … }`) now binds to `fontResolver`,
-  a fun interface. Its JVM signature also changed. Both are accepted because
+- `prepareSvg` gained a trailing `fontResolver` parameter. This is **not**
+  source-compatible: a trailing lambda after `onIssue` now binds to
+  `fontResolver`, a fun interface. Its JVM signature also changed. Both are accepted because
   nothing has been released. `PreparedSvg` gained the public
   `dependsOnFontResolver` property.
 - Text inside feImage fragments draws with the resolver but is not visited by
@@ -571,8 +570,7 @@ sealed types, no local functions.
       `prepared.drawCanvasTree(this, canvasTree, textMeasurer, fontResolver)`
       (about L355).
     - It also adds `if (fontResolver != null) LaunchedEffect(document,
-      fontResolver) { reportUnresolvedFonts(prepareSvgUnloaded(document,
-      isSlot).tree, fontResolver, liveOnIssue) }`. Do **not** read the
+      fontResolver) { reportUnresolvedFonts(prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue) }`. Do **not** read the
       `produceState` value (`prepared`): its `remember` has no keys, so after
       a document change it still holds the old tree (§4). `prepareSvgUnloaded`
       keeps its default silent `onIssue`. The `if` around a `LaunchedEffect`
