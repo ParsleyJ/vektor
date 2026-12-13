@@ -5,12 +5,15 @@ import org.jetbrains.kotlin.psi.KtAnonymousInitializer
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtSecondaryConstructor
+import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.KtTypeReference
 import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
@@ -18,6 +21,8 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 private val standardValueOperations: Set<String> = setOf("equals", "hashCode", "compareTo")
 private val standardObjectMethods: Set<String> = setOf("equals", "hashCode", "toString")
 private val binaryArithmetic: Set<String> = setOf("plus", "minus", "times", "div")
+private val nonPlainClassModifiers =
+    listOf(KtTokens.OPEN_KEYWORD, KtTokens.ABSTRACT_KEYWORD, KtTokens.SEALED_KEYWORD, KtTokens.DATA_KEYWORD, KtTokens.INNER_KEYWORD)
 private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.core.projection"
 
 // These interface methods are callable with operator syntax in the published API.
@@ -85,8 +90,56 @@ private fun isUseCaseInvoke(fn: KtNamedFunction): Boolean {
         return false
     }
     val owner = (fn.parent as? KtClassBody)?.parent as? KtClass ?: return false
-    return !owner.isInterface() && isOnlyFunctionMember(owner, fn) && isStateless(owner)
+    return !owner.isInterface() && isClosedPlainClass(owner) && isOnlyFunctionMember(owner, fn) && isStateless(owner) &&
+        owner.declarations.filterIsInstance<KtClassOrObject>().all(::isConstantCompanion)
 }
+
+// Subclasses of an open owner inherit invoke with their own state; a data or inner owner carries
+// generated methods or the outer instance.
+private fun isClosedPlainClass(owner: KtClass): Boolean = nonPlainClassModifiers.none { owner.hasModifier(it) }
+
+// A supertype can carry state, so only a bare companion of constants qualifies.
+private fun isConstantCompanion(nested: KtClassOrObject): Boolean =
+    nested is KtObjectDeclaration && nested.isCompanion() && nested.superTypeListEntries.isEmpty() &&
+        nested.declarations.all { it is KtProperty && isConstant(it, nested, emptySet()) }
+
+// A `const val`, or a `val` holding a literal or naming a constant of the same companion. Any
+// other reference, such as a top-level `val` or `Registry.cache`, may hold shared state.
+private fun isConstant(
+    property: KtProperty,
+    companion: KtObjectDeclaration,
+    visited: Set<KtProperty>,
+): Boolean {
+    if (!isPlainValue(property) || property in visited) {
+        return false
+    }
+    if (property.hasModifier(KtTokens.CONST_KEYWORD)) {
+        return true
+    }
+    return when (val initializer = property.initializer) {
+        is KtConstantExpression -> {
+            true
+        }
+
+        is KtStringTemplateExpression -> {
+            !initializer.hasInterpolation()
+        }
+
+        is KtNameReferenceExpression -> {
+            companion.declarations
+                .filterIsInstance<KtProperty>()
+                .filter { it.name == initializer.getReferencedName() }
+                .any { isConstant(it, companion, visited + property) }
+        }
+
+        else -> {
+            false
+        }
+    }
+}
+
+private fun isPlainValue(property: KtProperty): Boolean =
+    !property.isVar && !property.hasModifier(KtTokens.LATEINIT_KEYWORD) && property.accessors.isEmpty() && !property.hasDelegate()
 
 private fun isOnlyFunctionMember(
     owner: KtClass,
@@ -103,8 +156,7 @@ private fun isStateless(owner: KtClass): Boolean {
             ?.valueParameters
             .orEmpty()
             .filter { it.hasValOrVar() }
-    return bodyProperties.none { it.isVar || it.hasModifier(KtTokens.LATEINIT_KEYWORD) } &&
-        constructorProperties.none { it.isMutable() }
+    return bodyProperties.all(::isPlainValue) && constructorProperties.none { it.isMutable() }
 }
 
 private fun isValueArithmetic(
