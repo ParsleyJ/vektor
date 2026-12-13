@@ -1,6 +1,11 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX
+import com.parsleyj.vektor.core.internal.domain.AssetRead
+import com.parsleyj.vektor.core.internal.domain.AssetSource
+import com.parsleyj.vektor.core.internal.domain.ImageCodec
+import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
+import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -29,9 +34,7 @@ import com.parsleyj.vektor.core.model.setAttrInternal
 import com.parsleyj.vektor.core.model.withChildren
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlin.io.encoding.Base64
 
 private const val DATA_URI_SCHEME: String = "data:"
@@ -278,6 +281,18 @@ public suspend fun loadAssets(
     resolver: AssetResolver,
     decoder: ImageDecoder,
     onIssue: (SvgIssue) -> Unit = {},
+): SvgDocument = loadAssetsThrough(doc, ResolverAssetSource(resolver), DecoderImageCodec(decoder), onIssue)
+
+/**
+ * The [loadAssets] pass over the outbound contracts: bytes come from
+ * [source], decoding goes through [codec]. A failed read rethrows the
+ * resolver's exception, as calling the resolver directly would.
+ */
+private suspend fun loadAssetsThrough(
+    doc: SvgDocument,
+    source: AssetSource,
+    codec: ImageCodec,
+    onIssue: (SvgIssue) -> Unit,
 ): SvgDocument {
     val pending = mutableListOf<Pair<NodeId, String>>()
     val pendingPatterns = mutableListOf<SvgPattern>()
@@ -331,12 +346,12 @@ public suspend fun loadAssets(
     for (entry in pending) {
         val nodeId = entry.first
         val href = entry.second
-        val bytes = resolveUnlessCancelled(resolver, href)
+        val bytes = readBytes(source, href)
         if (bytes == null) {
             onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
             continue
         }
-        val decoded = decoder.decode(bytes)
+        val decoded = codec.decode(bytes)
         if (decoded == null) {
             onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
             continue
@@ -356,7 +371,7 @@ public suspend fun loadAssets(
     // nodeId using the SvgPattern.Tile lens — the only path that can mutate
     // tile content through the normal document rewrite API.
     for (pattern in pendingPatterns) {
-        val resolvedTile = resolveTileImages(pattern.tile, resolver, decoder, onIssue)
+        val resolvedTile = resolveTileImages(pattern.tile, source, codec, onIssue)
         if (resolvedTile !== pattern.tile) {
             out = out.setAttrInternal(pattern.nodeId, SvgPattern.Tile, resolvedTile)
         }
@@ -366,7 +381,7 @@ public suspend fun loadAssets(
     // is written back whole via the SvgFilter.Primitives lens — the same
     // pattern as pattern tiles above.
     for (filter in pendingFilters) {
-        val resolved = resolveFeImagePrimitives(filter.primitives, resolver, decoder, onIssue)
+        val resolved = resolveFeImagePrimitives(filter.primitives, source, codec, onIssue)
         if (resolved !== filter.primitives) {
             out = out.setAttrInternal(filter.nodeId, SvgFilter.Primitives, resolved)
         }
@@ -375,42 +390,34 @@ public suspend fun loadAssets(
 }
 
 /**
- * Call [AssetResolver.resolve] and stop with a [CancellationException] if the
- * coroutine was cancelled meanwhile, so a resolver that ignores cancellation
- * cannot make a cancelled load decode and finish.
+ * Read the bytes behind [href] with one collection of [source]: the found
+ * bytes, `null` when the source does not handle [href], or the source's
+ * failure rethrown unchanged.
  *
- * **Gotcha:** cancellation also wins over an [Exception] the resolver throws;
- * when not cancelled, that exception is rethrown unchanged. A resolver's own
- * [CancellationException] and any [Error] propagate as-is.
+ * **Gotcha:** a read that ends after the load was cancelled surfaces as a
+ * [kotlinx.coroutines.CancellationException], never as bytes or a failure.
  */
-private suspend fun resolveUnlessCancelled(
-    resolver: AssetResolver,
+private suspend fun readBytes(
+    source: AssetSource,
     href: String,
-): ByteArray? {
-    val bytes =
-        try {
-            resolver.resolve(href)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            currentCoroutineContext().ensureActive()
-            throw error
-        }
-    currentCoroutineContext().ensureActive()
-    return bytes
-}
+): ByteArray? =
+    when (val read = source.bytes(href).first()) {
+        is AssetRead.Found -> read.bytes
+        AssetRead.Missing -> null
+        is AssetRead.Failed -> throw read.reason
+    }
 
 /**
  * Resolve every raster (non-`#fragment`) [FilterPrimitive.Image] in
- * [primitives] through [resolver]/[decoder]. Failures warn
+ * [primitives] through [source]/[codec]. Failures warn
  * via [onIssue] and leave the primitive [ImageRef.Unresolved] (the
  * projection disables it). Returns the input list reference-equal when
  * nothing resolved.
  */
 private suspend fun resolveFeImagePrimitives(
     primitives: ImmutableList<FilterPrimitive>,
-    resolver: AssetResolver,
-    decoder: ImageDecoder,
+    source: AssetSource,
+    codec: ImageCodec,
     onIssue: (SvgIssue) -> Unit,
 ): ImmutableList<FilterPrimitive> {
     var changed = false
@@ -424,12 +431,12 @@ private suspend fun resolveFeImagePrimitives(
                 return@map primitive
             }
             val href = primitive.href
-            val bytes = resolveUnlessCancelled(resolver, href)
+            val bytes = readBytes(source, href)
             if (bytes == null) {
                 onIssue(SvgIssue(Severity.Warning, "feImage href '$href' did not resolve; primitive disabled", null))
                 return@map primitive
             }
-            val decoded = decoder.decode(bytes)
+            val decoded = codec.decode(bytes)
             if (decoded == null) {
                 onIssue(SvgIssue(Severity.Warning, "feImage href '$href' resolved but did not decode; primitive disabled", null))
                 return@map primitive
@@ -460,14 +467,14 @@ private suspend fun resolveFeImagePrimitives(
  */
 private suspend fun resolveTileImages(
     nodes: ImmutableList<SvgNode>,
-    resolver: AssetResolver,
-    decoder: ImageDecoder,
+    source: AssetSource,
+    codec: ImageCodec,
     onIssue: (SvgIssue) -> Unit,
 ): ImmutableList<SvgNode> {
     var changed = false
     val result =
         nodes.map { node ->
-            val resolved = resolveTileNode(node, resolver, decoder, onIssue)
+            val resolved = resolveTileNode(node, source, codec, onIssue)
             if (resolved !== node) {
                 changed = true
             }
@@ -493,17 +500,17 @@ private suspend fun resolveTileImages(
  */
 private suspend fun resolveTileNode(
     node: SvgNode,
-    resolver: AssetResolver,
-    decoder: ImageDecoder,
+    source: AssetSource,
+    codec: ImageCodec,
     onIssue: (SvgIssue) -> Unit,
 ): SvgNode =
     when (node) {
         is SvgImage -> {
-            resolveTileImage(node, resolver, decoder, onIssue)
+            resolveTileImage(node, source, codec, onIssue)
         }
 
         is SvgContainer -> {
-            val resolvedChildren = resolveTileImages(node.children, resolver, decoder, onIssue)
+            val resolvedChildren = resolveTileImages(node.children, source, codec, onIssue)
             if (resolvedChildren !== node.children) {
                 node.withChildren(resolvedChildren)
             } else {
@@ -536,8 +543,8 @@ private suspend fun resolveTileNode(
  */
 private suspend fun resolveTileImage(
     node: SvgImage,
-    resolver: AssetResolver,
-    decoder: ImageDecoder,
+    source: AssetSource,
+    codec: ImageCodec,
     onIssue: (SvgIssue) -> Unit,
 ): SvgImage {
     val href =
@@ -545,12 +552,12 @@ private suspend fun resolveTileImage(
             is ImageRef.Resolved -> return node
             is ImageRef.Unresolved -> ref.href
         }
-    val bytes = resolveUnlessCancelled(resolver, href)
+    val bytes = readBytes(source, href)
     if (bytes == null) {
         onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
         return node
     }
-    val decoded = decoder.decode(bytes)
+    val decoded = codec.decode(bytes)
     if (decoded == null) {
         onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
         return node

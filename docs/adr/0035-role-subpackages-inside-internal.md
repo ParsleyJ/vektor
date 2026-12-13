@@ -25,8 +25,9 @@ without one.
    ```
    <area>.internal.domain    pure rules and use cases
    <area>.internal.inbound   adapters translating caller input into use-case calls
-   <area>.internal.outbound  ports and their implementations for I/O and platform
-                             services: bytes, codecs, text measurement, canvases
+   <area>.internal.outbound  implementations of the ports `domain` declares, for
+                             I/O and platform services: bytes, codecs, text
+                             measurement, canvases
    ```
 
 2. **Dependencies point inward: inbound → domain ← outbound.** `domain`
