@@ -6,8 +6,10 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
 import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
+import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgRasterizer
 import org.koin.core.Koin
@@ -18,7 +20,8 @@ import org.koin.dsl.module
 /**
  * Default bindings for `:vektor-render`: every constructor dependency of
  * [com.parsleyj.vektor.VektorRasterizer] — the default parser and pipeline,
- * the Compose-canvas [TreeRenderer] and the [DocumentProjectionCache].
+ * the Compose-canvas [TreeRenderer] and the process-lifetime
+ * [DocumentProjectionCache], served by an [InMemoryDocumentProjectionCache].
  * Path translation is per-`draw` — each [TreeRenderer.draw]
  * pass allocates its own [PathTranslator] cache — so nothing path-related
  * is container-owned or shared across concurrent renders.
@@ -30,7 +33,7 @@ internal val renderModule: Module =
         single<VektorParser> { VektorParser.Default }
         single<VektorPipeline> { VektorPipeline.Default }
         single<TreeRenderer> { ComposeCanvasRenderer() }
-        single { DocumentProjectionCache() }
+        single<DocumentProjectionCache> { InMemoryDocumentProjectionCache() }
     }
 
 /** Koin parameter index of the per-call [VektorRasterizer] for [ResolveNestedSvg]. */

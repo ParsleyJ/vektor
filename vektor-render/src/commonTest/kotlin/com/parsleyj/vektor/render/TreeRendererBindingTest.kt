@@ -5,6 +5,7 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.matcher.any
@@ -33,7 +34,7 @@ class TreeRendererBindingTest {
     fun `draw delegates to the injected TreeRenderer`() {
         val renderer = mock<TreeRenderer> { every { draw(any(), any(), any(), any(), any(), any()) } returns Unit }
         val rasterizer =
-            VektorRasterizer(VektorParser.Default, VektorPipeline.Default, renderer, DocumentProjectionCache())
+            VektorRasterizer(VektorParser.Default, VektorPipeline.Default, renderer, InMemoryDocumentProjectionCache())
         val scope = CanvasDrawScope()
         // Distinct list instance so the ref() identity match is meaningful
         // (emptyList() is a shared singleton).

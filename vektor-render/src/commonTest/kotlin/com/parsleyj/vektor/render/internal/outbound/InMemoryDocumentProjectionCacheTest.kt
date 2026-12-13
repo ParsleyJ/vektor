@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,12 +16,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Unit tests for [DocumentProjectionCache] and [DocProjectionKey].
+ * Unit tests for [InMemoryDocumentProjectionCache] and [DocProjectionKey].
  *
  * All tests operate directly on the cache data structures with no Compose,
  * no Skiko, and no IO — pure in-memory assertions that compile in commonTest.
  */
-class DocumentProjectionCacheUnitTest {
+class InMemoryDocumentProjectionCacheTest {
     // -------------------------------------------------------------------------
     // U1 — get/put round-trip
     //
@@ -30,7 +31,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U1 get after put returns the stored tree`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         val doc = simpleSvgDoc()
         val key =
             DocProjectionKey(
@@ -49,7 +50,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U1 get after put returns the SAME list instance`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         val doc = simpleSvgDoc()
         val key =
             DocProjectionKey(
@@ -77,7 +78,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U2 a cache miss increments misses by one`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         val doc = simpleSvgDoc()
         val key =
             DocProjectionKey(
@@ -98,7 +99,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U2 a cache hit does not increment misses`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         val doc = simpleSvgDoc()
         val key =
             DocProjectionKey(
@@ -124,7 +125,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U2 resetMisses brings misses back to zero`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         val doc = simpleSvgDoc()
         val key =
             DocProjectionKey(
@@ -155,7 +156,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U3 keys differing by resolverToken are distinct entries`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         val doc = simpleSvgDoc()
         val resolverA = object : Any() {}
         val resolverB = object : Any() {}
@@ -183,7 +184,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U3 keys differing by viewport value are distinct entries`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         val doc = simpleSvgDoc()
         val viewportA = Rect(0f, 0f, 100f, 100f)
         val viewportB = Rect(0f, 0f, 200f, 200f)
@@ -211,7 +212,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U3 key with null viewport is distinct from key with non-null viewport`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         val doc = simpleSvgDoc()
         val keyNull =
             DocProjectionKey(
@@ -246,7 +247,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U4 same document instance plus equal axes produce a cache hit`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         val doc = simpleSvgDoc()
         val key1 =
             DocProjectionKey(
@@ -271,7 +272,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U4 distinct document instances with equal structure are different keys`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         // Two independently-built docs — structurally identical, but different references.
         val doc1 = simpleSvgDoc()
         val doc2 = simpleSvgDoc()
@@ -307,7 +308,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U5 LRU eviction removes the least-recently-used entry on overflow`() {
-        val cache = DocumentProjectionCache(maxEntries = 2)
+        val cache = InMemoryDocumentProjectionCache(maxEntries = 2)
         val doc1 = simpleSvgDoc()
         val doc2 = simpleSvgDoc()
         val doc3 = simpleSvgDoc()
@@ -346,7 +347,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U6 disabled cache - every get returns null`() {
-        val cache = DocumentProjectionCache(maxEntries = 0)
+        val cache = InMemoryDocumentProjectionCache(maxEntries = 0)
         val doc = simpleSvgDoc()
         val key =
             DocProjectionKey(
@@ -366,7 +367,7 @@ class DocumentProjectionCacheUnitTest {
 
     @Test
     fun `U6 disabled cache - every put counts as a miss`() {
-        val cache = DocumentProjectionCache(maxEntries = 0)
+        val cache = InMemoryDocumentProjectionCache(maxEntries = 0)
         val doc1 = simpleSvgDoc()
         val doc2 = simpleSvgDoc()
         val k1 = DocProjectionKey(document = doc1, resolverToken = Unit, viewport = null)

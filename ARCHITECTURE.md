@@ -178,8 +178,8 @@ overlay, mask-content-aware effect scanning, …) shares one traversal seam —
 
 `projection/ToCanvas.kt` applies the viewport fit (`viewBox` ×
 `preserveAspectRatio`) as one affine. Projection results are cached
-(`ProjectionCache.kt` in core; `DocumentProjectionCache.kt` / `PreparedSvg.kt`
-in render).
+(`ProjectionCache.kt` in core; `internal/outbound/DocumentProjectionBindings.kt`
+/ `PreparedSvg.kt` in render).
 
 ### 4. Rasterize / draw — `vektor-render`
 

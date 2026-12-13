@@ -18,6 +18,7 @@ import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import kotlinx.coroutines.runBlocking
 import java.util.Base64
 import kotlin.test.Test
@@ -205,7 +206,7 @@ class ImageLoadingCharacterizationTest {
 
     @Test
     fun `a projection cache hit ignores a different image decoder from the caller`() {
-        val cache = DocumentProjectionCache()
+        val cache = InMemoryDocumentProjectionCache()
         val rasterizer = VektorRasterizer(VektorParser.Default, VektorPipeline.Default, ComposeCanvasRenderer(), cache)
         val resolver = MapResolver(mapOf("red.png" to RED_8X8_PNG), mutableListOf())
         val doc = parse(imagesDocument(listOf("red.png"), size = RASTER_SIDE))
@@ -235,7 +236,7 @@ class ImageLoadingCharacterizationTest {
             }
         val fresh =
             runBlocking {
-                VektorRasterizer(VektorParser.Default, VektorPipeline.Default, ComposeCanvasRenderer(), DocumentProjectionCache())
+                VektorRasterizer(VektorParser.Default, VektorPipeline.Default, ComposeCanvasRenderer(), InMemoryDocumentProjectionCache())
                     .rasterize(doc, IntSize(RASTER_SIDE, RASTER_SIDE), assetResolver = resolver, imageDecoder = DefaultImageDecoder)
             }
 
