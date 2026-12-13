@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas

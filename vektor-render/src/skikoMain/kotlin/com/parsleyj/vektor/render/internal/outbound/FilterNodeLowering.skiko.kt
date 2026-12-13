@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.asSkiaBitmap
 import com.parsleyj.vektor.core.geometry.Affine
@@ -13,6 +13,9 @@ import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.style.BlendMode
+import com.parsleyj.vektor.render.BitmapKey
+import com.parsleyj.vektor.render.HALF_TURN_DEGREES
+import com.parsleyj.vektor.render.toArgb
 import org.jetbrains.skia.ColorChannel
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix

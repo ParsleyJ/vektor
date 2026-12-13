@@ -38,6 +38,8 @@ import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
+import com.parsleyj.vektor.render.internal.outbound.renderWithEffect
+import com.parsleyj.vektor.render.internal.outbound.renderWithMask
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.abs
 import kotlin.math.sqrt

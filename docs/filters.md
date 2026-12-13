@@ -2,12 +2,14 @@
 
 The filter stage is the one place where VeKTor runs **two genuinely different
 backends** behind a single `expect/actual` seam
-(`vektor-render/src/commonMain/.../RenderWithEffect.kt`):
+(`vektor-render/src/commonMain/.../render/internal/outbound/RenderWithEffect.kt`).
+Both backends triage the graph the same way first (`render/internal/domain/EffectTriage.kt`:
+an empty graph draws unfiltered, an in-error `feConvolveMatrix` suppresses the element):
 
 | Backend | Source | Mechanism |
 |---|---|---|
-| **Skiko** — JVM, iOS, JS, Wasm | `skikoMain/RenderWithEffect.skiko.kt` (+ `skikoMain/FilterNodeLowering.skiko.kt`, the per-node `RenderEffectSpec` → `ImageFilter` lowering) | lowers the whole `FilterGraphSpec` to a composed Skia `ImageFilter` graph inside one `saveLayer` |
-| **Android** | `androidMain/RenderWithEffect.android.kt` + `commonMain/AndroidEffectPlan.kt` | records children into a `RenderNode` (API ≥ 31, hardware canvas) or an offscreen `Bitmap`, then attaches a single `android.graphics.RenderEffect` |
+| **Skiko** — JVM, iOS, JS, Wasm | `skikoMain/.../outbound/RenderWithEffect.skiko.kt` (+ `skikoMain/.../outbound/FilterNodeLowering.skiko.kt`, the per-node `RenderEffectSpec` → `ImageFilter` lowering) | lowers the whole `FilterGraphSpec` to a composed Skia `ImageFilter` graph inside one `saveLayer` |
+| **Android** | `androidMain/.../outbound/RenderWithEffect.android.kt` + `commonMain/AndroidEffectPlan.kt` | records children into a `RenderNode` (API ≥ 31, hardware canvas) or an offscreen `Bitmap`, then attaches a single `android.graphics.RenderEffect` |
 
 Skiko is the graded reference: the resvg / Chromium oracles
 ([docs/testing-map.md](testing-map.md)) only score the JVM path. **Android drift
@@ -102,7 +104,7 @@ The canonical, always-current version of this list is the KDoc on
 
 | Symptom | Start here |
 |---|---|
-| Wrong pixels on JVM/iOS/web | `skikoMain/FilterNodeLowering.skiko.kt` (the per-primitive `ImageFilter` lowering), then `skikoMain/RenderWithEffect.skiko.kt` (the `saveLayer` composition) |
-| Wrong pixels only on Android | this table, then `androidMain/RenderWithEffect.android.kt` |
+| Wrong pixels on JVM/iOS/web | `skikoMain/.../outbound/FilterNodeLowering.skiko.kt` (the per-primitive `ImageFilter` lowering), then `skikoMain/.../outbound/RenderWithEffect.skiko.kt` (the `saveLayer` composition) |
+| Wrong pixels only on Android | this table, then `androidMain/.../outbound/RenderWithEffect.android.kt` |
 | Wrong graph *shape* (inputs, subregions, region) on every platform | `vektor-core/.../projection/internal/FilterGraphBuilder.kt` (graph wiring), `FilterRegion.kt` (region/subregion), `FilterPrimitiveLowering.kt` (primitive → spec), all entered from `FilterProjection.kt` |
 | A primitive vanishing before render | the parser (`Filter*Handlers.kt`) — unsupported primitives drop there |
