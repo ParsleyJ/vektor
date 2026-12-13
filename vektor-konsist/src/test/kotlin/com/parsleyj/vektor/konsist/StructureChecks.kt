@@ -98,7 +98,11 @@ private fun isOnlyFunctionMember(
 
 private fun isStateless(owner: KtClass): Boolean {
     val bodyProperties = owner.declarations.filterIsInstance<KtProperty>()
-    val constructorProperties = owner.primaryConstructor?.valueParameters.orEmpty().filter { it.hasValOrVar() }
+    val constructorProperties =
+        owner.primaryConstructor
+            ?.valueParameters
+            .orEmpty()
+            .filter { it.hasValOrVar() }
     return bodyProperties.none { it.isVar || it.hasModifier(KtTokens.LATEINIT_KEYWORD) } &&
         constructorProperties.none { it.isMutable() }
 }
