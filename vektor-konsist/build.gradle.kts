@@ -15,8 +15,10 @@ dependencies {
 val productionModules =
     listOf("core", "build", "build-ksp", "parser", "render", "compose", "conformance")
         .map { "vektor-$it" }
+val consumerModules = listOf("verification/consumers/jvm-kotlin", "verification/consumers/replay")
 val scannedModules =
-    productionModules + listOf("vektor-konsist", "vektor-test-support", "vektor-samples", "androidApp", "desktopApp", "webApp")
+    productionModules + listOf("vektor-konsist", "vektor-test-support", "vektor-samples", "androidApp", "desktopApp", "webApp") +
+        consumerModules
 val sourceSets = listOf("main", "*Main", "test", "*Test", "testFixtures")
 val repo = rootProject.layout.projectDirectory
 val baselineDirectory = repo.dir("config/konsist")

@@ -51,33 +51,100 @@ private const val R3_SIZE: Float = 40f
 private const val ROOT_LABEL: String = "root"
 private const val ITALIAN: String = "it"
 
+private const val WRONG_ROOT_FIXTURE: String = "wrong-root.svg"
+private const val MIXED_FIXTURE: String = "mixed.svg"
+private const val INPUT_FIXTURE: String = "input.svg"
+
+private const val STEP_WRONG_ROOT_LENIENT: String = "wrong-root.lenient"
+private const val STEP_WRONG_ROOT_STRICT: String = "wrong-root.strict"
+private const val STEP_MIXED_LENIENT: String = "mixed.lenient"
+private const val STEP_MIXED_STRICT: String = "mixed.strict"
+private const val STEP_MIXED_RECURSE_UNKNOWN: String = "mixed.recurse-unknown"
+private const val STEP_MIXED_CSS_NONE: String = "mixed.css-none"
+private const val STEP_MIXED_LANG_IT: String = "mixed.lang-it"
+private const val STEP_MIXED_RENDER_TREE: String = "mixed.render-tree"
+private const val STEP_MIXED_RASTERIZE_SVG: String = "mixed.rasterize-svg"
+private const val STEP_EQUIVALENCE: String = "equivalence"
+private const val STEP_SET: String = "set"
+private const val STEP_APPEND: String = "append"
+private const val STEP_BRING_TO_FRONT: String = "bring-to-front"
+private const val STEP_MOVE_TO_ROOT: String = "move-to-root"
+private const val STEP_REPLACE: String = "replace"
+private const val STEP_REMOVE: String = "remove"
+private const val STEP_SERIALIZE: String = "serialize"
+private const val STEP_REPARSE: String = "reparse"
+
+private const val KIND_ISSUE: String = "issue"
+private const val KIND_CALLBACK: String = "callback"
+private const val KIND_RESULT: String = "result"
+private const val KIND_PIXELS: String = "pixels"
+private const val KEY_PARSED_WRITE: String = "parsed.write"
+private const val KEY_BUILT_WRITE: String = "built.write"
+private const val KEY_EQUAL: String = "equal"
+private const val KEY_EDITED_X: String = "edited.x"
+private const val KEY_SNAPSHOT_X: String = "snapshot.x"
+private const val KEY_SAME_NODE_ID: String = "same-node-id"
+private const val KEY_SNAPSHOT_CHILDREN: String = "snapshot.children"
+private const val KEY_LAYER_CHILDREN: String = "layer.children"
+private const val KEY_OLD_NODE_PRESENT: String = "old-node-present"
+private const val KEY_REMOVED_PRESENT: String = "removed-present"
+private const val KEY_SNAPSHOT_PRESENT: String = "snapshot-present"
+private const val KEY_WRITE: String = "write"
+private const val KEY_STABLE: String = "stable"
+private const val KEY_INTRINSIC: String = "intrinsic"
+private const val KEY_EXCEPTION: String = "exception"
+private const val KEY_ELEMENTS: String = "elements"
+private const val KEY_PARENT: String = "parent"
+private const val KEY_INDEX: String = "index"
+private const val KEY_SIBLINGS: String = "siblings"
+
+private const val BOUNDS_PREFIX: String = "bounds"
+private const val STEP_BOUNDS_EDITED: String = "bounds.edited"
+private const val STEP_BOUNDS_REPARSED: String = "bounds.reparsed"
+
+private const val NODE_R1: String = "r1"
+private const val NODE_C1: String = "c1"
+private const val NODE_R2: String = "r2"
+private const val NODE_R3: String = "r3"
+private const val NODE_C2: String = "c2"
+private const val NODE_LAYER: String = "layer"
+
+private const val FILL_R1: String = "#336699"
+private const val FILL_C1: String = "#ffcc00"
+private const val FILL_R2: String = "#cc3300"
+
+private const val NONE_LABEL: String = "none"
+private const val ANON_LABEL: String = "anon"
+private const val NO_PARENT_LABEL: String = "no-parent"
+private const val SHA256_PREFIX: String = "sha256:"
+
 /** Parse policies, issue text/source/order, and the parse-then-render issue sequence. */
 internal suspend fun parsePolicyOrder(
     fixture: File,
     trace: Trace,
 ) {
-    val wrongRoot = File(fixture, "wrong-root.svg").readText()
-    val mixed = File(fixture, "mixed.svg").readText()
-    recordParse(trace, "wrong-root.lenient") { VektorParser.parse(wrongRoot) }
-    recordParse(trace, "wrong-root.strict") { VektorParser.parse(wrongRoot, strict = true) }
-    recordParse(trace, "mixed.lenient") { VektorParser.parse(mixed) }
-    recordParse(trace, "mixed.strict") { VektorParser.parse(mixed, strict = true) }
-    recordParse(trace, "mixed.recurse-unknown") { VektorParser.parse(mixed, unknown = UnknownPolicy.RecurseChildren) }
-    recordParse(trace, "mixed.css-none") { VektorParser.parse(mixed, css = CssPolicy.None) }
-    recordParse(trace, "mixed.lang-it") { VektorParser.parse(mixed, systemLanguages = listOf(ITALIAN)) }
+    val wrongRoot = File(fixture, WRONG_ROOT_FIXTURE).readText()
+    val mixed = File(fixture, MIXED_FIXTURE).readText()
+    recordParse(trace, STEP_WRONG_ROOT_LENIENT) { VektorParser.parse(wrongRoot) }
+    recordParse(trace, STEP_WRONG_ROOT_STRICT) { VektorParser.parse(wrongRoot, strict = true) }
+    recordParse(trace, STEP_MIXED_LENIENT) { VektorParser.parse(mixed) }
+    recordParse(trace, STEP_MIXED_STRICT) { VektorParser.parse(mixed, strict = true) }
+    recordParse(trace, STEP_MIXED_RECURSE_UNKNOWN) { VektorParser.parse(mixed, unknown = UnknownPolicy.RecurseChildren) }
+    recordParse(trace, STEP_MIXED_CSS_NONE) { VektorParser.parse(mixed, css = CssPolicy.None) }
+    recordParse(trace, STEP_MIXED_LANG_IT) { VektorParser.parse(mixed, systemLanguages = listOf(ITALIAN)) }
     val parsed = VektorParser.parse(mixed).doc
     val pipelineIssues = mutableListOf<SvgIssue>()
     VektorPipeline.renderTree(parsed, onIssue = { issue -> pipelineIssues += issue })
-    issueRows(trace, "mixed.render-tree", "issue", pipelineIssues)
+    issueRows(trace, STEP_MIXED_RENDER_TREE, KIND_ISSUE, pipelineIssues)
     // One callback sees parse issues and render issues; their interleaving is the observation.
     val result =
         VektorRasterizer.rasterizeSvg(
             mixed,
             IntSize(POLICY_CANVAS_PX, POLICY_CANVAS_PX),
-            onIssue = { issue -> trace.add("mixed.rasterize-svg", "callback", formatIssue(issue)) },
+            onIssue = { issue -> trace.add(STEP_MIXED_RASTERIZE_SVG, KIND_CALLBACK, formatIssue(issue)) },
         )
-    issueRows(trace, "mixed.rasterize-svg", "result", result.issues)
-    trace.add("mixed.rasterize-svg", "pixels", pixelHash(result.bitmap))
+    issueRows(trace, STEP_MIXED_RASTERIZE_SVG, KIND_RESULT, result.issues)
+    trace.add(STEP_MIXED_RASTERIZE_SVG, KIND_PIXELS, pixelHash(result.bitmap))
 }
 
 /** DSL vs parsed equivalence, then edit, append, reorder, replace, remove, serialize and reparse. */
@@ -85,54 +152,54 @@ internal suspend fun documentEditRoundtrip(
     fixture: File,
     trace: Trace,
 ) {
-    val parsed = VektorParser.parse(File(fixture, "input.svg").readText()).doc
+    val parsed = VektorParser.parse(File(fixture, INPUT_FIXTURE).readText()).doc
     val built = builtEquivalent()
     val parsedSvg = writeSvg(parsed).svg
     val builtSvg = writeSvg(built).svg
-    trace.add("equivalence", "parsed.write", textHash(parsedSvg))
-    trace.add("equivalence", "built.write", textHash(builtSvg))
-    trace.add("equivalence", "equal", (parsedSvg == builtSvg).toString())
+    trace.add(STEP_EQUIVALENCE, KEY_PARSED_WRITE, textHash(parsedSvg))
+    trace.add(STEP_EQUIVALENCE, KEY_BUILT_WRITE, textHash(builtSvg))
+    trace.add(STEP_EQUIVALENCE, KEY_EQUAL, (parsedSvg == builtSvg).toString())
 
-    val r1 = nodeIdOf(parsed, "r1")
+    val r1 = nodeIdOf(parsed, NODE_R1)
     val edited = parsed.set(r1, SvgRect.X, R1_EDITED_X)
-    trace.add("set", "edited.x", edited.get(r1, SvgRect.X).toString())
-    trace.add("set", "snapshot.x", parsed.get(r1, SvgRect.X).toString())
-    trace.add("set", "same-node-id", (nodeIdOf(edited, "r1") == r1).toString())
+    trace.add(STEP_SET, KEY_EDITED_X, edited.get(r1, SvgRect.X).toString())
+    trace.add(STEP_SET, KEY_SNAPSHOT_X, parsed.get(r1, SvgRect.X).toString())
+    trace.add(STEP_SET, KEY_SAME_NODE_ID, (nodeIdOf(edited, NODE_R1) == r1).toString())
 
-    val layer = nodeIdOf(edited, "layer")
-    val c2 = Build.circle(C2_CENTER, C2_CENTER, C2_R, id = "c2")
+    val layer = nodeIdOf(edited, NODE_LAYER)
+    val c2 = Build.circle(C2_CENTER, C2_CENTER, C2_R, id = NODE_C2)
     val appended = edited.append(layer, c2)
-    siblingRows(trace, "append", appended, c2.nodeId)
-    trace.add("append", "snapshot.children", childLabels(edited, r1))
+    siblingRows(trace, STEP_APPEND, appended, c2.nodeId)
+    trace.add(STEP_APPEND, KEY_SNAPSHOT_CHILDREN, childLabels(edited, r1))
 
     val fronted = appended.bringToFront(r1)
-    siblingRows(trace, "bring-to-front", fronted, r1)
-    val c1 = nodeIdOf(fronted, "c1")
+    siblingRows(trace, STEP_BRING_TO_FRONT, fronted, r1)
+    val c1 = nodeIdOf(fronted, NODE_C1)
     val moved = fronted.move(c1, fronted.root.nodeId, 0)
-    siblingRows(trace, "move-to-root", moved, c1)
-    trace.add("move-to-root", "layer.children", childLabels(moved, r1))
+    siblingRows(trace, STEP_MOVE_TO_ROOT, moved, c1)
+    trace.add(STEP_MOVE_TO_ROOT, KEY_LAYER_CHILDREN, childLabels(moved, r1))
 
-    val r2 = nodeIdOf(moved, "r2")
-    val r3 = Build.rect(R3_ORIGIN, R3_ORIGIN, R3_SIZE, R3_SIZE, id = "r3")
+    val r2 = nodeIdOf(moved, NODE_R2)
+    val r3 = Build.rect(R3_ORIGIN, R3_ORIGIN, R3_SIZE, R3_SIZE, id = NODE_R3)
     val replaced = moved.replace(r2, r3)
-    siblingRows(trace, "replace", replaced, r3.nodeId)
-    trace.add("replace", "old-node-present", (replaced.findById(r2) != null).toString())
+    siblingRows(trace, STEP_REPLACE, replaced, r3.nodeId)
+    trace.add(STEP_REPLACE, KEY_OLD_NODE_PRESENT, (replaced.findById(r2) != null).toString())
 
     val removed = replaced.remove(c2.nodeId)
-    trace.add("remove", "layer.children", childLabels(removed, r1))
-    trace.add("remove", "removed-present", (removed.findById(c2.nodeId) != null).toString())
-    trace.add("remove", "snapshot-present", (replaced.findById(c2.nodeId) != null).toString())
+    trace.add(STEP_REMOVE, KEY_LAYER_CHILDREN, childLabels(removed, r1))
+    trace.add(STEP_REMOVE, KEY_REMOVED_PRESENT, (removed.findById(c2.nodeId) != null).toString())
+    trace.add(STEP_REMOVE, KEY_SNAPSHOT_PRESENT, (replaced.findById(c2.nodeId) != null).toString())
 
     val written = writeSvg(removed)
-    issueRows(trace, "serialize", "issue", written.issues)
-    trace.add("serialize", "write", textHash(written.svg))
+    issueRows(trace, STEP_SERIALIZE, KIND_ISSUE, written.issues)
+    trace.add(STEP_SERIALIZE, KEY_WRITE, textHash(written.svg))
     val reparsed = VektorParser.parse(written.svg)
-    issueRows(trace, "reparse", "issue", reparsed.issues)
+    issueRows(trace, STEP_REPARSE, KIND_ISSUE, reparsed.issues)
     val rewritten = writeSvg(reparsed.doc).svg
-    trace.add("reparse", "write", textHash(rewritten))
-    trace.add("reparse", "stable", (rewritten == written.svg).toString())
-    trace.add("bounds.edited", "intrinsic", "", rectFloats("bounds", VektorPipeline.intrinsicBounds(removed)))
-    trace.add("bounds.reparsed", "intrinsic", "", rectFloats("bounds", VektorPipeline.intrinsicBounds(reparsed.doc)))
+    trace.add(STEP_REPARSE, KEY_WRITE, textHash(rewritten))
+    trace.add(STEP_REPARSE, KEY_STABLE, (rewritten == written.svg).toString())
+    trace.add(STEP_BOUNDS_EDITED, KEY_INTRINSIC, "", rectFloats(BOUNDS_PREFIX, VektorPipeline.intrinsicBounds(removed)))
+    trace.add(STEP_BOUNDS_REPARSED, KEY_INTRINSIC, "", rectFloats(BOUNDS_PREFIX, VektorPipeline.intrinsicBounds(reparsed.doc)))
 }
 
 private suspend fun recordParse(
@@ -144,21 +211,21 @@ private suspend fun recordParse(
         try {
             parse()
         } catch (error: IllegalArgumentException) {
-            trace.add(step, "exception", "${error.javaClass.name}: ${error.message}")
+            trace.add(step, KEY_EXCEPTION, "${error.javaClass.name}: ${error.message}")
             return
         }
-    issueRows(trace, step, "issue", result.issues)
-    trace.add(step, "elements", countNodes(result.doc).toString())
-    trace.add(step, "write", textHash(writeSvg(result.doc).svg))
+    issueRows(trace, step, KIND_ISSUE, result.issues)
+    trace.add(step, KEY_ELEMENTS, countNodes(result.doc).toString())
+    trace.add(step, KEY_WRITE, textHash(writeSvg(result.doc).svg))
 }
 
 private fun builtEquivalent(): SvgDocument =
     Build.document {
         svg(viewBox = Rect(0f, 0f, EDIT_VIEWBOX, EDIT_VIEWBOX)) {
-            g(id = "layer") {
-                rect(R1_X, R1_Y, R1_SIZE, R1_SIZE, style = Style(fill = Paint.Solid(hex("#336699"))), id = "r1")
-                circle(C1_CX, C1_CY, C1_R, style = Style(fill = Paint.Solid(hex("#ffcc00"))), id = "c1")
-                rect(R2_X, R2_Y, R2_SIZE, R2_SIZE, style = Style(fill = Paint.Solid(hex("#cc3300"))), id = "r2")
+            g(id = NODE_LAYER) {
+                rect(R1_X, R1_Y, R1_SIZE, R1_SIZE, style = Style(fill = Paint.Solid(hex(FILL_R1))), id = NODE_R1)
+                circle(C1_CX, C1_CY, C1_R, style = Style(fill = Paint.Solid(hex(FILL_C1))), id = NODE_C1)
+                rect(R2_X, R2_Y, R2_SIZE, R2_SIZE, style = Style(fill = Paint.Solid(hex(FILL_R2))), id = NODE_R2)
             }
         }
     }
@@ -169,9 +236,9 @@ private fun siblingRows(
     doc: SvgDocument,
     node: NodeId,
 ) {
-    trace.add(step, "parent", doc.parentOf(node)?.id ?: ROOT_LABEL)
-    trace.add(step, "index", doc.indexInParent(node)?.toString() ?: "none")
-    trace.add(step, "siblings", childLabels(doc, node))
+    trace.add(step, KEY_PARENT, doc.parentOf(node)?.id ?: ROOT_LABEL)
+    trace.add(step, KEY_INDEX, doc.indexInParent(node)?.toString() ?: NONE_LABEL)
+    trace.add(step, KEY_SIBLINGS, childLabels(doc, node))
 }
 
 private fun childLabels(
@@ -181,7 +248,7 @@ private fun childLabels(
     doc
         .parentOf(child)
         ?.children
-        ?.joinToString(",") { node -> node.id ?: "anon" } ?: "no-parent"
+        ?.joinToString(",") { node -> node.id ?: ANON_LABEL } ?: NO_PARENT_LABEL
 
 private fun nodeIdOf(
     doc: SvgDocument,
@@ -194,4 +261,4 @@ private fun countNodes(doc: SvgDocument): Int {
     return nodes.size
 }
 
-internal fun textHash(text: String): String = "sha256:${sha256(text.encodeToByteArray())}"
+internal fun textHash(text: String): String = SHA256_PREFIX + sha256(text.encodeToByteArray())

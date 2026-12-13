@@ -20,17 +20,65 @@ private const val MISSING_TARGET: String = "no-such-element"
 private const val TEMPLATE_UNITS: String = "template units"
 private const val CANVAS_PX: String = "canvas px"
 
-private val LEAF_TARGETS: List<String> = listOf("leaf", "moved", "scaled", MISSING_TARGET)
+private const val TARGET_LEAF: String = "leaf"
+private const val TARGET_MOVED: String = "moved"
+private const val TARGET_SCALED: String = "scaled"
+private const val TARGET_PHOTO_1: String = "photo1"
+private const val TARGET_PHOTO_2: String = "photo2"
+private const val TARGET_PHOTO_3: String = "photo3"
+private const val TARGET_PHOTO_4: String = "photo4"
+private const val TARGET_PHOTO_5: String = "photo5"
+private const val TARGET_PHOTO_6: String = "photo6"
+private const val TARGET_TEXTBOX_1: String = "textbox1"
+private const val TARGET_TEXTBOX_2: String = "textbox2"
+
+private const val LEAF_FIXTURE: String = "leaf.svg"
+private const val SPREAD_FIXTURE: String = "spread.svg"
+private const val STEP_SPREAD: String = "spread"
+private const val KEY_FIT: String = "fit"
+private const val KIND_SLOT: String = "slot"
+private const val KIND_ELEMENT_BOX: String = "element-box"
+private const val KIND_FRAME: String = "frame"
+private const val KIND_PAINT_INDEX: String = "paint-index"
+private const val KIND_CLIP_CHAIN: String = "clip-chain"
+private const val KEY_MISSING_ANCHORS: String = "missing-anchors"
+private const val KEY_UNLIFTABLE_CLIPS: String = "unliftable-clips"
+private const val MAP_BOX: String = "box"
+private const val MAP_FRAME: String = "frame"
+private const val NONE_LABEL: String = "none"
+private const val UNKNOWN_LABEL: String = "unknown"
+private const val SLOT_PREFIX: String = "slot:"
+private const val BOX_PREFIX: String = " box="
+private const val FRAME_PREFIX: String = " frame="
+private const val TREE_SUFFIX: String = ".tree"
+
+private val LEAF_TARGETS: List<String> = listOf(TARGET_LEAF, TARGET_MOVED, TARGET_SCALED, MISSING_TARGET)
 private val SPREAD_TARGETS: List<String> =
-    listOf("photo1", "photo2", "photo3", "photo4", "photo5", "photo6", "textbox1", "textbox2", MISSING_TARGET)
+    listOf(
+        TARGET_PHOTO_1,
+        TARGET_PHOTO_2,
+        TARGET_PHOTO_3,
+        TARGET_PHOTO_4,
+        TARGET_PHOTO_5,
+        TARGET_PHOTO_6,
+        TARGET_TEXTBOX_1,
+        TARGET_TEXTBOX_2,
+        MISSING_TARGET,
+    )
 
 /** Replacement boxes, frames, paint order and spliced envelopes, with units on every geometric row. */
 internal suspend fun slotsReplacementBox(
     fixture: File,
     trace: Trace,
 ) {
-    spliceFixture(trace, "leaf", parseFixture(fixture, "leaf.svg"), Size(LEAF_CANVAS_WIDTH, LEAF_CANVAS_HEIGHT), LEAF_TARGETS)
-    spliceFixture(trace, "spread", parseFixture(fixture, "spread.svg"), Size(SPREAD_CANVAS_WIDTH, SPREAD_CANVAS_HEIGHT), SPREAD_TARGETS)
+    spliceFixture(trace, TARGET_LEAF, parseFixture(fixture, LEAF_FIXTURE), Size(LEAF_CANVAS_WIDTH, LEAF_CANVAS_HEIGHT), LEAF_TARGETS)
+    spliceFixture(
+        trace,
+        STEP_SPREAD,
+        parseFixture(fixture, SPREAD_FIXTURE),
+        Size(SPREAD_CANVAS_WIDTH, SPREAD_CANVAS_HEIGHT),
+        SPREAD_TARGETS,
+    )
 }
 
 private fun spliceFixture(
@@ -43,12 +91,12 @@ private fun spliceFixture(
     val prepared = VektorRasterizer.prepareSvgUnloaded(doc)
     val viewBox = prepared.viewBox ?: Rect(0f, 0f, canvas.width, canvas.height)
     val fit = viewBoxFit(viewBox, canvas, PreserveAspectRatio.DEFAULT)
-    trace.add(step, "fit", CANVAS_PX, affineFloats("fit", fit))
+    trace.add(step, KEY_FIT, CANVAS_PX, affineFloats(KEY_FIT, fit))
     val labels = LinkedHashMap<NodeId, String>()
     val splices =
         targets.mapIndexed { index, target ->
             val marker = NodeId.mint()
-            labels[marker] = "slot:$target"
+            labels[marker] = SLOT_PREFIX + target
             // A missing target gets a fresh id that is in no tree.
             val anchor = doc.getElementById(target)?.nodeId ?: NodeId.mint()
             SlotSplice(marker, SpliceAnchor.Replace(anchor), order = 0, declarationIndex = index, unclipped = false)
@@ -58,14 +106,14 @@ private fun spliceFixture(
         val label = labels.getValue(splice.markerId)
         val box = spliced.elementBoxes[splice.markerId]
         val frame = spliced.frames[splice.markerId]
-        trace.add(step, "slot", "$label box=${box != null} frame=${frame != null}")
-        box?.let { rect -> trace.add(step, "element-box", "$label $TEMPLATE_UNITS", rectFloats("box", rect)) }
-        frame?.let { affine -> trace.add(step, "frame", "$label $TEMPLATE_UNITS", affineFloats("frame", affine)) }
-        trace.add(step, "paint-index", "$label ${spliced.paintIndex[splice.markerId] ?: "none"}")
-        trace.add(step, "clip-chain", "$label ${spliced.clipChains[splice.markerId]?.size ?: 0}")
+        trace.add(step, KIND_SLOT, label + BOX_PREFIX + (box != null) + FRAME_PREFIX + (frame != null))
+        box?.let { rect -> trace.add(step, KIND_ELEMENT_BOX, "$label $TEMPLATE_UNITS", rectFloats(MAP_BOX, rect)) }
+        frame?.let { affine -> trace.add(step, KIND_FRAME, "$label $TEMPLATE_UNITS", affineFloats(MAP_FRAME, affine)) }
+        trace.add(step, KIND_PAINT_INDEX, "$label ${spliced.paintIndex[splice.markerId] ?: NONE_LABEL}")
+        trace.add(step, KIND_CLIP_CHAIN, "$label ${spliced.clipChains[splice.markerId]?.size ?: 0}")
     }
-    trace.add(step, "missing-anchors", spliced.missingAnchors.joinToString(",") { id -> labels[id] ?: "unknown" })
-    trace.add(step, "unliftable-clips", spliced.unliftableClips.joinToString(",") { id -> labels[id] ?: "unknown" })
+    trace.add(step, KEY_MISSING_ANCHORS, spliced.missingAnchors.joinToString(",") { id -> labels[id] ?: UNKNOWN_LABEL })
+    trace.add(step, KEY_UNLIFTABLE_CLIPS, spliced.unliftableClips.joinToString(",") { id -> labels[id] ?: UNKNOWN_LABEL })
     // Node rows: local bounds in each node's own space, abs CTM from canvas origin (canvas px).
-    treeRows(trace, "$step.tree", doc, spliced.tree, labels)
+    treeRows(trace, step + TREE_SUFFIX, doc, spliced.tree, labels)
 }

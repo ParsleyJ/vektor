@@ -1,5 +1,5 @@
 package com.parsleyj.vektor.consumer
 
-public fun main() {
+public suspend fun main() {
     print(probeSummary())
 }
