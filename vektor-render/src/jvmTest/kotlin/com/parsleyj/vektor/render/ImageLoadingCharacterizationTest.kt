@@ -15,12 +15,14 @@ import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgImage
 import kotlinx.coroutines.runBlocking
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -148,6 +150,7 @@ class ImageLoadingCharacterizationTest {
     fun `a foreign image handle resolves the image but paints nothing and reports nothing`() {
         val issues = mutableListOf<SvgIssue>()
         val doc = parse(imagesDocument(listOf("foreign.png")))
+        val decoder = RecordingForeignDecoder()
 
         val result =
             runBlocking {
@@ -156,13 +159,29 @@ class ImageLoadingCharacterizationTest {
                     IntSize(RASTER_SIDE, RASTER_SIDE),
                     assetResolver = MapResolver(mapOf("foreign.png" to RED_8X8_PNG), mutableListOf()),
                     onIssue = { issues += it },
-                    imageDecoder = ForeignDecoder,
+                    imageDecoder = decoder,
                 )
             }
+        assertEquals(1, decoder.minted.size, "rasterize decodes the image once, with the caller's decoder")
 
         val centre = result.bitmap.toPixelMap()[RASTER_SIDE / 2, RASTER_SIDE / 2]
         assertEquals(0f, centre.alpha, "an unrecognised CustomKey paints nothing; got $centre")
         assertEquals(emptyList(), issues.map { it.message })
+        // The same load, inspected: the image resolves at the decoder's 8x8, keyed by the very
+        // handle the decoder returned for it.
+        val loaded =
+            runBlocking { loadAssets(doc, MapResolver(mapOf("foreign.png" to RED_8X8_PNG), mutableListOf()), decoder) }
+        assertEquals(listOf("resolved 8x8 intrinsic=true bitmap custom"), imageRefs(loaded, withBitmap = true))
+        assertEquals(2, decoder.minted.size)
+        assertSame<ImageRef.Key?>(
+            decoder.minted.last(),
+            keyOf(
+                loaded.root.children
+                    .filterIsInstance<SvgImage>()
+                    .single()
+                    .href,
+            ),
+        )
     }
 
     @Test
@@ -257,9 +276,15 @@ private object RefusingDecoder : ImageDecoder {
 /** Handle no built-in renderer recognises. */
 private class ForeignKey : ImageRef.CustomKey
 
-/** Decoder that mints a [ForeignKey] for every payload. */
-private object ForeignDecoder : ImageDecoder {
-    override suspend fun decode(bytes: ByteArray): DecodedImage = DecodedImage(width = 8, height = 8, key = ForeignKey())
+/** Decoder that mints a fresh [ForeignKey] for every payload and keeps each one, in call order. */
+private class RecordingForeignDecoder : ImageDecoder {
+    val minted: MutableList<ForeignKey> = mutableListOf()
+
+    override suspend fun decode(bytes: ByteArray): DecodedImage {
+        val key = ForeignKey()
+        minted += key
+        return DecodedImage(width = 8, height = 8, key = key)
+    }
 }
 
 /** Records each family it is asked for and resolves none. */
@@ -337,7 +362,13 @@ private fun describe(
 private fun bitmapSize(key: ImageRef.Key): String =
     when (key) {
         is BitmapKey -> "${key.bitmap.width}x${key.bitmap.height}"
-        is ImageRef.CustomKey -> "foreign"
+        is ImageRef.CustomKey -> "custom"
+    }
+
+private fun keyOf(ref: ImageRef): ImageRef.Key? =
+    when (ref) {
+        is ImageRef.Unresolved -> null
+        is ImageRef.Resolved -> ref.key
     }
 
 private fun centreRed(bitmap: ImageBitmap): Float = bitmap.toPixelMap()[RASTER_SIDE / 2, RASTER_SIDE / 2].red

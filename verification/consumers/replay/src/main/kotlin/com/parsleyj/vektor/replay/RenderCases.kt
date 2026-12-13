@@ -22,8 +22,11 @@ import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.render.PreparedSvg
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import androidx.compose.ui.geometry.Size as ComposeSize
 import com.parsleyj.vektor.core.geometry.Size as VektorSize
@@ -73,6 +76,16 @@ private const val KIND_PIXELS: String = "pixels"
 private const val KIND_BEGIN: String = "begin"
 private const val KIND_FONT: String = "font"
 private const val KIND_RESOLVE: String = "resolve"
+private const val WAIT_RESOLVER_ENTRY: String = "resolver-entry"
+private const val WAIT_COMPLETION: String = "completion"
+private const val WAIT_CANCELLATION: String = "cancellation"
+
+/**
+ * Upper bound on each wait of the gated image probes; a timeout is recorded as a row. The probe
+ * loads stay children of the case's scope, so one that ignores cancellation holds the capture JVM
+ * open until the process deadline in `replay.sh` ends it as BLOCKED.
+ */
+private const val PROBE_TIMEOUT_MILLIS: Long = 10_000L
 
 private const val KEY_DEPENDS_ON_FONT_RESOLVER: String = "depends-on-font-resolver"
 private const val KEY_COMPLETED_BEFORE_RELEASE: String = "completed-before-release"
@@ -202,16 +215,30 @@ private suspend fun delayedLoad(
     fixture: File,
     trace: Trace,
 ) {
+    val slow = parseFixture(fixture, SLOW_FIXTURE)
+    val gate = GatedResolver(fixture, STEP_DELAYED, trace)
     coroutineScope {
-        val slow = parseFixture(fixture, SLOW_FIXTURE)
-        val gate = GatedResolver(fixture, STEP_DELAYED, trace)
         val pending = async { VektorRasterizer.prepareSvg(slow, gate) }
-        gate.requested.await()
-        trace.add(STEP_DELAYED, KEY_COMPLETED_BEFORE_RELEASE, pending.isCompleted.toString())
-        gate.release()
-        val prepared = pending.await()
-        trace.add(STEP_DELAYED, KEY_COMPLETED_AFTER_RELEASE, pending.isCompleted.toString())
-        treeRows(trace, STEP_DELAYED, slow, prepared.tree)
+        try {
+            // A load that finishes without asking the resolver records completed-before-release=true.
+            val entered = withTimeoutOrNull(PROBE_TIMEOUT_MILLIS) { firstOf(gate.requested, pending) }
+            if (entered == null) {
+                trace.add(STEP_DELAYED, KIND_TIMEOUT, WAIT_RESOLVER_ENTRY)
+                return@coroutineScope
+            }
+            trace.add(STEP_DELAYED, KEY_COMPLETED_BEFORE_RELEASE, pending.isCompleted.toString())
+            gate.release()
+            val prepared = withTimeoutOrNull(PROBE_TIMEOUT_MILLIS) { pending.await() }
+            if (prepared == null) {
+                trace.add(STEP_DELAYED, KIND_TIMEOUT, WAIT_COMPLETION)
+                return@coroutineScope
+            }
+            trace.add(STEP_DELAYED, KEY_COMPLETED_AFTER_RELEASE, pending.isCompleted.toString())
+            treeRows(trace, STEP_DELAYED, slow, prepared.tree)
+        } finally {
+            gate.release()
+            pending.cancel()
+        }
     }
 }
 
@@ -219,16 +246,49 @@ private suspend fun cancelledLoad(
     fixture: File,
     trace: Trace,
 ) {
+    val slow = parseFixture(fixture, SLOW_FIXTURE)
+    val gate = GatedResolver(fixture, STEP_CANCELLED, trace)
     coroutineScope {
-        val slow = parseFixture(fixture, SLOW_FIXTURE)
-        val gate = GatedResolver(fixture, STEP_CANCELLED, trace)
         val pending = async { VektorRasterizer.prepareSvg(slow, gate) }
-        gate.requested.await()
-        pending.cancel()
-        pending.join()
-        trace.add(STEP_CANCELLED, KEY_IS_CANCELLED, pending.isCancelled.toString())
-        val replacement = VektorRasterizer.prepareSvg(slow, FixtureResolver(fixture, STEP_REPLACEMENT, trace))
-        treeRows(trace, STEP_REPLACEMENT, slow, replacement.tree)
+        try {
+            // A load that finishes before the cancel records is-cancelled=false.
+            val entered = withTimeoutOrNull(PROBE_TIMEOUT_MILLIS) { firstOf(gate.requested, pending) }
+            if (entered == null) {
+                trace.add(STEP_CANCELLED, KIND_TIMEOUT, WAIT_RESOLVER_ENTRY)
+                return@coroutineScope
+            }
+            pending.cancel()
+            val joined = withTimeoutOrNull(PROBE_TIMEOUT_MILLIS) { pending.join() }
+            if (joined == null) {
+                trace.add(STEP_CANCELLED, KIND_TIMEOUT, WAIT_CANCELLATION)
+                return@coroutineScope
+            }
+            trace.add(STEP_CANCELLED, KEY_IS_CANCELLED, pending.isCancelled.toString())
+            gate.release()
+            val replacement =
+                withTimeoutOrNull(PROBE_TIMEOUT_MILLIS) {
+                    VektorRasterizer.prepareSvg(slow, FixtureResolver(fixture, STEP_REPLACEMENT, trace))
+                }
+            if (replacement == null) {
+                trace.add(STEP_REPLACEMENT, KIND_TIMEOUT, WAIT_COMPLETION)
+                return@coroutineScope
+            }
+            treeRows(trace, STEP_REPLACEMENT, slow, replacement.tree)
+        } finally {
+            gate.release()
+            pending.cancel()
+        }
+    }
+}
+
+/** Suspends until the resolver is first entered or the load task completes, whichever is first. */
+private suspend fun firstOf(
+    requested: CompletableDeferred<Unit>,
+    pending: Job,
+) {
+    select {
+        requested.onAwait { }
+        pending.onJoin { }
     }
 }
 

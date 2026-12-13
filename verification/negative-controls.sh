@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Negative controls for the JVM behavioural replay: run the comparator against
 # throwaway copies of the recorded oracle and require it to catch each regression.
-#   negative-controls.sh <abs-root> [oracle-dir]
+#   negative-controls.sh <abs-root> [oracle-dir] [expected-baseline-sha]
 # Exit codes: 0 every control behaved, 1 a control misbehaved, 64 usage or refusal.
 set -euo pipefail
 
@@ -16,11 +16,11 @@ GROUP_SLOT="frames"
 FAIL_LINE="FAIL    $CASE"
 
 usage() {
-    echo "usage: $0 <abs-root> [oracle-dir]" >&2
+    echo "usage: $0 <abs-root> [oracle-dir] [expected-baseline-sha]" >&2
     exit 64
 }
 
-[ $# -ge 1 ] && [ $# -le 2 ] || usage
+[ $# -ge 1 ] && [ $# -le 3 ] || usage
 ROOT="$1"
 case "$ROOT" in
     /*) ;;
@@ -30,6 +30,7 @@ case "$ROOT" in
         ;;
 esac
 ORACLE="${2:-$HERE/oracle/$DEFAULT_BASELINE/jvm}"
+EXPECTED_BASELINE="${3:-$DEFAULT_BASELINE}"
 [ -f "$REPLAY" ] || { echo "negative-controls: no $REPLAY" >&2; exit 64; }
 [ -d "$ORACLE" ] || { echo "negative-controls: no oracle at $ORACLE" >&2; exit 64; }
 [ -f "$ORACLE/$OUTCOMES" ] || { echo "negative-controls: oracle has no $OUTCOMES" >&2; exit 64; }
@@ -48,7 +49,7 @@ OUTPUT=""
 MISBEHAVED=0
 
 compare_with() {
-    if OUTPUT="$("$REPLAY" compare "$ROOT" "$1" 2>&1)"; then
+    if OUTPUT="$("$REPLAY" compare "$ROOT" "$1" "$EXPECTED_BASELINE" 2>&1)"; then
         STATUS=0
     else
         STATUS=$?
