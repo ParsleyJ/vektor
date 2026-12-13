@@ -50,3 +50,16 @@ Types and files keep their names.
 - `resolve*` is reserved for helpers that look up a referenced resource
   (e.g. `resolvePattern`, the gradient resolve context in
   `GradientResolution.kt`); they are not stage entry points and keep the verb.
+
+## Amendment — 2026-12-13
+
+Use cases (ADR-0035) take their names from this list. Two verbs are added:
+
+- **Load** — fetch external bytes or resources into the model through an
+  outbound port (`LoadAssets`: resolve `<image>` sources and decode them).
+- **HitTest** — map a point to the painted targets under it, in ADR-0032's
+  sense (`HitTestPointer`).
+
+**Resolve** already covers `ResolveNestedSvg`: it looks up the SVG document an
+`<image>` references and lowers it. A use case named with Resolve is a stage
+entry point; the `resolve*` helper rule above still applies to helpers.

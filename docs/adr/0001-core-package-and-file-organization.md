@@ -1,6 +1,8 @@
 # 0001 — vektor-core package & file organization
 
-- Status: Accepted (2026-06-21)
+- Status: Accepted (2026-06-21) — extended by
+  [ADR-0035](0035-role-subpackages-inside-internal.md) (role subpackages inside
+  `internal`)
 - Deciders: ParsleyJ
 
 ## Context
