@@ -31,10 +31,14 @@ private const val TARGET_PHOTO_5: String = "photo5"
 private const val TARGET_PHOTO_6: String = "photo6"
 private const val TARGET_TEXTBOX_1: String = "textbox1"
 private const val TARGET_TEXTBOX_2: String = "textbox2"
+private const val TARGET_GROUP_DECOR: String = "decor"
+private const val TARGET_GROUP_FRAMES: String = "frames"
+private const val TARGET_GROUP_OVERLAY: String = "overlay"
 
 private const val LEAF_FIXTURE: String = "leaf.svg"
 private const val SPREAD_FIXTURE: String = "spread.svg"
 private const val STEP_SPREAD: String = "spread"
+private const val STEP_GROUPS: String = "groups"
 private const val KEY_FIT: String = "fit"
 private const val KIND_SLOT: String = "slot"
 private const val KIND_ELEMENT_BOX: String = "element-box"
@@ -66,6 +70,9 @@ private val SPREAD_TARGETS: List<String> =
         MISSING_TARGET,
     )
 
+// Group slots: the box is the children's geometry box, so the stroked `frames` group excludes its stroke.
+private val GROUP_TARGETS: List<String> = listOf(TARGET_GROUP_DECOR, TARGET_GROUP_FRAMES, TARGET_GROUP_OVERLAY)
+
 /** Replacement boxes, frames, paint order and spliced envelopes, with units on every geometric row. */
 internal suspend fun slotsReplacementBox(
     fixture: File,
@@ -78,6 +85,13 @@ internal suspend fun slotsReplacementBox(
         parseFixture(fixture, SPREAD_FIXTURE),
         Size(SPREAD_CANVAS_WIDTH, SPREAD_CANVAS_HEIGHT),
         SPREAD_TARGETS,
+    )
+    spliceFixture(
+        trace,
+        STEP_GROUPS,
+        parseFixture(fixture, SPREAD_FIXTURE),
+        Size(SPREAD_CANVAS_WIDTH, SPREAD_CANVAS_HEIGHT),
+        GROUP_TARGETS,
     )
 }
 
