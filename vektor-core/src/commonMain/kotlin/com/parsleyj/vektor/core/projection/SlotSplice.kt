@@ -264,7 +264,11 @@ private class MarkerInsertion(
                 if (wrapped != null && wrapped.nodeId == node.nodeId) {
                     envelope(wrapped, slots)?.let { inner -> node.copy(children = persistentListOf(inner)) }
                 } else {
-                    node.copy(children = elementMarkers(slots, node.bounds, SlotUnderlyingKind.Geometry))
+                    // The slot box is the union of the children's geometry boxes, not their stroke-outset bounds.
+                    node.copy(
+                        children =
+                            elementMarkers(slots, geometryBox(node) ?: node.bounds, SlotUnderlyingKind.Geometry),
+                    )
                 }
             }
 
@@ -530,3 +534,30 @@ private class PaintWalk(
         }
     }
 }
+
+/** The element's geometry box in its own local space, without stroke; `null` when it has no geometry. */
+private fun geometryBox(node: Renderable): Rect? =
+    when (node) {
+        is Container -> {
+            node.children
+                .mapNotNull { child -> geometryBox(child)?.let { box -> child.ctm.apply(box) } }
+                .filterNot { box -> box.isEmpty }
+                .reduceOrNull(Rect::union)
+        }
+
+        is PathLike -> {
+            pathTightBounds(node.path) ?: node.bounds
+        }
+
+        is ImageLike -> {
+            node.dst
+        }
+
+        is TextLike -> {
+            node.localBounds
+        }
+
+        is SlotMarker -> {
+            null
+        }
+    }
