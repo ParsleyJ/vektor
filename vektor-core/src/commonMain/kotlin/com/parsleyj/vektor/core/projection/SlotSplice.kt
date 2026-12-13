@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.path.pathTightBounds
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -268,11 +269,13 @@ private class MarkerInsertion(
             }
 
             is PathLike -> {
+                // The slot box is the geometry box: node.bounds is outset by the stroke.
+                val geometry: Rect = pathTightBounds(node.path) ?: node.bounds
                 Container(
                     nodeId = node.nodeId,
                     ctm = node.ctm,
-                    children = elementMarkers(slots, node.bounds, SlotUnderlyingKind.Geometry),
-                    bounds = node.bounds,
+                    children = elementMarkers(slots, geometry, SlotUnderlyingKind.Geometry),
+                    bounds = geometry,
                     opacity = node.opacity,
                     clip = node.clip,
                     blendMode = node.blendMode,

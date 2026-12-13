@@ -24,6 +24,9 @@ any artifact publishing happen separately.
   `(document, resolver, onIssue, fontResolver)`. Slots are spliced into the canvas
   tree after projection (ADR-0034); a projected tree never contains a `SlotMarker`,
   and the projection cache no longer keys on a slot predicate.
+- **A slot's box is the element's geometry box** — for a stroked shape, the slot
+  covers the shape's `x`/`y`/`width`/`height` (or path extent), no longer half the
+  stroke width beyond it. `slotBounds` and slot input follow the same box.
 - **Links hit their painted shape** — a link's tap area is now the painted shape of
   its content, not its bounding box, and links stack with slots and input targets
   in paint order: whatever paints on top gets the tap first.

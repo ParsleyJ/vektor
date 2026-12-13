@@ -253,12 +253,17 @@ private val PAPER: Color = Color(0xFFF4EFE4)
 private val TEXT_BOX_IDS: List<String> = listOf("textbox1", "textbox2")
 
 /**
- * The slot elements the parity test replaces: the six photos. Each gets a bitmap of its on-screen
- * pixel size, so the slot's image and the flattened `<image>` are both drawn 1:1. The text boxes
- * are left out: their stroked bounds sit on half pixels, where the anti-aliased edge ring of the
- * two paths differs by up to 30/255 on 0.67 % of the canvas, over the 0.5 % budget.
+ * The slot elements the parity test replaces: the six photos and the two stroked text boxes. Each
+ * gets a bitmap of its on-screen pixel size, so the slot's image and the flattened `<image>` are
+ * both drawn 1:1. A text box's slot covers its geometry box, not its stroke, so it matches the
+ * `<image>` over the same `x`/`y`/`width`/`height`.
  */
-private val PARITY_ELEMENTS: List<ParityElement> = SPREAD_PHOTOS.map { ParityElement(it.id, it.box) }
+private val PARITY_ELEMENTS: List<ParityElement> =
+    SPREAD_PHOTOS.map { ParityElement(it.id, it.box) } +
+        listOf(
+            ParityElement(TEXT_BOX_IDS[0], Rect(52f, 52f, 30f, 36f)),
+            ParityElement(TEXT_BOX_IDS[1], Rect(120f, 52f, 30f, 36f)),
+        )
 
 private class ParityElement(
     val id: String,
