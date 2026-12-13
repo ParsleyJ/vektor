@@ -519,6 +519,69 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-11 allows invoke on a stateless single-function use-case class`() {
+        val source =
+            fixture(
+                """
+            internal class LoadThing<T>(private val source: Source<T>) {
+                internal suspend operator fun invoke(key: Key): Outcome = source.load(key)
+                override fun equals(other: Any?): Boolean = other is LoadThing<*>
+                override fun hashCode(): Int = source.hashCode()
+                override fun toString(): String = "LoadThing"
+            }
+            """,
+            )
+        assertEquals(emptyList(), customOperators(source).map { it.element.text })
+    }
+
+    @Test
+    public fun `K-11 rejects invoke when the use-case class shape does not hold`() {
+        val rejected =
+            listOf(
+                """
+                internal class ExtraFunction(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                    private fun helper(): Key = key
+                }
+                """,
+                """
+                internal class MutableProperty(private val source: Source) {
+                    private var count: Int = 0
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal class LateProperty(private val source: Source) {
+                    private lateinit var cached: String
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal class MutableConstructorProperty(private val source: Source, private var count: Int) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal object ObjectInvoke {
+                    internal operator fun invoke(key: Key): Outcome = load(key)
+                }
+                """,
+                """
+                internal operator fun Loader.invoke(key: Key): Outcome = load(key)
+                """,
+                """
+                internal class GenericInvoke(private val source: Source) {
+                    internal operator fun <T> invoke(value: T): T = value
+                }
+                """,
+            )
+        rejected.forEach { text ->
+            val findings = customOperators(fixture(text)).map { it.element.text }
+            assertEquals(listOf("invoke"), findings, text.trimIndent())
+        }
+    }
+
+    @Test
     public fun `K-13 allows descriptors and exact factories but rejects mutable members and other helpers`() {
         val source =
             fixture(

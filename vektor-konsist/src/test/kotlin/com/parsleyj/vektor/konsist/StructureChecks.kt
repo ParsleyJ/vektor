@@ -3,6 +3,7 @@ package com.parsleyj.vektor.konsist
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnonymousInitializer
 import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
@@ -15,6 +16,7 @@ import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 
 private val standardValueOperations: Set<String> = setOf("equals", "hashCode", "compareTo")
+private val standardObjectMethods: Set<String> = setOf("equals", "hashCode", "toString")
 private val binaryArithmetic: Set<String> = setOf("plus", "minus", "times", "div")
 private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.core.projection"
 
@@ -32,7 +34,7 @@ internal fun customOperators(source: Source): List<Finding> =
         .collectDescendantsOfType<KtNamedFunction> { fn ->
             val customOperator =
                 fn.hasModifier(KtTokens.OPERATOR_KEYWORD) && fn.name !in standardValueOperations &&
-                    !isValueArithmetic(source, fn) && !isPublishedOperator(fn)
+                    !isValueArithmetic(source, fn) && !isPublishedOperator(fn) && !isUseCaseInvoke(fn)
             fn.hasModifier(KtTokens.INFIX_KEYWORD) || customOperator
         }.map { Finding(it.nameIdentifier ?: it, "custom-operation") }
 
@@ -69,6 +71,36 @@ private fun isPublishedOperator(fn: KtNamedFunction): Boolean {
             false
         }
     }
+}
+
+// A use-case class carries one complete intention, exposed as `useCase(args)`.
+private fun isUseCaseInvoke(fn: KtNamedFunction): Boolean {
+    if (fn.name != "invoke" || !fn.hasModifier(KtTokens.OPERATOR_KEYWORD)) {
+        return false
+    }
+    if (!fn.hasModifier(KtTokens.PUBLIC_KEYWORD) && !fn.hasModifier(KtTokens.INTERNAL_KEYWORD)) {
+        return false
+    }
+    if (fn.receiverTypeReference != null || fn.contextParameters.isNotEmpty() || fn.typeParameters.isNotEmpty()) {
+        return false
+    }
+    val owner = (fn.parent as? KtClassBody)?.parent as? KtClass ?: return false
+    return !owner.isInterface() && isOnlyFunctionMember(owner, fn) && isStateless(owner)
+}
+
+private fun isOnlyFunctionMember(
+    owner: KtClass,
+    fn: KtNamedFunction,
+): Boolean =
+    owner.declarations.filterIsInstance<KtNamedFunction>().all {
+        it == fn || (it.name in standardObjectMethods && it.hasModifier(KtTokens.OVERRIDE_KEYWORD))
+    }
+
+private fun isStateless(owner: KtClass): Boolean {
+    val bodyProperties = owner.declarations.filterIsInstance<KtProperty>()
+    val constructorProperties = owner.primaryConstructor?.valueParameters.orEmpty().filter { it.hasValOrVar() }
+    return bodyProperties.none { it.isVar || it.hasModifier(KtTokens.LATEINIT_KEYWORD) } &&
+        constructorProperties.none { it.isMutable() }
 }
 
 private fun isValueArithmetic(
