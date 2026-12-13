@@ -14,6 +14,8 @@ artifacts are published.
 - `jvm-java/`: a smaller subset from Java: companions through their static
   fields, `Build` with every argument spelled out, a suspend call through
   `runBlocking`, Kotlin lambdas.
+- `perf/`: JVM performance workloads and their statistical comparison, run
+  through `verification/perf.sh` (see below).
 
 ## Running
 
@@ -117,6 +119,73 @@ Determinism: two fresh-JVM captures of the baseline produced identical rows,
 pixel hashes included, on macOS arm64 (JDK 21.0.11). Pixel hashes are exact
 (SHA-256 of ARGB), so any host or Skia change shows up as FAIL; the host check
 turns a different OS/arch into BLOCKED instead.
+
+## JVM performance comparison
+
+```sh
+export ANDROID_HOME=$HOME/Library/Android/sdk
+verification/perf.sh /abs/baseline /abs/candidate [runs]
+```
+
+`perf/` holds the workloads, all through public API: parse and build DSL on
+the 100-node synthetic document of the in-tree `PerfProbe`, `VektorPipeline`
+projection (`renderTree`), `VektorRasterizer.draw` into a
+persistent bitmap, headless rasterization of the synthetic document, nested
+SVG images (with a PNG tile) through an `AssetResolver`, text labels and a
+text-free control of the same layout, and the JVM rows of the group geometry
+cost matrix: `spliceSlots` on a prepared canvas tree with no replacement, one
+path, one group and four disjoint groups, on a wide (fan-out 8, depth 2) and
+a deep (fan-out 2, depth 7) tree generated from a fixed seed.
+
+`perf.sh` compiles `perf` against each root separately (two Gradle runs; the
+classes and runtime classpath of each side are copied into the run
+directory), then runs `runs` process pairs with `java -cp`, alternating the
+order ABBA. Each process measures every workload: 100 warm-up samples, 100
+timed samples of a fixed op count, `System.nanoTime` per sample, JVM-wide
+heap allocation over the timed samples divided by the op count, a sink fed
+by every op result and printed, and an untimed checksum of the full result
+(pixel CRC, node counts, slot boxes). It prints one JSON line per workload.
+Output lands in `verification/runs/perf/<baseline-sha>-vs-<candidate-sha>/`
+(`+dirty` marks a tree with changes, `-self` the same root twice):
+`baseline-NN.jsonl`, `candidate-NN.jsonl`, `order.txt`, `manifest.txt`,
+`summary.txt`, `verdict.json`. A full run takes about 4 minutes of timed
+runs plus the two builds. Run it on a quiet machine on AC power; other load
+widens the spread and turns verdicts UNSTABLE.
+
+The protocol is frozen in `verification/policy/perf.json`, with the reasons
+for each number and the pilot noise per workload. Per workload and metric
+(time per op and bytes per op), on the per-process medians:
+
+- **PASS**: no significant increase and both sides' spread under the bound.
+- **FAIL**: the checksums differ between any two processes, or the candidate
+  is larger with an exact one-sided Mann-Whitney U p below `alpha` (0.001)
+  and the paired median ratio is above 1 in both halves of the run
+  (repeatable). There is no percentage tolerance: a consistent slowdown or
+  allocation increase of any size fails.
+- **UNSTABLE**: significant but not repeatable across halves, or a side's
+  relative IQR across processes above `maxRelativeIqr` (0.15). The run cannot
+  rule out a slowdown and decides nothing; it blocks like a FAIL until a
+  rerun on a quieter machine passes.
+
+Exit codes: 0 PASS, 1 FAIL, 2 UNSTABLE, 64 usage. The noise pilot is the same
+root passed twice; it must PASS for every workload before the policy changes.
+The pilot at the baseline (12 pairs, shared machine) passed every workload;
+the widest spread was 0.054 (`raster/text-free-control`), 0.085 in an
+earlier pilot (`raster/synthetic-100`).
+
+Allocation counts every thread, so work moved off the calling thread still
+shows. It counts Java heap only, not Skia native memory.
+
+Dropped: a standalone `VektorPipeline.toCanvas` workload. It composes the fit
+onto one root node (about 16 ns), and JIT escape analysis decides per process
+whether that allocates, so its spread across processes reached 0.55. Its
+cost stays inside the draw and raster workloads. The reason is recorded in
+`perf.json`.
+
+Not covered: Android device runs (USB phone; none attached when this was
+written), iOS devices, browsers, Compose recomposition and frame timing
+(the Compose counter tests keep those), cold start and first-font timing,
+retained heap.
 
 ## Not covered yet
 

@@ -1,0 +1,159 @@
+{
+  "schema": "vektor.perf.policy/v1",
+  "runs": 12,
+  "warmupSamples": 100,
+  "samples": 100,
+  "alpha": 0.001,
+  "maxRelativeIqr": 0.15,
+  "jvmArgs": [
+    "-Xms1g",
+    "-Xmx1g",
+    "-XX:+AlwaysPreTouch",
+    "-Djava.awt.headless=true"
+  ],
+  "rationale": {
+    "runs": "12 process pairs (24 JVMs) in ABBA order, about 4 minutes on the reference host. With 8 pairs, seven workloads exceeded a 0.05 spread bound and one reached 0.116; 12 pairs kept every workload under 0.09. Must be a multiple of 4 so each half of the run is ABBA-balanced.",
+    "samples": "100 warm-up and 100 measured samples per workload per process, each sample 1 to 10 ms of ops, so JIT warm-up is well past and per-process medians are stable. The remaining spread is between processes, which only more processes reduce.",
+    "alpha": "Exact one-sided rank-sum test on per-process medians (and bytes/op). 16 workloads x 2 metrics = 32 tests; 0.001 each keeps the family-wise false-alarm rate under 3.2% before the repeatability gate. With 12 vs 12 the smallest attainable p is 3.7e-7, so a consistent slowdown of any size can reach significance; no percentage tolerance applies.",
+    "maxRelativeIqr": "Above the largest spread seen in any pilot (0.116 with 8 pairs, 0.085 and 0.054 with 12) with margin; one baseline-vs-candidate run reached 0.109 on raster/synthetic-100. A side noisier than this cannot rule out a slowdown of that order, so the verdict is UNSTABLE."
+  },
+  "pilot": {
+    "baseline": "5217aff3e9d7 vs itself, same compiled classes, 12 pairs, 235 s of timed runs (rerun after dropping project/to-canvas-100)",
+    "host": "Darwin arm64, 18 cores, OpenJDK 21.0.11, shared machine (load average about 3)",
+    "verdict": "PASS for all 16 workloads",
+    "columns": "medianUs = warm median per op; spread = relative IQR of per-process medians (first side, second side); ratio = paired median ratio",
+    "workloads": {
+      "parse/synthetic-100": {
+        "medianUs": 246.5,
+        "spread": [
+          0.011,
+          0.012
+        ],
+        "ratio": 0.995
+      },
+      "build/dsl-100": {
+        "medianUs": 14.4,
+        "spread": [
+          0.014,
+          0.024
+        ],
+        "ratio": 1.012
+      },
+      "project/render-tree-100": {
+        "medianUs": 92.6,
+        "spread": [
+          0.031,
+          0.012
+        ],
+        "ratio": 0.989
+      },
+      "draw/synthetic-100": {
+        "medianUs": 276.9,
+        "spread": [
+          0.012,
+          0.008
+        ],
+        "ratio": 0.996
+      },
+      "raster/synthetic-100": {
+        "medianUs": 403.5,
+        "spread": [
+          0.025,
+          0.021
+        ],
+        "ratio": 1.008
+      },
+      "raster/nested-images": {
+        "medianUs": 1689.5,
+        "spread": [
+          0.034,
+          0.031
+        ],
+        "ratio": 0.998
+      },
+      "raster/text-labels": {
+        "medianUs": 181.3,
+        "spread": [
+          0.047,
+          0.051
+        ],
+        "ratio": 1.004
+      },
+      "raster/text-free-control": {
+        "medianUs": 56.0,
+        "spread": [
+          0.054,
+          0.045
+        ],
+        "ratio": 0.99
+      },
+      "splice/none/wide-w8-d2": {
+        "medianUs": 10.8,
+        "spread": [
+          0.006,
+          0.006
+        ],
+        "ratio": 0.999
+      },
+      "splice/one-path/wide-w8-d2": {
+        "medianUs": 12.5,
+        "spread": [
+          0.011,
+          0.004
+        ],
+        "ratio": 1.002
+      },
+      "splice/one-group/wide-w8-d2": {
+        "medianUs": 17.4,
+        "spread": [
+          0.033,
+          0.009
+        ],
+        "ratio": 0.997
+      },
+      "splice/disjoint-groups/wide-w8-d2": {
+        "medianUs": 33.7,
+        "spread": [
+          0.05,
+          0.007
+        ],
+        "ratio": 0.998
+      },
+      "splice/none/deep-w2-d7": {
+        "medianUs": 19.4,
+        "spread": [
+          0.014,
+          0.01
+        ],
+        "ratio": 0.995
+      },
+      "splice/one-path/deep-w2-d7": {
+        "medianUs": 20.7,
+        "spread": [
+          0.016,
+          0.011
+        ],
+        "ratio": 0.99
+      },
+      "splice/one-group/deep-w2-d7": {
+        "medianUs": 26.6,
+        "spread": [
+          0.046,
+          0.005
+        ],
+        "ratio": 1.001
+      },
+      "splice/disjoint-groups/deep-w2-d7": {
+        "medianUs": 27.3,
+        "spread": [
+          0.041,
+          0.009
+        ],
+        "ratio": 1.001
+      }
+    }
+  },
+  "dropped": {
+    "project/to-canvas-100": "VektorPipeline.toCanvas on the synthetic tree composes the fit onto one root node, about 16 ns. Whether JIT escape analysis removes that allocation varies per process (7 or 16 ns, 0/112/160 bytes per op), so its time spread across processes reached 0.545 on one side of the first baseline-vs-candidate run after passing two pilots. More samples per process cannot fix a per-process mode. Its cost stays inside draw/synthetic-100 setup and the raster workloads. Dropped before re-freezing; the pilot below was rerun without it."
+  }
+}
