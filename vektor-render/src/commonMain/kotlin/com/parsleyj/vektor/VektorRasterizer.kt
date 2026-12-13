@@ -44,12 +44,12 @@ import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.anyNode
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.DefaultImageDecoder
-import com.parsleyj.vektor.render.DocProjectionKey
-import com.parsleyj.vektor.render.DocumentProjectionCache
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.RenderKoin
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
+import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
+import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.encodeImage
 import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
 import com.parsleyj.vektor.render.platformTextMeasurer

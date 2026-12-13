@@ -1,26 +1,19 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
-import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
+import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 
 /**
- * Memoizes the viewBox-space projection of a whole [SvgDocument] — the
- * `List<Renderable>` produced by asset loading and style/geometry cascade —
- * so that repeated [VektorRasterizer.rasterize] calls on the same document skip that
- * pipeline entirely and proceed directly to the per-call fit and draw.
+ * [DocumentProjectionCache] held in memory: a bounded LRU map behind one
+ * monitor lock.
  *
  * Sibling cache: core's `ProjectionCache` memoizes per-subtree projections
  * inside `renderTree()` and is value-keyed; this one is whole-document and
  * reference-keyed.
- *
- * The cache is keyed on [DocProjectionKey]: document reference identity,
- * asset-resolver token, and viewport. One entry
- * serves all output densities and sizes, because the stored tree is in
- * viewBox user-space; per-density scaling is applied downstream after the
- * cache lookup.
  *
  * **Behaviour:**
  * - Bounded LRU: once [maxEntries] entries are resident the least-recently
@@ -31,17 +24,15 @@ import kotlinx.atomicfu.locks.synchronized
  *   ([maxEntries] == 0). A [get] on a present key (a hit) does not
  *   increment [misses].
  * - Thread-safe: concurrent calls on the same instance are safe.
- * - On a cache hit, any [com.parsleyj.vektor.core.SvgIssue]s the first
- *   projection emitted are NOT re-emitted; callers that need per-call issue
- *   reporting must disable the cache or use a fresh document instance.
  *
  * **Gotchas:**
  * - Keyed on [SvgDocument] REFERENCE identity. Two structurally-identical
  *   but distinct instances are separate entries. If a document is mutated
- *   and the same instance is passed to [VektorRasterizer.rasterize] again, the cache returns
- *   the stale pre-mutation projection — callers that modify a document must
- *   supply a fresh instance (or the structural-sharing copy) to force a miss.
- * - The [DocProjectionKey.resolverToken] axis is also reference-compared.
+ *   and the same instance is rasterized again, the cache returns the stale
+ *   pre-mutation projection — callers that modify a document must supply a
+ *   fresh instance (or the structural-sharing copy) to force a miss.
+ * - The [DocProjectionKey.resolverToken] axis is compared with `equals`
+ *   (by reference unless the resolver overrides it).
  *   Pass a STABLE token instance (a singleton, an object, or a hoisted
  *   `val`) across calls; a fresh lambda or `object` literal per call
  *   produces a different reference each time and always misses.
@@ -49,9 +40,9 @@ import kotlinx.atomicfu.locks.synchronized
  * @property maxEntries bounded-LRU capacity; `0` disables caching (every
  *   [put] counts as a miss and nothing is stored).
  */
-internal class DocumentProjectionCache(
+internal class InMemoryDocumentProjectionCache(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
-) {
+) : DocumentProjectionCache {
     private val map: LinkedHashMap<DocProjectionKey, CachedProjection> = LinkedHashMap()
     private val lock = SynchronizedObject()
     private var missCount: Int = 0
@@ -80,9 +71,9 @@ internal class DocumentProjectionCache(
      * resolver it was stored with; otherwise it is a miss. Other entries
      * ignore [fontResolver], so a resolver change never re-loads them.
      */
-    internal fun get(
+    override fun get(
         key: DocProjectionKey,
-        fontResolver: Any? = null,
+        fontResolver: Any?,
     ): List<Renderable>? {
         if (maxEntries == 0) {
             return null
@@ -109,11 +100,11 @@ internal class DocumentProjectionCache(
      * and stores nothing. [dependsOnFonts] marks a tree holding nested-SVG
      * bitmaps drawn with [fontResolver] (see [get]).
      */
-    internal fun put(
+    override fun put(
         key: DocProjectionKey,
         tree: List<Renderable>,
-        dependsOnFonts: Boolean = false,
-        fontResolver: Any? = null,
+        dependsOnFonts: Boolean,
+        fontResolver: Any?,
     ) {
         if (maxEntries == 0) {
             synchronized(lock) { missCount++ }
@@ -142,33 +133,6 @@ internal class DocumentProjectionCache(
         internal const val DEFAULT_MAX_ENTRIES: Int = 64
     }
 }
-
-/**
- * Composite key identifying one whole-document projection in
- * [DocumentProjectionCache]. Two keys are equal if and only if all four
- * axes match.
- *
- * @property document the [SvgDocument] being projected. Compared by
- *   REFERENCE identity — a structurally-identical but distinct instance is
- *   a different key. Pass the same instance across calls to get a hit;
- *   any mutation that produces a new instance produces a miss.
- * @property resolverToken the asset-resolver identity. Compared by
- *   REFERENCE. A different resolver may load different `<image>` bytes;
- *   pass the same stable instance (e.g. a singleton or hoisted `val`)
- *   across calls to share cache entries.
- * @property viewport the viewport passed to the projection, or `null` for
- *   the no-culling path. Compared by VALUE — two equal [Rect] instances
- *   share one cache entry.
- *
- * The `FontResolver` is deliberately NOT a key axis: only trees whose load
- * rasterized a nested SVG depend on it, which is known after loading, so
- * [DocumentProjectionCache.get] checks it per entry instead.
- */
-internal data class DocProjectionKey(
-    val document: SvgDocument,
-    val resolverToken: Any,
-    val viewport: Rect?,
-)
 
 /** One cache entry: the tree plus its font dependency. */
 private class CachedProjection(
