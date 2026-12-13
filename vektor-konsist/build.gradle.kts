@@ -25,7 +25,24 @@ val repo = rootProject.layout.projectDirectory
 val baselineDirectory = repo.dir("config/konsist")
 val updateBaselines = providers.gradleProperty("updateKonsistBaselines").isPresent
 
+// FinalGateTest asserts the end-state layout that code moves are still working towards, so it runs
+// only on request: ./gradlew :vektor-konsist:finalGateTest
+val finalGateClass = "com.parsleyj.vektor.konsist.FinalGateTest"
+val testSourceSet = the<SourceSetContainer>()[SourceSet.TEST_SOURCE_SET_NAME]
+
 tasks.test {
+    filter.excludeTestsMatching(finalGateClass)
+}
+
+tasks.register<Test>("finalGateTest") {
+    description = "Runs the end-state package checks that the default test task excludes."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    testClassesDirs = testSourceSet.output.classesDirs
+    classpath = testSourceSet.runtimeClasspath
+    filter.includeTestsMatching(finalGateClass)
+}
+
+tasks.withType<Test>().configureEach {
     workingDir = repo.asFile
     systemProperty("konsist.modules", scannedModules.joinToString(","))
     systemProperty("konsist.productionModules", productionModules.joinToString(","))

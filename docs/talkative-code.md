@@ -208,6 +208,13 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   `org.koin.`, Skia/Skiko, `java.io.`/`nio.`/`net.`, `javax.`, `kotlinx.browser.`,
   `platform.`). An adapter may not name another adapter. No role packages exist
   yet, so the rule passes on today's code; fixtures prove it.
+  A final-gate check covers the end-state layout: every main-source package with
+  an `internal` segment continues with `domain`, `inbound` or `outbound` right
+  after it (deeper subpackages of a role package are fine), so nothing lives
+  directly in `<area>.internal` or in another `<area>.internal.<x>`. Unmoved code
+  still fails it, so `./gradlew :vektor-konsist:test` runs only its fixtures and
+  excludes `FinalGateTest`; run the real-repository check with
+  `./gradlew :vektor-konsist:finalGateTest`. It has no baseline.
 - **K-20 (VeKTor extension):** Every cross-module edge is declared in the edge
   manifest. See the section below.
 

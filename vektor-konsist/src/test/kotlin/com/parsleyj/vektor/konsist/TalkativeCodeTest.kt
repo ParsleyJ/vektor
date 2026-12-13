@@ -889,6 +889,43 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-19 final gate accepts role packages and their subpackages`() {
+        val sources =
+            listOf(
+                "package com.parsleyj.vektor.render.internal.domain",
+                "package com.parsleyj.vektor.render.internal.domain.scene",
+                "package com.parsleyj.vektor.render.internal.inbound.gesture.detail",
+                "package com.parsleyj.vektor.render.internal.outbound",
+                "package com.parsleyj.vektor.render.internal.outbound.skia",
+                "package com.parsleyj.vektor.render.model",
+            ).map(::fixture)
+        assertEquals(emptyList(), internalPackagesOutsideRoles(sources))
+    }
+
+    @Test
+    public fun `K-19 final gate rejects main code under internal outside the role packages`() {
+        val sources =
+            listOf(
+                fixture("package com.parsleyj.vektor.render.internal"),
+                fixture("package com.parsleyj.vektor.render.internal.cache"),
+                fixture("package com.parsleyj.vektor.render.internal.domainx"),
+                fixture("package com.parsleyj.vektor.render.internal.cache.lru"),
+                fixture("package com.parsleyj.vektor.render.internal.domain.internal"),
+                fixture("package com.parsleyj.vektor.render.internal.tools").copy(path = TEST_PROBE),
+            )
+        assertEquals(
+            listOf(
+                "com.parsleyj.vektor.render.internal",
+                "com.parsleyj.vektor.render.internal.cache",
+                "com.parsleyj.vektor.render.internal.cache.lru",
+                "com.parsleyj.vektor.render.internal.domain.internal",
+                "com.parsleyj.vektor.render.internal.domainx",
+            ),
+            internalPackagesOutsideRoles(sources),
+        )
+    }
+
+    @Test
     public fun `K-20 rejects an import or qualified call of another module's internals`() {
         val provider =
             listOf(
@@ -1158,7 +1195,7 @@ private fun loadSources(
     return sources.sortedBy { it.path }
 }
 
-private val sources: List<Source> by lazy { loadSources(repository, requiredProperty("konsist.modules").split(',')) }
+internal val sources: List<Source> by lazy { loadSources(repository, requiredProperty("konsist.modules").split(',')) }
 
 private val edgeManifest: List<ManifestRow> by lazy { parseEdgeManifest(repository.resolve(EDGE_MANIFEST_PATH).readLines()) }
 
