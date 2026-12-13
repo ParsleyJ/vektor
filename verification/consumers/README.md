@@ -41,6 +41,83 @@ candidate `jvmJar`s), and diffs stdout. It exits non-zero on a linkage error,
 a runtime failure or any output difference. Each run includes exactly one
 worktree.
 
+## Behavioural replay
+
+`replay/` runs fixed scenarios against the public API of one worktree and
+writes every observation as an ordered row. Fixtures live in
+`verification/fixtures/<case>/`, the format in `verification/schema/replay-v1.json`,
+float tolerances in `verification/policy/comparators.json` (all 0 for now).
+
+```sh
+export ANDROID_HOME=$HOME/Library/Android/sdk
+verification/replay.sh record  /abs/baseline     # -> verification/oracle/<sha>/jvm/<case>/
+verification/replay.sh compare /abs/candidate    # -> verification/runs/<sha>/<run-id>/<case>/
+verification/replay.sh compare /abs/candidate /abs/oracle/dir
+```
+
+Each case directory holds `manifest.json` (revision, role, root, clean tree,
+JDK/Kotlin/Gradle, OS/arch, fixture and driver hashes, timestamp) and
+`outcomes.jsonl`. Rows hold no clock readings and no `NodeId` values; nodes
+are labelled by SVG id.
+
+- `record` refuses a dirty tree and an existing oracle. It captures twice, each
+  in a fresh JVM, and seals the first capture only if the second matches it.
+- `compare` captures the candidate (dirty trees allowed, recorded as such) and
+  compares it with the oracle: payloads exactly, float fields within the
+  per-field tolerance, row order and count exactly.
+- Exit codes: 0 PASS, 1 FAIL, 2 BLOCKED, 64 usage or refusal. BLOCKED means
+  the evidence is not comparable: a case missing on either side, no oracle,
+  a schema mismatch, a different fixture or driver hash, a different host, an
+  oracle whose role is not `baseline`, or an unreadable file. FAIL wins over
+  BLOCKED in the overall verdict.
+- An exception escaping a case becomes a `crash` row, so it FAILs instead of
+  disappearing.
+- `ComparatorTest` holds the negative controls (reordered rows, dropped row,
+  corrupted hash, float drift, missing fixture, changed fixture hash, wrong
+  oracle role, schema mismatch, malformed row, missing oracle).
+- Oracles and runs are git-ignored.
+
+Cases:
+
+- `parse/policy-order`: wrong root and a mixed document, strict and lenient,
+  `UnknownPolicy`, `CssPolicy`, `systemLanguages`; issue text, source and
+  order; the parse-then-render issue sequence seen by one `rasterizeSvg`
+  callback.
+- `document/edit-roundtrip`: DSL vs parsed equivalence, `set`, `append`,
+  `bringToFront`, `move`, `replace`, `remove`, snapshot immutability,
+  serialize, reparse, intrinsic bounds.
+- `scene/cache-axes`: the projection cache as seen through resolver and font
+  resolver calls: same document and resolver, a new resolver, `viewId`, a
+  changed definition, a new font resolver; pixels for each.
+- `asset/first-frame`: unloaded reserved geometry, resolver call order,
+  missing and undecodable bytes, nested and self-referencing SVG, a held
+  resolver (not complete until released), cancellation of the suspend call,
+  a replacement load.
+- `slots/replacement-box`: `spliceSlots` element boxes, frames, paint order,
+  clip chains, missing anchors and the spliced tree on a small template and on
+  the reference spread; geometric rows name their unit (template units or
+  canvas px).
+- `text/default-and-explicit`: headless default measurer vs explicit
+  instance vs explicit `null`, with and without text.
+
+Not covered:
+
+- `slots/paint-input`: Compose UI (`SlotHost`, input routing), not reachable
+  headless.
+- Text beyond the JVM default measurer: Android (no default measurer
+  there), Compose text layout and font fallback.
+- Cache internals (capacity, eviction, key identity) and custom image keys:
+  not observable through public API; only resolver call counts are.
+- Fields meant for later schema versions, absent from v1 because they have
+  no meaning on the JVM yet: source set, slot trace, artifact digests,
+  random seed, target device/backend/GPU, display, installed fonts,
+  performance timings, an `actions.json` input script.
+
+Determinism: two fresh-JVM captures of the baseline produced identical rows,
+pixel hashes included, on macOS arm64 (JDK 21.0.11). Pixel hashes are exact
+(SHA-256 of ARGB), so any host or Skia change shows up as FAIL; the host check
+turns a different OS/arch into BLOCKED instead.
+
 ## Not covered yet
 
 Swift (iOS framework) and browser (JS/Wasm) consumers are to be added as
