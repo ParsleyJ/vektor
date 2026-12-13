@@ -66,3 +66,4 @@ includeBuild(vektorRoot) {
 include(":jvm-kotlin")
 include(":jvm-java")
 include(":replay")
+include(":perf")
