@@ -45,7 +45,7 @@ REPO="$(cd "$HERE/.." && pwd)"
 CONSUMERS="$HERE/consumers"
 FIXTURES="$HERE/fixtures"
 POLICY="$HERE/policy/comparators.json"
-DEFAULT_BASELINE="5217aff3e9d73c4e50f4b3d00abccef82530e36a"
+DEFAULT_BASELINE="7ed9e3933ef4faa9496ae4f0598db8e368e89652"
 
 [ $# -ge 2 ] || usage
 MODE="$1"

@@ -5,7 +5,8 @@ Recorded 2026-12-13, before any refactor change.
 | Item | Value |
 |---|---|
 | Candidate branch | `refactor/internal-architecture` |
-| Baseline commit | `5217aff3e9d73c4e50f4b3d00abccef82530e36a` (main at branch time; merge base equal) |
+| Baseline commit | `7ed9e3933ef4faa9496ae4f0598db8e368e89652` (main after the asset-cancellation fix; merged into the candidate) |
+| Initial baseline | `5217aff3e9d73c4e50f4b3d00abccef82530e36a` (main at branch time; merge base equal) |
 | Submodule | `vektor-render/test-resources/resvg-suite` at `d8e064337faf01bc5a9579187a56dbdbe3eacc72` |
 | Host | macOS 26.6.1, arm64 |
 | JDK | OpenJDK 21.0.11 |

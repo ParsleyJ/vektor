@@ -82,7 +82,7 @@ internal class PreparedSvgReplacementTest {
         }
 
     @Test
-    fun `a non-cancellable load of A switched to B publishes stale A under B at baseline`() =
+    fun `a non-cancellable load of A switched to B never shows A under B`() =
         runComposeUiTest {
             val resolver = GatedResolver(isCancellable = false)
             val document = mutableStateOf(DOCUMENT_A)
@@ -97,10 +97,9 @@ internal class PreparedSvgReplacementTest {
             resolver.gate.complete(Unit)
             waitUntil { resolver.returned == 1 }
             waitForIdle()
-            // Baseline behaviour, not a goal: produceState writes the value
-            // without checking that its producer is still active, so a load that
-            // outlives its cancellation publishes A while the key is B.
-            assertEquals("A loaded", holder.label())
+            // The resolver returns after its load was cancelled; loading stops
+            // there, so A is never published while the key is B.
+            assertEquals("B", holder.label())
             assertEquals(DOCUMENT_B, document.value)
             assertEquals(listOf(GATED_HREF), resolver.calls)
         }

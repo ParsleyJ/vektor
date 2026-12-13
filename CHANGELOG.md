@@ -62,6 +62,9 @@ any artifact publishing happen separately.
 - Horizontal `ideographic` alignment and dominant baselines approximate the em-box
   bottom using normalized layout ascent and descent, instead of the layout-box bottom
   used by `text-after-edge` (#353). Vertical layout still ignores baseline offsets.
+- A cancelled asset load stops once its `AssetResolver` returns, even when the
+  resolver ignores cancellation. Changing a `Vektor` or `rememberSvgPainter`
+  document no longer lets the previous document's late load replace the new one.
 
 ### Added — core capabilities
 

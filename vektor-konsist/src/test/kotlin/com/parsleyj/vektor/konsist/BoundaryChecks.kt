@@ -33,7 +33,11 @@ internal fun exceptionHandlers(source: Source): List<Finding> =
             } else {
                 null
             },
-            if (isBroad && source.path !in broadCatchBoundaries && !isNestedSvgParseBoundary(source, clause, type)) {
+            if (isBroad &&
+                source.path !in broadCatchBoundaries &&
+                !isNestedSvgParseBoundary(source, clause, type) &&
+                !isAssetCancellationBoundary(source, clause, type)
+            ) {
                 Finding(clause, "broad-catch", type)
             } else {
                 null
@@ -69,6 +73,45 @@ private fun isNestedSvgParseBoundary(
 private const val MONOTONIC_CLOCK_ADAPTER = "com.parsleyj.vektor.perf.SystemMonotonicClock.nanos"
 private const val MONOTONIC_CLOCK_BODY = "System.nanoTime()"
 private const val NANO_TIME = "System.nanoTime"
+
+private fun isAssetCancellationBoundary(
+    source: Source,
+    clause: KtCatchClause,
+    type: String,
+): Boolean {
+    // Asset loading rethrows the resolver's own cancellation first, then checks the job is active
+    // after a resolver exception and rethrows that exception unchanged.
+    val path = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/Images.kt"
+    if (source.path != path || type != "Exception") {
+        return false
+    }
+    val function = clause.getStrictParentOfType<KtNamedFunction>() ?: return false
+    val attempt = clause.parent as? KtTryExpression ?: return false
+    val catches = attempt.catchClauses
+    val cancellation = catches.firstOrNull() ?: return false
+    val cancellationBody = (cancellation.catchBody as? KtBlockExpression)?.statements.orEmpty()
+    val body = (clause.catchBody as? KtBlockExpression)?.statements.orEmpty()
+    return function.fqName?.asString() == "com.parsleyj.vektor.core.resolveUnlessCancelled" &&
+        attempt.tryBlock.statements
+            .singleOrNull()
+            ?.text == "resolver.resolve(href)" &&
+        catches.size == 2 &&
+        attempt.finallyBlock == null &&
+        catches.last() === clause &&
+        importedName(
+            source,
+            cancellation.catchParameter
+                ?.typeReference
+                ?.text
+                .orEmpty(),
+        ).substringAfterLast('.') == "CancellationException" &&
+        cancellationBody.singleOrNull()?.text == "throw ${cancellation.catchParameter?.name}" &&
+        body.map { it.text } ==
+        listOf(
+            "currentCoroutineContext().ensureActive()",
+            "throw ${clause.catchParameter?.name}",
+        )
+}
 
 internal fun coroutineGlobals(source: Source): List<Finding> =
     forbiddenReferences(source) { name ->

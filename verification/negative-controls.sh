@@ -7,7 +7,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPLAY="$HERE/replay.sh"
-DEFAULT_BASELINE="5217aff3e9d73c4e50f4b3d00abccef82530e36a"
+DEFAULT_BASELINE="7ed9e3933ef4faa9496ae4f0598db8e368e89652"
 CASE="slots/replacement-box"
 OUTCOMES="$CASE/outcomes.jsonl"
 SPREAD_ROW_PREFIX='"step":"spread","kind":"element-box","payload":"slot:'

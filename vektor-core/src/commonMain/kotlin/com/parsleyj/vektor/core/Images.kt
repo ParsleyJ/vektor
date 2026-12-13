@@ -29,6 +29,9 @@ import com.parsleyj.vektor.core.model.setAttrInternal
 import com.parsleyj.vektor.core.model.withChildren
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.io.encoding.Base64
 
 private const val DATA_URI_SCHEME: String = "data:"
@@ -328,7 +331,7 @@ public suspend fun loadAssets(
     for (entry in pending) {
         val nodeId = entry.first
         val href = entry.second
-        val bytes = resolver.resolve(href)
+        val bytes = resolveUnlessCancelled(resolver, href)
         if (bytes == null) {
             onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
             continue
@@ -372,6 +375,32 @@ public suspend fun loadAssets(
 }
 
 /**
+ * Call [AssetResolver.resolve] and stop with a [CancellationException] if the
+ * coroutine was cancelled meanwhile, so a resolver that ignores cancellation
+ * cannot make a cancelled load decode and finish.
+ *
+ * **Gotcha:** cancellation also wins over an [Exception] the resolver throws;
+ * when not cancelled, that exception is rethrown unchanged. A resolver's own
+ * [CancellationException] and any [Error] propagate as-is.
+ */
+private suspend fun resolveUnlessCancelled(
+    resolver: AssetResolver,
+    href: String,
+): ByteArray? {
+    val bytes =
+        try {
+            resolver.resolve(href)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            throw error
+        }
+    currentCoroutineContext().ensureActive()
+    return bytes
+}
+
+/**
  * Resolve every raster (non-`#fragment`) [FilterPrimitive.Image] in
  * [primitives] through [resolver]/[decoder]. Failures warn
  * via [onIssue] and leave the primitive [ImageRef.Unresolved] (the
@@ -395,7 +424,7 @@ private suspend fun resolveFeImagePrimitives(
                 return@map primitive
             }
             val href = primitive.href
-            val bytes = resolver.resolve(href)
+            val bytes = resolveUnlessCancelled(resolver, href)
             if (bytes == null) {
                 onIssue(SvgIssue(Severity.Warning, "feImage href '$href' did not resolve; primitive disabled", null))
                 return@map primitive
@@ -516,7 +545,7 @@ private suspend fun resolveTileImage(
             is ImageRef.Resolved -> return node
             is ImageRef.Unresolved -> ref.href
         }
-    val bytes = resolver.resolve(href)
+    val bytes = resolveUnlessCancelled(resolver, href)
     if (bytes == null) {
         onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
         return node
