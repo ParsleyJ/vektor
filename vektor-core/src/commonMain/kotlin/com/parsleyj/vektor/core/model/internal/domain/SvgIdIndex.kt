@@ -1,4 +1,9 @@
-package com.parsleyj.vektor.core.model
+package com.parsleyj.vektor.core.model.internal.domain
+
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.asContainerOrNull
 
 /** One node's SVG `id` string, paired with the node's [NodeId]. */
 internal class SvgIdEntry(
