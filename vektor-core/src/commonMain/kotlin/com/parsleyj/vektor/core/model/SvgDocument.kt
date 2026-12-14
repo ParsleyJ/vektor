@@ -1,8 +1,11 @@
 package com.parsleyj.vektor.core.model
 
+import com.parsleyj.vektor.core.model.internal.domain.asContainerOrError
+import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
 import com.parsleyj.vektor.core.model.internal.domain.carriedSvgIdIndex
 import com.parsleyj.vektor.core.model.internal.domain.svgIdEntriesOf
 import com.parsleyj.vektor.core.model.internal.domain.svgIdIndexOf
+import com.parsleyj.vektor.core.model.internal.domain.withChildren
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
@@ -757,60 +760,6 @@ private fun SvgDocument.rebuildRoot(
 }
 
 /**
- * Narrow [this] node to its [SvgContainer] type via an exhaustive
- * `when` over the sealed [SvgNode] hierarchy (no `else`), returning
- * `null` on any non-container node.
- *
- * This is the single container-narrowing surface for the mutation API:
- * [asContainerOrError] and [asContainerOrThrow] are thin wrappers that
- * turn the `null` into their respective failure, and [findById]'s walk
- * consumes the `null` directly. Keeping one `when` means a new
- * `SvgContainer` subtype forces a compile-time decision in exactly one
- * place.
- *
- * The non-container side is folded onto the sealed sub-interfaces
- * ([SvgGraphic] for the drawable leaves, [SvgUse]) plus the handful of
- * direct [SvgNode] leaves, rather than re-listing every concrete type:
- * a new graphics leaf is correctly a non-container and needs no edit
- * here, while a new container (positive arm) or a new non-graphic
- * direct [SvgNode] leaf (uncovered) still breaks compilation.
- */
-internal fun SvgNode.asContainerOrNull(): SvgContainer? =
-    when (this) {
-        is SvgSvg,
-        is SvgG,
-        is SvgClipPath,
-        is SvgMask,
-        is SvgMarker,
-        is SvgDefs,
-        is SvgSymbol,
-        -> this
-
-        is SvgGraphic,
-        is SvgUse,
-        is SvgFilter,
-        is SvgSolidColor,
-        is SvgView,
-        is SvgTitle,
-        is SvgDesc,
-        is SvgMetadata,
-        is SvgLinearGradient,
-        is SvgRadialGradient,
-        is SvgPattern,
-        -> null
-    }
-
-/**
- * Narrow [this] node to its [SvgContainer] type, throwing
- * [IllegalStateException] (via [error]) on any non-container node —
- * the "can't happen" contract for the [remove]/[replace] entry points
- * and the [rebuildRoot] descent. [where] describes the call context.
- */
-internal fun SvgNode.asContainerOrError(where: String): SvgContainer =
-    asContainerOrNull()
-        ?: error("$where: expected a container, got ${this::class.simpleName}")
-
-/**
  * Narrow [this] node to its [SvgContainer] type, throwing the exception
  * produced by [onLeaf] on any non-container node. Used by [append],
  * whose public contract is [IllegalArgumentException] (not the
@@ -851,22 +800,6 @@ private fun SvgNode.asSvgOrError(where: String): SvgSvg =
         is SvgRadialGradient,
         is SvgPattern,
         -> error("$where: expected an svg root, got ${this::class.simpleName}")
-    }
-
-/**
- * Return a copy of [this] container with its [SvgContainer.children]
- * replaced. The exhaustive `when` flags every newly-added container
- * subtype at compile time.
- */
-internal fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): SvgContainer =
-    when (this) {
-        is SvgSvg -> this.copy(children = newChildren)
-        is SvgG -> this.copy(children = newChildren)
-        is SvgClipPath -> this.copy(children = newChildren)
-        is SvgMask -> this.copy(children = newChildren)
-        is SvgMarker -> this.copy(children = newChildren)
-        is SvgDefs -> this.copy(children = newChildren)
-        is SvgSymbol -> this.copy(children = newChildren)
     }
 
 private fun ImmutableList<SvgNode>.asPersistent(): PersistentList<SvgNode> = this as? PersistentList<SvgNode> ?: this.toPersistentList()

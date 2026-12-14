@@ -39,7 +39,7 @@ import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.model.withChildren
+import com.parsleyj.vektor.core.model.internal.domain.withChildren
 import com.parsleyj.vektor.core.model.withNodeId
 import com.parsleyj.vektor.core.model.withStyle
 import com.parsleyj.vektor.core.paint.Paint
