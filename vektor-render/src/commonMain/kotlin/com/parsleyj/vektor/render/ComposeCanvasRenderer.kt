@@ -57,11 +57,12 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
  * accumulate transforms naturally without an explicit CTM stack.
  *
  * Path translation is confined to a single [draw] pass: each call
- * allocates its own [PathTranslator] (threaded explicitly to the draw
- * methods that translate), so nothing path-related is shared across
- * concurrent renders. Two coroutines/threads each calling [draw] on
- * distinct trees touch disjoint caches — no shared mutable state, no
- * data race.
+ * opens a new [CanvasDrawSession], which owns that pass's [PathTranslator]
+ * and carries the measurer, font resolver and slot painter borrowed for it,
+ * and is threaded explicitly to the draw methods. Two coroutines/threads each
+ * calling [draw] touch disjoint path caches. That guarantee covers only the
+ * renderer-owned path state: the borrowed measurer, resolver and painter
+ * (the shared default measurer included) are the caller's, and may be shared.
  */
 internal class ComposeCanvasRenderer : TreeRenderer {
     override fun draw(
@@ -72,48 +73,44 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         slotPainter: SlotPainter?,
         initialAmbientScale: Float,
     ) {
-        val paths = PathTranslator()
+        val session = CanvasDrawSession(textMeasurer, fontResolver, slotPainter)
         // The root fit is already composed into each root Renderable's own ctm
         // by `toCanvas` (see ToCanvas.kt), so drawNode's node.ctm handling picks
         // it up; initialAmbientScale carries any scale the caller applies on the
         // scope outside the tree (a view zoom).
         for (node in tree) {
-            drawNode(scope, node, textMeasurer, fontResolver, paths, initialAmbientScale, slotPainter = slotPainter)
+            drawNode(scope, node, session, initialAmbientScale)
         }
     }
 
-    @Suppress("LongParameterList") // ADR-0026: resolver threaded beside textMeasurer
     private fun drawNode(
         scope: DrawScope,
         node: Renderable,
-        textMeasurer: TextMeasurer?,
-        fontResolver: FontResolver?,
-        paths: PathTranslator,
+        session: CanvasDrawSession,
         ambientScale: Float,
         srgbGradients: Boolean = false,
-        slotPainter: SlotPainter?,
     ) {
         when (node) {
             is PathLike -> {
-                drawPath(scope, node, paths, ambientScale, srgbGradients)
+                drawPath(scope, node, session.paths, ambientScale, srgbGradients = srgbGradients)
             }
 
             is Container -> {
-                drawContainer(scope, node, textMeasurer, fontResolver, paths, ambientScale, srgbGradients, slotPainter)
+                drawContainer(scope, node, session, ambientScale, srgbGradients = srgbGradients)
             }
 
             is ImageLike -> {
-                drawImage(scope, node, paths)
+                drawImage(scope, node, session.paths)
             }
 
             is TextLike -> {
-                drawTextNode(scope, node, textMeasurer, fontResolver, paths)
+                drawTextNode(scope, node, session.textMeasurer, session.fontResolver, session.paths)
             }
 
             // A slot draws only when the caller supplies a painter; headless
             // rendering passes none and the marker draws nothing.
             is SlotMarker -> {
-                slotPainter?.let { painter -> scope.applyCtm(node.ctm) { painter.paint(this, node) } }
+                session.slotPainter?.let { painter -> scope.applyCtm(node.ctm) { painter.paint(this, node) } }
             }
         }
     }
@@ -212,29 +209,22 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * Anyone re-ordering these wrappers is changing the SVG compositing
      * order — update this block and ADR-0014 together with the code.
      */
-    @Suppress("LongParameterList") // ADR-0026: resolver threaded beside textMeasurer
     private fun drawContainer(
         scope: DrawScope,
         container: Container,
-        textMeasurer: TextMeasurer?,
-        fontResolver: FontResolver?,
-        paths: PathTranslator,
+        session: CanvasDrawSession,
         ambientScale: Float,
         srgbGradients: Boolean = false,
-        slotPainter: SlotPainter?,
     ) {
         // The scale a child (or mask content, drawn in the same coordinate
         // frame — see withMask) sees once container.ctm is applied.
         val childScale = ambientScale * container.ctm.scaleFactor()
         scope.applyCtm(container.ctm) {
-            withClip(container.clip, paths) {
+            withClip(container.clip, session.paths) {
                 withMask(
                     mask = container.mask,
-                    paths = paths,
-                    textMeasurer = textMeasurer,
-                    fontResolver = fontResolver,
+                    session = session,
                     ambientScale = childScale,
-                    slotPainter = slotPainter,
                     drawMasked = {
                         withGroupLayer(
                             container.opacity,
@@ -244,7 +234,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             container.isolated,
                             drawNodes = { nodes ->
                                 for (n in nodes) {
-                                    drawNode(this, n, textMeasurer, fontResolver, paths, childScale, slotPainter = slotPainter)
+                                    drawNode(this, n, session, childScale)
                                 }
                             },
                         ) {
@@ -258,16 +248,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                                 drawViewportBackground(vFill, vRect)
                             }
                             for (child in container.children) {
-                                drawNode(
-                                    this,
-                                    child,
-                                    textMeasurer,
-                                    fontResolver,
-                                    paths,
-                                    childScale,
-                                    srgbGradients,
-                                    slotPainter,
-                                )
+                                drawNode(this, child, session, childScale, srgbGradients = srgbGradients)
                             }
                         }
                     },
@@ -285,14 +266,10 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * `null` [mask] short-circuits to a plain [drawMasked] call (the fast path
      * for the overwhelming majority of elements).
      */
-    @Suppress("LongParameterList") // ADR-0026: resolver threaded beside textMeasurer
     private inline fun DrawScope.withMask(
         mask: MaskSpec?,
-        paths: PathTranslator,
-        textMeasurer: TextMeasurer?,
-        fontResolver: FontResolver?,
+        session: CanvasDrawSession,
         ambientScale: Float,
-        slotPainter: SlotPainter?,
         crossinline drawMasked: DrawScope.() -> Unit,
     ) {
         if (mask == null) {
@@ -312,16 +289,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             maskType = mask.maskType,
             drawMaskContent = {
                 for (maskChild in maskContent) {
-                    drawNode(
-                        this,
-                        maskChild,
-                        textMeasurer,
-                        fontResolver,
-                        paths,
-                        ambientScale,
-                        srgbGradients = srgbMaskGradients,
-                        slotPainter = slotPainter,
-                    )
+                    drawNode(this, maskChild, session, ambientScale, srgbGradients = srgbMaskGradients)
                 }
             },
             drawMaskedContent = { drawMasked() },
@@ -752,6 +720,20 @@ private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
         BlendMode.Color -> ComposeBlendMode.Color
         BlendMode.Luminosity -> ComposeBlendMode.Luminosity
     }
+
+/**
+ * One [ComposeCanvasRenderer.draw] pass: the [PathTranslator] it owns and the
+ * [textMeasurer], [fontResolver] and [slotPainter] it borrows from the caller.
+ * Each pass opens its own, so a draw nested in a slot painter or a pattern tile
+ * gets a fresh one; nothing keeps it after the pass returns.
+ */
+private class CanvasDrawSession(
+    val textMeasurer: TextMeasurer?,
+    val fontResolver: FontResolver?,
+    val slotPainter: SlotPainter?,
+) {
+    val paths: PathTranslator = PathTranslator()
+}
 
 /**
  * Clip everything [block] draws to the materialized [clip] region

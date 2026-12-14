@@ -56,7 +56,7 @@ class ComposeContentFitTest {
     // Center.align(IntSize(200,100), IntSize(200,200), LTR) = IntOffset(0, 50)
     // e = 0 - 0*2 = 0; f = 50 - 0*2 = 50
     @Test
-    fun `Fit + Center scales uniformly to the smaller axis and centers vertically`() {
+    fun `Fit and Center scales uniformly to the smaller axis and centers vertically`() {
         val fit =
             composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
@@ -74,7 +74,7 @@ class ComposeContentFitTest {
     // Center.align(IntSize(400,200), IntSize(200,200), LTR) = IntOffset(-100, 0)
     // e = -100 - 0*4 = -100; f = 0 - 0*4 = 0
     @Test
-    fun `Crop + Center scales uniformly to the larger axis and centers the crop`() {
+    fun `Crop and Center scales uniformly to the larger axis and centers the crop`() {
         val fit =
             composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
@@ -108,7 +108,7 @@ class ComposeContentFitTest {
     // TopStart.align(IntSize(100,50), IntSize(200,200), LTR) = IntOffset(0, 0)
     // e = 0 - 0*1 = 0; f = 0 - 0*1 = 0
     @Test
-    fun `None + TopStart LTR keeps identity scale with zero offset`() {
+    fun `None and TopStart LTR keeps identity scale with zero offset`() {
         val fit =
             composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
@@ -125,7 +125,7 @@ class ComposeContentFitTest {
     //   = IntOffset((200-100)/2, (200-50)/2) = IntOffset(50, 75)
     // e = 50 - 0*1 = 50; f = 75 - 0*1 = 75
     @Test
-    fun `None + Center LTR translates content to the canvas centre`() {
+    fun `None and Center LTR translates content to the canvas centre`() {
         val fit =
             composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
@@ -179,7 +179,7 @@ class ComposeContentFitTest {
     //     = IntOffset(200 - 100, 0) = IntOffset(100, 0)
     // e = 100 - 0*1 = 100; f = 0
     @Test
-    fun `None + TopStart RTL anchors to the right edge`() {
+    fun `None and TopStart RTL anchors to the right edge`() {
         val fit =
             composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
