@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.core.internal.domain.LoadAssets
+import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
+import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
 import com.parsleyj.vektor.core.model.SvgDocument
-import org.koin.core.parameter.parametersOf
 import kotlin.io.encoding.Base64
 
 private const val DATA_URI_SCHEME: String = "data:"
@@ -249,4 +249,4 @@ public suspend fun loadAssets(
     resolver: AssetResolver,
     decoder: ImageDecoder,
     onIssue: (SvgIssue) -> Unit = {},
-): SvgDocument = CoreKoin.koin.get<LoadAssets> { parametersOf(resolver, decoder) }(doc, onIssue)
+): SvgDocument = CoreKoin.loadAssets(doc, ResolverAssetSource(resolver), DecoderImageCodec(decoder), onIssue)

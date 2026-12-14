@@ -11,11 +11,14 @@ import kotlin.math.ceil
 
 /**
  * Decodes an SVG payload referenced by `<image>`: the bytes are sniffed for
- * SVG markup, parsed through [parser], and rasterized through [rasterizer]
- * at [SVG_IMAGE_RASTER_SCALE]× their intrinsic size. The reported
+ * SVG markup, parsed through the call's parser, and rasterized through the
+ * call's rasterizer at [SVG_IMAGE_RASTER_SCALE]× their intrinsic size. The reported
  * [DecodedImage] dimensions are the INTRINSIC user units (so `<image>`
  * auto-sizing behaves like a raster with that natural size) while the
  * backing raster is the oversampled render (the draw-time fit rescales).
+ *
+ * Stateless: the ports arrive as arguments of [invoke], so one instance
+ * serves every caller.
  *
  * **Behaviour**
  * - Non-SVG payloads, gzip'd SVGZ included, decode to `null`.
@@ -27,16 +30,19 @@ import kotlin.math.ceil
  * - Unparseable markup or a non-positive intrinsic size decodes to `null`.
  * - A document without a `viewBox` rasterizes at exactly its intrinsic
  *   size; each raster dimension is clamped to `1..`[MAX_SVG_IMAGE_DIM].
- * - Failures of [rasterizer], cancellation included, propagate unchanged.
+ * - Failures of the rasterizer, cancellation included, propagate unchanged.
  */
-internal class ResolveNestedSvg(
-    private val parser: NestedSvgParser,
-    private val rasterizer: NestedSvgRasterizer,
-) {
-    /** Decode [bytes] as a nested SVG image, with [seen] holding the hashes of the payloads decoding up the chain. */
-    public suspend operator fun invoke(
+internal class ResolveNestedSvg {
+    /**
+     * Decode [bytes] as a nested SVG image, with [seen] holding the hashes of
+     * the payloads decoding up the chain: the markup parses through [parser]
+     * and rasterizes through [rasterizer].
+     */
+    public suspend inline operator fun invoke(
         bytes: ByteArray,
         seen: Set<Int>,
+        parser: NestedSvgParser,
+        rasterizer: NestedSvgRasterizer,
     ): DecodedImage? {
         val text = svgTextOrNull(bytes) ?: return null
         val hash = bytes.contentHashCode()
@@ -49,34 +55,48 @@ internal class ResolveNestedSvg(
                 NestedParse.Unparseable -> return null
             }
         val intrinsic = intrinsicSizeOf(doc)
-        val w = intrinsic.width
-        val h = intrinsic.height
-        if (w <= 0f || h <= 0f) {
+        if (intrinsic.width <= 0f || intrinsic.height <= 0f) {
             return null
         }
-        // Oversampling relies on the viewBox fit to scale content into the
-        // larger canvas; a viewBox-less document draws 1:1 user units, so it
-        // must rasterize at exactly its intrinsic size.
-        val scale =
-            if (doc.root.viewBox != null) {
-                SVG_IMAGE_RASTER_SCALE
-            } else {
-                UNSCALED
-            }
-        val ctxLen = LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE_PX)
-        val hasIntrinsic =
-            absoluteOrNull(doc.root.width)?.resolve(ctxLen) != null && absoluteOrNull(doc.root.height)?.resolve(ctxLen) != null
         val key =
             rasterizer.rasterize(
                 doc,
-                PixelSize(
-                    ceil(w * scale).toInt().coerceIn(MIN_RASTER_DIM, MAX_SVG_IMAGE_DIM),
-                    ceil(h * scale).toInt().coerceIn(MIN_RASTER_DIM, MAX_SVG_IMAGE_DIM),
-                ),
+                rasterDimension(intrinsic.width, doc),
+                rasterDimension(intrinsic.height, doc),
                 seen + hash,
             )
-        return DecodedImage(ceil(w).toInt(), ceil(h).toInt(), key, hasIntrinsicSize = hasIntrinsic)
+        return DecodedImage(
+            ceil(intrinsic.width).toInt(),
+            ceil(intrinsic.height).toInt(),
+            key,
+            hasIntrinsicSize = hasIntrinsicSize(doc),
+        )
     }
+}
+
+/**
+ * Raster pixels for one [intrinsic] dimension of [doc], clamped to
+ * `1..`[MAX_SVG_IMAGE_DIM]. Oversampling relies on the viewBox fit to scale
+ * content into the larger canvas; a viewBox-less document draws 1:1 user
+ * units, so it rasterizes at exactly its intrinsic size.
+ */
+private fun rasterDimension(
+    intrinsic: Float,
+    doc: SvgDocument,
+): Int {
+    val scale =
+        if (doc.root.viewBox != null) {
+            SVG_IMAGE_RASTER_SCALE
+        } else {
+            UNSCALED
+        }
+    return ceil(intrinsic * scale).toInt().coerceIn(MIN_RASTER_DIM, MAX_SVG_IMAGE_DIM)
+}
+
+/** Whether both root `width` and `height` of [doc] are absolute lengths. */
+private fun hasIntrinsicSize(doc: SvgDocument): Boolean {
+    val ctxLen = LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE_PX)
+    return absoluteOrNull(doc.root.width)?.resolve(ctxLen) != null && absoluteOrNull(doc.root.height)?.resolve(ctxLen) != null
 }
 
 /** Shortest payload whose leading bytes are checked for a binary signature. */

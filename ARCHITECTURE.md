@@ -185,8 +185,15 @@ overlay, mask-content-aware effect scanning, …) shares one traversal seam —
 
 Entries are methods of `VektorRasterizer` (`VektorRasterizer.kt`, at the short
 root): `rasterize(...)` / `rasterizeToPng(...)`, `rasterizeSvg(...)`
-(parse+rasterize folded), all suspend; `prepareSvg(...)` loads assets, calls
-`renderTree`, and wraps the result in `render/PreparedSvg.kt` for reuse.
+(parse+rasterize folded), all suspend. Preparation runs through two
+synchronous use cases in `render/internal/domain`. `rasterize` alone first
+calls `ReuseProjection`, which looks the tree up in the document projection
+cache and reports dropped effects on a hit. `rasterize` and `prepareSvg(...)`
+share `ProjectDocument`, which calls `renderTree` on the loaded (or, for
+`prepareSvgUnloaded`, unloaded) document, stores the tree on a `rasterize`
+miss and reports dropped effects.
+Assets load in between through the public `loadAssets`. `prepareSvg` wraps the
+result in `render/PreparedSvg.kt` for reuse.
 
 Drawing: `VektorRasterizer.draw` → the injected `TreeRenderer`
 (`render/ComposeCanvasRenderer.kt`) walks the

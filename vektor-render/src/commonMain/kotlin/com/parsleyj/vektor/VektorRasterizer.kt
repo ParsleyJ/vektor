@@ -50,11 +50,16 @@ import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
+import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
+import com.parsleyj.vektor.render.internal.domain.ProjectionStore
+import com.parsleyj.vektor.render.internal.domain.TreeProjector
 import com.parsleyj.vektor.render.internal.encodeImage
-import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
+import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
+import com.parsleyj.vektor.render.nestedSvgParser
 import com.parsleyj.vektor.render.platformTextMeasurer
 import com.parsleyj.vektor.render.reportDroppedEffectPrimitives
 import com.parsleyj.vektor.render.reportUnresolvedFonts
+import com.parsleyj.vektor.render.svgAwareDecoder
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
@@ -85,6 +90,12 @@ public open class VektorRasterizer internal constructor(
     private val treeRenderer: TreeRenderer,
     private val projectionCache: DocumentProjectionCache,
 ) {
+    // Built once per rasterizer, so a cache hit allocates no projector.
+    private val treeProjector: TreeProjector = PipelineTreeProjector(pipeline)
+
+    // Built once per rasterizer: the nested-SVG parser port every decoder shares.
+    internal val nestedParser: NestedSvgParser = nestedSvgParser(this)
+
     /**
      * Off-screen rasterization entry point.
      *
@@ -163,29 +174,24 @@ public open class VektorRasterizer internal constructor(
             )
             return RasterizeResult(bitmap, collector.issues)
         }
-        val cache = projectionCache
-        val cacheKey =
-            DocProjectionKey(
-                document = document,
-                resolverToken = assetResolver,
-                viewport = null,
-            )
+        // Prepare-time, once per call (never inside the draw block), through
+        // the projection cache; the dropped-effect diagnosis runs on hit and miss.
+        val cacheKey = DocProjectionKey(document = document, resolverToken = assetResolver, viewport = null)
         val tree =
-            cache.get(cacheKey, fontResolver) ?: run {
+            RenderKoin.reuseProjection(projectionCache, cacheKey, fontResolver, collector::report) ?: run {
                 // SVG-in-image: the default decoder falls back to
                 // parsing + off-screen rasterizing SVG payloads, recursion-guarded.
-                val svgDecoder = SvgAwareImageDecoder(this, DefaultImageDecoder, assetResolver, fontResolver = fontResolver)
+                val svgDecoder = svgAwareDecoder(this, DefaultImageDecoder, assetResolver, fontResolver, seen = emptySet())
                 val loaded = loadAssets(document, assetResolver, imageDecoder ?: svgDecoder, collector::report)
-                val computed = pipeline.renderTree(loaded, onIssue = collector::report)
-                cache.put(cacheKey, computed, dependsOnFonts = svgDecoder.decodedSvg, fontResolver = fontResolver)
-                computed
+                val store =
+                    ProjectionStore(
+                        cache = projectionCache,
+                        key = cacheKey,
+                        dependsOnFonts = svgDecoder.decodedSvg,
+                        fontResolver = fontResolver,
+                    )
+                RenderKoin.projectDocument(loaded, treeProjector, collector::report, store)
             }
-        // Prepare-time, once per call (never inside the draw block): name any
-        // filter primitive this platform's effect backend silently drops, so the
-        // returned issues describe the image that was actually produced.
-        // Deliberately outside the projection-cache miss branch — a cached tree
-        // owes the caller the same diagnosis as a freshly projected one.
-        reportDroppedEffectPrimitives(tree, collector::report)
         val measurer = platformTextMeasurer()
         if (measurer == null && tree.containsText()) {
             collector.report(
@@ -439,11 +445,10 @@ public open class VektorRasterizer internal constructor(
         onIssue: (SvgIssue) -> Unit = {},
         fontResolver: FontResolver? = null,
     ): PreparedSvg {
-        val decoder = SvgAwareImageDecoder(this, DefaultImageDecoder, resolver, fontResolver = fontResolver)
+        val decoder = svgAwareDecoder(this, DefaultImageDecoder, resolver, fontResolver, seen = emptySet())
         val loaded = loadAssets(document, resolver, decoder, onIssue)
-        val tree = pipeline.renderTree(loaded, onIssue = onIssue)
-        reportDroppedEffectPrimitives(tree, onIssue)
-        return PreparedSvg(this, loaded.root.viewBox, tree, loaded, decoder.decodedSvg)
+        val tree = RenderKoin.projectDocument(loaded, treeProjector, onIssue, store = null)
+        return PreparedSvg(this, loaded.root.viewBox, tree, loaded, dependsOnFontResolver = decoder.decodedSvg)
     }
 
     /**
@@ -459,8 +464,7 @@ public open class VektorRasterizer internal constructor(
         document: SvgDocument,
         onIssue: (SvgIssue) -> Unit = {},
     ): PreparedSvg {
-        val tree = pipeline.renderTree(document, onIssue = onIssue)
-        reportDroppedEffectPrimitives(tree, onIssue)
+        val tree = RenderKoin.projectDocument(document, treeProjector, onIssue, store = null)
         return PreparedSvg(this, document.root.viewBox, tree, document)
     }
 
