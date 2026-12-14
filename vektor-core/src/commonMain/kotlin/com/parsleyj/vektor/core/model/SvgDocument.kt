@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.core.model
 
+import com.parsleyj.vektor.core.model.internal.domain.carriedSvgIdIndex
+import com.parsleyj.vektor.core.model.internal.domain.svgIdEntriesOf
+import com.parsleyj.vektor.core.model.internal.domain.svgIdIndexOf
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
