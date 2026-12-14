@@ -13,6 +13,7 @@ import com.parsleyj.vektor.render.internal.domain.ProjectDocument
 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
 import com.parsleyj.vektor.render.internal.domain.ReuseProjection
 import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
+import com.parsleyj.vektor.render.internal.outbound.HeadlessTextMeasurement
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.render.internal.outbound.PlatformDroppedEffectReporter
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
@@ -26,7 +27,8 @@ import org.koin.dsl.module
  * Default bindings for `:vektor-render`: every constructor dependency of
  * [com.parsleyj.vektor.VektorRasterizer] — the default parser and pipeline,
  * the Compose-canvas [TreeRenderer] and the process-lifetime
- * [DocumentProjectionCache], served by an [InMemoryDocumentProjectionCache].
+ * [DocumentProjectionCache], served by an [InMemoryDocumentProjectionCache],
+ * and the [HeadlessTextMeasurement] behind the default text measurer.
  * Path translation is per-`draw` — each [TreeRenderer.draw]
  * pass allocates its own [PathTranslator] cache — so nothing path-related
  * is container-owned or shared across concurrent renders.
@@ -39,6 +41,7 @@ internal val renderModule: Module =
         single<VektorPipeline> { VektorPipeline.Default }
         single<TreeRenderer> { ComposeCanvasRenderer() }
         single<DocumentProjectionCache> { InMemoryDocumentProjectionCache() }
+        single { HeadlessTextMeasurement(::platformTextMeasurer) }
     }
 
 /**
@@ -84,6 +87,8 @@ internal object RenderKoin {
     internal val reuseProjection: ReuseProjection = koin.get()
 
     internal val projectDocument: ProjectDocument = koin.get()
+
+    internal val headlessTextMeasurement: HeadlessTextMeasurement = koin.get()
 }
 
 /**

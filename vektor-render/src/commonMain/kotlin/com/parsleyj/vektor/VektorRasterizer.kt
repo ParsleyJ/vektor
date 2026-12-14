@@ -56,7 +56,6 @@ import com.parsleyj.vektor.render.internal.domain.TreeProjector
 import com.parsleyj.vektor.render.internal.encodeImage
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
 import com.parsleyj.vektor.render.nestedSvgParser
-import com.parsleyj.vektor.render.platformTextMeasurer
 import com.parsleyj.vektor.render.reportDroppedEffectPrimitives
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 import com.parsleyj.vektor.render.svgAwareDecoder
@@ -192,7 +191,7 @@ public open class VektorRasterizer internal constructor(
                     )
                 RenderKoin.projectDocument(loaded, treeProjector, collector::report, store)
             }
-        val measurer = platformTextMeasurer()
+        val measurer = RenderKoin.headlessTextMeasurement.measurer()
         if (measurer == null && tree.containsText()) {
             collector.report(
                 SvgIssue(
@@ -482,7 +481,7 @@ public open class VektorRasterizer internal constructor(
     public fun draw(
         scope: DrawScope,
         tree: List<Renderable>,
-        textMeasurer: TextMeasurer? = platformTextMeasurer(),
+        textMeasurer: TextMeasurer? = RenderKoin.headlessTextMeasurement.measurer(),
         fontResolver: FontResolver? = null,
         slotPainter: SlotPainter? = null,
         initialAmbientScale: Float = 1f,
