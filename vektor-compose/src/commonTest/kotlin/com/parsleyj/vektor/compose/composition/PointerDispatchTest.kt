@@ -276,7 +276,9 @@ class PointerDispatchTest {
                 moveTo(Offset(width * 0.9f, height * 0.9f))
                 scroll(SCROLL_STEPS)
             }
-            waitForIdle()
+            // On single-threaded web targets the synchronous waitForIdle() never yields to the event
+            // loop, so a pending wheel scroll cannot settle and it times out; awaitIdle() suspends instead.
+            awaitIdle()
             assertTrue(scrolled != 0f, "the parent must still receive a scroll over empty space; got $scrolled")
         }
 
