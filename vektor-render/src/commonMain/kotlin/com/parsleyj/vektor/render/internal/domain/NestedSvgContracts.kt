@@ -20,22 +20,17 @@ internal sealed class NestedParse {
     internal data object Unparseable : NestedParse()
 }
 
-/** Pixel dimensions of an off-screen raster, each at least one pixel. */
-internal data class PixelSize(
-    public val width: Int,
-    public val height: Int,
-)
-
 /** Rasterizes a nested SVG document off-screen. The returned key stays owned by the backend that minted it. */
 internal fun interface NestedSvgRasterizer {
     /**
-     * Rasterize [doc] at [size]. Images inside [doc] decode with [seen] as
+     * Rasterize [doc] at [width] by [height] pixels, each at least one. Images inside [doc] decode with [seen] as
      * their recursion guard: the content hashes of every SVG payload being
      * decoded up the chain, this one included.
      */
     public suspend fun rasterize(
         doc: SvgDocument,
-        size: PixelSize,
+        width: Int,
+        height: Int,
         seen: Set<Int>,
     ): ImageRef.Key
 }

@@ -32,11 +32,17 @@ import com.parsleyj.vektor.core.model.setAttrInternal
 import com.parsleyj.vektor.core.model.withChildren
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.FlowCollector
 
 /**
  * Resolves every [ImageRef.Unresolved] image reference in a document: bytes
- * come from [source], decoding goes through [codec].
+ * come from the call's [AssetSource], decoding goes through its [ImageCodec].
+ *
+ * Stateless: the ports arrive as arguments of [invoke], so one instance
+ * serves every caller.
  *
  * **Behaviour**
  * - Reads `<image>` hrefs in document order, then `<image>` nodes inside
@@ -47,14 +53,16 @@ import kotlinx.coroutines.flow.first
  * - A failed read rethrows the source's exception unchanged.
  * - A document with nothing to resolve is returned reference-equal.
  */
-internal class LoadAssets(
-    private val source: AssetSource,
-    private val codec: ImageCodec,
-) {
-    /** Resolve the image references in [doc], reporting failures to [onIssue]. */
-    public suspend operator fun invoke(
+internal class LoadAssets {
+    /**
+     * Resolve the image references in [doc], reading bytes from [source],
+     * decoding them through [codec] and reporting failures to [onIssue].
+     */
+    public suspend inline operator fun invoke(
         doc: SvgDocument,
-        onIssue: (SvgIssue) -> Unit,
+        source: AssetSource,
+        codec: ImageCodec,
+        noinline onIssue: (SvgIssue) -> Unit,
     ): SvgDocument {
         val pending = mutableListOf<Pair<NodeId, String>>()
         val pendingPatterns = mutableListOf<SvgPattern>()
@@ -160,15 +168,45 @@ internal class LoadAssets(
  * **Gotcha:** a read that ends after the load was cancelled surfaces as a
  * [kotlinx.coroutines.CancellationException], never as bytes or a failure.
  */
-private suspend fun readBytes(
+private suspend inline fun readBytes(
     source: AssetSource,
     href: String,
-): ByteArray? =
-    when (val read = source.bytes(href).first()) {
+): ByteArray? {
+    val sink = FirstRead()
+    try {
+        source.bytes(href).collect(sink)
+    } catch (abort: CancellationException) {
+        if (abort !== sink.abort) {
+            throw abort
+        }
+        currentCoroutineContext().ensureActive()
+    }
+    val read = sink.read ?: throw NoSuchElementException("Expected at least one element")
+    return when (read) {
         is AssetRead.Found -> read.bytes
         AssetRead.Missing -> null
         is AssetRead.Failed -> throw read.reason
     }
+}
+
+/**
+ * Takes the first [AssetRead] of one collection and aborts the upstream, as
+ * `first()` does: the abort is a [CancellationException], and only the one
+ * this collector threw counts as its own.
+ */
+internal class FirstRead : FlowCollector<AssetRead> {
+    public var read: AssetRead? = null
+        private set
+    public var abort: CancellationException? = null
+        private set
+
+    override suspend fun emit(value: AssetRead) {
+        read = value
+        val signal = flowAbort()
+        abort = signal
+        throw signal
+    }
+}
 
 /**
  * Resolve every raster (non-`#fragment`) [FilterPrimitive.Image] in

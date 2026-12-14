@@ -11,7 +11,6 @@ import com.parsleyj.vektor.render.BitmapKey
 import com.parsleyj.vektor.render.internal.domain.NestedParse
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
-import com.parsleyj.vektor.render.internal.domain.PixelSize
 
 /**
  * [NestedSvgParser] over [parser], a [com.parsleyj.vektor.VektorParser]
@@ -48,14 +47,15 @@ internal class VektorNestedSvgRasterizer(
 ) : NestedSvgRasterizer {
     override suspend fun rasterize(
         doc: SvgDocument,
-        size: PixelSize,
+        width: Int,
+        height: Int,
         seen: Set<Int>,
     ): ImageRef.Key =
         BitmapKey(
             rasterizer
                 .rasterize(
                     doc,
-                    IntSize(size.width, size.height),
+                    IntSize(width, height),
                     assetResolver = resolver,
                     fontResolver = fontResolver,
                     imageDecoder = nestedDecoder(seen),

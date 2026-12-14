@@ -6,8 +6,10 @@ import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.internal.domain.AssetRead
 import com.parsleyj.vektor.core.internal.domain.AssetSource
 import com.parsleyj.vektor.core.internal.domain.ImageCodec
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -21,12 +23,9 @@ import kotlin.coroutines.cancellation.CancellationException
 internal class ResolverAssetSource(
     private val resolver: AssetResolver,
 ) : AssetSource {
-    override fun bytes(href: String): Flow<AssetRead> =
-        flow {
-            emit(readOnce(href))
-        }
+    override fun bytes(href: String): Flow<AssetRead> = Read(source = this, href = href)
 
-    private suspend fun readOnce(href: String): AssetRead =
+    private suspend inline fun readOnce(href: String): AssetRead =
         try {
             resolver.resolve(href)?.let(AssetRead::Found) ?: AssetRead.Missing
         } catch (cancellation: CancellationException) {
@@ -34,6 +33,23 @@ internal class ResolverAssetSource(
         } catch (failure: Exception) {
             AssetRead.Failed(failure)
         }
+
+    /**
+     * One cold read of [href] through [source]. A plain [Flow] instead of the
+     * `flow {}` builder: one emission needs none of the builder's
+     * per-collection collector and context bookkeeping, which the image path
+     * would pay on every reference.
+     */
+    private class Read(
+        private val source: ResolverAssetSource,
+        private val href: String,
+    ) : Flow<AssetRead> {
+        override suspend fun collect(collector: FlowCollector<AssetRead>) {
+            val read = source.readOnce(href)
+            currentCoroutineContext().ensureActive()
+            collector.emit(read)
+        }
+    }
 }
 
 /** [ImageCodec] over the public [ImageDecoder]. */

@@ -7,9 +7,14 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
+import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
+import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
+import com.parsleyj.vektor.render.internal.domain.ProjectDocument
 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
+import com.parsleyj.vektor.render.internal.domain.ReuseProjection
 import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.render.internal.outbound.PlatformDroppedEffectReporter
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgRasterizer
 import org.koin.core.Koin
@@ -36,46 +41,30 @@ internal val renderModule: Module =
         single<DocumentProjectionCache> { InMemoryDocumentProjectionCache() }
     }
 
-/** Koin parameter index of the per-call [VektorRasterizer] for [ResolveNestedSvg]. */
-internal const val RESOLVE_NESTED_SVG_RASTERIZER_PARAMETER: Int = 0
-
-/** Koin parameter index of the per-call platform [ImageDecoder] for [ResolveNestedSvg]. */
-internal const val RESOLVE_NESTED_SVG_PLATFORM_PARAMETER: Int = 1
-
-/** Koin parameter index of the per-call [AssetResolver] for [ResolveNestedSvg]. */
-internal const val RESOLVE_NESTED_SVG_RESOLVER_PARAMETER: Int = 2
-
-/** Koin parameter index of the per-call, nullable [FontResolver] for [ResolveNestedSvg]. */
-internal const val RESOLVE_NESTED_SVG_FONT_RESOLVER_PARAMETER: Int = 3
-
 /**
- * The [ResolveNestedSvg] use case behind [SvgAwareImageDecoder].
- *
- * A `factory`, because its outbound adapters wrap per-call values: look it
- * up with `parametersOf(rasterizer, platform, resolver, fontResolver)` (a
- * [VektorRasterizer], the platform [ImageDecoder], an [AssetResolver] and a
- * nullable [FontResolver], at [RESOLVE_NESTED_SVG_RASTERIZER_PARAMETER],
- * [RESOLVE_NESTED_SVG_PLATFORM_PARAMETER],
- * [RESOLVE_NESTED_SVG_RESOLVER_PARAMETER] and
- * [RESOLVE_NESTED_SVG_FONT_RESOLVER_PARAMETER]). Indexed, not by type, so
- * one object implementing both decoding and resolving cannot be picked up
- * in the wrong role. Images inside a nested document decode through a new
- * [SvgAwareImageDecoder] over the same values and the grown recursion guard.
+ * The [ResolveNestedSvg] use case behind [SvgAwareImageDecoder]: a stateless
+ * `single`, looked up once as [RenderKoin.resolveNestedSvg]. The parser and
+ * rasterizer ports arrive per call; [nestedSvgParser] and
+ * [nestedSvgRasterizer] build them.
  */
 internal val renderNestedSvgModule: Module =
     module {
-        factory { parameters ->
-            val rasterizer = parameters.get<VektorRasterizer>(RESOLVE_NESTED_SVG_RASTERIZER_PARAMETER)
-            val platform = parameters.get<ImageDecoder>(RESOLVE_NESTED_SVG_PLATFORM_PARAMETER)
-            val resolver = parameters.get<AssetResolver>(RESOLVE_NESTED_SVG_RESOLVER_PARAMETER)
-            val fontResolver = parameters.get<FontResolver?>(RESOLVE_NESTED_SVG_FONT_RESOLVER_PARAMETER)
-            ResolveNestedSvg(
-                VektorNestedSvgParser { text -> rasterizer.parser.parse(text).doc },
-                VektorNestedSvgRasterizer(rasterizer, resolver, fontResolver) { seen ->
-                    SvgAwareImageDecoder(rasterizer, platform, resolver, seen, fontResolver)
-                },
-            )
-        }
+        single { ResolveNestedSvg() }
+    }
+
+/**
+ * The preparation use cases behind [VektorRasterizer] (`rasterize`,
+ * `prepareSvg`, `prepareSvgUnloaded`): [ReuseProjection] and
+ * [ProjectDocument], stateless `single`s looked up once as
+ * [RenderKoin.reuseProjection] and [RenderKoin.projectDocument], each
+ * holding only the platform's dropped-effect reporter. The cache, the
+ * projector and the store arrive per call, so a rasterizer built with other
+ * collaborators keeps them.
+ */
+internal val renderPreparationModule: Module =
+    module {
+        single { ReuseProjection(PlatformDroppedEffectReporter) }
+        single { ProjectDocument(PlatformDroppedEffectReporter) }
     }
 
 /**
@@ -84,8 +73,48 @@ internal val renderNestedSvgModule: Module =
  * app's own Koin setup cannot collide with VeKTor's bindings.
  *
  * Each VeKTor module holds its own container; nothing is resolved
- * across Gradle-module boundaries.
+ * across Gradle-module boundaries. The per-call use cases are looked up
+ * here once, so no rasterize or decode resolves anything from [koin].
  */
 internal object RenderKoin {
-    internal val koin: Koin = koinApplication { modules(renderModule, renderNestedSvgModule) }.koin
+    internal val koin: Koin = koinApplication { modules(renderModule, renderNestedSvgModule, renderPreparationModule) }.koin
+
+    internal val resolveNestedSvg: ResolveNestedSvg = koin.get()
+
+    internal val reuseProjection: ReuseProjection = koin.get()
+
+    internal val projectDocument: ProjectDocument = koin.get()
 }
+
+/**
+ * An [SvgAwareImageDecoder] over [platform] whose nested documents parse
+ * with [rasterizer]'s parser and rasterize through [nestedSvgRasterizer],
+ * with [seen] as the recursion guard.
+ */
+internal fun svgAwareDecoder(
+    rasterizer: VektorRasterizer,
+    platform: ImageDecoder,
+    resolver: AssetResolver,
+    fontResolver: FontResolver?,
+    seen: Set<Int>,
+): SvgAwareImageDecoder = SvgAwareImageDecoder(rasterizer, platform, resolver, fontResolver, seen)
+
+/** The [NestedSvgParser] port over [rasterizer]'s parser. */
+internal fun nestedSvgParser(rasterizer: VektorRasterizer): NestedSvgParser =
+    VektorNestedSvgParser { text -> rasterizer.parser.parse(text).doc }
+
+/**
+ * The [NestedSvgRasterizer] port over [rasterizer]: assets of the nested
+ * document resolve through [resolver], text through [fontResolver], and its
+ * images decode through a new [svgAwareDecoder] over [platform] carrying the
+ * grown recursion guard.
+ */
+internal fun nestedSvgRasterizer(
+    rasterizer: VektorRasterizer,
+    platform: ImageDecoder,
+    resolver: AssetResolver,
+    fontResolver: FontResolver?,
+): NestedSvgRasterizer =
+    VektorNestedSvgRasterizer(rasterizer, resolver, fontResolver) { seen ->
+        svgAwareDecoder(rasterizer, platform, resolver, fontResolver, seen)
+    }

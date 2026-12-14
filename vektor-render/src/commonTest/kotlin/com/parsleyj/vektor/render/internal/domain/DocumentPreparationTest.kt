@@ -1,0 +1,143 @@
+package com.parsleyj.vektor.render.internal.domain
+
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.testsupport.svgDoc
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/** [ReuseProjection] and [ProjectDocument] over plain fake ports: no decoder, pipeline or platform involved. */
+class DocumentPreparationTest {
+    @Test
+    fun `projecting without a store projects then reports and never touches the cache`() {
+        val ports = FakePorts(cached = ArrayList())
+
+        val tree = ports.project(store = null)
+
+        assertEquals(listOf("project", "report"), ports.events)
+        assertEquals(listOf("project issue", "report issue"), ports.issues)
+        assertSame(ports.projected, tree)
+        assertSame(ports.projected, ports.reported.single())
+    }
+
+    @Test
+    fun `a miss looks up, then projecting stores before it reports`() {
+        val ports = FakePorts(cached = null)
+        val token = Any()
+        val fonts = Any()
+        val key = DocProjectionKey(document = ports.input, resolverToken = token, viewport = null)
+
+        val reused = ports.reuse(key, fonts)
+        val tree = ports.project(ProjectionStore(ports.cache, key, dependsOnFonts = true, fontResolver = fonts))
+
+        assertNull(reused)
+        assertEquals(listOf("get", "project", "put", "report"), ports.events)
+        assertEquals(listOf("project issue", "report issue"), ports.issues)
+        assertEquals(listOf(key), ports.lookups)
+        assertEquals(listOf<Any?>(fonts), ports.lookupFonts)
+        val stored = ports.stores.single()
+        assertEquals(key, stored.key)
+        assertSame(ports.projected, stored.tree)
+        assertTrue(stored.dependsOnFonts)
+        assertSame(fonts, stored.fontResolver)
+        assertSame(ports.projected, tree)
+    }
+
+    @Test
+    fun `a hit projects nothing but still reports dropped effects`() {
+        val cached = ArrayList<Renderable>()
+        val ports = FakePorts(cached = cached)
+        val key = DocProjectionKey(document = ports.input, resolverToken = Any(), viewport = null)
+
+        val reused = ports.reuse(key, fontResolver = null)
+
+        assertEquals(listOf("get", "report"), ports.events)
+        assertEquals(listOf("report issue"), ports.issues)
+        assertSame(cached, reused)
+        assertSame(cached, ports.reported.single())
+        assertEquals(emptyList(), ports.stores)
+    }
+}
+
+/** One recorded [DocumentProjectionCache.put]. */
+private class Stored(
+    val key: DocProjectionKey,
+    val tree: List<Renderable>,
+    val dependsOnFonts: Boolean,
+    val fontResolver: Any?,
+)
+
+/**
+ * Every port of [ReuseProjection] and [ProjectDocument] as a fake writing to
+ * one shared event log. The cache answers every lookup with [cached].
+ */
+private class FakePorts(
+    private val cached: List<Renderable>?,
+) {
+    val input: SvgDocument = svgDoc()
+    val projected: List<Renderable> = ArrayList()
+    val events: MutableList<String> = mutableListOf()
+    val issues: MutableList<String> = mutableListOf()
+    val reported: MutableList<List<Renderable>> = mutableListOf()
+    val lookups: MutableList<DocProjectionKey> = mutableListOf()
+    val lookupFonts: MutableList<Any?> = mutableListOf()
+    val stores: MutableList<Stored> = mutableListOf()
+
+    val projector: TreeProjector =
+        TreeProjector { document, onIssue ->
+            events += "project"
+            assertSame(input, document)
+            onIssue(warning("project issue"))
+            projected
+        }
+
+    val cache: DocumentProjectionCache =
+        object : DocumentProjectionCache {
+            override fun get(
+                key: DocProjectionKey,
+                fontResolver: Any?,
+            ): List<Renderable>? {
+                events += "get"
+                lookups += key
+                lookupFonts += fontResolver
+                return cached
+            }
+
+            override fun put(
+                key: DocProjectionKey,
+                tree: List<Renderable>,
+                dependsOnFonts: Boolean,
+                fontResolver: Any?,
+            ) {
+                events += "put"
+                stores += Stored(key, tree, dependsOnFonts = dependsOnFonts, fontResolver = fontResolver)
+            }
+        }
+
+    private val droppedEffects: DroppedEffectReporter =
+        DroppedEffectReporter { tree, onIssue ->
+            events += "report"
+            reported += tree
+            onIssue(warning("report issue"))
+        }
+
+    fun issue(issue: SvgIssue) {
+        issues += issue.message
+    }
+
+    /** Look [key] up in [cache] for [fontResolver] through [ReuseProjection]. */
+    fun reuse(
+        key: DocProjectionKey,
+        fontResolver: Any?,
+    ): List<Renderable>? = ReuseProjection(droppedEffects)(cache, key, fontResolver, ::issue)
+
+    /** Project [input] through [ProjectDocument], storing into [store] when given. */
+    fun project(store: ProjectionStore?): List<Renderable> = ProjectDocument(droppedEffects)(input, projector, ::issue, store)
+}
+
+private fun warning(message: String): SvgIssue = SvgIssue(Severity.Warning, message, null)

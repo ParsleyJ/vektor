@@ -1,0 +1,29 @@
+package com.parsleyj.vektor.render.internal.outbound
+
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.domain.DroppedEffectReporter
+import com.parsleyj.vektor.render.internal.domain.TreeProjector
+import com.parsleyj.vektor.render.reportDroppedEffectPrimitives
+
+/** [TreeProjector] over [VektorPipeline.renderTree]. */
+internal class PipelineTreeProjector(
+    private val pipeline: VektorPipeline,
+) : TreeProjector {
+    override fun project(
+        document: SvgDocument,
+        onIssue: (SvgIssue) -> Unit,
+    ): List<Renderable> = pipeline.renderTree(document, onIssue = onIssue)
+}
+
+/** [DroppedEffectReporter] over this platform's [reportDroppedEffectPrimitives]. */
+internal object PlatformDroppedEffectReporter : DroppedEffectReporter {
+    override fun report(
+        tree: List<Renderable>,
+        onIssue: (SvgIssue) -> Unit,
+    ) {
+        reportDroppedEffectPrimitives(tree, onIssue)
+    }
+}

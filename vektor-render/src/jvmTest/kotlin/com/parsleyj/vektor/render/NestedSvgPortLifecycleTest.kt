@@ -1,0 +1,78 @@
+package com.parsleyj.vektor.render
+
+import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DecodedImage
+import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.core.ImageRef
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+
+/**
+ * Lifecycle of the nested-SVG ports behind one SVG-aware decoder: an accepted
+ * raster builds nothing, the first rejected payload builds the rasterizer
+ * port, sibling SVGs reuse it, and each nested document decodes its own
+ * children through a decoder guarded by its own branch: a self-reference is
+ * read once per visit and refused, never followed.
+ */
+class NestedSvgPortLifecycleTest {
+    @Test
+    fun `sibling svgs share the parent port and keep branch-specific guards`() {
+        val reads = mutableListOf<String>()
+        val resolver =
+            AssetResolver { href ->
+                reads += href
+                NESTED[href]?.encodeToByteArray()
+            }
+        val rasterizer = VektorRasterizer.Default
+        val parser = rasterizer.nestedParser
+        val decoder = svgAwareDecoder(rasterizer, RasterOnly, resolver, fontResolver = null, seen = emptySet())
+
+        runBlocking {
+            assertSame(RasterOnly.image, decoder.decode(RasterOnly.bytes))
+            assertNull(decoder.builtRasterizerPort)
+
+            assertNotNull(decoder.decode(NESTED.getValue("a.svg").encodeToByteArray()))
+            val port = decoder.builtRasterizerPort.let(::assertNotNull)
+
+            // b.svg nests a.svg: a guard shared with the first sibling would refuse it,
+            // and a missing guard would follow a.svg's self-reference.
+            assertNotNull(decoder.decode(SIBLING_B.encodeToByteArray()))
+            assertSame(port, decoder.builtRasterizerPort)
+        }
+
+        assertEquals(listOf("c.svg", "a.svg", "a.svg", "c.svg", "a.svg"), reads)
+        assertSame(parser, rasterizer.nestedParser)
+    }
+
+    private object RasterOnly : ImageDecoder {
+        val bytes: ByteArray = byteArrayOf(RASTER_MARKER)
+        val image: DecodedImage = DecodedImage(width = 1, height = 1, key = RasterKey)
+
+        override suspend fun decode(bytes: ByteArray): DecodedImage? =
+            if (bytes.contentEquals(this.bytes)) {
+                image
+            } else {
+                null
+            }
+    }
+
+    private object RasterKey : ImageRef.CustomKey
+}
+
+private const val RASTER_MARKER: Byte = 7
+
+private const val SIBLING_B: String =
+    """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><image width="10" height="10" href="a.svg"/></svg>"""
+
+private val NESTED: Map<String, String> =
+    mapOf(
+        "a.svg" to
+            """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><image width="10" height="10" href="c.svg"/><image width="10" height="10" href="a.svg"/></svg>""",
+        "c.svg" to
+            """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="lime"/></svg>""",
+    )

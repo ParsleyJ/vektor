@@ -1,8 +1,6 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.internal.domain.LoadAssets
-import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
-import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.ExpandUses
@@ -61,30 +59,15 @@ internal val coreToCanvasModule: Module =
         single<ToCanvas> { RootFitToCanvas() }
     }
 
-/** Koin parameter index of the per-call [AssetResolver] for [LoadAssets]. */
-internal const val LOAD_ASSETS_RESOLVER_PARAMETER: Int = 0
-
-/** Koin parameter index of the per-call [ImageDecoder] for [LoadAssets]. */
-internal const val LOAD_ASSETS_DECODER_PARAMETER: Int = 1
-
 /**
  * The [LoadAssets] use case, apart from the projection stages and
  * [ToCanvas]: it runs before [VektorPipeline.renderTree], not inside it.
- *
- * A `factory`, because its outbound adapters wrap per-call values: look it
- * up with `parametersOf(resolver, decoder)` (an [AssetResolver] then an
- * [ImageDecoder], at [LOAD_ASSETS_RESOLVER_PARAMETER] and
- * [LOAD_ASSETS_DECODER_PARAMETER]). Indexed, not by type, so one object
- * implementing both ports cannot be picked up in the wrong role.
+ * A stateless `single`, looked up once as [CoreKoin.loadAssets]; the
+ * source and codec ports arrive per call.
  */
 internal val coreAssetsModule: Module =
     module {
-        factory { parameters ->
-            LoadAssets(
-                ResolverAssetSource(parameters.get<AssetResolver>(LOAD_ASSETS_RESOLVER_PARAMETER)),
-                DecoderImageCodec(parameters.get<ImageDecoder>(LOAD_ASSETS_DECODER_PARAMETER)),
-            )
-        }
+        single { LoadAssets() }
     }
 
 /**
@@ -93,8 +76,11 @@ internal val coreAssetsModule: Module =
  * app's own Koin setup cannot collide with VeKTor's bindings.
  *
  * Each VeKTor module holds its own container; nothing is resolved
- * across Gradle-module boundaries.
+ * across Gradle-module boundaries. [LoadAssets] is looked up here once,
+ * so no asset load resolves anything from [koin].
  */
 internal object CoreKoin {
     internal val koin: Koin = koinApplication { modules(corePipelineModule, coreToCanvasModule, coreAssetsModule) }.koin
+
+    internal val loadAssets: LoadAssets = koin.get()
 }
