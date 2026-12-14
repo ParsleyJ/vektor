@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.internal.domain.asContainerOrError
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.StyleAccumulator
 import com.parsleyj.vektor.core.style.StyleProp

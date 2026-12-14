@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -902,7 +903,7 @@ internal fun emptyChildren(): ImmutableList<SvgNode> = persistentListOf()
  * Return a copy of [this] node carrying [nodeId] in place of its own —
  * the polymorphic identity rewrite the `<use>` deep-clone builds on
  * (one definition used twice must not produce colliding identities).
- * Pairs with [SvgContainer.withChildren] for whole-subtree re-minting.
+ * Pairs with [withChildren][com.parsleyj.vektor.core.model.internal.domain.withChildren] for whole-subtree re-minting.
  * The exhaustive `when` flags every newly-added node subtype at compile
  * time.
  */
@@ -939,7 +940,7 @@ internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode =
 /**
  * Return a copy of [this] stylable node carrying [style] in place of its
  * own. The cross-cutting `style` rewriter — one member of the rewriter
- * family alongside [withNodeId], [SvgContainer.withChildren], and
+ * family alongside [withNodeId], [withChildren][com.parsleyj.vektor.core.model.internal.domain.withChildren], and
  * [withTransform] — backing [Attributes.Style]'s set side. The exhaustive
  * `when` flags every newly-added stylable subtype at compile time.
  */
@@ -967,7 +968,7 @@ internal fun SvgStylable.withStyle(style: Style): SvgStylable =
 /**
  * Return a copy of [this] node carrying [transform] in place of its own.
  * The cross-cutting `transform` rewriter — one member of the rewriter
- * family alongside [withNodeId], [SvgContainer.withChildren], and
+ * family alongside [withNodeId], [withChildren][com.parsleyj.vektor.core.model.internal.domain.withChildren], and
  * [withStyle] — backing [Attributes.Transform]'s set side. The exhaustive
  * `when` flags every newly-added node subtype at compile time — the same
  * set [withNodeId] lists, including the gradient and a11y nodes whose
