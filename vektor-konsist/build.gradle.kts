@@ -50,6 +50,23 @@ tasks.withType<Test>().configureEach {
     inputs
         .files(scannedModules.map { repo.dir("$it/src").asFileTree.matching { include(sourceSets.map { "$it/**/*.kt" }) } })
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // The final gate treats modules with an API dump as the libraries to check, so a new or removed dump re-runs it.
+    inputs
+        .files(scannedModules.map { repo.dir("$it/api").asFileTree.matching { include("*.api", "*.klib.api") } })
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // Which top-level modules are libraries (an api/ directory plus a build script) also decides the final
+    // gate's verdict, including for modules missing from scannedModules, so it is an input in its own right.
+    inputs.property(
+        "libraryModules",
+        provider {
+            repo.asFile
+                .listFiles()
+                .orEmpty()
+                .filter { it.resolve("api").isDirectory && it.resolve("build.gradle.kts").isFile }
+                .map { it.name }
+                .sorted()
+        },
+    )
     inputs.files(baselineDirectory.asFileTree.matching { include("K-*.txt") }).withPathSensitivity(PathSensitivity.RELATIVE)
     // K-20 reads the edge manifest and the scanned build scripts, which declare module and friend edges.
     inputs.files(baselineDirectory.file("edges.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)

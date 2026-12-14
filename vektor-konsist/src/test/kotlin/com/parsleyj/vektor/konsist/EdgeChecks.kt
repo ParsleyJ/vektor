@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.parents
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
+import java.io.File
 
 internal const val EDGE_MANIFEST_PATH = "config/konsist/edges.tsv"
 internal const val EDGE_MANIFEST_HEADER = "consumer\tprovider\tsourceSet\tvariant\tsignature\taccess\towner\treason"
@@ -304,14 +305,86 @@ internal fun isOutsideRolePackages(packageName: String): Boolean {
     }
 }
 
-/** Sorted distinct packages of main [sources] that hold code under `internal` outside the three role packages. */
-internal fun internalPackagesOutsideRoles(sources: List<Source>): List<String> =
+/** Module paths of [sources] that ship an API dump under [root]: the library areas ADR-0035 governs. */
+internal fun apiDumpModules(
+    sources: List<Source>,
+    root: File,
+): Set<String> =
+    sources
+        .map { moduleOf(it.path) }
+        .toSet()
+        .filterTo(mutableSetOf()) { module -> root.resolve("$module/api").isDirectory }
+
+/**
+ * Sorted top-level directories under [root] that ship an API dump and a build script but are absent
+ * from [scannedModules]: the libraries that would escape every Konsist check.
+ */
+internal fun unscannedLibraryModules(
+    root: File,
+    scannedModules: List<String>,
+): List<String> =
+    root
+        .listFiles()
+        .orEmpty()
+        .filter { it.isDirectory && it.name !in scannedModules }
+        .filter { module -> module.resolve("api").isDirectory && module.resolve("build.gradle.kts").isFile }
+        .map { it.name }
+        .sorted()
+
+/**
+ * Sorted distinct packages of main [sources] in [libraryModules] that hold code under `internal`
+ * outside the three role packages. Packages with an `internal` segment are this check's;
+ * [internalDeclarationsOutsideRoles] owns the packages without one.
+ */
+internal fun internalPackagesOutsideRoles(
+    sources: List<Source>,
+    libraryModules: Set<String>,
+): List<String> =
     sources
         .filterNot { it.isTestSource }
+        .filter { moduleOf(it.path) in libraryModules }
         .map { it.psi.packageFqName.asString() }
         .filter(::isOutsideRolePackages)
         .distinct()
         .sorted()
+
+/**
+ * Sorted main-source top-level declarations marked `internal`, as `<repo-relative path>:<line> <name>`,
+ * in [libraryModules] packages without an `internal` segment. Packages with an `internal` segment
+ * belong to [internalPackagesOutsideRoles], so they are not reported twice.
+ */
+internal fun internalDeclarationsOutsideRoles(
+    sources: List<Source>,
+    libraryModules: Set<String>,
+): List<String> =
+    sources
+        .filterNot { it.isTestSource }
+        .filter { moduleOf(it.path) in libraryModules }
+        .filterNot { source -> isInternalPackage(source.psi.packageFqName.asString()) }
+        .flatMap(::internalTopLevelDeclarations)
+        .map { declaration -> "${declaration.path}:${declaration.line} ${declaration.name}" }
+        .sorted()
+
+private data class InternalDeclaration(
+    val path: String,
+    val line: Int,
+    val name: String,
+)
+
+private fun internalTopLevelDeclarations(source: Source): List<InternalDeclaration> =
+    source.psi.declarations.filterIsInstance<KtNamedDeclaration>().mapNotNull { declaration ->
+        val name = declaration.name
+        if (name != null && isMarkedInternal(declaration)) {
+            InternalDeclaration(source.path, lineOf(source.psi, declaration.textOffset), name)
+        } else {
+            null
+        }
+    }
+
+private fun lineOf(
+    file: KtFile,
+    offset: Int,
+): Int = file.text.take(offset).count { it == '\n' } + 1
 
 private fun parseManifestRow(
     lineNumber: Int,
