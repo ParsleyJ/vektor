@@ -97,7 +97,7 @@ class LinkActivationCollectionTest {
     }
 
     @Test
-    fun `an anchor container's children still recurse into the walk`() {
+    fun `the children of an anchor container still recurse into the walk`() {
         // Unlike a slot, an anchor does NOT prune its subtree: a nested
         // anchor further down the tree must still be found.
         val deepBounds = Rect(1f, 1f, 2f, 2f)
@@ -129,7 +129,7 @@ class LinkActivationCollectionTest {
     }
 
     @Test
-    fun `an inline anchor run produces a LinkActivation at the enclosing text element's bounds`() {
+    fun `an inline anchor run produces a LinkActivation at the bounds of the enclosing text element`() {
         val textBounds = Rect(0f, 0f, 50f, 20f)
         val linkedRun =
             ResolvedTextRun(

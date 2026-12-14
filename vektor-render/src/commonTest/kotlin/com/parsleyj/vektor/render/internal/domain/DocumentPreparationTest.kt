@@ -26,7 +26,7 @@ class DocumentPreparationTest {
     }
 
     @Test
-    fun `a miss looks up, then projecting stores before it reports`() {
+    fun `a miss looks up then projecting stores before it reports`() {
         val ports = FakePorts(cached = null)
         val token = Any()
         val fonts = Any()

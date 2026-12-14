@@ -71,7 +71,7 @@ class ComputeOverlayTest {
      * accumulation is implemented correctly.
      */
     @Test
-    fun `bounds=true emits an OverlayItem for every node with rect at composed canvas position`() {
+    fun `bounds true emits an OverlayItem for every node with rect at composed canvas position`() {
         val fixture = makeTree()
         val items = computeOverlay(fixture.tree, DebugOverlay(bounds = true))
 
@@ -124,7 +124,7 @@ class ComputeOverlayTest {
      *   carries a non-null SVG id (also ruling 1).
      */
     @Test
-    fun `bounds=true and ids=true sets label from nodeId raw for shapes and from node id for SlotMarker`() {
+    fun `bounds true and ids true sets label from nodeId raw for shapes and from node id for SlotMarker`() {
         val fixture = makeTree()
         val items = computeOverlay(fixture.tree, DebugOverlay(bounds = true, ids = true))
 
@@ -167,7 +167,7 @@ class ComputeOverlayTest {
      * - non-slot nodes emit nothing (bounds flag is off).
      */
     @Test
-    fun `slots=true emits exactly one SlotRegion item for the SlotMarker and nothing for shapes`() {
+    fun `slots true emits exactly one SlotRegion item for the SlotMarker and nothing for shapes`() {
         val fixture = makeTree()
         val items = computeOverlay(fixture.tree, DebugOverlay(slots = true))
 
@@ -209,7 +209,7 @@ class ComputeOverlayTest {
      * The container is NOT double-counted; the slot is NOT double-counted.
      */
     @Test
-    fun `bounds=true recurses into Container and does not double-emit any node`() {
+    fun `bounds true recurses into Container and does not double-emit any node`() {
         val fixture = makeTree()
         val items = computeOverlay(fixture.tree, DebugOverlay(bounds = true))
 
@@ -238,7 +238,7 @@ class ComputeOverlayTest {
      * specific non-null labels when ids=true.
      */
     @Test
-    fun `bounds=true and ids=false produces items with label=null on every OverlayItem`() {
+    fun `bounds true and ids false produces items with label null on every OverlayItem`() {
         val fixture = makeTree()
         val items = computeOverlay(fixture.tree, DebugOverlay(bounds = true, ids = false))
 

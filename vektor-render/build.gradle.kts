@@ -107,3 +107,42 @@ tasks.named<Test>("jvmTest") {
 // compose-multiplatform's wasm-karma test infra catches up; JVM + JS are
 // exercised by allTests.
 tasks.matching { it.name == "wasmJsBrowserTest" }.configureEach { enabled = false }
+
+// Device tests on a connected Android device, opted in with `-PandroidDeviceTests=true`
+// (run `connectedAndroidDeviceTest`). They reuse `commonTest`. Without that value the
+// build is unchanged. Release AARs must come from a separate build without the flag.
+val deviceTestMinSdk = 31
+
+if (providers.gradleProperty("androidDeviceTests").orNull.toBoolean()) {
+    kotlin {
+        androidLibrary {
+            // D8 rejects the spaces in common test names below API 31. The DSL has no
+            // device-test minSdk, so this raises the whole library for the run; the
+            // guard on `bundleAndroidMainAar` below stops it producing a release AAR.
+            minSdk = deviceTestMinSdk
+            // The "test" tree makes `androidDeviceTest` share `commonTest`.
+            withDeviceTestBuilder { sourceSetTreeName = "test" }.configure {
+                instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            }
+        }
+        sourceSets {
+            getByName("androidDeviceTest") {
+                dependencies {
+                    implementation(libs.androidx.testRunner)
+                    implementation(libs.androidx.testExt.junit)
+                }
+            }
+        }
+    }
+    // The Compose resources plugin leaves this copy task's output unset for device tests,
+    // and the tests use no Compose resources.
+    tasks.matching { it.name == "copyAndroidDeviceTestComposeResourcesToAndroidAssets" }.configureEach { enabled = false }
+    tasks.matching { it.name == "bundleAndroidMainAar" }.configureEach {
+        doFirst {
+            throw GradleException(
+                "-PandroidDeviceTests=true raises minSdk to 31 for device tests. " +
+                    "Build the release AAR in a separate run without that flag.",
+            )
+        }
+    }
+}
