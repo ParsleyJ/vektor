@@ -33,6 +33,7 @@ private const val BUILD_MODULE = "vektor-build"
 private const val PARSER_MODULE = "vektor-parser"
 private const val CORE_MAIN = "$CORE_MODULE/src/commonMain/kotlin/com/parsleyj/vektor/core"
 private const val PARSER_MAIN = "$PARSER_MODULE/src/commonMain/kotlin/com/parsleyj/vektor/parser"
+private const val RENDER_MAIN = "$RENDER_MODULE/src/commonMain/kotlin/com/parsleyj/vektor/render"
 private const val TEST_PROBE = "$RENDER_MODULE/src/jvmTest/kotlin/Probe.kt"
 private const val SAMPLE_PROBE = "$SAMPLES_MODULE/src/commonMain/kotlin/Probe.kt"
 private const val GENERATED_PROBE = "$RENDER_MODULE/build/generated/ksp/jvmTest/kotlin/Probe.kt"
@@ -898,20 +899,21 @@ public class ReviewRuleTest {
                 "package com.parsleyj.vektor.render.internal.outbound",
                 "package com.parsleyj.vektor.render.internal.outbound.skia",
                 "package com.parsleyj.vektor.render.model",
-            ).map(::fixture)
-        assertEquals(emptyList(), internalPackagesOutsideRoles(sources))
+            ).map(::renderMain)
+        assertEquals(emptyList(), internalPackagesOutsideRoles(sources, setOf(RENDER_MODULE)))
     }
 
     @Test
     public fun `K-19 final gate rejects main code under internal outside the role packages`() {
         val sources =
             listOf(
-                fixture("package com.parsleyj.vektor.render.internal"),
-                fixture("package com.parsleyj.vektor.render.internal.cache"),
-                fixture("package com.parsleyj.vektor.render.internal.domainx"),
-                fixture("package com.parsleyj.vektor.render.internal.cache.lru"),
-                fixture("package com.parsleyj.vektor.render.internal.domain.internal"),
+                renderMain("package com.parsleyj.vektor.render.internal"),
+                renderMain("package com.parsleyj.vektor.render.internal.cache"),
+                renderMain("package com.parsleyj.vektor.render.internal.domainx"),
+                renderMain("package com.parsleyj.vektor.render.internal.cache.lru"),
+                renderMain("package com.parsleyj.vektor.render.internal.domain.internal"),
                 fixture("package com.parsleyj.vektor.render.internal.tools").copy(path = TEST_PROBE),
+                sampleMain("package com.parsleyj.vektor.samples.internal.cache"),
             )
         assertEquals(
             listOf(
@@ -921,8 +923,81 @@ public class ReviewRuleTest {
                 "com.parsleyj.vektor.render.internal.domain.internal",
                 "com.parsleyj.vektor.render.internal.domainx",
             ),
-            internalPackagesOutsideRoles(sources),
+            internalPackagesOutsideRoles(sources, setOf(RENDER_MODULE)),
         )
+    }
+
+    @Test
+    public fun `K-19 final gate accepts internal declarations in role packages, public members and test sources`() {
+        val sources =
+            listOf(
+                fixture("package com.parsleyj.vektor.render.internal.domain\ninternal class Scene")
+                    .copy(path = "$RENDER_MAIN/internal/domain/Scene.kt"),
+                renderMain(
+                    "package com.parsleyj.vektor.render\npublic class Canvas\nprivate fun helper(): Int = 0\npublic fun draw(): Int = 0",
+                ),
+                renderMain("package com.parsleyj.vektor.render\npublic class Painter { internal fun stroke(): Int = 0 }"),
+                renderMain("package com.parsleyj.vektor.render\npublic class Brush internal constructor(private val width: Int)"),
+                fixture("package com.parsleyj.vektor.render\ninternal fun probe()").copy(path = TEST_PROBE),
+            )
+        assertEquals(emptyList(), internalDeclarationsOutsideRoles(sources, setOf(RENDER_MODULE)))
+    }
+
+    @Test
+    public fun `K-19 final gate rejects internal declarations in public packages`() {
+        val sources =
+            listOf(
+                fixture(
+                    "package com.parsleyj.vektor.render\ninternal class Hidden\ninternal fun paint(): Int = 0\ninternal val brush: Int = 0\ninternal typealias Ink = Int",
+                ).copy(path = "$RENDER_MAIN/Painting.kt"),
+                fixture(
+                    "package com.parsleyj.vektor.render\ninternal object Palette\ninternal interface Layer\n" +
+                        "internal fun String.trimmed(): String = this\ninternal const val WIDTH: Int = 1",
+                ).copy(path = "$RENDER_MAIN/Shapes.kt"),
+                fixture("package com.parsleyj.vektor.core.geometry\ninternal expect fun origin(): Int")
+                    .copy(path = "$CORE_MAIN/geometry/Origin.kt"),
+                fixture("package com.parsleyj.vektor.render\ninternal actual fun platform(): Int = 0")
+                    .copy(path = "$RENDER_MODULE/src/iosMain/kotlin/com/parsleyj/vektor/render/Platform.kt"),
+                fixture("package com.parsleyj.vektor.render.internal.cache\ninternal class Cache")
+                    .copy(path = "$RENDER_MAIN/internal/cache/Cache.kt"),
+                sampleMain("package com.parsleyj.vektor.samples\ninternal class Demo"),
+            )
+        assertEquals(
+            listOf(
+                "$CORE_MAIN/geometry/Origin.kt:2 origin",
+                "$RENDER_MAIN/Painting.kt:2 Hidden",
+                "$RENDER_MAIN/Painting.kt:3 paint",
+                "$RENDER_MAIN/Painting.kt:4 brush",
+                "$RENDER_MAIN/Painting.kt:5 Ink",
+                "$RENDER_MAIN/Shapes.kt:2 Palette",
+                "$RENDER_MAIN/Shapes.kt:3 Layer",
+                "$RENDER_MAIN/Shapes.kt:4 trimmed",
+                "$RENDER_MAIN/Shapes.kt:5 WIDTH",
+                "$RENDER_MODULE/src/iosMain/kotlin/com/parsleyj/vektor/render/Platform.kt:2 platform",
+            ),
+            internalDeclarationsOutsideRoles(sources, setOf(RENDER_MODULE, CORE_MODULE)),
+        )
+    }
+
+    @Test
+    public fun `K-19 final gate rejects a library with an API dump outside the scanned modules`() {
+        val root = createTempDirectory("konsist-libraries").toFile()
+        try {
+            for (module in listOf("vektor-render", "vektor-zeta", "vektor-extra")) {
+                root.resolve("$module/api").mkdirs()
+                root.resolve("$module/api/$module.api").writeText("")
+                root.resolve("$module/build.gradle.kts").writeText("")
+            }
+            root.resolve("tools/api").mkdirs()
+            root.resolve("webApp").mkdirs()
+            root.resolve("webApp/build.gradle.kts").writeText("")
+            assertEquals(
+                listOf("vektor-extra", "vektor-zeta"),
+                unscannedLibraryModules(root, listOf("vektor-render")),
+            )
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test
@@ -1157,7 +1232,7 @@ internal data class Finding(
     internal val identity: String = tokens(element),
 )
 
-private val repository: File = File(requiredProperty("user.dir"))
+internal val repository: File = File(requiredProperty("user.dir"))
 private val productionModules: Set<String> = requiredProperty("konsist.productionModules").split(',').toSet()
 
 private fun requiredProperty(name: String): String = requireNotNull(System.getProperty(name)) { "Missing system property: $name" }
@@ -1195,13 +1270,17 @@ private fun loadSources(
     return sources.sortedBy { it.path }
 }
 
-internal val sources: List<Source> by lazy { loadSources(repository, requiredProperty("konsist.modules").split(',')) }
+internal val scannedModules: List<String> by lazy { requiredProperty("konsist.modules").split(',') }
+
+internal val sources: List<Source> by lazy { loadSources(repository, scannedModules) }
+
+// The modules that ship an API dump: ADR-0035 governs library areas, not application, harness or tooling modules.
+internal val libraryModules: Set<String> by lazy { apiDumpModules(sources, repository) }
 
 private val edgeManifest: List<ManifestRow> by lazy { parseEdgeManifest(repository.resolve(EDGE_MANIFEST_PATH).readLines()) }
 
 private val buildScriptEdges: Set<Edge> by lazy {
-    requiredProperty("konsist.modules")
-        .split(',')
+    scannedModules
         .flatMap { module ->
             val script: File = repository.resolve("$module/build.gradle.kts")
             if (script.isFile) {
@@ -1232,6 +1311,10 @@ private fun gradleScript(text: String): KtFile {
 
 private fun fixture(text: String): Source =
     Source("fixture.kt", KtPsiFactory(sources.first().psi.project, markGenerated = false).createFile(text.trimIndent()))
+
+private fun renderMain(text: String): Source = fixture(text).copy(path = "$RENDER_MAIN/Fixture.kt")
+
+private fun sampleMain(text: String): Source = fixture(text).copy(path = "$SAMPLES_MODULE/src/commonMain/kotlin/Fixture.kt")
 
 private fun verify(
     rule: String,
