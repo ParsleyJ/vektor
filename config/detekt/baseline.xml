@@ -23,7 +23,6 @@
     <ID>CyclomaticComplexMethod:FilterRegion.kt:internal fun resolveSubregion: Rect?</ID>
     <ID>CyclomaticComplexMethod:FontCoercion.kt:internal fun parseSvgFontStretch: FontStretch?</ID>
     <ID>CyclomaticComplexMethod:GeometryCoercion.kt:internal fun parseSvgPreserveAspectRatio: PreserveAspectRatio?</ID>
-    <ID>CyclomaticComplexMethod:Images.kt:public suspend fun loadAssets: SvgDocument</ID>
     <ID>CyclomaticComplexMethod:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;MarkerInstance&gt;</ID>
     <ID>CyclomaticComplexMethod:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt:PathScanner$fun readNumber: Float?</ID>
@@ -56,7 +55,6 @@
     <ID>LongMethod:FilterNodeLowering.skiko.kt:internal fun skiaImageFilterFor: ImageFilter?</ID>
     <ID>LongMethod:FilterPrimitiveLowering.kt:internal fun primitiveToSpec: RenderEffectSpec</ID>
     <ID>LongMethod:GradientBrush.skiko.kt:&lt;no name provided&gt;$override fun createShader: Shader</ID>
-    <ID>LongMethod:Images.kt:public suspend fun loadAssets: SvgDocument</ID>
     <ID>LongMethod:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;MarkerInstance&gt;</ID>
     <ID>LongMethod:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
     <ID>LongMethod:PathBounds.kt:internal fun pathBounds: Rect?</ID>
