@@ -31,7 +31,7 @@ class LoadAssetsTest {
     private val undecodable = byteArrayOf(2)
 
     @Test
-    fun `reads images in document order, then pattern tiles, then feImage primitives`() =
+    fun `reads images in document order then pattern tiles then feImage primitives`() =
         runTest {
             val doc = documentWith("a.png", "tile.png", "fe.png", "b.png")
             val source = FakeSource(found = setOf("a.png", "tile.png", "fe.png", "b.png"))
@@ -155,7 +155,7 @@ class LoadAssetsTest {
         }
 
     @Test
-    fun `a source that completes without a read fails as first() does`() =
+    fun `a source that completes without a read fails as first does`() =
         runTest {
             val source = AssetSource { emptyFlow() }
             assertFailsWith<NoSuchElementException> {

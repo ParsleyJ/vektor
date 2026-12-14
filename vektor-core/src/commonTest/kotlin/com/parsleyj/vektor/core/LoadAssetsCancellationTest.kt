@@ -19,7 +19,7 @@ import kotlin.test.assertIs
  */
 class LoadAssetsCancellationTest {
     @Test
-    fun `a load cancelled during a read stops before decoding, warning or reading on`() =
+    fun `a load cancelled during a read stops before decoding or warning or reading on`() =
         runTest {
             val doc =
                 Build.document {

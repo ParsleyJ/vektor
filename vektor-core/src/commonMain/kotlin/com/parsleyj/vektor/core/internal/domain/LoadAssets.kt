@@ -64,100 +64,154 @@ internal class LoadAssets {
         codec: ImageCodec,
         noinline onIssue: (SvgIssue) -> Unit,
     ): SvgDocument {
-        val pending = mutableListOf<Pair<NodeId, String>>()
-        val pendingPatterns = mutableListOf<SvgPattern>()
-        val pendingFilters = mutableListOf<SvgFilter>()
-        doc.walk { node ->
-            when (node) {
-                is SvgImage -> {
-                    when (val ref = node.href) {
-                        is ImageRef.Unresolved -> pending += node.nodeId to ref.href
-                        is ImageRef.Resolved -> Unit
-                    }
-                }
-
-                is SvgContainer -> {
-                    Unit
-                }
-
-                is SvgGradient -> {
-                    Unit
-                }
-
-                // Collect patterns for tile-image resolution pass below.
-                is SvgPattern -> {
-                    pendingPatterns += node
-                }
-
-                // Collect filters with raster feImage primitives;
-                // fragment (#id) hrefs resolve at projection, not here.
-                is SvgFilter -> {
-                    if (node.primitives.any {
-                            it is FilterPrimitive.Image && it.image is ImageRef.Unresolved && it.href.isNotEmpty() &&
-                                !it.href.startsWith(FRAGMENT_PREFIX)
-                        }
-                    ) {
-                        pendingFilters += node
-                    }
-                }
-
-                is SvgSolidColor,
-                is SvgView,
-                is SvgUse,
-                is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
-                is SvgPolyline, is SvgPath, is SvgText, is SvgTitle, is SvgDesc,
-                is SvgMetadata,
-                -> {
-                    Unit
-                }
-            }
-        }
-        var out = doc
-        for (entry in pending) {
-            val nodeId = entry.first
-            val href = entry.second
-            val bytes = readBytes(source, href)
-            if (bytes == null) {
-                onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
-                continue
-            }
-            val decoded = codec.decode(bytes)
-            if (decoded == null) {
-                onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
-                continue
-            }
-            out =
-                out.setAttrInternal(
-                    nodeId,
-                    SvgImage.Href,
-                    ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize),
-                )
-        }
-        // Resolve <image> nodes inside pattern tiles.
-        // Tile nodes live outside the document container-tree (SvgPattern.tile,
-        // not a container's children), so doc.walk above never visits them and
-        // setAttrInternal/findById cannot reach them by NodeId.  Instead, the
-        // resolved tile list is written back via the PATTERN's own (indexed)
-        // nodeId using the SvgPattern.Tile lens — the only path that can mutate
-        // tile content through the normal document rewrite API.
-        for (pattern in pendingPatterns) {
-            val resolvedTile = resolveTileImages(pattern.tile, source, codec, onIssue)
-            if (resolvedTile !== pattern.tile) {
-                out = out.setAttrInternal(pattern.nodeId, SvgPattern.Tile, resolvedTile)
-            }
-        }
-        // Resolve raster feImage primitives. Primitives are typed
-        // values inside SvgFilter (not container children), so the resolved list
-        // is written back whole via the SvgFilter.Primitives lens — the same
-        // pattern as pattern tiles above.
-        for (filter in pendingFilters) {
-            val resolved = resolveFeImagePrimitives(filter.primitives, source, codec, onIssue)
-            if (resolved !== filter.primitives) {
-                out = out.setAttrInternal(filter.nodeId, SvgFilter.Primitives, resolved)
-            }
-        }
-        return out
+        val images = mutableListOf<PendingImage>()
+        val patterns = mutableListOf<SvgPattern>()
+        val filters = mutableListOf<SvgFilter>()
+        doc.walk { node -> collectAssetNode(node, images, patterns, filters) }
+        val withImages = resolveImages(doc, images, source, codec, onIssue)
+        val withTiles = resolvePatternTiles(withImages, patterns, source, codec, onIssue)
+        return resolveFilterImages(withTiles, filters, source, codec, onIssue)
     }
+}
+
+/** One unresolved `<image>` found by the document walk: its [nodeId] and [href]. */
+internal class PendingImage(
+    public val nodeId: NodeId,
+    public val href: String,
+)
+
+/**
+ * Collect [node] if it needs resolving: an unresolved `<image>` into
+ * [images], a pattern (for tile-image resolution) into [patterns], a filter
+ * with a raster `feImage` primitive into [filters].
+ */
+private fun collectAssetNode(
+    node: SvgNode,
+    images: MutableList<PendingImage>,
+    patterns: MutableList<SvgPattern>,
+    filters: MutableList<SvgFilter>,
+) {
+    when (node) {
+        is SvgImage -> {
+            when (val ref = node.href) {
+                is ImageRef.Unresolved -> images += PendingImage(node.nodeId, ref.href)
+                is ImageRef.Resolved -> Unit
+            }
+        }
+
+        is SvgPattern -> {
+            patterns += node
+        }
+
+        // Fragment (#id) feImage hrefs resolve at projection, not here.
+        is SvgFilter -> {
+            if (node.primitives.any(::isRasterFeImage)) {
+                filters += node
+            }
+        }
+
+        is SvgContainer,
+        is SvgGradient,
+        is SvgSolidColor,
+        is SvgView,
+        is SvgUse,
+        is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
+        is SvgPolyline, is SvgPath, is SvgText, is SvgTitle, is SvgDesc,
+        is SvgMetadata,
+        -> {
+            Unit
+        }
+    }
+}
+
+/** Whether [primitive] is an unresolved `feImage` with a raster (non-`#fragment`) href. */
+private fun isRasterFeImage(primitive: FilterPrimitive): Boolean =
+    primitive is FilterPrimitive.Image &&
+        primitive.image is ImageRef.Unresolved &&
+        primitive.href.isNotEmpty() &&
+        !primitive.href.startsWith(FRAGMENT_PREFIX)
+
+/**
+ * Resolve the document's own `<image>` nodes in [images] order, writing
+ * each decoded reference into [doc] by node id.
+ */
+private suspend inline fun resolveImages(
+    doc: SvgDocument,
+    images: List<PendingImage>,
+    source: AssetSource,
+    codec: ImageCodec,
+    noinline onIssue: (SvgIssue) -> Unit,
+): SvgDocument {
+    var out = doc
+    for (entry in images) {
+        val href = entry.href
+        val bytes = readBytes(source, href)
+        if (bytes == null) {
+            onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
+            continue
+        }
+        val decoded = codec.decode(bytes)
+        if (decoded == null) {
+            onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
+            continue
+        }
+        out =
+            out.setAttrInternal(
+                entry.nodeId,
+                SvgImage.Href,
+                ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize),
+            )
+    }
+    return out
+}
+
+/**
+ * Resolve `<image>` nodes inside the tiles of [patterns].
+ *
+ * **Gotcha:** tile nodes live outside the document container-tree
+ * (SvgPattern.tile, not a container's children), so `doc.walk` never visits
+ * them and setAttrInternal/findById cannot reach them by NodeId. The
+ * resolved tile list is written back via the PATTERN's own (indexed) nodeId
+ * using the [SvgPattern.Tile] lens, the only path that can mutate tile
+ * content through the normal document rewrite API.
+ */
+private suspend inline fun resolvePatternTiles(
+    doc: SvgDocument,
+    patterns: List<SvgPattern>,
+    source: AssetSource,
+    codec: ImageCodec,
+    noinline onIssue: (SvgIssue) -> Unit,
+): SvgDocument {
+    var out = doc
+    for (pattern in patterns) {
+        val resolvedTile = resolveTileImages(pattern.tile, source, codec, onIssue)
+        if (resolvedTile !== pattern.tile) {
+            out = out.setAttrInternal(pattern.nodeId, SvgPattern.Tile, resolvedTile)
+        }
+    }
+    return out
+}
+
+/**
+ * Resolve raster `feImage` primitives of [filters]. Primitives are typed
+ * values inside SvgFilter (not container children), so the resolved list is
+ * written back whole via the [SvgFilter.Primitives] lens, as pattern tiles are.
+ */
+private suspend inline fun resolveFilterImages(
+    doc: SvgDocument,
+    filters: List<SvgFilter>,
+    source: AssetSource,
+    codec: ImageCodec,
+    noinline onIssue: (SvgIssue) -> Unit,
+): SvgDocument {
+    var out = doc
+    for (filter in filters) {
+        val resolved = resolveFeImagePrimitives(filter.primitives, source, codec, onIssue)
+        if (resolved !== filter.primitives) {
+            out = out.setAttrInternal(filter.nodeId, SvgFilter.Primitives, resolved)
+        }
+    }
+    return out
 }
 
 /**
