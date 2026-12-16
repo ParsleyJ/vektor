@@ -11,15 +11,15 @@ vektor-build	vektor-core	-	compileKotlinMetadata	-Xfriend-paths	friend-grant	O1	
 vektor-build	vektor-core	-	compileKotlinWasmJs	-Xfriend-modules	friend-grant	O1	edit layer mutates the document through core internals
 vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.SvgDocument.fromRoot	internal	O1	rebuilds a document from an edited root
 vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.SvgDocument.parentOf	internal	O1	name match; SvgReorder calls the public build extension of the same name, kept until type resolution tells them apart
-vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.appendInternal	internal	O1	structural edit primitive
-vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.getAttrInternal	internal	O1	attribute read without public validation
-vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.indexInParentInternal	internal	O1	structural edit primitive
-vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.moveInternal	internal	O1	structural edit primitive
-vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.nodeIdForSvgId	internal	O1	id lookup for edit targets
-vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.parentContainerInternal	internal	O1	structural edit primitive
-vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.removeInternal	internal	O1	structural edit primitive
-vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.replaceInternal	internal	O1	structural edit primitive
-vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.setAttrInternal	internal	O1	attribute write without public validation
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.appendInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.getAttrInternal	internal	O1	attribute read without public validation
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.indexInParentInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.moveInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.nodeIdForSvgId	internal	O1	id lookup for edit targets
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.parentContainerInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.removeInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.replaceInternal	internal	O1	structural edit primitive
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.setAttrInternal	internal	O1	attribute write without public validation
 vektor-build	vektor-core	commonMain	api	-	module	O2	provider types appear in the consumer public API
 vektor-build	vektor-test-support	commonTest	implementation	-	module	O2	test fixtures and document builders for tests
 vektor-build-ksp	vektor-build	main	-	com.parsleyj.vektor.build.DslTwin	string	O2	KSP processor finds the annotation by its qualified name

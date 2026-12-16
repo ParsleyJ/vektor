@@ -93,7 +93,6 @@
     <ID>TooManyFunctions:StyleAttributeReader.kt:StyleAttributeReader</ID>
     <ID>TooManyFunctions:StyleBuild.kt:com.parsleyj.vektor.build.StyleBuild.kt</ID>
     <ID>TooManyFunctions:SvgDocument.kt:SvgDocument</ID>
-    <ID>TooManyFunctions:SvgDocument.kt:com.parsleyj.vektor.core.model.SvgDocument.kt</ID>
     <ID>TooManyFunctions:TextFlattening.kt:TextFlattening</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -284,7 +284,10 @@ private fun isCoreInlineDiagnostic(
     val call = argument.getStrictParentOfType<KtCallExpression>() ?: return false
     val callee = call.calleeExpression?.text
     return when (source.path) {
-        "$CORE_PATH/model/SvgDocument.kt", "$CORE_PATH/model/SvgPages.kt" -> {
+        "$CORE_PATH/model/internal/domain/DocumentEdits.kt",
+        "$CORE_PATH/model/internal/domain/DocumentRebuild.kt",
+        "$CORE_PATH/model/SvgPages.kt",
+        -> {
             when (callee) {
                 "asContainerOrError", "asSvgOrError" -> argument.isArgument(call, "where", 0)
                 "unknownPage" -> argument.isArgument(call, "what", 0)
