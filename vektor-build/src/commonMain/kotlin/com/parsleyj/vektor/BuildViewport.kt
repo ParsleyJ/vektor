@@ -10,8 +10,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Mint the outer [SvgG] of a lowered nested `<svg>` (ADR-0019) carrying its
- * [viewport] geometry (ADR-0028). Used by the parser; ordinary groups
- * use [Build.g].
+ * [viewport] geometry (ADR-0028). For ordinary groups, use [Build.g].
  */
 public fun Build.viewportG(
     children: ImmutableList<SvgNode>,
