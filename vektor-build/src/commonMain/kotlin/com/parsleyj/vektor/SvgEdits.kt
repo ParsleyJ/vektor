@@ -5,14 +5,14 @@ import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgContainer
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.appendInternal
-import com.parsleyj.vektor.core.model.getAttrInternal
-import com.parsleyj.vektor.core.model.indexInParentInternal
-import com.parsleyj.vektor.core.model.nodeIdForSvgId
-import com.parsleyj.vektor.core.model.parentContainerInternal
-import com.parsleyj.vektor.core.model.removeInternal
-import com.parsleyj.vektor.core.model.replaceInternal
-import com.parsleyj.vektor.core.model.setAttrInternal
+import com.parsleyj.vektor.core.model.internal.domain.appendInternal
+import com.parsleyj.vektor.core.model.internal.domain.getAttrInternal
+import com.parsleyj.vektor.core.model.internal.domain.indexInParentInternal
+import com.parsleyj.vektor.core.model.internal.domain.nodeIdForSvgId
+import com.parsleyj.vektor.core.model.internal.domain.parentContainerInternal
+import com.parsleyj.vektor.core.model.internal.domain.removeInternal
+import com.parsleyj.vektor.core.model.internal.domain.replaceInternal
+import com.parsleyj.vektor.core.model.internal.domain.setAttrInternal
 
 /**
  * Replace one attribute on the node identified by [id] with [value],

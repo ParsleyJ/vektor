@@ -2,7 +2,7 @@ package com.parsleyj.vektor
 
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.moveInternal
+import com.parsleyj.vektor.core.model.internal.domain.moveInternal
 
 /**
  * Reparent the node at [nodeId] under the container at [parentId], placing it at
