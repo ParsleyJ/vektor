@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.render.internal.di.RenderKoin
+import com.parsleyj.vektor.render.internal.di.renderModule
 import com.parsleyj.vektor.render.internal.outbound.HeadlessTextMeasurement
 import org.koin.dsl.koinApplication
 import kotlin.test.Test

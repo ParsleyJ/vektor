@@ -55,14 +55,15 @@ private val associateCall = Regex("""\bassociateWith\(""")
 private val compilationName = Regex(""""(compile\w*)"""")
 private val upperCase = Regex("[A-Z]")
 private const val INTERNAL_SEGMENT = "internal"
-private val roleSegments: Set<String> = setOf("domain", "inbound", "outbound")
+private val roleSegments: Set<String> = setOf("domain", "inbound", "outbound", "di")
+private const val KOIN_ROOT = "org.koin"
 
 private val qualifiedRoots: List<String> =
     listOf("com.", "org.", "android.", "androidx.", "java.", "javax.", "kotlinx.", "platform.")
 private val qualifiedName = Regex("""^[a-z]\w*(?:\.[A-Za-z_]\w*)+""")
 
 // The role package plus the lowercase segment after it, which names one adapter.
-private val rolePattern = Regex("""\.internal\.(domain|inbound|outbound)(\.[a-z][a-z0-9_]*)?(?=\.|$)""")
+private val rolePattern = Regex("""\.internal\.(domain|inbound|outbound|di)(\.[a-z][a-z0-9_]*)?(?=\.|$)""")
 
 // Platform, UI, DI and I/O namespaces a domain package may not name.
 private val platformPrefixes: List<String> =
@@ -117,6 +118,7 @@ private enum class Role {
     DOMAIN,
     INBOUND,
     OUTBOUND,
+    DI,
 }
 
 private data class RolePackage(
@@ -263,7 +265,11 @@ internal fun stringEdges(sources: List<Source>): Set<Edge> {
         }.toSet()
 }
 
-/** Role packages depend inward: domain names no adapter or platform type; adapters name no peer adapter. */
+/**
+ * Role packages depend inward: domain names no adapter or platform type; adapters name no peer adapter;
+ * no domain, inbound or outbound package names a `di` package. `di` is the outermost layer and may name
+ * anything.
+ */
 internal fun rolePackageImports(source: Source): List<Finding> {
     val own = rolePackage(source.psi.packageFqName.asString()) ?: return emptyList()
     return packageReferences(source).mapNotNull { reference ->
@@ -271,7 +277,9 @@ internal fun rolePackageImports(source: Source): List<Finding> {
         val reason =
             when (own.role) {
                 Role.DOMAIN -> {
-                    if (target != null && target.role != Role.DOMAIN) {
+                    if (target?.role == Role.DI) {
+                        "role-imports-di"
+                    } else if (target != null && target.role != Role.DOMAIN) {
                         "domain-imports-adapter"
                     } else if (platformPrefixes.any { reference.name.startsWith(it) }) {
                         "domain-imports-platform"
@@ -283,11 +291,17 @@ internal fun rolePackageImports(source: Source): List<Finding> {
                 Role.INBOUND,
                 Role.OUTBOUND,
                 -> {
-                    if (target != null && target.role != Role.DOMAIN && target.prefix != own.prefix) {
+                    if (target?.role == Role.DI) {
+                        "role-imports-di"
+                    } else if (target != null && target.role != Role.DOMAIN && target.prefix != own.prefix) {
                         "adapter-imports-adapter"
                     } else {
                         null
                     }
+                }
+
+                Role.DI -> {
+                    null
                 }
             }
         reason?.let { Finding(reference.element, it, reference.name) }
@@ -295,7 +309,32 @@ internal fun rolePackageImports(source: Source): List<Finding> {
 }
 
 /**
- * True when [packageName] has an `internal` segment not followed by `domain`, `inbound` or `outbound`.
+ * Koin stays in the wiring: main code names `org.koin.` only from a `di` package, and names a `di`
+ * package only from a `di` package or a facade (a package without an `internal` segment). Role
+ * packages naming `di` are [rolePackageImports]' findings; cross-module `di` references are internal
+ * edges. Test sources are exempt.
+ */
+internal fun diImports(source: Source): List<Finding> {
+    val own = source.psi.packageFqName.asString()
+    val ownRole = rolePackage(own)?.role
+    if (source.isTestSource || ownRole == Role.DI) {
+        return emptyList()
+    }
+    return packageReferences(source).mapNotNull { reference ->
+        val reason =
+            if (reference.name == KOIN_ROOT || reference.name.startsWith("$KOIN_ROOT.")) {
+                "koin-outside-di"
+            } else if (ownRole == null && isInternalPackage(own) && rolePackage(reference.name)?.role == Role.DI) {
+                "internal-imports-di"
+            } else {
+                null
+            }
+        reason?.let { Finding(reference.element, it, reference.name) }
+    }
+}
+
+/**
+ * True when [packageName] has an `internal` segment not followed by `domain`, `inbound`, `outbound` or `di`.
  * Deeper subpackages of a role package are inside the roles.
  */
 internal fun isOutsideRolePackages(packageName: String): Boolean {
@@ -333,7 +372,7 @@ internal fun unscannedLibraryModules(
 
 /**
  * Sorted distinct packages of main [sources] in [libraryModules] that hold code under `internal`
- * outside the three role packages. Packages with an `internal` segment are this check's;
+ * outside the four role packages. Packages with an `internal` segment are this check's;
  * [internalDeclarationsOutsideRoles] owns the packages without one.
  */
 internal fun internalPackagesOutsideRoles(
@@ -725,6 +764,7 @@ private fun rolePackage(name: String): RolePackage? {
         when (match.groupValues[1]) {
             "domain" -> Role.DOMAIN
             "inbound" -> Role.INBOUND
+            "di" -> Role.DI
             else -> Role.OUTBOUND
         }
     return RolePackage(name.substring(0, match.range.last + 1), role)

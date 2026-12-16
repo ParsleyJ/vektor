@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals

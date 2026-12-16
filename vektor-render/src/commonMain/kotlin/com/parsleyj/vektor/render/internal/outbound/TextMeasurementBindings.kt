@@ -4,8 +4,8 @@ import androidx.compose.ui.text.TextMeasurer
 
 /**
  * Provision of the headless measurer to [com.parsleyj.vektor.VektorRasterizer]:
- * a stateless `single` in [com.parsleyj.vektor.render.RenderKoin], looked up once as
- * [com.parsleyj.vektor.render.RenderKoin.headlessTextMeasurement]. Each [measurer] call asks
+ * a stateless `single` in [com.parsleyj.vektor.render.internal.di.RenderKoin], looked up once as
+ * [com.parsleyj.vektor.render.internal.di.RenderKoin.headlessTextMeasurement]. Each [measurer] call asks
  * `platformTextMeasurer` again, so the Skiko measurer is still built lazily on
  * first use, still shared, and still `null` when construction fails.
  */

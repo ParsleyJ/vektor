@@ -20,6 +20,10 @@ This ADR records it so it stops being re-derived (or mis-stated).
   `vektor-render` each expose a private Koin container (`CoreKoin.koin`,
   `ParserKoin.koin`, `RenderKoin.koin`). No module calls `startKoin`; each
   resolves only its own module's bindings. There is no shared global graph.
+  Each container and its module declarations live in the module's
+  `<area>.internal.di` package (`core.internal.di`, `parser.internal.di`,
+  `render.internal.di`), the only main-source packages that import Koin
+  (ADR-0035).
 - ~~**Resolution sites vary by lifecycle, intentionally.**~~ Superseded by
   ADR-0030: each module exposes one public class whose collaborators are
   constructor-injected inside the module declaration, with a

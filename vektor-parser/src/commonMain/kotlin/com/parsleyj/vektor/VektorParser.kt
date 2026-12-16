@@ -2,10 +2,10 @@ package com.parsleyj.vektor
 
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.ParseResult
-import com.parsleyj.vektor.parser.ParserKoin
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.parser.internal.DEFAULT_SYSTEM_LANGUAGE
 import com.parsleyj.vektor.parser.internal.SvgParserFactory
+import com.parsleyj.vektor.parser.internal.di.ParserKoin
 
 /**
  * The `:vektor-parser` entry point: turns SVG source into a [ParseResult].

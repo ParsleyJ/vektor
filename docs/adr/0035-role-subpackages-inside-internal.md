@@ -28,19 +28,32 @@ without one.
    <area>.internal.outbound  implementations of the ports `domain` declares, for
                              I/O and platform services: bytes, codecs, text
                              measurement, canvases
+   <area>.internal.di        the module's Koin wiring: module declarations, the
+                             isolated container and the use cases looked up
+                             from it once
    ```
+
+   Every package under `<area>.internal` is one of these four role packages
+   or a subpackage of one.
 
 2. **Dependencies point inward: inbound → domain ← outbound.** `domain`
    depends only on the area's own domain and on core model types. Outbound
    implementations depend on the ports `domain` declares. An adapter never
    imports a peer adapter, inbound or outbound.
+   `di` is the outermost layer. It may import anything in its own module,
+   other modules' public API and `org.koin.*`. `domain`, `inbound` and
+   `outbound` never import `di`; main code imports `org.koin.*` only from
+   `di`. A port that wiring fills (a use case, a factory) reaches an adapter
+   through its constructor, never through a lookup in `di`.
 3. **Use cases** are `internal` classes with a single `operator fun invoke`,
    stateless, constructor-injected and bound in the module's Koin declaration
    (ADR-0030). Their names use the ADR-0029 stage verbs (`LoadAssets`,
    `HitTestPointer`, `ProjectScene`).
 4. **The public module class is the inbound facade.** `VektorParser`,
    `VektorPipeline` and `VektorRasterizer` call use cases; they gain no new
-   public API. `vektor-compose` stays container-free (ADR-0002) and wires what
+   public API. Facades, meaning main-source files in a package without an
+   `internal` segment, may reference their own module's `di` entry points:
+   that is how the wiring reaches callers. `vektor-compose` stays container-free (ADR-0002) and wires what
    it needs by constructor.
 5. **Flow only at outbound reads.** An outbound read of external data returns
    `Flow`, even when a keyed query emits once. Pure calculations and commands
@@ -50,9 +63,13 @@ without one.
 
 - Roles are adopted incrementally as code is moved. Unmoved `internal` code
   directly under `<area>.internal` is legal until it is moved.
-- Konsist checks role packages by package name: the dependency direction and
-  the use-case shape apply to every package ending in `.internal.domain`,
-  `.internal.inbound` or `.internal.outbound`.
+- Konsist checks the dependency direction by package name, for every package
+  ending in `.internal.domain`, `.internal.inbound`, `.internal.outbound` or
+  `.internal.di`: `di` may import anything; `domain`, `inbound` and `outbound`
+  never import `di`. In main sources, `org.koin` is imported only from `di`,
+  and non-facade code outside the role packages does not import `di`.
+- The use-case shape (decision 3) is a convention for `domain`, not a
+  package-name check.
 - Domain code is testable with plain values and mocked ports, without a
   platform backend.
 - Trade-off: one more package level and a move per slice; Kotlin `internal` is

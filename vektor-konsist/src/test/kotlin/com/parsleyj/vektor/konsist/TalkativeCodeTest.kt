@@ -104,7 +104,7 @@ public class TalkativeCodeTest {
     public fun `K-18 no tracker references in comments`(): Unit = verify("K-18", ::trackerReferences)
 
     @Test
-    public fun `K-19 role packages depend inward`(): Unit = verify("K-19", ::rolePackageImports)
+    public fun `K-19 role packages depend inward`(): Unit = verify("K-19") { source -> rolePackageImports(source) + diImports(source) }
 
     @Test
     public fun `K-20 edge manifest is well-formed`() {
@@ -866,6 +866,81 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-19 flags role packages that name di`() {
+        val sources =
+            listOf(
+                """
+                package com.parsleyj.vektor.render.internal.domain
+                import com.parsleyj.vektor.render.internal.di.RenderKoin
+                """,
+                """
+                package com.parsleyj.vektor.render.internal.inbound
+                import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
+                """,
+                """
+                package com.parsleyj.vektor.render.internal.outbound.skia
+                fun wire() = com.parsleyj.vektor.render.internal.di.RenderKoin.koin
+                """,
+            ).map(::fixture)
+        assertEquals(
+            listOf("role-imports-di", "role-imports-di", "role-imports-di"),
+            sources.flatMap(::rolePackageImports).map { it.reason },
+        )
+    }
+
+    @Test
+    public fun `K-19 lets di name every role, its own module and Koin`() {
+        val di =
+            renderMain(
+                """
+                package com.parsleyj.vektor.render.internal.di
+                import com.parsleyj.vektor.render.ComposeCanvasRenderer
+                import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
+                import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
+                import com.parsleyj.vektor.render.internal.outbound.HeadlessTextMeasurement
+                import com.parsleyj.vektor.core.VektorPipeline
+                import org.koin.core.Koin
+                """,
+            )
+        assertEquals(emptyList(), rolePackageImports(di).map { it.reason } + diImports(di).map { it.reason })
+    }
+
+    @Test
+    public fun `K-19 keeps Koin in di and di behind the facades`() {
+        val sources =
+            listOf(
+                renderMain("package com.parsleyj.vektor.render\nimport org.koin.dsl.module"),
+                renderMain("package com.parsleyj.vektor.render\nimport org.koin.*"),
+                renderMain("package com.parsleyj.vektor.render\nimport org.koinx.Other"),
+                renderMain("package com.parsleyj.vektor.render.internal.domain\nimport org.koin.core.Koin"),
+                renderMain("package com.parsleyj.vektor.render.internal\nimport com.parsleyj.vektor.render.internal.di.RenderKoin"),
+                renderMain(
+                    """
+                    package com.parsleyj.vektor.render.internal.cache
+                    fun wire() = com.parsleyj.vektor.render.internal.di.RenderKoin.koin
+                    """,
+                ),
+            )
+        assertEquals(
+            listOf("koin-outside-di", "koin-outside-di", "koin-outside-di", "internal-imports-di", "internal-imports-di"),
+            sources.flatMap(::diImports).map { it.reason },
+        )
+    }
+
+    @Test
+    public fun `K-19 accepts facades naming di and Koin in tests`() {
+        val sources =
+            listOf(
+                renderMain("package com.parsleyj.vektor\nimport com.parsleyj.vektor.render.internal.di.RenderKoin"),
+                renderMain("package com.parsleyj.vektor.render\nfun wire() = com.parsleyj.vektor.render.internal.di.RenderKoin.koin"),
+                fixture("package com.parsleyj.vektor.render\nimport org.koin.dsl.koinApplication").copy(path = TEST_PROBE),
+                fixture("package com.parsleyj.vektor.render.internal\nimport com.parsleyj.vektor.render.internal.di.RenderKoin")
+                    .copy(path = TEST_PROBE),
+            )
+        assertEquals(emptyList(), sources.flatMap(::diImports).map { it.reason })
+    }
+
+    @Test
     public fun `K-19 accepts adapters wired through the domain`() {
         val sources =
             listOf(
@@ -898,6 +973,7 @@ public class ReviewRuleTest {
                 "package com.parsleyj.vektor.render.internal.inbound.gesture.detail",
                 "package com.parsleyj.vektor.render.internal.outbound",
                 "package com.parsleyj.vektor.render.internal.outbound.skia",
+                "package com.parsleyj.vektor.render.internal.di",
                 "package com.parsleyj.vektor.render.model",
             ).map(::renderMain)
         assertEquals(emptyList(), internalPackagesOutsideRoles(sources, setOf(RENDER_MODULE)))

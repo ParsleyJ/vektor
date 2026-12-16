@@ -41,8 +41,11 @@ core.paint         Paint, ResolvedPaint, Color, GradientResolution, PatternResol
 core.style         Style, CascadeStyle, ResolvedStyle
 core.projection    Renderable, ProjectGeometry, ProjectionContext, ProjectionCache, ToCanvas, ExpandUses
 core.path          PathData, PathBuild, PathBounds, PathLength, ArcGeometry
-core               (flat) Build, BuildDsl, Issues, Images, A11y, CoreKoin, VektorPipeline (incl. intrinsicBounds)
+core               (flat) Build, BuildDsl, Issues, Images, A11y, VektorPipeline (incl. intrinsicBounds)
 ```
+
+*Amendment (ADR-0035):* `CoreKoin` and the core Koin module declarations moved
+from the flat root to `core.internal.di`, the role package for Koin wiring.
 
 *Amendment (issue #292):* `core.paint.PaintResolution` was folded into the single
 paint owner `core.paint.internal.PaintProjection` — per §3 below, paint-resolution

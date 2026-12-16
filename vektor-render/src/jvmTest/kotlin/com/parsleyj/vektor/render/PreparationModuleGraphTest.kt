@@ -3,6 +3,9 @@ package com.parsleyj.vektor.render
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.di.renderModule
+import com.parsleyj.vektor.render.internal.di.renderNestedSvgModule
+import com.parsleyj.vektor.render.internal.di.renderPreparationModule
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.ProjectDocument
 import com.parsleyj.vektor.render.internal.domain.ProjectionStore

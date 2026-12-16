@@ -1,5 +1,6 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.internal.di
 
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.internal.domain.LoadAssets
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
