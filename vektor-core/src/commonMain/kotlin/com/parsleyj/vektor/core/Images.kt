@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.internal.di.CoreKoin
 import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
 import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
 import com.parsleyj.vektor.core.model.SvgDocument

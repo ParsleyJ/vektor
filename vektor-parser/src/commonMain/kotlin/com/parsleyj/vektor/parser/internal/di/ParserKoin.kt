@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.parser
+package com.parsleyj.vektor.parser.internal.di
 
 import com.parsleyj.vektor.parser.internal.SvgParser
 import com.parsleyj.vektor.parser.internal.SvgParserFactory

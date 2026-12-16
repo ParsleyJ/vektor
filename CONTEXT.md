@@ -13,8 +13,8 @@ carries the summary and the pointer.**
 
 `vektor-core` is organized into subpackages — `geometry`, `model`, `paint`,
 `style`, `projection`, `path` — with cross-cutting entry/utility code (`Build`,
-`Issues`, `Images`, `A11y`, `CoreKoin`, `VektorPipeline`) flat at the module root, and
-implementation in per-area `.internal` packages. Each module puts its **public
+`Issues`, `Images`, `A11y`, `VektorPipeline`) flat at the module root, and
+implementation in per-area `.internal` packages (Koin wiring in `core.internal.di`). Each module puts its **public
 entry points** at the short root `com.parsleyj.vektor.*`, **implementation** in
 `com.parsleyj.vektor.<module>.*`, and **private** code in
 `com.parsleyj.vektor.<module>.internal`. The full layout rule, the file-naming

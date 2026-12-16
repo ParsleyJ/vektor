@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render
 
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.render.internal.di.renderModule
 import kotlinx.coroutines.test.runTest
 import org.koin.dsl.koinApplication
 import kotlin.test.Test

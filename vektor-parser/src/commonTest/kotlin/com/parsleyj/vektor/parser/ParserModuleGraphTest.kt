@@ -2,6 +2,7 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.parser.internal.SvgParserFactory
+import com.parsleyj.vektor.parser.internal.di.parserModule
 import kotlinx.coroutines.test.runTest
 import org.koin.dsl.koinApplication
 import kotlin.test.Test

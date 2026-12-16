@@ -5,6 +5,9 @@ import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.internal.di.coreAssetsModule
+import com.parsleyj.vektor.core.internal.di.corePipelineModule
+import com.parsleyj.vektor.core.internal.di.coreToCanvasModule
 import com.parsleyj.vektor.core.internal.domain.LoadAssets
 import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
 import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource

@@ -45,9 +45,11 @@ import com.parsleyj.vektor.core.projection.anyNode
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.PreparedSvg
-import com.parsleyj.vektor.render.RenderKoin
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
+import com.parsleyj.vektor.render.internal.di.RenderKoin
+import com.parsleyj.vektor.render.internal.di.nestedSvgParser
+import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
@@ -55,10 +57,8 @@ import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
 import com.parsleyj.vektor.render.internal.encodeImage
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
-import com.parsleyj.vektor.render.nestedSvgParser
 import com.parsleyj.vektor.render.reportDroppedEffectPrimitives
 import com.parsleyj.vektor.render.reportUnresolvedFonts
-import com.parsleyj.vektor.render.svgAwareDecoder
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
 

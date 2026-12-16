@@ -5,6 +5,7 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.di.RenderKoin
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import dev.mokkery.answering.returns
 import dev.mokkery.every

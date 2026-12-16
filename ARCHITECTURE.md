@@ -253,7 +253,8 @@ Things that appear everywhere and must be learned once:
   House rule: exhaustive `when` with no `else`, so adding a subtype breaks
   every branch site at compile time — that is intentional.
 - **Per-module Koin isolation (ADR-0002)** — each module owns a private
-  `internal` Koin container (`CoreKoin`, `ParserKoin`, `RenderKoin`); nothing
+  `internal` Koin container (`CoreKoin`, `ParserKoin`, `RenderKoin`) in its
+  `<area>.internal.di` role package (ADR-0035); nothing
   resolves across module boundaries and Koin never appears in public API.
   Parser, core and render each expose one public class (`VektorParser`,
   `VektorPipeline`, `VektorRasterizer`) with constructor-injected

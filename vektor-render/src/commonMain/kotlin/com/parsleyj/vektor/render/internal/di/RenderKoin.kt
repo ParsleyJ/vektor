@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.di
 
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
@@ -6,18 +6,23 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.render.ComposeCanvasRenderer
+import com.parsleyj.vektor.render.PathTranslator
+import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
 import com.parsleyj.vektor.render.internal.domain.ProjectDocument
 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
 import com.parsleyj.vektor.render.internal.domain.ReuseProjection
+import com.parsleyj.vektor.render.internal.inbound.NestedSvgRasterizerFactory
 import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
 import com.parsleyj.vektor.render.internal.outbound.HeadlessTextMeasurement
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.render.internal.outbound.PlatformDroppedEffectReporter
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgRasterizer
+import com.parsleyj.vektor.render.platformTextMeasurer
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
@@ -94,7 +99,9 @@ internal object RenderKoin {
 /**
  * An [SvgAwareImageDecoder] over [platform] whose nested documents parse
  * with [rasterizer]'s parser and rasterize through [nestedSvgRasterizer],
- * with [seen] as the recursion guard.
+ * with [seen] as the recursion guard. It runs the shared
+ * [RenderKoin.resolveNestedSvg] and builds its rasterizer port through
+ * [nestedSvgRasterizerFactory].
  */
 internal fun svgAwareDecoder(
     rasterizer: VektorRasterizer,
@@ -102,7 +109,19 @@ internal fun svgAwareDecoder(
     resolver: AssetResolver,
     fontResolver: FontResolver?,
     seen: Set<Int>,
-): SvgAwareImageDecoder = SvgAwareImageDecoder(rasterizer, platform, resolver, fontResolver, seen)
+): SvgAwareImageDecoder =
+    SvgAwareImageDecoder(
+        rasterizer,
+        platform,
+        resolver,
+        fontResolver,
+        RenderKoin.resolveNestedSvg,
+        nestedSvgRasterizerFactory,
+        seen = seen,
+    )
+
+/** The one stateless [NestedSvgRasterizerFactory]: every decoder builds its port through [nestedSvgRasterizer]. */
+internal val nestedSvgRasterizerFactory: NestedSvgRasterizerFactory = NestedSvgRasterizerFactory(::nestedSvgRasterizer)
 
 /** The [NestedSvgParser] port over [rasterizer]'s parser. */
 internal fun nestedSvgParser(rasterizer: VektorRasterizer): NestedSvgParser =

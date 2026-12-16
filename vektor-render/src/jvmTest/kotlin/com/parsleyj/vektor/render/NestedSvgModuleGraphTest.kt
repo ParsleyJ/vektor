@@ -4,6 +4,9 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.render.internal.di.nestedSvgRasterizer
+import com.parsleyj.vektor.render.internal.di.renderModule
+import com.parsleyj.vektor.render.internal.di.renderNestedSvgModule
 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
 import kotlinx.coroutines.test.runTest
