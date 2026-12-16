@@ -10,12 +10,12 @@ tests that will catch you* — and to the ones you should extend.
 | Suite | Where | Oracle | What it proves |
 |---|---|---|---|
 | Unit tests | `commonTest` in every module | — | Stage-local behavior: coercion in `vektor-parser`, model/edit semantics and projection math in `vektor-core`, brush/effect logic in `vektor-render` |
-| `ResvgSuiteTest` | `vektor-render/src/jvmTest/.../suite/` | resvg (tiny-skia) PNGs, vendored git submodule | Pixel parity on the upstream resvg conformance corpus; per-fixture SSIM floors in `vektor-render/test-resources/expected.toml` |
+| `ResvgSuiteTest` | [JVM suite](../vektor-render/src/jvmTest/kotlin/com/parsleyj/vektor/render/suite/) | resvg (tiny-skia) PNGs, vendored git submodule | Pixel parity on the upstream resvg conformance corpus; per-fixture SSIM floors in `vektor-render/test-resources/expected.toml` |
 | `CustomFixtureSuiteTest` | same | resvg run on hand-authored fixtures | Features resvg implements but its suite doesn't cover (`test-resources/custom-fixtures/`, ADR-0013) |
 | `CharmCorpusSuiteTest` | same | Chromium PNGs (committed) | Real-world icon corpus (30 thin-stroke icons), single floor 95 |
 | `WptCorpusSuiteTest` | same | Chromium PNGs (committed) | Curated W3C web-platform-tests `/svg` slice — one feature per file, floors in `corpus/wpt-expected.toml` |
 | `SmokeSuiteTest` | same | tiny self-contained fixtures | The suite harness itself (policy branches, scoring) |
-| Headless `*RenderTest` | `vektor-render/.../headless/` | per-test pixel assertions | Feature-targeted pixel proofs without a corpus |
+| Headless `*RenderTest` | [Headless JVM tests](../vektor-render/src/jvmTest/kotlin/com/parsleyj/vektor/render/headless/) | per-test pixel assertions | Feature-targeted pixel proofs without a corpus |
 | `PerfProbe` | `vektor-render` (opt-in) | perf targets | `RUN_PERF=1 ./gradlew :vektor-render:jvmTest --tests "*PerfProbe*"` — soft targets, not CI-gated (`docs/perf-baseline.md`) |
 
 One metric everywhere: **luma×alpha SSIM** (Rec.601 luma × alpha), floor-pinned
@@ -48,8 +48,8 @@ submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 |---|---|---|
 | Attribute coercion / element parsing | `vektor-parser` unit tests | parser tests; resvg suite if the feature is rendered |
 | Model types, edit lenses, `Build` DSL | `vektor-core` (+ `vektor-build`) unit tests | core tests; every suite downstream |
-| Style cascade / inheritance | `vektor-core/.../core/style` unit tests | `CascadeStyleTest` + resvg suite |
-| Projection (geometry, paint, text, clip/mask/filter) | `vektor-core/.../core/projection` unit tests + a pixel proof | resvg suite + corpora — most fixture floors live here |
+| Style cascade / inheritance | [Style unit tests](../vektor-core/src/commonTest/kotlin/com/parsleyj/vektor/core/style/) | `CascadeStyleTest` + resvg suite |
+| Projection (geometry, paint, text, clip/mask/filter) | [Projection unit tests](../vektor-core/src/commonTest/kotlin/com/parsleyj/vektor/core/projection/) + a pixel proof | resvg suite + corpora — most fixture floors live here |
 | Renderer / platform actuals | headless `*RenderTest` | resvg suite (JVM/Skiko path); **note Android actuals have no pixel oracle in CI — test on device/emulator** |
 | Compose layer (Vektor, slots, painter) | `vektor-compose` tests | compose tests only — pixel suites don't exercise composition |
 | New rendered feature | see the ADR-0013 decision tree in [`adding-a-feature.md`](adding-a-feature.md#c-prove-it-which-tests-adr-0013-decision-tree) | — |

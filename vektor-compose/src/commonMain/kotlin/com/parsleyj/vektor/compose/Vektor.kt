@@ -81,13 +81,12 @@ internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()
  * `androidx.compose.foundation.Image`), **not** by the document's own
  * `preserveAspectRatio` — see [composeContentFit] for the rationale.
  *
- * Threading: this composable creates no background dispatcher.
- * [onPointerEvent] and `onLinkActivate` fire from its pointer handling
- * on the composition (main) thread, and [onIssue] from the
- * composition-coroutine work it launches — treat all three as
- * main-thread callbacks: keep them non-blocking, and marshal any
- * background work yourself. The [document] itself is immutable (see
- * [SvgDocument]); state it swaps in must be updated from composition.
+ * [onPointerEvent] and [onLinkActivate] run on Compose's UI thread.
+ * [onIssue] runs inline during slot layout or in composition effects,
+ * without a dispatcher switch here. Keep callbacks non-blocking.
+ * This composable never switches dispatchers, so hosts must dispatch
+ * any background work themselves.
+ * The [document] is immutable; pass a new snapshot to display edits.
  *
  * @param document the parsed SVG model to render.
  * @param modifier the [Modifier] applied to the outer container that wraps the
@@ -160,10 +159,11 @@ internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()
  *   moves, releases and wheel scrolls, each with the document-space position and the node
  *   under it (see [SvgPointerEvent]). A pressed pointer keeps reporting the node it went down
  *   on until it is released, so a drag keeps its node. `null` (the default) is the inert fast
- *   path: no pointer input is attached. Pointer events are not consumed — except a scroll,
- *   or a drag move of a pressed pointer, and then only when the event reports a node — so
- *   overlays above the canvas keep working, and an enclosing scrollable still receives
- *   scrolls and drag moves over empty space.
+ *   path: no pointer input is attached. Only scrolls and moves of a pressed pointer
+ *   are consumed, and only when the event reports a node. Unconsumed events keep
+ *   overlays above the canvas working. An enclosing scrollable still receives
+ *   scrolls and drag moves over empty space, except that a drag that starts on
+ *   a node stays captured by that node.
  * @param slots declares Compose content painted inside the template with
  *   [VektorSlotScope.Slot]: each slot replaces a template element in the paint
  *   order, so later template elements cover it and enclosing clips, masks,
@@ -540,9 +540,12 @@ public fun Vektor(
  * in one channel.
  *
  * All layout, scaling, asset-resolution, and slot parameters have the same
- * semantics as [Vektor] (document overload). For use cases that hold a [SvgDocument]
- * across recompositions — mutation via the document API, slots placed by structural
- * sharing — prefer the document overload directly.
+ * semantics as [Vektor] (document overload).
+ *
+ * [onPointerEvent] and [onLinkActivate] run on Compose's UI thread. Parse issues
+ * reach [onIssue] from a [LaunchedEffect]; render issues follow the document
+ * overload's threading rules. This overload retains the immutable [SvgDocument].
+ * To apply edits, parse separately and pass each new snapshot to the document overload.
  *
  * **Gotchas:**
  * - Renders an empty box on the first composition frame while the initial parse is
@@ -550,10 +553,11 @@ public fun Vektor(
  * - With `strict = false` (the default), parse errors produce a best-effort partial
  *   document; malformed markup renders partially rather than failing. Set
  *   `strict = true` to throw [IllegalArgumentException] on the first parse error.
- *   The throw happens in the [produceState] producer coroutine, not during
- *   composition: it is uncaught there and can fail the host's composition
- *   (the Recomposer's effect job is not supervised), so it is not a
- *   recoverable parse result — no document is produced for that input.
+ *   The exception is thrown in the [produceState] producer coroutine, not during
+ *   composition. It escapes uncaught before the producer can publish a result.
+ *   Because the Recomposer's effect job is not supervised, the exception can
+ *   fail the host's composition. It is not a recoverable parse result.
+ *   No parse issues for that input are replayed to [onIssue].
  *   Hosts that need the failure as data should parse with
  *   [VektorParser.parse] themselves instead of using this overload.
  *

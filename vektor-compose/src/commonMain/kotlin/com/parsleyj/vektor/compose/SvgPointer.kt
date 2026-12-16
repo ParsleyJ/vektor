@@ -214,9 +214,9 @@ internal fun rememberSvgPointerModifier(
 
 /**
  * Attaches pointer dispatch to this container: converts raw Compose pointer events into
- * [SvgPointerEvent]s and passes each to [emit]. Events are not consumed, so overlays above the canvas
- * keep working. A Scroll or a drag Move of a pressed pointer is consumed only when it reports a node,
- * so an enclosing scrollable does not move while the document is being dragged or scrolled over content.
+ * [SvgPointerEvent]s and passes each to [emit]. Only scrolls and moves of a pressed pointer
+ * are consumed, and only when the event reports a node. A captured node still counts when
+ * the pointer moves outside its bounds.
  *
  * Document positions do not depend on padding passed through the caller's modifier: the pointer input sits
  * after that padding, so the pixel offset it reads is already canvas-relative.
@@ -319,8 +319,8 @@ private fun dispatchChange(
 
 /**
  * Whether the raw change behind a [kind] event with reported [node] is consumed, so an enclosing
- * scrollable does not act on it. Only a scroll over a node, or a drag of a pressed pointer over a node,
- * is consumed. A press over empty space captures nothing, so its drag moves pass through.
+ * scrollable does not act on it. A scroll or pressed move must report a node to be consumed.
+ * A press over empty space captures nothing, so its drag moves pass through.
  */
 internal fun consumesPointerChange(
     kind: SvgPointerKind,
