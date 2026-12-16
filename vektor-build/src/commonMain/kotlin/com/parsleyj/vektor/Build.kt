@@ -11,10 +11,10 @@
 //   their scope-appending `context(ContainerScope)` twins (BuildDslTwins.kt).
 package com.parsleyj.vektor
 
-import com.parsleyj.vektor.build.DetachedBlock
 import com.parsleyj.vektor.build.DocumentScope
-import com.parsleyj.vektor.build.DslTwin
 import com.parsleyj.vektor.build.PathScope
+import com.parsleyj.vektor.build.internal.inbound.DetachedBlock
+import com.parsleyj.vektor.build.internal.inbound.DslTwin
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
