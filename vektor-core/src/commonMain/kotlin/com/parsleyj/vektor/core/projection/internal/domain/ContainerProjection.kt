@@ -18,8 +18,8 @@ import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.Isolation
-import com.parsleyj.vektor.core.style.SvgInitialValues
-import com.parsleyj.vektor.core.style.resolved
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.toPersistentList
 
 /**

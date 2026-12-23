@@ -21,9 +21,9 @@ import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.Visibility
-import com.parsleyj.vektor.core.style.resolved
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 

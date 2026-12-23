@@ -9,9 +9,9 @@ import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.style.resolved
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

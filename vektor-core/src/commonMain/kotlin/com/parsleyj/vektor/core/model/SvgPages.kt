@@ -7,9 +7,9 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrError
 import com.parsleyj.vektor.core.model.internal.domain.removeInternal
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.StyleAccumulator
-import com.parsleyj.vektor.core.style.StyleProp
-import com.parsleyj.vektor.core.style.presentationProps
+import com.parsleyj.vektor.core.style.internal.domain.StyleAccumulator
+import com.parsleyj.vektor.core.style.internal.domain.StyleProp
+import com.parsleyj.vektor.core.style.internal.domain.presentationProps
 import kotlinx.collections.immutable.persistentListOf
 
 /** The data-map key that marks a nested `<svg>` as a page (`data-page`, ADR-0028). */

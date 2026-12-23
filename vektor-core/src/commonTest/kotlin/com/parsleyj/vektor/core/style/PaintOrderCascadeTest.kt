@@ -6,6 +6,7 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

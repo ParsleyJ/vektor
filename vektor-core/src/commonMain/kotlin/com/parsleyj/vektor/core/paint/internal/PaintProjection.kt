@@ -41,9 +41,9 @@ import com.parsleyj.vektor.core.paint.resolvePattern
 import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.VectorEffect
-import com.parsleyj.vektor.core.style.resolved
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.sqrt

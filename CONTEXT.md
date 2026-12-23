@@ -97,7 +97,7 @@ The cascade resolves **at parse time**: winning declarations merge into each
 node's resolved `Style` / `transform` / geometry; no selectors survive into
 `SvgDocument`. External CSS (`@import`, `<?xml-stylesheet?>`) is out of scope.
 
-### Presentation-property descriptor table (`vektor-core/.../style/StyleProps.kt`)
+### Presentation-property descriptor table (`vektor-core/.../style/internal/domain/PresentationProps.kt`)
 
 One row per `Style` field (css name, inherited flag, `Style.INITIAL` seeding,
 initial value, get-lens, accumulator writer) is the single source of truth

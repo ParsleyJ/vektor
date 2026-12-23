@@ -34,8 +34,9 @@ new `PathData` extension functions:
 - **`frameAtLength(t)`** — returns the `PathFrame` (point + tangent) in one
   flatten pass — the per-glyph query `<textPath>` layout makes.
 
-Both share a single private flatten pass (`FlattenedPath.frameAt`) and delegate
-boundary-case handling consistently:
+Both share a single internal flatten pass (`FlattenedPath.frameAt` in
+`path/internal/domain/PathFlattening.kt`) and delegate boundary-case handling
+consistently:
 
 | Situation | Point | Tangent |
 |-----------|-------|---------|
@@ -50,7 +51,7 @@ behave as `0` or `1`.
 **π/512 radians per chord** (`ARC_MAX_RADS_PER_CHORD`). This yields tangent
 errors under ≈ 0.006 rad at arc endpoints — well inside the ≤ 0.01 rad
 tolerance required for visually acceptable glyph rotation. The finer density
-applies only to `PathLength.kt`'s flatten pass; the render module builds Skia
+applies only to `PathFlattening.kt`'s flatten pass; the render module builds Skia
 paths via `ArcToCubic` and is unaffected.
 
 `tangentAtLength` and `frameAtLength` are used exclusively by `<textPath>`

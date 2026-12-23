@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
  * The `unicode-bidi` presentation attribute: how an element participates in the
  * Unicode bidirectional algorithm relative to its [Direction] base.
@@ -28,7 +30,7 @@ package com.parsleyj.vektor.core.style
  * embedding level is approximated and may diverge from a spec-compliant
  * reference for mixed-direction content.
  *
- * @see com.parsleyj.vektor.core.style.SvgInitialValues.UNICODE_BIDI
+ * @see com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.UNICODE_BIDI
  * @see ResolvedStyle.unicodeBidi
  * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.unicodeBidi
  */

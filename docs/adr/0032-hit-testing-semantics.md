@@ -57,7 +57,7 @@ These are deliberate simplifications, and each is documented at its site:
   `projection/HitTest.kt`. Helpers stay `internal`: point-in-outline and
   segment distance in `projection/internal/domain/PointInPath.kt`, and the per-variant
   predicates in `projection/internal/domain/HitTesting.kt` and `HitClip.kt`.
-- `path/PathLength.kt` gains an `internal` chord helper,
+- `path/internal/domain/PathFlattening.kt` gains an `internal` chord helper,
   `flattenedChords(closeSubpaths)`, so hit testing reuses the existing curve
   flattening instead of copying it. The default stays the open geometry that
   `length` and `pointAtLength` rely on.
