@@ -223,7 +223,7 @@ private fun buildDocument(): SvgDocument =
     }
 
 /** The synthetic 100-node document of the library's in-tree PerfProbe, character for character. */
-private fun buildSyntheticSvg(nodeCount: Int): String =
+internal fun buildSyntheticSvg(nodeCount: Int): String =
     buildString {
         append(SVG_OPEN_256)
         for (i in 0 until nodeCount) {
