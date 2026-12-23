@@ -73,8 +73,22 @@ public data class SplicedTree(
     val paintIndex: Map<NodeId, Int>,
     /** markerId to the clips still applied to the marker, outermost first; absent when none. */
     val clipChains: Map<NodeId, List<FramedClip>>,
-    /** Markers whose anchor was not found in the tree, in declaration order; they are not inserted. */
+    /**
+     * The other markers that are not inserted, in declaration order: the anchor is not in the
+     * tree, is a [SpliceAnchor.TopOf] on a leaf (a node that is not a [Container]), which has no
+     * children to paint above, or is a [SpliceAnchor.Replace] of a [SlotMarker]. A marker in
+     * [consumedAnchors] is not listed here.
+     */
     val missingAnchors: List<NodeId>,
+    /**
+     * markerId to the id of the [SpliceAnchor.Replace]d element whose envelope swallowed the
+     * marker's anchor, in declaration order; these markers are not inserted. The anchor is a
+     * descendant of that element, including through same-id mask or filter wrappers, so it is in
+     * the tree but replaced along with its ancestor. For a [SpliceAnchor.TopOf] slot on the
+     * replaced element itself, group or leaf, the value is the anchor itself: the envelope keeps
+     * no children to paint above. When replaced elements nest, the value is the outermost one.
+     */
+    val consumedAnchors: Map<NodeId, NodeId>,
     /** Unclipped markers whose clip could not be lifted because a filter encloses sibling content. */
     val unliftableClips: List<NodeId>,
 )
@@ -118,16 +132,35 @@ public fun List<Renderable>.spliceSlots(
         }
     val walk = PaintWalk(insertion.resolved, inputTargets)
     walk.walk(lifted, fit.invertedOrIdentity())
+    val unresolved = slots.filter { slot -> slot.markerId !in insertion.resolved }
+    val consumedAnchors = LinkedHashMap<NodeId, NodeId>()
+    for (slot in unresolved) {
+        val replaced = slot.anchor.targetId()?.let { id -> insertion.consumedBy[id] }
+        if (replaced != null) {
+            consumedAnchors[slot.markerId] = replaced
+        }
+    }
     return SplicedTree(
         tree = lifted,
         frames = walk.frames,
         elementBoxes = insertion.elementBoxes,
         paintIndex = walk.paintIndex,
         clipChains = walk.clipChains,
-        missingAnchors = slots.map { slot -> slot.markerId }.filter { id -> id !in insertion.resolved },
+        missingAnchors = unresolved.map { slot -> slot.markerId }.filter { id -> id !in consumedAnchors },
+        consumedAnchors = consumedAnchors,
         unliftableClips = lifter.unliftable.toList(),
     )
 }
+
+/** The element id this anchor names, or `null` for [SpliceAnchor.Top]. */
+private fun SpliceAnchor.targetId(): NodeId? =
+    when (this) {
+        is SpliceAnchor.Replace -> target
+        is SpliceAnchor.Below -> target
+        is SpliceAnchor.Above -> target
+        is SpliceAnchor.TopOf -> group
+        SpliceAnchor.Top -> null
+    }
 
 private fun Affine.invertedOrIdentity(): Affine =
     try {
@@ -144,6 +177,9 @@ private class MarkerInsertion(
 ) {
     val resolved: MutableSet<NodeId> = LinkedHashSet()
     val elementBoxes: MutableMap<NodeId, Rect> = LinkedHashMap()
+
+    /** Anchor id inside a replaced element to that element's id; the outermost replacement wins. */
+    val consumedBy: MutableMap<NodeId, NodeId> = HashMap()
 
     private val replace: MutableMap<NodeId, MutableList<SlotSplice>> = LinkedHashMap()
     private val below: MutableMap<NodeId, MutableList<SlotSplice>> = LinkedHashMap()
@@ -210,7 +246,40 @@ private class MarkerInsertion(
     private fun rewriteTarget(node: Renderable): Renderable {
         val replacing = replace[node.nodeId]
         val replaced = replacing?.let { slots -> envelope(node, slots) }
+        if (replaced != null) {
+            // A TopOf slot on the replaced group itself has no children left to paint above.
+            consumedBy.getOrPut(node.nodeId) { node.nodeId }
+            recordConsumed(node, node.nodeId)
+        }
         return replaced ?: rewriteChildren(node, topOf[node.nodeId].orEmpty())
+    }
+
+    /**
+     * Records every anchor below [node] as swallowed by the envelope replacing [replacedId]. A
+     * same-id wrapper's inner node maps to [replacedId] too, like the replaced node itself.
+     */
+    private fun recordConsumed(
+        node: Renderable,
+        replacedId: NodeId,
+    ) {
+        when (node) {
+            is Container -> {
+                for (child in node.children) {
+                    if (child.nodeId in targets) {
+                        consumedBy.getOrPut(child.nodeId) { replacedId }
+                    }
+                    recordConsumed(child, replacedId)
+                }
+            }
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            is SlotMarker,
+            -> {
+                Unit
+            }
+        }
     }
 
     private fun rewriteChildren(
