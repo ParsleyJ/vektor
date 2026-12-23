@@ -583,7 +583,7 @@ private fun computeOutputGeometry(
 /**
  * Build the content-fit [Affine] for the given [document] and [geo].
  *
- * Counterpart: `composeContentFit` in `vektor-compose`'s `ContentFit.kt`,
+ * Counterpart: `composeContentFit` in `vektor-compose`'s `internal/inbound/ContentFit.kt`,
  * which deliberately IGNORES the document's `preserveAspectRatio` and fits by
  * the caller's `ContentScale`/`Alignment` instead. The two policies differ by
  * design — a fit-behaviour change usually needs a look at both.

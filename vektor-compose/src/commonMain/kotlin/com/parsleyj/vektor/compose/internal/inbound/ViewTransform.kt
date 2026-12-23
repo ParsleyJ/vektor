@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import com.parsleyj.vektor.compose.VektorViewState
-import com.parsleyj.vektor.compose.composeContentFit
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 

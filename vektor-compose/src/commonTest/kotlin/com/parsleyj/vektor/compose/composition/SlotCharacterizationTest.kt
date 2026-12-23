@@ -26,13 +26,13 @@ import com.parsleyj.vektor.build.close
 import com.parsleyj.vektor.build.lineTo
 import com.parsleyj.vektor.build.moveTo
 import com.parsleyj.vektor.compose.InputTargetTap
-import com.parsleyj.vektor.compose.LocalVektorInstrumentation
 import com.parsleyj.vektor.compose.SlotClipping
 import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.compose.VektorInstrumentation
 import com.parsleyj.vektor.compose.VektorViewState
+import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
+import com.parsleyj.vektor.compose.internal.inbound.VektorInstrumentation
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point

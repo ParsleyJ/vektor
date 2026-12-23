@@ -1,7 +1,8 @@
-package com.parsleyj.vektor.compose
+package com.parsleyj.vektor.compose.internal.inbound
 
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.parsleyj.vektor.compose.Vektor
 
 /**
  * Counts the work a [Vektor] does, so tests can prove that slot changes stay off the template

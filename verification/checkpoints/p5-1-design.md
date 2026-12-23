@@ -15,9 +15,9 @@ in the final gate's list is a top-level `internal` declaration in the public pac
 adapter for the Compose-bound code, plus a small `compose.internal.domain` for five functions and
 classes that already use only core types. No slot use case: no pure slot logic is large enough to
 justify one (see "Boundary question"). Proposed: four slices (S0 tests, S1 domain, S2 slot publication
-and hit routing together, S3 the rest). The final gate goes 194 → 188 → 158 → 143, and the package
-count stays at 5. Two entries, `DefaultVektorSlotScope` and `NoSlots`, stay in `Slot.kt` until their own
-decision (see "Two declarations that stay").
+and hit routing together, S3 the rest). The vektor-compose share of the final gate goes 53 → 47 → 17 → 2;
+the totals that really came out are in "Outcome". Two entries, `DefaultVektorSlotScope` and `NoSlots`,
+stay in `Slot.kt` until their own decision (see "Two declarations that stay").
 
 ## Characterization
 
@@ -28,7 +28,7 @@ decision (see "Two declarations that stay").
 - **S**: `*SlotSpliceTest` (core), `*SlotGeometryTest *SlotInputTest *SlotRecompositionTest` (compose,
   `-Pcomposition`), `*SlotsReferenceSpreadTest` (samples).
 
-### Runs on this head (JVM; raw logs under `t25-*`)
+### Runs on this head (JVM)
 | Run | Result |
 |---|---|
 | `:vektor-konsist:finalGateTest` | fails by design: **194 declarations / 5 packages** (`t25-finalgate.log`, list in `t25-finalgate-decls.txt`). All 5 packages are core and render. **53 of the 194 declarations are vektor-compose.** |
@@ -60,7 +60,7 @@ nanoseconds. The only quantitative evidence is the work counters in `VektorInstr
 (`VektorInstrumentation.kt:11–35`: template draws, projections, splices), asserted by
 `SlotRecompositionTest` :65–67, `SlotLifecycleTest` :138 and `SlotsReferenceSpreadTest.drag_proxy`
 :116. The slices below change no logic, so these counters are enough. No non-gating benchmark is
-proposed. If the maintainer wants nanoseconds anyway, see D4.
+proposed. For nanoseconds, see D4.
 
 ## Inventory
 
@@ -101,9 +101,12 @@ and stdlib. The target column assumes D1 = A and D2 = B.
 **Public surface that stays.** This is the plan's `adapter.interaction` surface:
 `Vektor` (both overloads), `VektorViewState` and `rememberVektorViewState`, `SlotPlacement`,
 `SlotGeometry`, `SlotClipping`, `VektorSlotScope`, `SvgPointerKind`, `SvgPointerEvent`, `InputTargetTap`,
-`LinkActivation` and `rememberSvgPainter`. Their files stay in `com.parsleyj.vektor.compose`, so the API
-dump does not change. The `internal` members inside `VektorViewState` (`fit` :43, `slotHost` :46) are
-members, not top-level declarations, so the final gate does not count them.
+`LinkActivation` and `rememberSvgPainter`. The rest of the module's public surface stays with it:
+`documentToCanvas`, `SvgIssues`, `rememberSvgIssues`, `DebugOverlay`, `FlashConfig`, `OverlayItem`,
+`OverlayKind`, `computeOverlay`, `overlaySnapshot`, `flashDiff` and `flashAlpha`. All of it keeps its
+package and file name in `com.parsleyj.vektor.compose`, so the API dump does not change. The `internal`
+members inside `VektorViewState` (`fit` :43, `slotHost` :46) are members, not top-level declarations, so
+the final gate does not count them.
 
 **Two declarations that stay.** `DefaultVektorSlotScope` and `NoSlots` remain top-level `internal`
 declarations in `Slot.kt`, and in the final gate's list, until their own decision:
@@ -154,20 +157,22 @@ decision reads. Two seams could break that:
    `VektorViewState.kt:113–132`), and from the pointer node's size (`SvgPointer.kt:264`). They agree
    while constraints are bounded. See Open.
 
-The slices keep publication and every reader in one commit (S2) and in one adapter package, which is
-what the rollback clause asks for.
+The slices keep publication and every hit reader in one commit (S2) and in one adapter package, which is
+what the rollback clause asks for. Two other readers of the published frame stay in the public package by
+design: `VektorViewState.pose`, and the template and debug draws in `Vektor.kt`, which read it through
+`publishedFrame`.
 
 ## Boundary question
 
 | Candidate | Real boundary? | Grounding |
 |---|---|---|
-| Move the compose internals under a role package at all | **Yes**, a final-gate item. 53 of the 194 entries leave the list. No other plan step owns vektor-compose (P5.2 covers samples, hosts, conventions and conformance), so if P5.1 does not move them, the final gate cannot reach 0. | final-gate run; plan P5.2 row |
+| Move the compose internals under a role package at all | **Yes**, a final-gate item. 53 of the 194 entries are here, and 51 of them leave the list. No other plan step owns vektor-compose (P5.2 covers samples, hosts, conventions and conformance), so if P5.1 does not move them, the final gate cannot reach 0. | final-gate run; plan P5.2 row |
 | `compose.internal.domain` for `PointerCapture`, `pointerToDocument`, `inverseOrNull`, `overlayPlacement`/`OverlayPlacement`, `viewZoom` | **Small but real.** They already use only core types (`SvgPointer.kt:99–160/:173–185`, `SlotBox.kt:130–156`, `VektorViewState.kt:88`). Konsist would then enforce that they never name `androidx.`/`org.jetbrains.compose.` (`EdgeChecks.kt:69–83`, `domain-imports-platform` :284). They are already testable without Compose UI (`PointerCaptureTest`, `PointerToDocumentTest` sit in plain `commonTest`), so testability gains nothing. Matches plan §2.3 ("move pure placement and hit decisions inward") and ownership-map O8. | |
 | `slotPose` to domain | **No, not without changing its signature.** It takes `SlotEntry` (`SlotHost.kt:420`), which holds a `GraphicsLayer` and the geometry lambda (`SlotBox.kt:33`). A domain version would take frame CTM, box, rotation and scale, which means rewriting all three callers (`SlotHost.kt:384`, `SlotInput.kt:83`, `VektorViewState.kt:79`). The math is 10 lines (:420–433), and moving it adds no dependency cut: those callers stay Compose-bound. | |
 | Memo match | **No.** It is a four-term identity/equality check inside a stateful holder (`SlotHost.kt:102–110`). Extracting it gives a one-line function and splits state from its guard. | |
 | Slot hit decisions (`hitZIndex`, `SlotHitShapes`) | **No.** `hitZIndex` is one expression on `SlotFrame` (`SlotInput.kt:132–135`). `SlotHitShapes` builds Compose `Path`s (`SlotInput.kt:145–155`). | |
 | `consumesPointerChange` to domain | **No.** It takes the public `SvgPointerKind` (`SvgPointer.kt:325`). In domain it would import the facade package. Konsist allows that (facades are not role packages, `EdgeChecks.kt:274`), but the result would be facade → inbound → domain → facade. | |
-| A slot use case (R2) | **No.** R2 allows one only if real pure logic moves. Only placement math and capture move, and neither is a slot stage. If the maintainer picks D3 B, the honest name for it is `PoseSlot` (ADR-0029 verb, after `slotPose`), stateless and bound by constructor (vektor-compose stays container-free, ADR-0035 §4). | |
+| A slot use case (R2) | **No.** R2 allows one only if real pure logic moves. Only placement math and capture move, and neither is a slot stage. If D3 is B, the honest name for it is `PoseSlot` (ADR-0029 verb, after `slotPose`), stateless and bound by constructor (vektor-compose stays container-free, ADR-0035 §4). | |
 | Move anything to core | **No.** None of it is document-model logic. Core already owns the splice (`SlotSplice.kt`, P4.4 D1 = A). | |
 
 **Costs:**
@@ -176,22 +181,25 @@ what the rollback clause asks for.
   (see "Two declarations that stay").
 - **Konsist rows.** `config/konsist/K-*.txt` are empty, and `edges.tsv` rows are per module (:26–28,
   :41), so none change. The one path-keyed rule is the K-07 exemption for
-  `vektor-compose/.../compose/DebugOverlay.kt` (`vektor-konsist/.../ReadabilityChecks.kt:470`), which
-  must follow the file in S3.
+  the `Color` constants of `DebugOverlay.kt` (`vektor-konsist/.../ReadabilityChecks.kt:470`). That file
+  splits in S3, because its public half stays. To keep the exemption at one path, the five constants
+  move together, so `FlashHighlightColor`, the default of the public `FlashConfig.color`, goes from
+  `private` to `internal`.
 - **Detekt baseline.** One compose row, `CyclomaticComplexMethod:Vektor.kt:@Composable public fun Vektor`
   (`config/detekt/baseline.xml:45`). It is keyed on a file name that stays, so it does not change.
   `baseline-analysis.xml` has no compose rows.
 - **K-07 rows.** None besides the exemption above.
 - **Imports.** Main files gain imports from the new packages. Plain `commonTest` tests currently reach
-  internals through same-package access and will gain imports: `flashDiff` 27 uses, `composeContentFit`
-  14, `collectLinks` 11, `PointerCapture` 9, `computeOverlay` 8, `intrinsicSizeOf` 8,
-  `consumesPointerChange` 7, `pointerToDocument`/`overlaySnapshot`/`VektorInstrumentation`/
-  `LocalVektorInstrumentation` 5 each. The composition tests import `producePreparedSvg`
+  internals through same-package access and will gain imports: `composeContentFit` 14 uses,
+  `collectLinks` 11, `PointerCapture` 9, `intrinsicSizeOf` 8, `consumesPointerChange` 7 and
+  `pointerToDocument` 5. `flashDiff`, `computeOverlay` and `overlaySnapshot` are public and stay, so
+  their tests do not change. The composition tests import `producePreparedSvg`
   (`PreparedSvgReplacementTest.kt:11`) and the instrumentation.
-- **File splits.** `Slot.kt`, `InputTargets.kt`, `Link.kt`, `VektorViewState.kt`, `SvgPointer.kt` and
-  `SlotBox.kt` mix public or bound code with code that moves.
-- **Docs.** Ownership-map rows C1–C4 and the vektor-compose state table change with S2, C6 and O8 with S3. ADR-0035 needs no wording change: the public
-  composables are the facade, which §4 allows.
+- **File splits.** `Slot.kt`, `InputTargets.kt`, `Link.kt`, `VektorViewState.kt`, `SvgPointer.kt`,
+  `SlotBox.kt`, `ContentFit.kt`, `SvgPainter.kt`, `Vektor.kt` and `DebugOverlay.kt` mix public or bound
+  code with code that moves.
+- **Docs.** Ownership-map rows C1–C4 and the vektor-compose state table change with S2, C6 and O8 with
+  S3. ADR-0035 needs no wording change: the public composables are the facade, which §4 allows.
 
 ## Tests and gaps
 
@@ -231,7 +239,7 @@ changes, with no logic edits.
 | S0 | Characterization (gaps 1–5) | new tests in `composition/` (or added to `SlotInputTest`/`SlotGeometryTest`) | none (slots are VeKTor API, no conformance markers) | 194 / 5 | revert one test-only commit |
 | S1 | Pure domain (D2 B) | new `compose/internal/domain/`: `PointerCapture.kt`, `PointerMapping.kt` (`pointerToDocument`, `inverseOrNull` and its private threshold), `OverlayPlacement.kt`, `ViewZoom.kt`; edit `SvgPointer.kt`, `SlotBox.kt`, `VektorViewState.kt`; test imports | none | 188 / 5 | revert; callers return to same-package access |
 | S2 | **Delicate** (rollback clause): slot publication and hit routing together | to `compose/internal/inbound/`: all of `SlotHost.kt`, `SlotInput.kt`, `SlotBox.kt` (rest); the internals of `InputTargets.kt` and `Link.kt`; `publishFit`/`withView`/`toComposeMatrix` from `VektorViewState.kt` (to `ViewTransform.kt`). `DefaultVektorSlotScope` and `NoSlots` stay in `Slot.kt` | ownership-map C1–C4 and state table; `ARCHITECTURE.md` | 158 / 5 | revert as one commit: publication (`SlotHostState`) and every hit reader return together |
-| S3 | The rest | to `inbound`: `producePreparedSvg`, the remaining `SvgPointer.kt` internals, `DefaultAssetResolver`, `VektorInstrumentation.kt`, `composeContentFit`, `intrinsicSizeOf`, `DebugOverlay.kt` | K-07 path at `ReadabilityChecks.kt:470`; ownership-map C6, O8 | 143 / 5 | revert; independent of S2 |
+| S3 | The rest | to `inbound`: `producePreparedSvg`, the remaining `SvgPointer.kt` internals, `DefaultAssetResolver`, `VektorInstrumentation.kt`, `composeContentFit`, `intrinsicSizeOf`, the internals of `DebugOverlay.kt` | K-07 path at `ReadabilityChecks.kt:470`; ownership-map C6, O8; `ARCHITECTURE.md` | 143 / 5 | revert; independent of S2 |
 
 S2 is "delicate" because it is the only slice that could split frame ownership. Its moves are still
 mechanical. The review checks that `SlotHostState`, `measureSlots`, `SlotHitShapes`, `hitZIndex` and
@@ -245,7 +253,7 @@ remain in the final gate's list.
 53 → 47 → 17 → 2. The two entries left are `DefaultVektorSlotScope` and `NoSlots`, which wait for their
 own decision. The other 141 declarations and the 5 packages belong to core and render, outside P5.1.
 These totals start from the head this note was written on. Moves in core and render lower the total
-independently of the vektor-compose share.
+independently of the vektor-compose share, so S2 and S3 ended at other totals (see "Outcome").
 
 ### Per-slice evidence
 - **S0:** gate 1, then `./gradlew -q --no-watch-fs
@@ -280,19 +288,64 @@ draws (`drag_proxy`).
 | D4 | Perf evidence for S2 | **A:** counters only (above). **B:** also run `perf.sh` once after S2, knowing it cannot see vektor-compose. **C:** add a non-gating compose layout microbenchmark to `edit-bench.sh` (memo hit, geometry-only move). | **A.** B measures code that did not move. C costs a Compose UI harness in the perf consumer for a slice with no logic change. Revisit C only if D3 becomes B. |
 | D5 | Land S0 | **A:** land the test-only S0 first. **B:** skip it and record the gaps only. | **A.** The plan row names SlotHitShapes invalidation and query behaviour, and neither is pinned today. |
 
-**Rulings:** D1 = A (all 53; two stay for now, see "Two declarations that stay"), D2 = B (inbound plus a small domain),
+**Rulings:** D1 = A (all 53), D2 = B (inbound plus a small domain),
 D3 = A (`slotPose` unchanged), D4 = C (a non-gating Compose layout
 microbenchmark in `edit-bench.sh`, baseline taken before S2 moves code),
 D5 = A (S0 first). S0 and the benchmark run in parallel; S1 to S3 follow once
 the overlap-report fix from P4.4 D3 has reached this branch.
 
+Exception to D1: `DefaultVektorSlotScope` and `NoSlots` have not moved, because neither can move as a pure
+package move (see "Two declarations that stay").
+
 ## Open
 
 | Item | Status |
 |---|---|
-| The P4.4 missing-anchor message: an overlapping `Replace` child is reported as "not in the painted tree" (`SlotHost.kt:240`, inside `SlotIssueReporter.report` :235–243). S2 moves `SlotIssueReporter` with its text unchanged, and P4.4's characterization tests keep pinning it. If the maintainer rules to change the message, that edit lands in the reporter's new home. It should not share a commit with S2, so the move diff stays pure. | Pending (from P4.4) |
+| The P4.4 missing-anchor message: an overlapping `Replace` child was reported as "not in the painted tree". | Fixed on `main` (P4.4 D3 = C) and merged into this branch before S2: the reporter names the slot that replaces the anchor (`SlotIssueReporter.warnConsumed`). S2 moved it unchanged |
 | The three fits disagree under unbounded constraints. `BoxWithConstraints` reads `constraints.maxWidth/maxHeight` (`Vektor.kt:408–415`), while `publishFit` reads the canvas's measured size (`VektorViewState.kt:120–128`). With unbounded constraints (for example `Vektor` inside a scroll with no size), the splice fit and the query fit would differ, so `slotBounds` would not match the placed slots. No move changes this. | Suspected (from reading the code) |
 | Query and layout can see different geometry. `VektorViewState.pose` evaluates the geometry lambda when the query runs (`VektorViewState.kt:79`, via `slotPose` :427), while the layout evaluated it at measure time. A lambda that reads state changed between layout and draw gives the query a pose one frame ahead of the placed slot. This contradicts the KDoc's "frame for frame" (:29–30) only in that case. | Doubt |
 | `SvgPointer` hit-tests the unspliced tree (`Vektor.kt:273`, `SvgPointer.kt:294`). Under a `SlotPlacement.Element` slot it reports the replaced template node. This may be intended (the template is the hit model), but it is not documented next to the slot input rules. | Doubt |
 | A cancelled load can still assign `produceState` (ownership-map C-09; `PreparedSvgState.kt:68–74`). Covered by `PreparedSvgCancellationTest` and commit `7ed9e393` (in this branch). S3 moves the file unchanged. | Known, out of scope |
-| No JVM-independent evidence for compose (JS browser environment failures; Android and iOS compose runs are deferred to the target-evidence pass). | Known |
+| Compose tests off the JVM: iOS simulator arm64 passes from S2 on. JS browser tests have environment failures, and Android compose runs are deferred to the target-evidence pass. | Known |
+
+## Outcome
+
+All four slices landed, and 51 of the 53 declarations moved. S1 to S3 are package moves, file splits and
+import changes. `apiCheck` was clean at every slice without a new dump, so the public API is unchanged.
+
+| Slice | Final gate | vektor-compose share | Notes |
+|---|---|---|---|
+| S0 | 194 / 5 | 53 | 10 characterization tests in `SlotCharacterizationTest`, for gaps 1 to 5. Two cache evictions only free memory, so no test pins them |
+| S1 | 188 / 5 | 47 | 6 declarations → `compose.internal.domain` |
+| S2 | 83 / 1 | 17 | 30 declarations → `compose.internal.inbound`, publication and hit routing in one commit |
+| S3 | 68 / 1 | 2 | 15 declarations → `compose.internal.inbound`; `ContentFit.kt`, `SvgPointer.kt`, `DebugOverlay.kt`, `SvgPainter.kt` and `Vektor.kt` split |
+
+**Progression.** The vektor-compose share went as planned: 53 → 47 → 17 → 2. The totals of S2 and S3 are
+lower than planned (158 and 143) because the core moves of the next plan step were merged into this branch
+between S1 and S2: 75 core declarations and 4 packages left the list. The other 66 entries, and the one
+package left, belong to vektor-render.
+
+**The two declarations that stay.** `DefaultVektorSlotScope` implements a sealed public interface, which
+Kotlin accepts only in the interface's own package. Moving `NoSlots` renames `ComposableSingletons$SlotKt`,
+which the JVM API dump lists. Neither can move as a pure package move, so both wait for their own decision.
+None of the other 51 has either property.
+
+**One visibility change.** `FlashHighlightColor` went from `private` to `internal` in S3 (see "Costs"). It
+moved with the other overlay colours, and the default of the public `FlashConfig.color` still reads it.
+
+**Evidence.**
+- Gate 1 passes at every slice, final gate excepted. At S3 `finalGateTest` lists `DefaultVektorSlotScope`,
+  `NoSlots` and the 66 vektor-render entries, and nothing else.
+- `-Pcomposition` JVM tests after S3: vektor-compose 185, vektor-samples 108, no failures or skips, the same
+  counts as after S2. The vektor-compose tests also pass on the iOS simulator (arm64, 185).
+- vektor-compose and vektor-samples compile for JVM, Android, iOS simulator arm64, JS and Wasm, and the
+  desktop, Android and web apps compile for their own targets.
+- `spotlessCheck` passes, replay reports `verdict: PASS`, and both negative controls fail as they should.
+  Replay does not run vektor-compose, so S2 and S3 rest on the Compose tests and the bytecode comparison.
+- Bytecode of vektor-compose after S3 against S2, method by method, the same on JVM and Android: of 932
+  members, 923 are identical once the moved classes are renamed. Six more differ only in Compose group keys
+  (6) and source or trace strings (34), which follow the package and file by design. The rest are the getter of
+  `FlashHighlightColor` and its one caller, and the two `Vektor` overloads, which now read
+  `DefaultAssetResolver` through its getter. All 34 `$stable` fields are equal, and there is still one
+  `LocalVektorInstrumentation`.
+- No timing was measured in S3. The layout microbenchmark of D4 lands separately.

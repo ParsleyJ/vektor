@@ -231,8 +231,10 @@ The wrinkle is deliberately module-local: keep it out of the convention plugin.
 
 `@Composable Vektor(...)` (`Vektor.kt`), `rememberSvgPainter`
 (`SvgPainter.kt`), slots (`Slot.kt`; `SlotBox.kt`, `SlotHost.kt` and `SlotInput.kt` under
-`internal/inbound/`), issue surfacing (`SvgIssues.kt`), `DebugOverlay.kt`. Opt-in pointer
-dispatch (`onPointerEvent`, `SvgPointer.kt`, ADR-0033) converts pointer input to document space and hit-tests the same `prepared.tree`.
+`internal/inbound/`), issue surfacing (`SvgIssues.kt`), the debug overlay (`DebugOverlay.kt`; its
+drawing in `internal/inbound/DebugOverlay.kt`). Opt-in pointer dispatch (`onPointerEvent`, event
+types in `SvgPointer.kt`, dispatch in `internal/inbound/SvgPointer.kt`, ADR-0033) converts pointer
+input to document space and hit-tests the same `prepared.tree`.
 
 ## Cross-cutting mechanisms
 

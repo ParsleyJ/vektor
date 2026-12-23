@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 private const val HALF_TURN_DEGREES: Float = 180f
 
 /**
- * The [graphicsLayer] terms that place a [bounds]-sized box under the
+ * The `graphicsLayer` terms that place a [bounds]-sized box under the
  * absolute [ctm].
  *
  * The box's local origin is the node-local [bounds] top-left, so the

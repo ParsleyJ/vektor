@@ -1,0 +1,11 @@
+package com.parsleyj.vektor.compose.internal.inbound
+
+import androidx.compose.ui.geometry.Size
+import com.parsleyj.vektor.core.geometry.Rect
+
+/**
+ * Maps a document's viewBox extent to a Compose [Size]: returns the viewBox
+ * width × height, or [Size.Unspecified] when [viewBox] is `null` (signals
+ * Compose to size the painter entirely from layout constraints).
+ */
+internal fun intrinsicSizeOf(viewBox: Rect?): Size = viewBox?.let { Size(it.width, it.height) } ?: Size.Unspecified
