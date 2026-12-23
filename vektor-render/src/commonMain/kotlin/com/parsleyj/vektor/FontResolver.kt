@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontWeight
  * Supplies blocking fonts for SVG text. Names (including generics) are offered in declared
  * order. Resolution runs at prepare time and per run at draw time: implementations must be
  * cheap, pure, thread-agnostic and non-throwing, and should return stable family instances.
+ * Never wait for another thread: no other SVG text can draw meanwhile.
  * Async fonts are not awaited. On Skiko, use a distinct font identity for each font file.
  */
 public fun interface FontResolver {

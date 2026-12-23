@@ -50,7 +50,7 @@ import androidx.compose.ui.graphics.Paint as ComposePaint
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
 /**
- * Held while a text is measured AND painted, by every draw in the process,
+ * Held while an SVG text is measured AND painted, by every draw in the process,
  * because Compose's Skia text stack is not thread-safe at three levels:
  *
  * - A [TextMeasurer] returns one paragraph for texts that differ only in
@@ -59,8 +59,9 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
  * - One cache of text styles serves all measurers of the process, without a
  *   lock. So a measurer per call or per thread does not replace this lock.
  *
- * A race here ends the process or never returns; it throws no exception.
- * Text that the application lays out through Compose does not take this lock.
+ * A race here usually ends the process or never returns, without an exception.
+ * Text laid out outside this renderer (the application's own, the debug
+ * overlay's labels) does not take this lock.
  */
 private val textLock: SynchronizedObject = SynchronizedObject()
 

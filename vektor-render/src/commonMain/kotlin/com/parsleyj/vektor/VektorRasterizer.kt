@@ -78,7 +78,8 @@ internal const val MAX_QUALITY: Int = 100
  * resolvers are. All instances together draw one text at a time, because
  * Compose's text layout is not thread-safe; everything else runs in
  * parallel. On Skiko targets, Compose text that the application lays out
- * on another thread at the same time is outside that protection.
+ * on another thread at the same time is outside that protection and can
+ * still hang or end the process.
  * The `suspend` entry points run on the caller's coroutine context
  * (asset resolution included); this class installs no dispatcher, so
  * dispatch heavy work yourself.
