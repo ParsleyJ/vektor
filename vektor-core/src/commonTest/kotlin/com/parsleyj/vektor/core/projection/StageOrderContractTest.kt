@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -52,6 +53,38 @@ class StageOrderContractTest {
             "the canonical pipeline must never trip the stage-order warning; got $issues",
         )
     }
+
+    @Test
+    fun `renderTree and a directly built pipeline agree on the use document`() {
+        val defaultIssues = mutableListOf<SvgIssue>()
+        val directIssues = mutableListOf<SvgIssue>()
+        val doc = docWithUse()
+        val viaDefault = VektorPipeline.renderTree(doc, onIssue = { defaultIssues += it })
+        val viaConstructor = directPipeline().renderTree(doc, onIssue = { directIssues += it })
+
+        assertEquals(viaDefault, viaConstructor, "the Koin-wired Default and the constructor must give equal trees")
+        assertEquals(defaultIssues, directIssues, "the Koin-wired Default and the constructor must report the same issues")
+    }
+
+    @Test
+    fun `renderTree and a directly built pipeline agree on every edit case`() {
+        // One direct pipeline for the whole sequence, so its cache sees the
+        // same before-then-after history as Default's shared cache.
+        val direct = directPipeline()
+        for (edit in allProjectionEdits()) {
+            for (doc in listOf(edit.before, edit.after)) {
+                assertEquals(
+                    VektorPipeline.renderTree(doc, viewport = edit.viewport),
+                    direct.renderTree(doc, viewport = edit.viewport),
+                    "the Koin-wired Default and the constructor must give equal trees",
+                )
+            }
+        }
+    }
+
+    /** The stages `Default` wires through Koin, built by constructor. */
+    private fun directPipeline(): VektorPipeline =
+        VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), BasicShapesProjectGeometry(), RootFitToCanvas())
 
     private fun docWithUse(): SvgDocument =
         Build.document {
