@@ -14,7 +14,7 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.UnknownPolicy
-import com.parsleyj.vektor.parser.internal.inbound.svg.applyConditionalProcessing
+import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_LANGUAGE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.STYLE_ELEMENT

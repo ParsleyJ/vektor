@@ -11,7 +11,7 @@ import kotlinx.collections.immutable.ImmutableList
  * A `null` field means the attribute was ABSENT and always passes; a
  * present-but-empty list means the attribute was supplied with no tokens and
  * the two are NOT equivalent — `systemLanguage=""` is distinct from omitting
- * the attribute (see [com.parsleyj.vektor.parser.internal.inbound.svg.evaluateConditional]
+ * the attribute (see [com.parsleyj.vektor.parser.internal.domain.evaluateConditional]
  * for the evaluation contract).
  *
  * @property requiredFeatures the `requiredFeatures` tokens (SVG feature URIs),

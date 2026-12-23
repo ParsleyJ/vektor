@@ -423,11 +423,11 @@ public class ReviewRuleTest {
             keys.filterNot { key ->
                 val segments = key.split('/')
                 segments.indices.any { last ->
-                    File(repository, "$PARSER_INTERNAL_PATH/${segments.take(last + 1).joinToString("/")}.kt").isFile
+                    File(repository, parserKeyPath(segments.take(last + 1).joinToString("/"))).isFile
                 }
             }
         assertTrue(keys.isNotEmpty(), "no parser row keys found in ${rows.path}")
-        assertEquals(emptyList(), stale, "parser rows whose key names no file under $PARSER_INTERNAL_PATH")
+        assertEquals(emptyList(), stale, "parser rows whose key names no file under $PARSER_INTERNAL_PATH or $PARSER_DOMAIN_PATH")
     }
 
     @Test

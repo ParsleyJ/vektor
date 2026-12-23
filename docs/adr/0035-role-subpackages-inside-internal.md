@@ -44,7 +44,8 @@ without one.
    work: `domain` holds only passes over the library's object model.
 
 2. **Dependencies point inward: inbound → domain ← outbound.** `domain`
-   depends only on the area's own domain and on core model types. Outbound
+   depends only on the area's own domain, on core model types and on the
+   model's public edit API (`vektor-build`). Outbound
    implementations depend on the ports `domain` declares. A port is declared
    by the domain that calls it. An adapter never
    imports a peer adapter, inbound or outbound.

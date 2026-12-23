@@ -220,7 +220,16 @@ submodule (Open).
 | S0 | Characterization | delicate (test design) | Replay corpus case (D2 A), done separately. Main sources unchanged. | none | 194 / 7 | Test-only commit |
 | S1 | Writer | mechanical | **Done and merged.** All 11 files of `core.writer.internal` → `core.writer.internal.inbound` (D5), same names and bodies; shared ADR-0035 wording. | `CORE_WRITER_PATH` | 194 / 6 | Revert one commit |
 | S2 | Parser move | delicate (silent exemption loss, size) | All 44 files → `parser.internal.inbound.svg` and its four subpackages per "S2 package assignment", bodies unchanged (`ConditionalProcessing.kt` included; S3 moves it to domain). The test files in package `parser.internal` move to the package of what they test; the other parser tests re-import. `VektorParser.kt`, `ParserKoin.kt`, W4, living docs, ADR-0035 and ownership-map edits above. | `PARSER_INTERNAL_PATH` → `inbound/svg`, rows keyed on `dir/File`, row-existence check; Detekt rows 85, 87 | 194 / 5 | Revert one commit; code, constant and baseline rows change together |
-| S3 | Domain extraction | delicate (body extraction, signatures) | `ConditionalProcessing.kt` → `parser.internal.domain` with W1; `ConditionalEvaluatorTest` imports domain. Out of inbound `SvgParser.kt`: the apply loop, the geometry appliers and `NodeCascadeUpdate` → domain `CascadeApplication.kt` as `applyCascadeUpdates(root, updates)`; `GeometryUpdate` (W3) → the same file. `applyDataAttributes` → domain `DataAttributeApplication.kt` with W2. Inbound keeps `applyCssCascade` (collect, then call domain) and `readDataAttributes`. | `parserFile()` also accepts the domain directory, so the `ConditionalProcessing` row matches there; Detekt row 85 follows the file (check K-07 count) | 194 / 5 | Revert one commit |
+| S3 | Domain extraction | delicate (body extraction, signatures) | **Done.** `ConditionalProcessing.kt` → `parser.internal.domain` with W1; `ConditionalEvaluatorTest` imports domain. Out of inbound `SvgParser.kt`: the apply loop, the geometry appliers and `NodeCascadeUpdate` → domain `CascadeApplication.kt` as `applyCascadeUpdates(root, updates)`; `GeometryUpdate` (W3) → the same file. `applyDataAttributes` → domain `DataAttributeApplication.kt` with W2. Inbound keeps `applyCssCascade` (collect, then call domain) and `readDataAttributes`. | `parserFile()` also accepts the domain directory, so the `ConditionalProcessing` row matches there; Detekt row 85 follows the file (check K-07 count) | 194 / 5 | Revert one commit |
+
+S3 evidence: the moved declarations differ from their originals (indentation
+ignored) only by the W1 and W2 parameters, `NodeCascadeUpdate` going from
+private to internal, and KDoc links that named the old location. W1 threads
+the three values through the private walkers, so the `collectRemovals`
+dispatcher is gone (it would exceed `LongParameterList`); its two callers pick
+the walker directly. A parse allocates what it did before. The domain imports nothing from
+inbound or di. K-07 stays at 671 exempted sites and 0 findings, Detekt row 85
+follows the file, the final gate reads 194 / 5, and replay passes.
 
 S1 is done. S3 follows S2. S2 stays one commit: a partial
 move would leave `parser.internal` open and `parserFile()` half changed.

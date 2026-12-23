@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.parser.internal.inbound.svg
+package com.parsleyj.vektor.parser.internal.domain
 
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.model.ConditionalProcessing
@@ -30,7 +30,6 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.ParseContext
 import com.parsleyj.vektor.remove
 
 /**
@@ -40,7 +39,7 @@ import com.parsleyj.vektor.remove
  * **Behaviour:**
  * - If [root]'s own conditional attributes fail, returns a root with no
  *   children (blank canvas).
- * - For each group flagged as a `<switch>` in [ParseContext.switchGroups]:
+ * - For each group flagged as a `<switch>` in [switchGroups]:
  *   keeps the FIRST direct child whose conditional attributes all pass; all
  *   other children are removed. If no child passes the group is emptied.
  * - Outside `<switch>`: renderable nodes (`<g>`, graphics, `<use>`, `<image>`,
@@ -54,21 +53,24 @@ import com.parsleyj.vektor.remove
  * Called at parse time, after the CSS cascade and before `Build.document`, so
  * the downstream projection pipeline never sees the pruned subtrees.
  *
- * @param ctx the parse context carrying [ParseContext.conditionalAttrs],
- *   [ParseContext.switchGroups], and [ParseContext.systemLanguages].
+ * @param conditionalAttrs the conditional attributes recorded per node.
+ * @param switchGroups the groups parsed from `<switch>` elements.
+ * @param systemLanguages the configured user languages for `systemLanguage`.
  * @param root the post-cascade root to prune.
  * @return the pruned root; equal to [root] when nothing was removed.
  */
 internal fun applyConditionalProcessing(
-    ctx: ParseContext,
+    conditionalAttrs: Map<NodeId, ConditionalProcessing>,
+    switchGroups: Set<NodeId>,
+    systemLanguages: List<String>,
     root: SvgSvg,
 ): SvgSvg {
     // Root evaluation: if the root svg's own conditional attrs fail, produce
     // an empty document (blank canvas). Matches the resvg oracle for on-svg.svg.
     // SvgSvg.copy() is internal to its module, so we use the same remove-via-doc
     // mechanism as the regular prune path: collect all direct-child ids and remove them.
-    val rootCp = ctx.conditionalAttrs[root.nodeId]
-    if (!evaluateConditional(rootCp, ctx.systemLanguages)) {
+    val rootCp = conditionalAttrs[root.nodeId]
+    if (!evaluateConditional(rootCp, systemLanguages)) {
         if (root.children.isEmpty()) {
             return root
         }
@@ -81,11 +83,12 @@ internal fun applyConditionalProcessing(
 
     val toRemove = mutableListOf<NodeId>()
     // Walk the root's children — the root itself has already been tested above.
-    collectRemovals(
+    collectOutsideSwitchRemovals(
         container = root,
-        ctx = ctx,
+        conditionalAttrs = conditionalAttrs,
+        switchGroups = switchGroups,
+        systemLanguages = systemLanguages,
         out = toRemove,
-        isSwitch = false,
     )
     if (toRemove.isEmpty()) {
         return root
@@ -99,36 +102,6 @@ internal fun applyConditionalProcessing(
 }
 
 /**
- * Walk [container]'s children, appending NodeIds of nodes that should be pruned
- * into [out].
- *
- * When [isSwitch] is `true`, the children are treated as `<switch>` candidates:
- * the first passing child is kept; all others (including any after the first
- * pass) are collected for removal. Children that are NOT collected for removal
- * are recursed into (to handle nested switches or outside-switch pruning in
- * deeper subtrees).
- *
- * When [isSwitch] is `false`, each renderable child is tested individually: a
- * failing child is added to [out] without recursing (its subtree is removed
- * wholesale); a passing child is recursed into only if it is itself an
- * [SvgContainer]. Definition nodes ([isConditionallyImmune]) are never removed
- * on this path — only recursed into.
- *
- * File-level private fun (not local) per the house rule.
- */
-private fun collectRemovals(
-    container: SvgContainer,
-    ctx: ParseContext,
-    out: MutableList<NodeId>,
-    isSwitch: Boolean,
-) {
-    when {
-        isSwitch -> collectSwitchChildRemovals(container, ctx, out)
-        else -> collectOutsideSwitchRemovals(container, ctx, out)
-    }
-}
-
-/**
  * Switch-collapse: scan [container]'s direct children in document order and keep
  * the FIRST whose [evaluateConditional] passes; collect all others for removal.
  * Recurses into the winner (if it is an [SvgContainer]) so nested
@@ -136,18 +109,20 @@ private fun collectRemovals(
  */
 private fun collectSwitchChildRemovals(
     container: SvgContainer,
-    ctx: ParseContext,
+    conditionalAttrs: Map<NodeId, ConditionalProcessing>,
+    switchGroups: Set<NodeId>,
+    systemLanguages: List<String>,
     out: MutableList<NodeId>,
 ) {
     var winnerFound = false
     for (child in container.children) {
-        val cp = ctx.conditionalAttrs[child.nodeId]
-        val passes = evaluateConditional(cp, ctx.systemLanguages)
+        val cp = conditionalAttrs[child.nodeId]
+        val passes = evaluateConditional(cp, systemLanguages)
         when {
             !winnerFound && passes -> {
                 winnerFound = true
                 // Recurse into the winner for nested conditional handling.
-                recurseIfContainer(child, ctx, out)
+                recurseIfContainer(child, conditionalAttrs, switchGroups, systemLanguages, out)
             }
 
             else -> {
@@ -174,21 +149,23 @@ private fun collectSwitchChildRemovals(
  */
 private fun collectOutsideSwitchRemovals(
     container: SvgContainer,
-    ctx: ParseContext,
+    conditionalAttrs: Map<NodeId, ConditionalProcessing>,
+    switchGroups: Set<NodeId>,
+    systemLanguages: List<String>,
     out: MutableList<NodeId>,
 ) {
     for (child in container.children) {
         if (isConditionallyImmune(child)) {
             // Definition nodes are never removed on the outside-switch path;
             // recurse into them so their own children can still be processed.
-            recurseIfContainer(child, ctx, out)
+            recurseIfContainer(child, conditionalAttrs, switchGroups, systemLanguages, out)
         } else {
-            val cp = ctx.conditionalAttrs[child.nodeId]
-            val passes = evaluateConditional(cp, ctx.systemLanguages)
+            val cp = conditionalAttrs[child.nodeId]
+            val passes = evaluateConditional(cp, systemLanguages)
             if (!passes) {
                 out.add(child.nodeId)
             } else {
-                recurseIfContainer(child, ctx, out)
+                recurseIfContainer(child, conditionalAttrs, switchGroups, systemLanguages, out)
             }
         }
     }
@@ -243,19 +220,24 @@ private fun isConditionallyImmune(node: SvgNode): Boolean =
 
 /**
  * Recurse into [node] if it is an [SvgContainer], deciding the switch /
- * outside-switch mode by consulting [ParseContext.switchGroups].
+ * outside-switch mode by consulting [switchGroups].
  * Non-container nodes (graphics, use, a11y, definitional) have no
  * children to inspect and are skipped.
  */
 private fun recurseIfContainer(
     node: SvgNode,
-    ctx: ParseContext,
+    conditionalAttrs: Map<NodeId, ConditionalProcessing>,
+    switchGroups: Set<NodeId>,
+    systemLanguages: List<String>,
     out: MutableList<NodeId>,
 ) {
     when (node) {
         is SvgContainer -> {
-            val isSwitchGroup = node.nodeId in ctx.switchGroups
-            collectRemovals(container = node, ctx = ctx, out = out, isSwitch = isSwitchGroup)
+            if (node.nodeId in switchGroups) {
+                collectSwitchChildRemovals(node, conditionalAttrs, switchGroups, systemLanguages, out)
+            } else {
+                collectOutsideSwitchRemovals(node, conditionalAttrs, switchGroups, systemLanguages, out)
+            }
         }
 
         // Definitional and leaf nodes — no children to walk for conditional processing.

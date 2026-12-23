@@ -22,6 +22,12 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 internal const val PARSER_INTERNAL_PATH: String =
     "vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg"
 
+/** The parser's domain directory; its files key as `domain/<File>` in the rows. */
+internal const val PARSER_DOMAIN_PATH: String =
+    "vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/domain"
+
+private const val DOMAIN_KEY_PREFIX: String = "domain/"
+
 private val attributeReaders: Set<String> = setOf("readAttr", "readCoordAttr", "readLengthAttr", "warnIfNegative")
 
 // Inline the wire name at direct XML reads; defaults, values and computed names are still checked.
@@ -280,7 +286,7 @@ private fun isParserDataRow(
                 pair.operationReference.text == "to" && pair.right?.text?.startsWith("LengthUnit.") == true
         }
 
-        "ConditionalProcessing/SUPPORTED_SVG_FEATURES" -> {
+        "domain/ConditionalProcessing/SUPPORTED_SVG_FEATURES" -> {
             pair == null && table.calleeExpression?.text == "setOf" &&
                 spelling?.let(svgFeatureName::matches) == true
         }
@@ -347,14 +353,27 @@ internal fun isParserInlineDiagnostic(
 
 /**
  * The rows' key for a parser source: its path under [PARSER_INTERNAL_PATH] without `.kt`, such as
- * `xml/XmlPull` or `SvgParser`, so no two files share a key.
+ * `xml/XmlPull` or `SvgParser`, or `domain/` plus its path under [PARSER_DOMAIN_PATH], so no two
+ * files share a key.
  */
 private fun Source.parserFile(): String? {
-    if (!path.startsWith("$PARSER_INTERNAL_PATH/") || !path.endsWith(".kt")) {
+    if (!path.endsWith(".kt")) {
         return null
     }
-    return path.removePrefix("$PARSER_INTERNAL_PATH/").removeSuffix(".kt")
+    return when {
+        path.startsWith("$PARSER_INTERNAL_PATH/") -> path.removePrefix("$PARSER_INTERNAL_PATH/").removeSuffix(".kt")
+        path.startsWith("$PARSER_DOMAIN_PATH/") -> DOMAIN_KEY_PREFIX + path.removePrefix("$PARSER_DOMAIN_PATH/").removeSuffix(".kt")
+        else -> null
+    }
 }
+
+/** The source path a row key's file part names: the inverse of [parserFile], with `.kt`. */
+internal fun parserKeyPath(fileKey: String): String =
+    if (fileKey.startsWith(DOMAIN_KEY_PREFIX)) {
+        "$PARSER_DOMAIN_PATH/${fileKey.removePrefix(DOMAIN_KEY_PREFIX)}.kt"
+    } else {
+        "$PARSER_INTERNAL_PATH/$fileKey.kt"
+    }
 
 /**
  * Every row key written in [rows] (this file's PSI): the file sets, the [branchSpellings] keys and lookups,
