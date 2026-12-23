@@ -2,7 +2,7 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.parser.internal.parseSvgTransform
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test

@@ -77,19 +77,20 @@ Entry: `suspend fun parse(...)` of class `VektorParser` (called as
 `vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/VektorParser.kt`. Returns
 `ParseResult(doc, issues)`.
 
-Internals live in `com.parsleyj.vektor.parser.internal`:
+Internals live in `com.parsleyj.vektor.parser.internal.inbound.svg` (one inbound
+adapter, ADR-0035) and its subpackages `xml`, `css`, `handlers` and `coercion`:
 
-- `SvgParser.kt` — pull-parser loop and dispatch.
-- `ElementHandlers.kt` — the element-dispatch *table* only (`ElementHandler`,
+- `SvgParser.kt` (root) — pull-parser loop and dispatch.
+- `handlers/ElementHandlers.kt` — the element-dispatch *table* only (`ElementHandler`,
   `elementHandlers`). The `parse*` bodies live in per-family siblings:
   `ContainerHandlers.kt`, `ShapeHandlers.kt`, `TextHandlers.kt`,
   `DefinitionalHandlers.kt`, `ReferenceHandlers.kt`,
   `GradientPatternHandlers.kt`, `MetadataHandlers.kt`, and the
   `Filter*Handlers.kt` set.
-- `*Coercion.kt` (ten domain files: `NumberCoercion.kt`, `PaintCoercion.kt`,
+- `coercion/*Coercion.kt` (ten domain files: `NumberCoercion.kt`, `PaintCoercion.kt`,
   `FontCoercion.kt`, …) — string → typed value parsers (`parseSvgPaint`,
   `parseSvgLength`, …), grouped by attribute domain.
-- `CssStyleSheet.kt` / `CssSelectorModel.kt` / `CssCascade.kt` — the `<style>`
+- `css/CssStyleSheet.kt` / `CssSelectorModel.kt` / `CssCascade.kt` — the `<style>`
   selector cascade (ADR-0011), split into stylesheet+selector parsing,
   the selector model, and specificity/matching/merge respectively; the
   node-level and `filter:`-function property paths sit in
@@ -98,7 +99,7 @@ Internals live in `com.parsleyj.vektor.parser.internal`:
   geometry, and *no selectors survive into the model*.
 - Conditional processing (`<switch>`, `requiredFeatures`, `systemLanguage`) also
   prunes at parse time (ADR-0012).
-- `ParseContext.kt` — the parser's mutable state (viewport stack, issue list,
+- `handlers/ParseContext.kt` — the parser's mutable state (viewport stack, issue list,
   CSS rules, conditional attrs) threaded through every handler.
 
 The parser constructs nodes through `vektor-build`'s `Build` — that is why
@@ -273,9 +274,9 @@ Things that appear everywhere and must be learned once:
 
 | Concern | Files |
 |---|---|
-| Element parsing | [ElementHandlers.kt](vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/ElementHandlers.kt) (dispatch table) + the per-family `*Handlers.kt` siblings (the `parse*` bodies) |
-| Attribute string → typed value | [Parser internals](vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/): `*Coercion.kt` (by domain: number, paint, font, text, clip, …) |
-| CSS cascade | [Parser internals](vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/): `CssStyleSheet.kt` (stylesheet + selector parsing), `CssSelectorModel.kt`, `CssCascade.kt` (specificity, matching, merge) (ADR-0011) |
+| Element parsing | [ElementHandlers.kt](vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg/handlers/ElementHandlers.kt) (dispatch table) + the per-family `*Handlers.kt` siblings (the `parse*` bodies) |
+| Attribute string → typed value | [Parser coercion](vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg/coercion/): `*Coercion.kt` (by domain: number, paint, font, text, clip, …) |
+| CSS cascade | [Parser CSS](vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg/css/): `CssStyleSheet.kt` (stylesheet + selector parsing), `CssSelectorModel.kt`, `CssCascade.kt` (specificity, matching, merge) (ADR-0011) |
 | Node types & lenses | [Model](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/model/) (`SvgNode.kt`, `Shapes.kt`, …) |
 | Style values & cascade semantics | [Style](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/style/) (`Style.kt`; the cascade is `internal/domain/CascadeStyle.kt`) |
 | Paint resolution (gradients, patterns, fallback) | [PaintProjection.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/PaintProjection.kt) — entry point `PaintProjection.projectPaint(…)`. See also `GradientResolution.kt`, `PatternResolution.kt` and `PatternProjection.kt`. |

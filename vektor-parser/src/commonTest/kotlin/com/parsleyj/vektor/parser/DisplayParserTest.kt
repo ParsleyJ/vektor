@@ -4,7 +4,7 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.parser.internal.parseSvgDisplay
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDisplay
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

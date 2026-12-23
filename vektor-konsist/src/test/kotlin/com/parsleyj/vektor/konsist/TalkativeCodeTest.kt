@@ -416,6 +416,21 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-07 parser rows name existing parser files`() {
+        val rows = File(repository, "vektor-konsist/src/test/kotlin/com/parsleyj/vektor/konsist/ParserLiteralSites.kt")
+        val keys = parserRowKeys(KtPsiFactory(sources.first().psi.project, markGenerated = false).createFile(rows.readText()))
+        val stale =
+            keys.filterNot { key ->
+                val segments = key.split('/')
+                segments.indices.any { last ->
+                    File(repository, "$PARSER_INTERNAL_PATH/${segments.take(last + 1).joinToString("/")}.kt").isFile
+                }
+            }
+        assertTrue(keys.isNotEmpty(), "no parser row keys found in ${rows.path}")
+        assertEquals(emptyList(), stale, "parser rows whose key names no file under $PARSER_INTERNAL_PATH")
+    }
+
+    @Test
     public fun `K-07 exempts spelling at writer name sites but not values or lookups`() {
         val source =
             fixture(
@@ -491,7 +506,7 @@ public class ReviewRuleTest {
             )
         assertEquals(
             listOf("\"root\"", "\"nested\"", "\"rect\""),
-            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/ElementHandlers.kt")).map { it.element.text },
+            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/handlers/ElementHandlers.kt")).map { it.element.text },
         )
         assertEquals(4, magicLiterals(source).size)
     }
@@ -512,7 +527,7 @@ public class ReviewRuleTest {
             )
         assertEquals(
             listOf("\"fallback\"", "\"data-\$key\"", "\"id\"", "\"use\"", "\"href\""),
-            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/ReferenceHandlers.kt")).map { it.element.text },
+            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/handlers/ReferenceHandlers.kt")).map { it.element.text },
         )
         assertEquals(7, magicLiterals(source).size)
     }
@@ -531,7 +546,7 @@ public class ReviewRuleTest {
             )
         assertEquals(
             listOf("\"alias\"", "\"square\""),
-            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/StrokeCoercion.kt")).map { it.element.text },
+            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/coercion/StrokeCoercion.kt")).map { it.element.text },
         )
         assertEquals(3, magicLiterals(source).size)
     }

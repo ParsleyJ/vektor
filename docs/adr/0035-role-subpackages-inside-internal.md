@@ -36,7 +36,11 @@ without one.
    ```
 
    Every package under `<area>.internal` is one of these four role packages
-   or a subpackage of one. Parsing or serializing a text format is not domain
+   or a subpackage of one. The first segment under `inbound` or `outbound`
+   names one adapter, and deeper subpackages belong to it: the parser's
+   `parser.internal.inbound.svg` with `svg.xml`, `svg.css`, `svg.handlers`
+   and `svg.coercion` is one adapter whose packages may import each other.
+   Parsing or serializing a text format is not domain
    work: `domain` holds only passes over the library's object model.
 
 2. **Dependencies point inward: inbound → domain ← outbound.** `domain`
@@ -53,9 +57,10 @@ without one.
    stateless, constructor-injected and bound in the module's Koin declaration
    (ADR-0030). Their names use the ADR-0029 stage verbs (`LoadAssets`,
    `HitTestPointer`, `ProjectScene`).
-4. **The public module class is the inbound facade.** `VektorParser`,
-   `VektorPipeline` and `VektorRasterizer` call use cases; they gain no new
-   public API. Facades, meaning main-source files in a package without an
+4. **The public module class is the inbound facade.** `VektorPipeline` and
+   `VektorRasterizer` call use cases; `VektorParser` hands the caller's text
+   to its inbound parser (`parser.internal.inbound.svg`), which builds the
+   model and runs the domain passes. They gain no new public API. Facades, meaning main-source files in a package without an
    `internal` segment, may reference their own module's `di` entry points:
    that is how the wiring reaches callers. `vektor-compose` stays container-free (ADR-0002) and wires what
    it needs by constructor.

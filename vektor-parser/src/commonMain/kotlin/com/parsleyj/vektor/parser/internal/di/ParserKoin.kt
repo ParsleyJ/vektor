@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser.internal.di
 
-import com.parsleyj.vektor.parser.internal.SvgParser
-import com.parsleyj.vektor.parser.internal.SvgParserFactory
+import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParser
+import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParserFactory
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication

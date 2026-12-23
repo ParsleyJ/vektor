@@ -3,7 +3,7 @@ package com.parsleyj.vektor.parser
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.style.FontStretch
-import com.parsleyj.vektor.parser.internal.parseSvgFontStretch
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontStretch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

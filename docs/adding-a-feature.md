@@ -22,14 +22,14 @@ Work the pipeline top to bottom; each stage has a test seam.
      to `Style` (`Style.kt`), decide inheritance in `style/internal/domain/CascadeStyle.kt`, and
      give it a resolved default in `SvgInitialValues` — *not* in
      `Style.INITIAL` unless it genuinely cascades from the root.
-2. **String → typed value** ([parser](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/) `*Coercion.kt` files, split by
+2. **String → typed value** ([parser](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg/coercion/) `*Coercion.kt` files, split by
    attribute domain — numbers in `NumberCoercion.kt`, paints in
    `PaintCoercion.kt`, fonts in `FontCoercion.kt`, …)
    - Add or reuse a `parseSvg*` coercion. Check the existing helpers first —
      lengths, numbers, paints, angles, and lists all exist; a new grammar is
      rare. Invalid input never throws: return null and let the caller report an
      `SvgIssue`.
-3. **Read it** ([parser internals](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/))
+3. **Read it** ([parser handlers](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg/handlers/))
    - Element-specific attribute: the element's `parse*` handler in the family
      file that owns it (`ShapeHandlers.kt`, `TextHandlers.kt`,
      `ContainerHandlers.kt`, …); `ElementHandlers.kt` holds only the dispatch
@@ -74,7 +74,7 @@ Everything in section A, plus:
    exhaustive `when` over the hierarchy — **that is the feature**: the compiler
    is handing you the complete list of dispatch sites to visit (projection,
    edits, expansion, samples). Do not silence any branch with a default.
-2. **Handler + dispatch** ([parser internals](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/)) — a `parse<Element>`
+2. **Handler + dispatch** ([parser handlers](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg/handlers/)) — a `parse<Element>`
    function in the matching `*Handlers.kt` family file, plus its tag-name entry
    in the `elementHandlers` table in `ElementHandlers.kt`.
 3. **Build factory** ([Build.kt](../vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/Build.kt)) — add the `Build.*` factory
