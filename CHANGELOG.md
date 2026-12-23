@@ -65,6 +65,11 @@ any artifact publishing happen separately.
 - A cancelled asset load stops once its `AssetResolver` returns, even when the
   resolver ignores cancellation. Changing a `Vektor` or `rememberSvgPainter`
   document no longer lets the previous document's late load replace the new one.
+- Re-projection after an edit no longer reuses stale output for an unchanged element.
+  This happened under an ancestor whose `transform` changed, or after the root `viewBox` changed.
+  - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
+  - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
+  - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
 
 ### Added — core capabilities
 
