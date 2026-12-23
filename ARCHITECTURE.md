@@ -205,9 +205,10 @@ result in `render/PreparedSvg.kt` for reuse.
 Drawing: `VektorRasterizer.draw` → the injected `TreeRenderer`
 (`render/ComposeCanvasRenderer.kt`) walks the
 `Renderable` tree onto a Compose `DrawScope`. Platform-specific pieces are
-expect/actual: effects (`RenderWithEffect.*`), masks (`RenderWithMask.*`),
-gradient/pattern brushes, text measurement (`TextMeasure.*`), PNG encoding
-(`internal/EncodeImage.*`).
+expect/actual in `render/internal/outbound`: effects (`RenderWithEffect.*`),
+masks (`RenderWithMask.*`), gradient/pattern brushes (`GradientBrush.*`,
+`PatternBrush.*`), image decoding (`ImageDecoding.*`), text measurement
+(`TextMeasure.*`), PNG encoding (`EncodeImage.*`).
 
 **The `skikoMain` source set** is this module's one custom KMP wrinkle: an
 intermediate source set grouping every Skiko-backed target (JVM, JS, WasmJs,

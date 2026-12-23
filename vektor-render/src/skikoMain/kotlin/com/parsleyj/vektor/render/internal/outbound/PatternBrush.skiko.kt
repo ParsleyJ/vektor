@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.render.TreeRenderer
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Matrix33

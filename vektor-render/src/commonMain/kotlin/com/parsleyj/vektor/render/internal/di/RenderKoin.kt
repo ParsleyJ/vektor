@@ -7,7 +7,6 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.render.ComposeCanvasRenderer
-import com.parsleyj.vektor.render.PathTranslator
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
@@ -19,10 +18,11 @@ import com.parsleyj.vektor.render.internal.inbound.NestedSvgRasterizerFactory
 import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
 import com.parsleyj.vektor.render.internal.outbound.HeadlessTextMeasurement
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.render.internal.outbound.PathTranslator
 import com.parsleyj.vektor.render.internal.outbound.PlatformDroppedEffectReporter
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgRasterizer
-import com.parsleyj.vektor.render.platformTextMeasurer
+import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication

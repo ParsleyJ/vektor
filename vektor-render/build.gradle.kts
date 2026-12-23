@@ -98,16 +98,6 @@ tasks.named<Test>("jvmTest") {
     jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
 }
 
-// Compose-ui-graphics' wasm bundle pulls in skiko via webpack, which the
-// current karma-based wasm test runner can't load — the underlying karma
-// process for wasm tests crashes before any tests run (skiko bundle never
-// finishes loading). JS works (chrome-headless loads skiko fine), JVM is
-// the primary gate per AC, and real cross-target rendering is in place.
-// Disable the wasm browser test entirely until
-// compose-multiplatform's wasm-karma test infra catches up; JVM + JS are
-// exercised by allTests.
-tasks.matching { it.name == "wasmJsBrowserTest" }.configureEach { enabled = false }
-
 // Device tests on a connected Android device, opted in with `-PandroidDeviceTests=true`
 // (run `connectedAndroidDeviceTest`). They reuse `commonTest`. Without that value the
 // build is unchanged. Release AARs must come from a separate build without the flag.

@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render.internal
+package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap

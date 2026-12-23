@@ -1,7 +1,8 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.Brush
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.render.TreeRenderer
 
 /**
  * Build a tiling [Brush] from a resolved `<pattern>`.

@@ -120,7 +120,7 @@ class DensityPaddingRasterizeTest {
     //
     // Expected geometry:
     //   pixelWidth = pixelHeight = round(64 * 2) = 128.
-    //   documentFit: viewBoxFit(64×64, Size(128,128)) → uniform scale 2.
+    //   headlessContentFit: viewBoxFit(64×64, Size(128,128)) → uniform scale 2.
     //   viewBox x=0..32 → canvas x=0..64 (left half of 128 bitmap).
     //
     //   Pixel (40, 64): canvas x=40 ≡ viewBox x=20 (inside the red rect).

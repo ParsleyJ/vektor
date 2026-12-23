@@ -55,15 +55,13 @@ import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
-import com.parsleyj.vektor.render.internal.encodeImage
+import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
+import com.parsleyj.vektor.render.internal.outbound.encodeImage
 import com.parsleyj.vektor.render.reportDroppedEffectPrimitives
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
-
-/** Highest encoder quality for lossy formats; the default for lossy encoding. */
-internal const val MAX_QUALITY: Int = 100
 
 /**
  * The `:vektor-render` entry points: headless rasterization ([rasterize],
@@ -652,41 +650,6 @@ private fun resolveViewById(
         null,
         -> null
     }
-}
-
-/**
- * Computes the viewBox-to-canvas fit affine for the headless rasterize path,
- * mapping the document's viewBox user-space into a [width] × [height] pixel
- * canvas.
- *
- * Unlike the Compose adapter (which derives fit from a caller-supplied
- * `ContentScale` + `Alignment`), `rasterize` honours the document's **own**
- * `preserveAspectRatio`: the caller controls geometry purely through [width] /
- * [height], and the SVG decides how its viewBox fits that box. This is the
- * behaviour the resvg acceptance suite exercises.
- *
- * - `document.root.viewBox == null` → returns [Affine.identity] (the tree is
- *   already in the only meaningful coordinate space).
- * - otherwise → returns `viewBoxFit(viewBox, Size(width, height),
- *   document.root.preserveAspectRatio)`.
- *
- * @param document the document whose root carries the `viewBox` and
- *   `preserveAspectRatio`.
- * @param width target canvas width in pixels.
- * @param height target canvas height in pixels.
- * @return an [Affine] mapping viewBox user-space points to canvas pixels.
- */
-internal fun documentFit(
-    document: SvgDocument,
-    width: Int,
-    height: Int,
-): Affine {
-    val viewBox = document.root.viewBox ?: return Affine.identity()
-    return viewBoxFit(
-        viewBox,
-        CoreSize(width.toFloat(), height.toFloat()),
-        document.root.preserveAspectRatio,
-    )
 }
 
 /**

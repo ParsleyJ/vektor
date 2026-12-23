@@ -457,7 +457,7 @@ private fun isExemptInlineData(
             }
         }
 
-        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/ComposeInterop.kt" -> {
+        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/ComposeInterop.kt" -> {
             function == "toComposeMatrix" &&
                 literal.getStrictParentOfType<KtArrayAccessExpression>()?.indexExpressions?.contains(literal) == true
         }
