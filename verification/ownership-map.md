@@ -30,7 +30,7 @@ Total corrections: 14 (C-01 to C-14). The ones that matter most:
 | C-10 | S1 | Mask and filter are kept by same-id wrapper recursion; blend is kept only on path envelopes; image and text envelopes keep only opacity and clip |
 | C-11 | A2 | The platform decoder is tried before SVG sniffing; nested parse errors are swallowed by `catch (_: Exception)`; every nested document fills a document-cache LRU slot |
 | C-12 | K1 | `RenderKoin` binds the public `VektorParser.Default` and `VektorPipeline.Default`, so the core projection cache is shared with render through an instance, not a Koin lookup |
-| C-13 | §1.5 | `verification/consumers` is a composite build that substitutes five library modules. Konsist does not scan it |
+| C-13 | §1.5 | `verification/consumers` is a composite build that substitutes five library modules. Konsist scans `jvm-kotlin`, `replay` and `perf`, not `jvm-java` |
 | C-14 | §4 | `WriteScope.issues` (`writer/internal/inbound/Xml.kt:29`) was missing |
 
 ## 1. Module edges
@@ -151,7 +151,7 @@ All are declared in `vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/
 
 ### 1.5 Out-of-tree composite build (C-13)
 
-`verification/consumers` is a separate Gradle build (`verification/consumers/settings.gradle.kts:11`), started with `-PvektorRoot=<worktree>`. It is not one of the 13 projects and Konsist does not scan it.
+`verification/consumers` is a separate Gradle build (`verification/consumers/settings.gradle.kts:11`), started with `-PvektorRoot=<worktree>`. It is not one of the 13 projects. Konsist scans `jvm-kotlin`, `replay` and `perf`, but not `jvm-java`.
 
 | Consumer | Provider | Kind | Declared at |
 | --- | --- | --- | --- |
@@ -445,7 +445,7 @@ Code with no area and no invariant row: a11y accessors (`core/A11y.kt:18,32`), p
 | B1 | Friend grant is whole-module at compiler level (§1.3) | Yes | The manifest must enumerate the 11 symbols (§1.3.1) as the only allowed friend accesses. Konsist sees imports, not resolved call targets, so member and extension calls such as `doc.setAttrInternal(...)` need resolved-symbol checking (Analysis API, as the per-module detekt tasks already use) or an import-plus-name heuristic. Proving that a hidden friend grant fails needs a canary use of an unlisted core internal |
 | B2 | KSP string edge to `DslTwin` (§1.4) | Partly | It is invisible to import scans. Record it as a manual entry, and check that the literal equals `DslTwin`'s FQN, or the entry goes stale silently on a rename |
 | B3 | No role packages exist (§2) | No | Role-package checks start vacuous. Write each rule with a canary fixture (an illegal sibling-adapter import and a qualified call) so it can be shown to fail before any package moves |
-| B4 | Konsist does not scan `verification/consumers` (§1.5) | Decision needed | Either add it to `scannedModules` (`vektor-konsist/build.gradle.kts:18-19`) or record it as excluded tooling. It consumes only public API, so excluding it is safe |
+| B4 | Konsist did not scan `verification/consumers` (§1.5) | Resolved | `jvm-kotlin`, `replay` and `perf` are in `scannedModules` (`vektor-konsist/build.gradle.kts`). `jvm-java` has no Kotlin source |
 | B5 | `vektor-test-support` exports `kotlin.test` from commonMain (edge 25) | No | Record it as an intentional test-only module edge, or the manifest's source-set column misclassifies it as production |
 | B6 | `RenderKoin` binds other modules' `Default` instances (K1) | No | Record it as an assembly edge of access kind "public instance", so a container-isolation check does not flag it |
 | B7 | Mokkery and Compose compiler plugins (§1.2) | No | The manifest's variant column needs to distinguish compiler-plugin edges from library edges |
