@@ -192,8 +192,10 @@ Gaps for S0 (test-only, `vektor-compose/src/commonTest/.../composition/`):
    unnoticed.
 2. **SlotHitShapes invalidation by clip chain.** Replace the document so the ancestor `clipPath`
    changes, keep the slot, and tap the newly clipped-away area.
-3. **Clipping turned off and slot removal.** Switch a clipped slot to `SlotClipping.None` (removal
-   path :84–87), and remove a slot and re-add it with the same key (`retain` :98).
+3. **Clipping turned off and slot removal.** Switch a clipped slot to `SlotClipping.None` (:78–87),
+   and remove a slot and re-add it with the same key. The two evictions, `shapes.remove` (:85) and
+   `retain` (:98), only free memory, so no test can pin them: a cached shape is returned only when its
+   clip chain and template box still match, and a re-added slot has a new marker.
 4. **Query edge cases.** `templateToScreen`, `slotTransform` and `slotBounds` are `null` before the
    first layout, `null` for an undeclared key and for a slot whose anchor is missing
    (`VektorViewState.kt:42–80`). After a geometry-only change, `slotBounds` follows the new geometry
