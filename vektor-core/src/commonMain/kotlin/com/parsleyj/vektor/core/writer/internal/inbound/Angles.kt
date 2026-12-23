@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.writer.internal
+package com.parsleyj.vektor.core.writer.internal.inbound
 
 import kotlin.math.PI
 

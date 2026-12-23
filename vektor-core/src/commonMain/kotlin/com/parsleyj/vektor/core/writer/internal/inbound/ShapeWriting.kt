@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.writer.internal
+package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.model.SvgCircle

@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.writer.internal
+package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit

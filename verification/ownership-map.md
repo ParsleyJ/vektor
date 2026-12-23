@@ -31,7 +31,7 @@ Total corrections: 14 (C-01 to C-14). The ones that matter most:
 | C-11 | A2 | The platform decoder is tried before SVG sniffing; nested parse errors are swallowed by `catch (_: Exception)`; every nested document fills a document-cache LRU slot |
 | C-12 | K1 | `RenderKoin` binds the public `VektorParser.Default` and `VektorPipeline.Default`, so the core projection cache is shared with render through an instance, not a Koin lookup |
 | C-13 | §1.5 | `verification/consumers` is a composite build that substitutes four library modules. Konsist does not scan it |
-| C-14 | §4 | `WriteScope.issues` (`writer/internal/Xml.kt:29`) was missing |
+| C-14 | §4 | `WriteScope.issues` (`writer/internal/inbound/Xml.kt:29`) was missing |
 
 ## 1. Module edges
 
@@ -181,7 +181,7 @@ The replay harness imports only public symbols (`spliceSlots`, `VektorRasterizer
 | `core.projection` | 18 | `Renderable`, projection walk, `ProjectionCache`, defs epoch, culling, `ExpandUses`, `hitTest`, `SlotSplice`, `ToCanvas` | Public API plus internal members |
 | `core.projection.internal` | 17 | Per-concern projections, `FilterGraphBuilder` | Internal |
 | `core.style` | 24 | `Style`, descriptor table, `CascadeStyle`, resolved style | Public API plus internal members |
-| `core.writer.internal` | 11 | SVG serialization | Internal |
+| `core.writer.internal.inbound` | 11 | SVG serialization | Internal |
 
 ### Other modules
 
@@ -228,7 +228,7 @@ Row IDs (D, P, J, S, A, R, C, K, plus W, F, E for the added rows) are referenced
 | P3 | Issues accumulate in emission order; lenient returns partial, strict throws on first error | `ParseContext`, `SvgParser.finalize` (140-151) | `VektorParser.parse`, `rasterizeSvg` | Issue list | n/a | `ParseTest`, `UnsupportedFeaturesTest` | Public: `ParseResult.issues`, `unsupportedFeatures` | Delegate back to `SvgParser.finalize` | |
 | P4 | CSS is resolved at parse time; `CssPolicy.None` disables it; no selector survives into the document | `CssCascade.matchAndMerge` (`CssCascade.kt:234`), `applyCssCascade` (180) | `SvgParser.parse` | Scratch folders | n/a | `CssCascadeStagesTest`, `CssStyleBlockParseTest`, `CssAttributeOperatorSelectorTest` | Public: `CssPolicy` | Delegate back to `CssCascade.matchAndMerge` | |
 | P5 | `<switch>` and conditional attributes are resolved after cascade, before document construction | `parser/internal/ConditionalProcessing.kt` | `SvgParser.parse` (128) | None | n/a | `ConditionalEvaluatorTest`, `ConditionalPruneTest` | None public | Delegate back to `ConditionalProcessing` | |
-| W1 | Serialization is a pure function of the document; dropped constructs are reported, not thrown | `writeSvg` (`core/SvgWriter.kt:34`), `WriteScope` (`writer/internal/Xml.kt:28`) | public callers, replay harness | `WriteScope.issues` per call | n/a | `SvgWriterTest`, `SvgWriterCorpusRoundTripTest`, `SvgWriterWellFormedTest` (all in vektor-parser tests) | Public: `writeSvg`, `SvgWriteResult` | Delegate back to `writeSvg` | Added row: area 3 names `SvgWriter`; the draft had no row |
+| W1 | Serialization is a pure function of the document; dropped constructs are reported, not thrown | `writeSvg` (`core/SvgWriter.kt:34`), `WriteScope` (`writer/internal/inbound/Xml.kt:28`) | public callers, replay harness | `WriteScope.issues` per call | n/a | `SvgWriterTest`, `SvgWriterCorpusRoundTripTest`, `SvgWriterWellFormedTest` (all in vektor-parser tests) | Public: `writeSvg`, `SvgWriteResult` | Delegate back to `writeSvg` | Added row: area 3 names `SvgWriter`; the draft had no row |
 
 ### 3.3 Projection pipeline and caches
 
@@ -316,7 +316,7 @@ Every production field-level `var`, mutable collection, lock or cache outside a 
 | `ClipLifter` (`projection/SlotSplice.kt:328`) | `unliftable` (331) | set | scratch | Per splice |
 | `PaintWalk` (`projection/SlotSplice.kt:474`) | 478-482 | maps + list | scratch | Per splice |
 | `StyleAccumulator` (`style/StyleProps.kt:652`) | 51 vars (653-703) | vars | scratch | Per merge / fold |
-| `WriteScope` (`writer/internal/Xml.kt:28`) | `issues` (29) | list | scratch | Per `writeSvg` (C-14) |
+| `WriteScope` (`writer/internal/inbound/Xml.kt:28`) | `issues` (29) | list | scratch | Per `writeSvg` (C-14) |
 
 ### vektor-build, vektor-parser
 
