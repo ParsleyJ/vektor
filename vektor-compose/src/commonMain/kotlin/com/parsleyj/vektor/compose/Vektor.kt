@@ -29,6 +29,16 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
 import com.parsleyj.vektor.compose.internal.domain.viewZoom
+import com.parsleyj.vektor.compose.internal.inbound.LinkOverlayBox
+import com.parsleyj.vektor.compose.internal.inbound.SlotHost
+import com.parsleyj.vektor.compose.internal.inbound.SlotIssueReporter
+import com.parsleyj.vektor.compose.internal.inbound.TemplateTapBox
+import com.parsleyj.vektor.compose.internal.inbound.anyLink
+import com.parsleyj.vektor.compose.internal.inbound.collectInputTargets
+import com.parsleyj.vektor.compose.internal.inbound.collectLinkTargets
+import com.parsleyj.vektor.compose.internal.inbound.publishFit
+import com.parsleyj.vektor.compose.internal.inbound.publishedFrame
+import com.parsleyj.vektor.compose.internal.inbound.withView
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgIssue

@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.compose
+package com.parsleyj.vektor.compose.internal.inbound
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -15,6 +15,9 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.unit.DpSize
+import com.parsleyj.vektor.compose.SlotClipping
+import com.parsleyj.vektor.compose.SlotGeometry
+import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.internal.domain.OverlayPlacement
 import com.parsleyj.vektor.compose.internal.domain.overlayPlacement
 import com.parsleyj.vektor.core.model.NodeId

@@ -29,7 +29,8 @@ import kotlin.test.assertTrue
 /**
  * RED: the `onLinkActivate` activation hook on the [Vektor]
  * composable (`Vektor.kt`). The parameter exists so hosts can opt into
- * `<a>` hyperlink activation, and [com.parsleyj.vektor.compose.collectLinks]
+ * `<a>` hyperlink activation, and
+ * [com.parsleyj.vektor.compose.internal.inbound.collectLinks]
  * already resolves every activatable region on each projection — but
  * nothing yet lays a click-catching overlay over those regions (see
  * `Vektor.kt`'s `onLinkActivate` KDoc: "no region is dispatched to

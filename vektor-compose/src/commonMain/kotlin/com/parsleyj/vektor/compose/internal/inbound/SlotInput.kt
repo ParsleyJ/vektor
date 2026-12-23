@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.compose
+package com.parsleyj.vektor.compose.internal.inbound
 
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.Modifier
@@ -14,6 +14,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.compose.SlotClipping
 import com.parsleyj.vektor.compose.internal.domain.inverseOrNull
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.NodeId

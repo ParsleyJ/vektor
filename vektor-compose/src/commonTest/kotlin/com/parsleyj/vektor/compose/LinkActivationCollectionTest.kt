@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.compose
 
+import com.parsleyj.vektor.compose.internal.inbound.collectLinks
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
@@ -22,7 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * RED: `collectLinks` (`Link.kt`) is the pure, non-Compose
+ * RED: `collectLinks` (`internal/inbound/Link.kt`) is the pure, non-Compose
  * unit that walks a projected tree and resolves every activatable `<a>`
  * region; a link's children keep drawing normally.
  *

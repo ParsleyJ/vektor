@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.compose
+package com.parsleyj.vektor.compose.internal.inbound
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -17,6 +17,14 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
+import com.parsleyj.vektor.compose.DefaultVektorSlotScope
+import com.parsleyj.vektor.compose.LocalVektorInstrumentation
+import com.parsleyj.vektor.compose.SlotClipping
+import com.parsleyj.vektor.compose.SlotGeometry
+import com.parsleyj.vektor.compose.SlotPlacement
+import com.parsleyj.vektor.compose.VektorInstrumentation
+import com.parsleyj.vektor.compose.VektorSlotScope
+import com.parsleyj.vektor.compose.VektorViewState
 import com.parsleyj.vektor.compose.internal.domain.OverlayPlacement
 import com.parsleyj.vektor.compose.internal.domain.overlayPlacement
 import com.parsleyj.vektor.core.Severity

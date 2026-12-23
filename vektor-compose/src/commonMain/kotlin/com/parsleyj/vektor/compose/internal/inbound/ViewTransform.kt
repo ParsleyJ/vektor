@@ -1,0 +1,58 @@
+package com.parsleyj.vektor.compose.internal.inbound
+
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import com.parsleyj.vektor.compose.VektorViewState
+import com.parsleyj.vektor.compose.composeContentFit
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+
+/** Runs [block] with [view] applied on top of the current transform. */
+internal inline fun DrawScope.withView(
+    view: Affine,
+    block: DrawScope.() -> Unit,
+) {
+    withTransform({ transform(view.toComposeMatrix()) }, block)
+}
+
+/** [this] as a Compose [Matrix]. */
+internal fun Affine.toComposeMatrix(): Matrix =
+    Matrix().apply {
+        values[Matrix.ScaleX] = a
+        values[Matrix.SkewY] = b
+        values[Matrix.SkewX] = c
+        values[Matrix.ScaleY] = d
+        values[Matrix.TranslateX] = e
+        values[Matrix.TranslateY] = f
+    }
+
+/**
+ * Publishes into [viewState] the content fit of the size this node is measured at, so the
+ * geometry queries know it before the first draw.
+ */
+internal fun Modifier.publishFit(
+    viewState: VektorViewState,
+    viewBox: Rect?,
+    contentScale: ContentScale,
+    alignment: Alignment,
+): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        viewState.fit =
+            composeContentFit(
+                viewBox = viewBox,
+                canvasSize = Size(placeable.width.toFloat(), placeable.height.toFloat()),
+                contentScale = contentScale,
+                alignment = alignment,
+                layoutDirection = layoutDirection,
+            )
+        layout(placeable.width, placeable.height) {
+            placeable.place(0, 0)
+        }
+    }
