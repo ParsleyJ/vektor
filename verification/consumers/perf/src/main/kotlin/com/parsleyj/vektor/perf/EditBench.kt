@@ -1,12 +1,14 @@
 package com.parsleyj.vektor.perf
 
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.hex
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
@@ -15,6 +17,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.set
+import kotlinx.coroutines.runBlocking
 import kotlin.system.exitProcess
 
 // Diagnostic projection-edit microbenchmark: public API only, never gates. See verification/edit-bench.sh.
@@ -41,6 +44,11 @@ private const val ROOT_FILL_A: String = "#cc3333"
 private const val ROOT_FILL_B: String = "#33cc33"
 private const val STROKE_A: String = "#000000"
 private const val STROKE_B: String = "#ffffff"
+private const val SYNTHETIC_NODES: Int = 100
+private const val STYLE_BLOCK: String =
+    "<style>circle{stroke:#000000}.c{fill:#ff0000}#first{opacity:0.5}</style>"
+private const val CASE_PARSE_STYLE: String = "parse-style"
+private const val CASE_WRITE: String = "write"
 private const val CASE_SAME: String = "same-document"
 private const val CASE_LEAF_GEOMETRY: String = "leaf-geometry-set"
 private const val CASE_LEAF_STROKE: String = "leaf-stroke-set"
@@ -99,8 +107,18 @@ private fun buildBenchDoc(): BenchDoc {
     )
 }
 
-private fun benchCases(): List<BenchCase> =
-    listOf(
+/** The synthetic document plus a `<style>` block whose type, class and id selectors match its elements. */
+private fun styledSyntheticSvg(): String =
+    buildSyntheticSvg(SYNTHETIC_NODES)
+        .replaceFirst(">", ">$STYLE_BLOCK")
+        .replace("<circle ", "<circle class=\"c\" ")
+        .replace("<rect ", "<rect class=\"c\" ")
+        .replaceFirst("<circle ", "<circle id=\"first\" ")
+
+private fun benchCases(): List<BenchCase> {
+    val styledSvg = styledSyntheticSvg()
+    val parsed = runBlocking { VektorParser.parse(buildSyntheticSvg(SYNTHETIC_NODES)).doc }
+    return listOf(
         BenchCase(CASE_SAME) { doc, _, _ -> BenchFrame(doc, VektorPipeline.renderTree(doc).size) },
         BenchCase(CASE_LEAF_GEOMETRY) { doc, fixture, frame ->
             val radius = if (frame % 2 == 0) LEAF_RADIUS_LARGE else LEAF_RADIUS_SMALL
@@ -126,7 +144,12 @@ private fun benchCases(): List<BenchCase> =
             val x = if (frame % 2 == 0) PAN_NEAR_X else PAN_FAR_X
             BenchFrame(doc, VektorPipeline.renderTree(doc, Rect(x, PAN_NEAR_X, VIEWPORT_SIDE, VIEWPORT_SIDE)).size)
         },
+        BenchCase(CASE_PARSE_STYLE) { doc, _, _ ->
+            BenchFrame(doc, runBlocking { VektorParser.parse(styledSvg) }.doc.root.children.size)
+        },
+        BenchCase(CASE_WRITE) { doc, _, _ -> BenchFrame(doc, writeSvg(parsed).svg.length) },
     )
+}
 
 private fun runCase(
     case: BenchCase,
