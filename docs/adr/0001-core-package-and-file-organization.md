@@ -37,7 +37,7 @@ root:
 ```
 core.geometry      Point, Rect, Size, Length, Affine, PreserveAspectRatio
 core.model         SvgNode, SvgDocument, Shapes, Text, NodeId, Attribute, Gradients, Patterns, A11yNodes (SvgTitle/SvgDesc/SvgMetadata)
-core.paint         Paint, ResolvedPaint, Color, GradientResolution, PatternResolution
+core.paint         Paint, ResolvedPaint, Color
 core.style         Style, CascadeStyle, ResolvedStyle
 core.projection    Renderable, ProjectGeometry, ProjectionContext, ProjectionCache, ToCanvas, ExpandUses
 core.path          PathData, PathBuild, PathBounds, PathLength, ArcGeometry
