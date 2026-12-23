@@ -60,7 +60,8 @@ internal data class TextLayout(
 
 /**
  * Lay out a [TextLike] in SVG pen space using [measurer] — PURE: no
- * DrawScope, no canvas, no shared mutable state.
+ * DrawScope, no canvas. [measurer] shares state between threads, so call
+ * this under the renderer's text lock.
  *
  * Layout model: a PEN starts at the element anchor; each run may reset
  * it absolutely (`x`/`y`, starting a new anchor CHUNK) and shift it

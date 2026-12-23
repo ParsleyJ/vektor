@@ -67,6 +67,12 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Drawing SVG text on several threads at once no longer ends the process or hangs on
+  Skiko targets. It happened when the texts differed only in colour, on the first use of
+  fonts from a `FontResolver`, and with many different text styles. Texts are now laid
+  out and painted one at a time; the rest of each drawing still runs in parallel. Compose
+  text that the application lays out on another thread at the same time is not covered and
+  can still hang or end the process.
 - A slot whose element sits inside an element another slot replaces now warns that
   its element is inside that replaced element and names the replacing slot,
   instead of claiming its element is not in the painted tree. A `TopOfGroup` slot on
