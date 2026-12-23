@@ -13,7 +13,8 @@ public sealed interface SlotPlacement {
     /**
      * Replaces element [id]. The slot box defaults to the element's bounds, and the element's
      * clip, mask, opacity, blend and filter apply to the slot content. An id that matches no
-     * element places nothing and reports a Warning.
+     * element places nothing and reports a Warning. An element inside another element a slot
+     * replaces places nothing either, with a Warning naming that slot.
      */
     public data class Element(
         val id: String,
