@@ -38,6 +38,8 @@ import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -46,6 +48,21 @@ import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.Paint as ComposePaint
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
+
+/**
+ * Held while a text is measured AND painted, by every draw in the process,
+ * because Compose's Skia text stack is not thread-safe at three levels:
+ *
+ * - A [TextMeasurer] returns one paragraph for texts that differ only in
+ *   colour, and painting a text changes the colour of its paragraph.
+ * - The fonts behind a measurer are registered and looked up without a lock.
+ * - One cache of text styles serves all measurers of the process, without a
+ *   lock. So a measurer per call or per thread does not replace this lock.
+ *
+ * A race here ends the process or never returns; it throws no exception.
+ * Text that the application lays out through Compose does not take this lock.
+ */
+private val textLock: SynchronizedObject = SynchronizedObject()
 
 /**
  * The default [TreeRenderer]: walks a projected [Renderable] tree and
@@ -57,9 +74,8 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
  * Path translation is confined to a single [draw] pass: each call
  * allocates its own [PathTranslator] (threaded explicitly to the draw
  * methods that translate), so nothing path-related is shared across
- * concurrent renders. Two coroutines/threads each calling [draw] on
- * distinct trees touch disjoint caches — no shared mutable state, no
- * data race.
+ * concurrent renders. Text layout does share state, so concurrent
+ * renders draw their texts one at a time under [textLock].
  */
 internal class ComposeCanvasRenderer : TreeRenderer {
     override fun draw(
@@ -105,7 +121,9 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             }
 
             is TextLike -> {
-                drawTextNode(scope, node, textMeasurer, fontResolver, paths)
+                synchronized(textLock) {
+                    drawTextNode(scope, node, textMeasurer, fontResolver, paths)
+                }
             }
 
             // A slot draws only when the caller supplies a painter; headless

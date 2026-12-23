@@ -59,6 +59,10 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Drawing text on several threads at once no longer ends the process or hangs on
+  Skiko targets. It happened when the texts differed only in colour, on the first use of
+  fonts from a `FontResolver`, and with many different text styles. Texts are now laid
+  out and painted one at a time; the rest of each drawing still runs in parallel.
 - Horizontal `ideographic` alignment and dominant baselines approximate the em-box
   bottom using normalized layout ascent and descent, instead of the layout-box bottom
   used by `text-after-edge` (#353). Vertical layout still ignores baseline offsets.
