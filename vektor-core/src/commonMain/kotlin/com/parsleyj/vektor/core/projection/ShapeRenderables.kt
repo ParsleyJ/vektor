@@ -88,7 +88,7 @@ public data class PathLike(
      * shape composites against the backdrop as a single unit (fill and stroke
      * blend together first, then the result blends down) rather than each paint
      * blending independently. The renderer opens that layer via
-     * [com.parsleyj.vektor.render.ComposeCanvasRenderer]'s `withCompositingLayer`.
+     * [com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer]'s `withCompositingLayer`.
      */
     val blendMode: BlendMode = BlendMode.Normal,
 ) : Renderable {

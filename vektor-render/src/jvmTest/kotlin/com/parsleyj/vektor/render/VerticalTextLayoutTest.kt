@@ -11,6 +11,7 @@ import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.WritingMode
+import com.parsleyj.vektor.render.internal.outbound.layoutVerticalText
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs

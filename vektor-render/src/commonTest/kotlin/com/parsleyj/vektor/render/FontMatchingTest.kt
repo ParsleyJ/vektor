@@ -9,6 +9,9 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.fontResolverOf
+import com.parsleyj.vektor.render.internal.outbound.FontMatch
+import com.parsleyj.vektor.render.internal.outbound.matchFontFamily
+import com.parsleyj.vektor.render.internal.outbound.parseFontFamilyList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -462,7 +462,7 @@ private fun isExemptInlineData(
                 literal.getStrictParentOfType<KtArrayAccessExpression>()?.indexExpressions?.contains(literal) == true
         }
 
-        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/TextLayoutVertical.kt" -> {
+        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/TextLayoutVertical.kt" -> {
             function == "isUprightInVerticalText" && literal is KtConstantExpression &&
                 (literal.parent as? KtBinaryExpression)?.operationToken == KtTokens.RANGE
         }

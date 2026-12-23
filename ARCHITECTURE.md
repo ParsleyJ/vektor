@@ -203,7 +203,7 @@ Assets load in between through the public `loadAssets`. `prepareSvg` wraps the
 result in `render/PreparedSvg.kt` for reuse.
 
 Drawing: `VektorRasterizer.draw` → the injected `TreeRenderer`
-(`render/ComposeCanvasRenderer.kt`) walks the
+(`render/internal/outbound/ComposeCanvasRenderer.kt`) walks the
 `Renderable` tree onto a Compose `DrawScope`. Platform-specific pieces are
 expect/actual in `render/internal/outbound`: effects (`RenderWithEffect.*`),
 masks (`RenderWithMask.*`), gradient/pattern brushes (`GradientBrush.*`,
@@ -285,8 +285,8 @@ Things that appear everywhere and must be learned once:
 | Projection engine | [ProjectGeometry.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ProjectGeometry.kt) (the walk and `projectText`) + [projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/) (`ShapeProjection.kt`, `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`) |
 | Projection memo key & viewport cull | [ProjectionCache.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ProjectionCache.kt), `DefsEpoch.kt`, `ViewportCulling.kt` |
 | Filters / clip / mask projection | [Projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/) |
-| Text layout & flattening | [TextFlattening.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/TextFlattening.kt) and [renderer](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/) (`TextLayoutHorizontal.kt`, `TextLayoutVertical.kt`, `TextPathLayout.kt`) |
-| Drawing to canvas | [ComposeCanvasRenderer.kt](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/ComposeCanvasRenderer.kt) |
+| Text layout & flattening | [TextFlattening.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/TextFlattening.kt) and [renderer](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/) (`TextLayoutHorizontal.kt`, `TextLayoutVertical.kt`, `TextPathLayout.kt`) |
+| Drawing to canvas | [ComposeCanvasRenderer.kt](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/ComposeCanvasRenderer.kt) |
 | Platform effects / brushes / encode | `vektor-render/src/{skikoMain,androidMain}/` |
 | Compose integration & slots | [Compose](vektor-compose/src/commonMain/kotlin/com/parsleyj/vektor/compose/) |
 | Construction & edit DSL | [Build.kt](vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/Build.kt), [SvgEdits.kt](vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/SvgEdits.kt) |
