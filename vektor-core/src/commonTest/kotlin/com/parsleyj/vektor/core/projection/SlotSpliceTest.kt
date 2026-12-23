@@ -1,7 +1,10 @@
 package com.parsleyj.vektor.core.projection
 
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ResolvedPaint
@@ -9,6 +12,8 @@ import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.TextAnchor
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
@@ -268,6 +273,328 @@ class SlotSpliceTest {
         assertTrue(index.getValue(a.nodeId) < index.getValue(b.nodeId))
         assertTrue(index.getValue(b.nodeId) < index.getValue(slotA))
     }
+
+    /** R1: an element with its own mask keeps the same-id mask wrapper around its envelope. */
+    @Test
+    fun `replace_inside_mask_wrapper_keeps_the_wrapper`() {
+        val inner = leaf(ctm = Affine.translate(5f, 0f), opacity = 0.5f)
+        val wrapper = maskWrapper(inner)
+
+        val result = listOf<Renderable>(wrapper).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(inner.nodeId))))
+
+        val kept = assertIs<Container>(result.tree.single())
+        assertEquals(inner.nodeId, kept.nodeId)
+        assertEquals(wrapper.mask, kept.mask)
+        assertEquals(Affine.translate(5f, 0f), kept.ctm)
+        val envelope = assertIs<Container>(kept.children.single())
+        assertEquals(inner.nodeId, envelope.nodeId)
+        assertEquals(Affine.identity(), envelope.ctm)
+        assertEquals(0.5f, envelope.opacity)
+        assertNull(envelope.mask)
+        assertEquals(square, envelope.bounds)
+        val marker = assertIs<SlotMarker>(envelope.children.single())
+        assertEquals(slotA, marker.nodeId)
+        assertEquals(Affine.identity(), marker.ctm)
+        assertEquals(SlotUnderlyingKind.Geometry, marker.underlyingKind)
+        assertEquals(square, marker.bounds)
+        assertEquals(square, result.elementBoxes[slotA])
+        assertEquals(Affine.translate(5f, 0f), result.frames[slotA])
+        assertNull(result.clipChains[slotA])
+        assertTrue(result.missingAnchors.isEmpty())
+    }
+
+    /** R1: a mask wrapper around a filter wrapper (projection order) keeps both, mask outermost. */
+    @Test
+    fun `replace_inside_mask_and_filter_wrappers_keeps_both`() {
+        val inner = leaf(ctm = Affine.translate(5f, 0f))
+        val masked = maskWrapper(filterWrapper(inner))
+
+        val result = listOf<Renderable>(masked).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(inner.nodeId))))
+
+        val outer = assertIs<Container>(result.tree.single())
+        assertEquals(masked.mask, outer.mask)
+        assertNull(outer.effect)
+        assertEquals(Affine.translate(5f, 0f), outer.ctm)
+        val filtered = assertIs<Container>(outer.children.single())
+        assertEquals(inner.nodeId, filtered.nodeId)
+        assertEquals(filterGraph(), filtered.effect)
+        assertNull(filtered.mask)
+        assertEquals(Affine.identity(), filtered.ctm)
+        val envelope = assertIs<Container>(filtered.children.single())
+        assertNull(envelope.effect)
+        assertNull(envelope.mask)
+        assertEquals(slotA, assertIs<SlotMarker>(envelope.children.single()).nodeId)
+        assertEquals(square, result.elementBoxes[slotA])
+        assertEquals(Affine.translate(5f, 0f), result.frames[slotA])
+    }
+
+    /** R1: a group behind a same-id wrapper keeps the wrapper and its children become the markers. */
+    @Test
+    fun `replace_group_inside_filter_wrapper_keeps_the_wrapper`() {
+        val group = group(listOf(leaf(), leaf(ctm = Affine.translate(20f, 0f))), ctm = Affine.translate(3f, 0f))
+        val wrapper = filterWrapper(group)
+        val box = Rect(0f, 0f, 30f, 10f)
+
+        val result = listOf<Renderable>(wrapper).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(group.nodeId))))
+
+        val kept = assertIs<Container>(result.tree.single())
+        assertEquals(filterGraph(), kept.effect)
+        assertEquals(Affine.translate(3f, 0f), kept.ctm)
+        val replaced = assertIs<Container>(kept.children.single())
+        assertEquals(group.nodeId, replaced.nodeId)
+        assertEquals(Affine.identity(), replaced.ctm)
+        val marker = assertIs<SlotMarker>(replaced.children.single())
+        assertEquals(slotA, marker.nodeId)
+        assertEquals(SlotUnderlyingKind.Geometry, marker.underlyingKind)
+        assertEquals(box, marker.bounds)
+        assertEquals(box, result.elementBoxes[slotA])
+        assertEquals(Affine.translate(3f, 0f), result.frames[slotA])
+    }
+
+    /** R10: several element slots on one element share its envelope, in order, then declaration. */
+    @Test
+    fun `replace_slots_on_one_element_order_then_declaration`() {
+        val a = leaf()
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(a.nodeId), order = 1, declarationIndex = 0),
+                splice(slotB, SpliceAnchor.Replace(a.nodeId), order = 0, declarationIndex = 2),
+                splice(slotC, SpliceAnchor.Replace(a.nodeId), order = 0, declarationIndex = 1),
+            )
+
+        val result = listOf<Renderable>(a).spliceSlots(slots)
+
+        val envelope = assertIs<Container>(result.tree.single())
+        assertEquals(listOf(slotC, slotB, slotA), envelope.children.map { it.nodeId })
+        assertEquals(mapOf(slotA to square, slotB to square, slotC to square), result.elementBoxes)
+        assertEquals(mapOf(slotC to 0, slotB to 1, slotA to 2), result.paintIndex)
+    }
+
+    /** R1: a group with no geometry falls back to its own bounds. */
+    @Test
+    fun `replace_empty_group_falls_back_to_group_bounds`() {
+        val bounds = Rect(1f, 2f, 3f, 4f)
+        val empty = group(emptyList()).copy(bounds = bounds)
+
+        val result = listOf<Renderable>(empty).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(empty.nodeId))))
+
+        val envelope = assertIs<Container>(result.tree.single())
+        assertEquals(bounds, assertIs<SlotMarker>(envelope.children.single()).bounds)
+        assertEquals(bounds, result.elementBoxes[slotA])
+    }
+
+    /** R1: zero-area children do not widen a group's box. */
+    @Test
+    fun `replace_group_drops_zero_area_children`() {
+        val line = line(ctm = Affine.translate(20f, 0f))
+        val group = group(listOf(leaf(), line))
+
+        assertEquals(square, replacedBox(group, group.nodeId))
+    }
+
+    /**
+     * R1, pins current behaviour: a group of only zero-area children falls back to its
+     * stroke-inclusive bounds, while the same line replaced alone keeps its zero-area geometry box.
+     */
+    @Test
+    fun `replace_zero_area_line_box_differs_alone_and_in_group`() {
+        val line = line()
+        val group = group(listOf(line)).copy(bounds = Rect(-1f, -1f, 12f, 2f))
+
+        assertEquals(Rect(-1f, -1f, 12f, 2f), replacedBox(group, group.nodeId))
+        assertEquals(Rect(0f, 0f, 10f, 0f), replacedBox(line, line.nodeId))
+    }
+
+    /** R1: a rotated child contributes the box of its rotated corners. */
+    @Test
+    fun `replace_group_box_of_rotated_child_corners`() {
+        val quarterTurn = Affine(0f, 1f, -1f, 0f, 0f, 0f)
+        val group = group(listOf(leaf(ctm = quarterTurn)))
+
+        assertEquals(Rect(-10f, 0f, 10f, 10f), replacedBox(group, group.nodeId))
+    }
+
+    /** R1: each nested ctm is applied once; the replaced group's own ctm stays on the envelope. */
+    @Test
+    fun `replace_nested_group_applies_each_ctm_once`() {
+        val inner = group(listOf(leaf(ctm = Affine.translate(0f, 3f))), ctm = Affine.translate(5f, 0f))
+        val outer = group(listOf(inner), ctm = Affine.translate(100f, 0f))
+
+        val result = listOf<Renderable>(outer).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(outer.nodeId))))
+
+        val envelope = assertIs<Container>(result.tree.single())
+        assertEquals(Affine.translate(100f, 0f), envelope.ctm)
+        assertEquals(Rect(5f, 3f, 10f, 10f), result.elementBoxes[slotA])
+        assertEquals(Affine.translate(100f, 0f), result.frames[slotA])
+    }
+
+    /** R1: image children contribute `dst` and text children `localBounds` to a group's box. */
+    @Test
+    fun `replace_group_unions_image_and_text_children`() {
+        val group = group(listOf(image(Rect(20f, 0f, 5f, 5f)), text(Rect(0f, 20f, 8f, 4f))))
+
+        assertEquals(Rect(0f, 0f, 25f, 24f), replacedBox(group, group.nodeId))
+    }
+
+    /** R1: a leaf replaced alone and the same leaf as a group's only child give the same box. */
+    @Test
+    fun `replace_box_agrees_between_leaf_and_single_child_group`() {
+        val stroked = leaf().copy(bounds = Rect(-1f, -1f, 12f, 12f))
+        val picture = image(Rect(2f, 3f, 4f, 5f))
+        val label = text(Rect(1f, 1f, 6f, 2f))
+
+        for (node in listOf<Renderable>(stroked, picture, label)) {
+            val group = group(listOf(node))
+            assertEquals(replacedBox(node, node.nodeId), replacedBox(group, group.nodeId))
+        }
+        assertEquals(square, replacedBox(stroked, stroked.nodeId))
+        assertEquals(picture.dst, replacedBox(picture, picture.nodeId))
+        assertEquals(label.localBounds, replacedBox(label, label.nodeId))
+        val textResult = listOf<Renderable>(label).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(label.nodeId))))
+        val textEnvelope = assertIs<Container>(textResult.tree.single())
+        assertEquals(SlotUnderlyingKind.Text, assertIs<SlotMarker>(textEnvelope.children.single()).underlyingKind)
+    }
+
+    /**
+     * R1, pins current behaviour: the parent's envelope consumes its subtree, so the child's
+     * element slot never resolves and is reported in [SplicedTree.missingAnchors].
+     */
+    @Test
+    fun `replace_parent_and_child_reports_child_missing`() {
+        val child = leaf()
+        val sibling = leaf(ctm = Affine.translate(20f, 0f))
+        val parent = group(listOf(child, sibling))
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(parent.nodeId), declarationIndex = 0),
+                splice(slotB, SpliceAnchor.Replace(child.nodeId), declarationIndex = 1),
+            )
+
+        val result = listOf<Renderable>(parent).spliceSlots(slots, inputTargets = setOf(parent.nodeId, child.nodeId))
+
+        assertEquals(listOf(slotB), result.missingAnchors)
+        assertEquals(mapOf(slotA to Rect(0f, 0f, 30f, 10f)), result.elementBoxes)
+        assertEquals(mapOf(parent.nodeId to 0, slotA to 1), result.paintIndex)
+        assertEquals(setOf(slotA), result.frames.keys)
+        val envelope = assertIs<Container>(result.tree.single())
+        assertEquals(parent.nodeId, envelope.nodeId)
+        assertEquals(listOf(slotA), envelope.children.map { it.nodeId })
+    }
+
+    /** R6, pins current behaviour: below and above a descendant of a replaced group are reported missing. */
+    @Test
+    fun `below_above_on_descendant_of_replaced_group_are_missing`() {
+        val child = leaf()
+        val parent = group(listOf(child, leaf()))
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(parent.nodeId), declarationIndex = 0),
+                splice(slotB, SpliceAnchor.Below(child.nodeId), declarationIndex = 1),
+                splice(slotC, SpliceAnchor.Above(child.nodeId), declarationIndex = 2),
+            )
+
+        val result = listOf<Renderable>(parent).spliceSlots(slots, inputTargets = setOf(child.nodeId))
+
+        assertEquals(listOf(slotB, slotC), result.missingAnchors)
+        assertEquals(setOf(slotA), result.elementBoxes.keys)
+        assertEquals(mapOf(slotA to 0), result.paintIndex)
+        assertEquals(setOf(slotA), result.frames.keys)
+        val envelope = assertIs<Container>(result.tree.single())
+        assertEquals(listOf(slotA), envelope.children.map { it.nodeId })
+    }
+
+    /** R6, pins current behaviour: top-of on a wrapped leaf lands inside the wrapper, above the leaf. */
+    @Test
+    fun `topof_on_wrapped_leaf_lands_inside_the_wrapper`() {
+        val inner = leaf(ctm = Affine.translate(5f, 0f))
+        val wrapper = filterWrapper(inner)
+
+        val result = listOf<Renderable>(wrapper).spliceSlots(listOf(splice(slotA, SpliceAnchor.TopOf(inner.nodeId))))
+
+        val kept = assertIs<Container>(result.tree.single())
+        assertEquals(filterGraph(), kept.effect)
+        assertEquals(listOf(inner.nodeId, slotA), kept.children.map { it.nodeId })
+        val marker = assertIs<SlotMarker>(kept.children[1])
+        assertEquals(SlotUnderlyingKind.Runtime, marker.underlyingKind)
+        assertEquals(Affine.identity(), marker.ctm)
+        assertEquals(Affine.translate(5f, 0f), result.frames[slotA])
+        assertTrue(result.missingAnchors.isEmpty())
+    }
+
+    /** R6, pins current behaviour: top-of on an unwrapped leaf is reported missing. */
+    @Test
+    fun `topof_on_plain_leaf_is_missing`() {
+        val a = leaf()
+
+        val result = listOf<Renderable>(a).spliceSlots(listOf(splice(slotA, SpliceAnchor.TopOf(a.nodeId))))
+
+        assertEquals(listOf(slotA), result.missingAnchors)
+        assertEquals(listOf<Renderable>(a), result.tree)
+        assertTrue(result.frames.isEmpty())
+    }
+
+    private fun replacedBox(
+        root: Renderable,
+        target: NodeId,
+    ): Rect? = listOf(root).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(target)))).elementBoxes[slotA]
+
+    /** The same-id mask wrapper projection builds around a masked element. */
+    private fun maskWrapper(child: Renderable): Container =
+        Container(
+            nodeId = child.nodeId,
+            ctm = child.ctm,
+            children = persistentListOf(child.withCtm(Affine.identity())),
+            bounds = child.localBounds,
+            mask = MaskSpec(persistentListOf(leaf()), square, MaskType.LUMINANCE),
+        )
+
+    /** The same-id filter wrapper projection builds around a filtered element. */
+    private fun filterWrapper(child: Renderable): Container =
+        Container(
+            nodeId = child.nodeId,
+            ctm = child.ctm,
+            children = persistentListOf(child.withCtm(Affine.identity())),
+            bounds = child.localBounds,
+            effect = filterGraph(),
+        )
+
+    private fun line(ctm: Affine = Affine.identity()): PathLike =
+        leaf(ctm = ctm).copy(
+            path = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f))),
+            bounds = Rect(-1f, -1f, 12f, 2f),
+        )
+
+    private fun image(dst: Rect): ImageLike =
+        ImageLike(
+            nodeId = NodeId.mint(),
+            ctm = Affine.identity(),
+            source = ImageRef.Unresolved("about:blank"),
+            dst = dst,
+        )
+
+    private fun text(bounds: Rect): TextLike =
+        TextLike(
+            nodeId = NodeId.mint(),
+            ctm = Affine.identity(),
+            anchor = Point(0f, 0f),
+            runs =
+                persistentListOf(
+                    ResolvedTextRun(
+                        content = "x",
+                        style =
+                            ResolvedTextStyle(
+                                fontFamily = null,
+                                fontSize = 12f,
+                                fontWeight = 400,
+                                fontStyle = FontStyle.NORMAL,
+                                textAnchor = TextAnchor.START,
+                                fill = Color.Resolved(0f, 0f, 0f, 1f),
+                            ),
+                    ),
+                ),
+            textAnchor = TextAnchor.START,
+            localBounds = bounds,
+        )
 
     private fun splice(
         id: NodeId,
