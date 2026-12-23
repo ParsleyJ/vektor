@@ -300,6 +300,40 @@ points at S3. One on the restyle case alone points at S5.
 
 | Item | Status |
 |---|---|
-| Parent-CTM axis missing from `ProjectionKey` | Suspected from reading the code, not reproduced. S0 gap 3 decides it (D2). |
+| Parent-CTM axis missing from `ProjectionKey` | Reproduced and fixed on main before S1 (D2 = A): the key gained `parentCtm` and `rootViewBox`, with three regression tests; main was merged into the candidate before the first move. |
 | `IncrementalProjectionTest` :214 and :253 are named `SKIP -` but are not annotated as ignored | They run today; leave as they are |
 | Non-JVM replay, device and browser runs | Final-gate items, as at P0–P1 |
+
+## Outcome
+
+All six slices landed as pure package moves; no body, visibility, Koin binding
+or public API changed (`apiCheck` clean at every slice).
+
+| Slice | Final gate | Notes |
+|---|---|---|
+| S0 | 217 / 8 | Stroke-only, visibility and pipeline-edit projection tests added; parent-CTM tests came from the main fix |
+| S1 | 217 / 7 | `core.projection.internal` closed into `core.projection.internal.domain` |
+| S2 | 212 / 7 | Projection scope and context |
+| S3 | 207 / 7 | Cache provider, defs epoch, viewport culling |
+| S4 | 197 / 7 | `ExpandUses`, `ProjectGeometry`, `ToCanvas`; K-11 and K-07 rows follow the files |
+| S5 | 194 / 7 | Cascade into `core.style.internal.domain`; detekt baseline rows unchanged |
+
+Every slice passed gate 1 (final gate excepted), replay, both negative
+controls, the slot set and the render focus tests; `check -Pcomposition`
+failed only on the known JS browser tests. A Compose `PointerDispatchTest`
+failure seen once at S1 passed three reruns (mouse-wheel scroll-stop flake).
+
+Performance, JVM, against the pre-move baseline `64c71e95`:
+
+- `perf.sh` after S3 was UNSTABLE under heavy machine load (no workload with
+  p < 0.2, allocations identical). After S5, on a quieter machine, 15 of 16
+  workloads PASS and `raster/text-labels` is UNSTABLE (wide spread, p = 0.28);
+  `project/render-tree-100`, `draw/synthetic-100` and `raster/synthetic-100`
+  PASS at x0.99–x1.00.
+- `verification/edit-bench.sh`, base and candidate alternated twice: every case
+  stays within run-to-run noise (about 5 % on the same tree).
+
+Finding outside this scope: every edit-bench case costs about the same as the
+all-hits re-render (about 100 µs for 100 nodes), so at this size the per-frame
+cost is not in the projection misses. Expansion and the cascade, which run on
+every `renderTree` call, are the likely cost; not profiled.
