@@ -3,13 +3,13 @@ package com.parsleyj.vektor.core.projection.internal.domain
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.PERCENT_SCALE
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.paint.DEFAULT_FONT_SIZE
+import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 
 /** How far the default filter and mask regions extend past each side of the bounding box. */
 internal const val DEFAULT_REGION_OUTSET: Float = 0.1f

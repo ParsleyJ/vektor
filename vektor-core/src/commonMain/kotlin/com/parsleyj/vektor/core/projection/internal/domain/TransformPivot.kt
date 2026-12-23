@@ -7,7 +7,7 @@ import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TransformOrigin
-import com.parsleyj.vektor.core.style.resolved
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 
 // `transform-origin` pivot math (split from ProjectGeometry.kt): the one
 // place that turns a declared pivot plus the viewport reference box into the

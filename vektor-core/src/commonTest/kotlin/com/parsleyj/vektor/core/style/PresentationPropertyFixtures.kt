@@ -5,6 +5,9 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.internal.domain.StyleAccumulator
+import com.parsleyj.vektor.core.style.internal.domain.StyleProp
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import kotlinx.collections.immutable.persistentListOf
 
 /**

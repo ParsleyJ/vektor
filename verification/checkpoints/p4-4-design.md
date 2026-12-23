@@ -260,12 +260,36 @@ recorded decision. D2 = A, S0 lands as a test-only slice. If the gap 5 test
 confirms the misleading missing-anchor report, it is not fixed in the refactor;
 it comes back with options.
 
+**D3, the confirmed overlap report:** C. Fixed on `main` first, in a
+separate change, before the refactor moves more code: `SplicedTree` reports
+anchors consumed by an ancestor's `Replace` apart from `missingAnchors`, and
+`SlotProblemKind` gains a matching value whose warning names the replacing
+slot. The fix then merges into the refactor branch, and the S0 test
+`replace_parent_and_child_reports_child_missing` follows the new report.
+
 ## Open
 
 | Item | Status |
 |---|---|
-| Overlapping `Replace` on a parent and a child: the parent's envelope consumes the subtree (:199, :210–213), so the child never resolves. It lands in `missingAnchors` (:127), and `SlotHost.kt:235–242` warns that it "is not in the painted tree", which is misleading: the element is painted but consumed. S0 should pin the current result; changing the message is a main-branch change, not refactor scope. | Suspected (from reading the code) |
+| Overlapping `Replace` on a parent and a child: the parent's envelope consumes the subtree (:199, :210–213), so the child never resolves. It lands in `missingAnchors` (:127), and `SlotHost.kt:235–242` warns that it "is not in the painted tree", which is misleading: the element is painted but consumed. S0 should pin the current result; changing the message is a main-branch change, not refactor scope. | Confirmed by S0, fixed on `main` (D3) |
 | Zero-area children are dropped from a group box (:544; `Rect.isEmpty` :33 is `width <= 0 \|\| height <= 0`). A group of only straight horizontal or vertical lines therefore falls back to its stroke-inclusive `node.bounds` (:270). A single such line replaced alone keeps its zero-area box (:277). Plan §2.4 describes the drop as intended. | Suspected inconsistency; behaviour preserved |
 | The duplicated box rule (`envelope` :277/:293/:304 and `geometryBox` :549/:553/:557) could drift. Today the two upstream tests pin path and group. Image and text consistency between the two is unpinned (S0 gap 4). | Doubt |
 | `none` costs a full copy of every `Container` and a full paint walk on each call (:204, :221–224, :488). The `SlotHost` memo (:103–110) avoids repeats. This is outside P4.4: changing it would change allocation, and R9 makes any regression block. | Observation |
 | Non-JVM S and replay runs | Final-gate items, as at P4.2 and P4.3 |
+
+## Outcome
+
+No code moved (D1 = A). `SlotSplice.kt` differs from `main` only in one import.
+
+- **S0** landed as a test-only slice: 15 tests for gaps 1 to 6.
+- **D3:** gap 5 confirmed the misleading report. The fix landed on `main` as
+  `e95f3d43` and came back with a merge. `SplicedTree.consumedAnchors` maps
+  each such slot to the outermost replaced element, and the warning names the
+  replacing slots. The two tests that pinned the old report now expect the new
+  one: `replace_parent_and_child_reports_child_consumed` and
+  `below_above_on_descendant_of_replaced_group_are_consumed`.
+
+The merged branch passes gate 1 (final gate excepted: 119 declarations, 1
+package), `check -Pcomposition` without the four browser suites of
+vektor-compose and vektor-samples, `spotlessCheck`, replay and the negative
+controls.

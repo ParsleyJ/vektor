@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
  * The `font-stretch` presentation attribute: selection of a narrower or wider
  * face from a font family's width axis.
@@ -19,7 +21,7 @@ package com.parsleyj.vektor.core.style
  * and never reaches the renderer. It is parsed, cascaded, and resolvable for
  * round-trip fidelity; honoring it in layout is not yet implemented.
  *
- * @see com.parsleyj.vektor.core.style.SvgInitialValues.FONT_STRETCH
+ * @see com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.FONT_STRETCH
  * @see ResolvedStyle.fontStretch
  */
 public sealed interface FontStretch {

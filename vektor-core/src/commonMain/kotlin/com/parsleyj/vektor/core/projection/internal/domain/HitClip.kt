@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.path.flattenedChords
+import com.parsleyj.vektor.core.path.internal.domain.flattenedChords
 import com.parsleyj.vektor.core.projection.ClipChild
 import com.parsleyj.vektor.core.projection.ClipDefinition
 

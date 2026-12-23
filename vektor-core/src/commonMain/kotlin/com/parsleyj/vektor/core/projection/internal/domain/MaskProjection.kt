@@ -9,12 +9,12 @@ import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.MaskContentUnits
 import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.SvgMask
-import com.parsleyj.vektor.core.model.withTransform
-import com.parsleyj.vektor.core.paint.DEFAULT_FONT_SIZE
+import com.parsleyj.vektor.core.model.internal.domain.withTransform
+import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.core.style.maskTypeProp
+import com.parsleyj.vektor.core.style.internal.domain.maskTypeProp
 import kotlinx.collections.immutable.toPersistentList
 
 /**

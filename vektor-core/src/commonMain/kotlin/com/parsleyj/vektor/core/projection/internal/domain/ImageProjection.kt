@@ -9,7 +9,7 @@ import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.style.Visibility
-import com.parsleyj.vektor.core.style.resolved
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 
 /**
  * Geometry lowering for `<image>` into an [ImageLike] (split from

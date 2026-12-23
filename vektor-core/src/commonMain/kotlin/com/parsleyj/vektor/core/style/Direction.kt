@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
  * The `direction` presentation attribute: the base writing direction of text
  * (left-to-right vs. right-to-left), which sets the inline progression
@@ -24,7 +26,7 @@ package com.parsleyj.vektor.core.style
  * the RTL `text-anchor` reference edge so START/END anchor to the right/left for
  * `rtl` text.
  *
- * @see com.parsleyj.vektor.core.style.SvgInitialValues.DIRECTION
+ * @see com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.DIRECTION
  * @see ResolvedStyle.direction
  * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.direction
  */

@@ -168,10 +168,22 @@ the 100-node synthetic document of the in-tree `PerfProbe`, `VektorPipeline`
 projection (`renderTree`), `VektorRasterizer.draw` into a
 persistent bitmap, headless rasterization of the synthetic document, nested
 SVG images (with a PNG tile) through an `AssetResolver`, text labels and a
-text-free control of the same layout, and the JVM rows of the group geometry
+text-free control of the same layout, the JVM rows of the group geometry
 cost matrix: `spliceSlots` on a prepared canvas tree with no replacement, one
 path, one group and four disjoint groups, on a wide (fan-out 8, depth 2) and
-a deep (fan-out 2, depth 7) tree generated from a fixed seed.
+a deep (fan-out 2, depth 7) tree generated from a fixed seed, and two paint
+server rows, `project/paint-servers` and `raster/paint-servers`.
+
+Both paint server rows use one document of 24 shapes, each filled by one
+gradient or pattern and stroked by another: linear and radial gradients in both
+`gradientUnits`, with transforms, all three spread methods and stops inherited
+through `href`, and two patterns with a `patternTransform` and gradient-filled
+content. The projection row edits the root's `color`, which the shared stops
+read, before every op. Each op then resolves every paint again, where
+`project/render-tree-100` projects one unchanged document and is served by the
+projection cache. The raster row rasterizes one unchanged document, like the
+other raster rows, so the projection cache answers for the resolved paints;
+every op builds and draws all the brushes, pattern tiles included.
 
 `perf.sh` compiles `perf` against each root separately (two Gradle runs; the
 classes and runtime classpath of each side are copied into the run
@@ -180,8 +192,9 @@ order ABBA. Each process measures every workload: 100 warm-up samples, 100
 timed samples of a fixed op count, `System.nanoTime` per sample, JVM-wide
 heap allocation over the timed samples divided by the op count, a sink fed
 by every op result and printed, and an untimed checksum of the full result
-(pixel CRC, node counts; for splices every node's label, kind and absolute
-CTM in traversal order plus each slot's frame, box and paint index). It prints one JSON line per workload.
+(pixel CRC, node counts, the resolved paints for `project/paint-servers`;
+for splices every node's label, kind and absolute CTM in traversal order plus
+each slot's frame, box and paint index). It prints one JSON line per workload.
 Output lands in `verification/runs/perf/<baseline-sha>-vs-<candidate-sha>/`
 (`+dirty` marks a tree with changes, `-self` the same root twice):
 `baseline-NN.jsonl`, `candidate-NN.jsonl`, `order.txt`, `manifest.txt`,
