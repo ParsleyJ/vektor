@@ -141,6 +141,9 @@ internal fun projectThrough(
         RootFitToCanvas(),
     ).renderTree(doc, viewport = viewport)
 
+/** Every edit-then-re-project case, for the pipeline parity probe. */
+internal fun allProjectionEdits(): List<ProjectionEdit> = strokeEdits() + visibilityEdits() + ctmEdits()
+
 /** The first renderable in [tree], depth-first, whose node id is [nodeId]. */
 internal fun findRenderable(
     tree: List<Renderable>,
