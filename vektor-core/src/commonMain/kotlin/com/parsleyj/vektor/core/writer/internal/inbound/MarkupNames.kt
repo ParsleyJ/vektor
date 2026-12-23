@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.writer.internal
+package com.parsleyj.vektor.core.writer.internal.inbound
 
 internal const val SVG_ELEMENT: String = "svg"
 internal const val ANCHOR_ELEMENT: String = "a"

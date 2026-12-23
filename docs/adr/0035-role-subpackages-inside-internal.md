@@ -24,7 +24,9 @@ without one.
 
    ```
    <area>.internal.domain    pure rules and use cases
-   <area>.internal.inbound   adapters translating caller input into use-case calls
+   <area>.internal.inbound   adapters translating caller input into use-case calls,
+                             including code that reads or writes the caller's
+                             text format
    <area>.internal.outbound  implementations of the ports `domain` declares, for
                              I/O and platform services: bytes, codecs, text
                              measurement, canvases
@@ -34,11 +36,13 @@ without one.
    ```
 
    Every package under `<area>.internal` is one of these four role packages
-   or a subpackage of one.
+   or a subpackage of one. Parsing or serializing a text format is not domain
+   work: `domain` holds only passes over the library's object model.
 
 2. **Dependencies point inward: inbound → domain ← outbound.** `domain`
    depends only on the area's own domain and on core model types. Outbound
-   implementations depend on the ports `domain` declares. An adapter never
+   implementations depend on the ports `domain` declares. A port is declared
+   by the domain that calls it. An adapter never
    imports a peer adapter, inbound or outbound.
    `di` is the outermost layer. It may import anything in its own module,
    other modules' public API and `org.koin.*`. `domain`, `inbound` and

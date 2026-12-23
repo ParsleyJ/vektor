@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.writer.internal
+package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.internal.CURRENT_COLOR_KEYWORD
 import com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX

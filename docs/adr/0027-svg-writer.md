@@ -59,7 +59,7 @@ cannot see that table, and `vektor-parser` would make writing depend on the
 parser for no reason. Round-trip tests live in `vektor-parser`'s test source
 set, which already depends on core. The DAG gains no edge.
 
-The implementation is `internal`, under `com.parsleyj.vektor.core.writer.internal`
+The implementation is `internal`, under `com.parsleyj.vektor.core.writer.internal.inbound`
 (ADR-0001's per-area `internal/` rule). It builds a small XML tree
 (element / text) and serialises it in one pass.
 

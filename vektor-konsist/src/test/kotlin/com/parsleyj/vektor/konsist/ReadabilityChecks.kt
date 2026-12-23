@@ -45,7 +45,7 @@ import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 private const val CORE_PATH: String = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core"
 internal const val TEST_SUPPORT_PATH: String = "vektor-test-support/src/commonMain/kotlin/com/parsleyj/vektor/testsupport"
 internal const val CORE_STYLE_PROPS_PATH: String = "$CORE_PATH/style/StyleProps.kt"
-internal const val CORE_WRITER_PATH: String = "$CORE_PATH/writer/internal"
+internal const val CORE_WRITER_PATH: String = "$CORE_PATH/writer/internal/inbound"
 
 private val writerMarkupFiles: Set<String> =
     setOf("DefsWriting.kt", "NestedSvgWriting.kt", "NodeWriting.kt", "ShapeWriting.kt", "StyleWriting.kt", "TextWriting.kt")
