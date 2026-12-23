@@ -293,3 +293,36 @@ at S2 or S3's cascade code; on the second, at S1.
 | `SvgWriterCorpusRoundTripTest` hides coverage drops (:33, :35–37, floor ≥ 900) | Suspected weakness; S0 records it |
 | `raster/nested-images` parses its nested SVG assets on each op through `VektorNestedSvgParser` | Suspected; unverified |
 | Non-JVM replay, device and browser runs | Final-gate items, as at P0–P1 |
+
+## Outcome
+
+All four slices landed. S1 and S2 are pure package moves; S3 is the only
+slice that changed bodies or signatures, as planned. `apiCheck` was clean at
+every slice, so the public API is unchanged.
+
+| Slice | Final gate | Notes |
+|---|---|---|
+| S0 | 194 / 7 | Replay corpus case over the resvg suite (issues in order, `writeSvg` hash, counts); oracle regenerated at `7ed9e393` |
+| S1 | 194 / 6 | Writer → `core.writer.internal.inbound`; ADR-0035 wording on text formats and on who declares a port |
+| S2 | 194 / 5 | 44 parser files → `parser.internal.inbound.svg` and its four subpackages; K-07 rows keyed on `dir/File` with a row-existence check (671 exempted sites, 0 findings, before and after); detekt rows 85 and 87 rewritten |
+| S3 | 194 / 5 | Model passes → `parser.internal.domain` (see "S3 evidence"); detekt row 85 follows the file |
+
+Every slice passed gate 1 (final gate excepted), the platform compiles,
+`spotlessCheck` and replay. S2 and S3 also passed both negative controls. The
+per-module `detektMain*` tasks, which the root `detekt` task in gate 1 does
+not run, pass for core, parser, render and build after S3. The merged result
+passes replay and both negative controls. `check -Pcomposition`, run per
+module, fails only on the known JS browser tests (compose 106 of 172, samples
+9 of 108, the same as after P4.2); JVM, iOS and Wasm tests pass.
+
+S3 first kept W1's three values in a small holder class. `perf.sh` flagged a
+deterministic +24 bytes per parse on `parse/synthetic-100`, so the walkers
+take the values as parameters instead, and the `collectRemovals` dispatcher
+went to stay within `LongParameterList`.
+
+Performance, JVM, against the pre-move candidate `d64e7ff3`:
+
+- `perf.sh` after S3: all 16 workloads PASS. `parse/synthetic-100` time
+  x0.99, alloc x1.0000; `raster/nested-images` time x1.01, alloc x1.00.
+- Microbenchmark (D3) medians: `parse-style` 298.0 µs against 298.1 µs,
+  `write` 94.1 µs against 97.5 µs; the six edit cases within noise.
