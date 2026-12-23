@@ -31,9 +31,9 @@ stay in `Slot.kt` until their own decision (see "Two declarations that stay").
 ### Runs on this head (JVM)
 | Run | Result |
 |---|---|
-| `:vektor-konsist:finalGateTest` | fails by design: **194 declarations / 5 packages** (`t25-finalgate.log`, list in `t25-finalgate-decls.txt`). All 5 packages are core and render. **53 of the 194 declarations are vektor-compose.** |
-| `-Pcomposition :vektor-compose:jvmTest` (full) | pass, 172 tests in 35 classes, 0 failures/skips (`t25-compose-jvm.log`) |
-| `-Pcomposition :vektor-samples:jvmTest --tests '*SlotsReferenceSpreadTest'` | pass, 4/4 (`t25-spread.log`) |
+| `:vektor-konsist:finalGateTest` | fails by design: **194 declarations / 5 packages**. All 5 packages are core and render. **53 of the 194 declarations are vektor-compose.** |
+| `-Pcomposition :vektor-compose:jvmTest` (full) | pass, 172 tests in 35 classes, 0 failures/skips |
+| `-Pcomposition :vektor-samples:jvmTest --tests '*SlotsReferenceSpreadTest'` | pass, 4/4 |
 
 What the plan names, and where it lives (all in `vektor-compose/src/commonTest/.../compose/composition/`
 unless noted):
@@ -191,7 +191,7 @@ design: `VektorViewState.pose`, and the template and debug draws in `Vektor.kt`,
 - **K-07 rows.** None besides the exemption above.
 - **Imports.** Main files gain imports from the new packages. Plain `commonTest` tests currently reach
   internals through same-package access and will gain imports: `composeContentFit` 14 uses,
-  `collectLinks` 11, `PointerCapture` 9, `intrinsicSizeOf` 8, `consumesPointerChange` 7 and
+  `PointerCapture` 9, `collectLinks` 8, `intrinsicSizeOf` 8, `consumesPointerChange` 7 and
   `pointerToDocument` 5. `flashDiff`, `computeOverlay` and `overlaySnapshot` are public and stay, so
   their tests do not change. The composition tests import `producePreparedSvg`
   (`PreparedSvgReplacementTest.kt:11`) and the instrumentation.
@@ -344,8 +344,8 @@ moved with the other overlay colours, and the default of the public `FlashConfig
   Replay does not run vektor-compose, so S2 and S3 rest on the Compose tests and the bytecode comparison.
 - Bytecode of vektor-compose after S3 against S2, method by method, the same on JVM and Android: of 932
   members, 923 are identical once the moved classes are renamed. Six more differ only in Compose group keys
-  (6) and source or trace strings (34), which follow the package and file by design. The rest are the getter of
-  `FlashHighlightColor` and its one caller, and the two `Vektor` overloads, which now read
-  `DefaultAssetResolver` through its getter. All 34 `$stable` fields are equal, and there is still one
-  `LocalVektorInstrumentation`.
+  (6) and source or trace strings (19), which follow the package and file by design. The last three are the
+  `FlashConfig` constructor, which reads `FlashHighlightColor` through a renamed getter, and the two `Vektor`
+  overloads, which read `DefaultAssetResolver` through its getter and carry 15 more such strings. All 34
+  `$stable` fields are equal, and there is still one `LocalVektorInstrumentation`.
 - No timing was measured in S3. The layout microbenchmark of D4 lands separately.
