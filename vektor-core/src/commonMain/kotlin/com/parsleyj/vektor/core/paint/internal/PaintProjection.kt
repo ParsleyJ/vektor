@@ -80,7 +80,7 @@ internal object PaintProjection {
      * [Paint.Solid] and [Paint.Ref] carry the composed fill alpha
      * ([resolvedFillAlpha]) premultiplied into [Color.Resolved.a] or
      * [ResolvedPaint.Ref.alpha] respectively. [Paint.CurrentColor] should
-     * have been rewritten by [com.parsleyj.vektor.core.style.InheritingCascadeStyle]
+     * have been rewritten by [com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle]
      * before projection; if encountered here it is resolved defensively via
      * [style.color] (or INITIAL black) — not surfaced as an error.
      */

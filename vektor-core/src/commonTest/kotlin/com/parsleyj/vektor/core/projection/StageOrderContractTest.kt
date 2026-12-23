@@ -13,7 +13,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

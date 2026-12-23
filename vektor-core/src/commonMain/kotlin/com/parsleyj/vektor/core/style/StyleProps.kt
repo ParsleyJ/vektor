@@ -40,7 +40,7 @@ internal class StyleProp<T, out D : T?>(
      * default for such rows instead.
      *
      * See `docs/adr/0008-*.md` and the identity-preservation note in
-     * [CascadeStyle].
+     * [com.parsleyj.vektor.core.style.internal.domain.CascadeStyle].
      */
     internal val seededInInitial: Boolean,
     /**
@@ -574,7 +574,7 @@ internal val viewportFillOpacityProp: StyleProp<Float, Float> =
  * accurate metadata (css name / inherited / seededInInitial / resolvedDefault /
  * get-lens / writeInto) like every other row, but the cascade merge and
  * the `<use>` fold treat them as explicit specials rather than folding
- * them through the generic loop — see [CascadeStyle] and
+ * them through the generic loop — see [com.parsleyj.vektor.core.style.internal.domain.CascadeStyle] and
  * `ExpandUses.foldUseLayer` for the bespoke rules (currentColor
  * rewriting, opacity concretization/multiplication, context-paint
  * fallback).

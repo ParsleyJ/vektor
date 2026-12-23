@@ -25,10 +25,10 @@ import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.GeometryBox
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.ShapeRadius
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlinx.collections.immutable.persistentListOf

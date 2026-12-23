@@ -18,7 +18,7 @@ import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
 import com.parsleyj.vektor.core.projection.internal.domain.computeDefsEpochForDoc
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.svgDoc

@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.projection.internal.domain.TextFlattening
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

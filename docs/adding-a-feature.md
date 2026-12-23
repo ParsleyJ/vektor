@@ -19,7 +19,7 @@ Work the pipeline top to bottom; each stage has a test seam.
      its companion so the edit API can reach it (`SvgEllipse.Rx` style — copy an
      existing lens; its KDoc states the null/auto semantics).
    - Inherited/cascading style property (like `fill` or `vector-effect`): add it
-     to `Style` (`Style.kt`), decide inheritance in `CascadeStyle.kt`, and
+     to `Style` (`Style.kt`), decide inheritance in `style/internal/domain/CascadeStyle.kt`, and
      give it a resolved default in `SvgInitialValues` — *not* in
      `Style.INITIAL` unless it genuinely cascades from the root.
 2. **String → typed value** ([parser](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/) `*Coercion.kt` files, split by

@@ -8,9 +8,9 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

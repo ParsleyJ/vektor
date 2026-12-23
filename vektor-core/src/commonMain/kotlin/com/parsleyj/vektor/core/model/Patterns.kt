@@ -71,7 +71,7 @@ public enum class PatternContentUnits {
  *
  * @property tile the tile template children (NOT document content — not
  *   in the container-tree index; walked separately by [loadAssets] for
- *   tile `<image>` resolution and by [ExpandUses] for tile `<use>` expansion).
+ *   tile `<image>` resolution and by [com.parsleyj.vektor.core.projection.internal.domain.ExpandUses] for tile `<use>` expansion).
  * @property x tile-box origin x; unset borrows from [href], else `0`.
  * @property y tile-box origin y; unset borrows from [href], else `0`.
  * @property width tile-box width; `null` or `0` → empty pattern → renders nothing.

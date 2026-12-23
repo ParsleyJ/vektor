@@ -31,7 +31,7 @@ private val publishedInvokeSignatures: Set<String> =
         "$PROJECTION_PACKAGE.ExpandUses.invoke(SvgDocument,IssueSink):SvgDocument",
         "$PROJECTION_PACKAGE.ProjectGeometry.invoke(SvgDocument,Rect?,IssueSink):List<Renderable>",
         "$PROJECTION_PACKAGE.ToCanvas.invoke(List<Renderable>,Affine):List<Renderable>",
-        "com.parsleyj.vektor.core.style.CascadeStyle.invoke(SvgDocument,IssueSink):SvgDocument",
+        "com.parsleyj.vektor.core.style.internal.domain.CascadeStyle.invoke(SvgDocument,IssueSink):SvgDocument",
     )
 
 internal fun customOperators(source: Source): List<Finding> =

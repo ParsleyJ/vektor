@@ -675,7 +675,7 @@ public data class Style(
          * walk starts here so every field has a defined value before
          * descending into the document tree; (2) it supplies the fallback
          * for fields that are still `null` on a node after the cascade
-         * (e.g. in stage-isolation tests that skip [CascadeStyle]).
+         * (e.g. in stage-isolation tests that skip [com.parsleyj.vektor.core.style.internal.domain.CascadeStyle]).
          */
         public val INITIAL: Style = buildInitialStyle()
     }
