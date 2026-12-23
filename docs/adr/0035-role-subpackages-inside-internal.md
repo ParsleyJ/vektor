@@ -24,7 +24,9 @@ without one.
 
    ```
    <area>.internal.domain    pure rules and use cases
-   <area>.internal.inbound   adapters translating caller input into use-case calls
+   <area>.internal.inbound   adapters translating caller input into use-case calls,
+                             including code that reads or writes the caller's
+                             text format
    <area>.internal.outbound  implementations of the ports `domain` declares, for
                              I/O and platform services: bytes, codecs, text
                              measurement, canvases
@@ -34,11 +36,18 @@ without one.
    ```
 
    Every package under `<area>.internal` is one of these four role packages
-   or a subpackage of one.
+   or a subpackage of one. The first segment under `inbound` or `outbound`
+   names one adapter, and deeper subpackages belong to it: the parser's
+   `parser.internal.inbound.svg` with `svg.xml`, `svg.css`, `svg.handlers`
+   and `svg.coercion` is one adapter whose packages may import each other.
+   Parsing or serializing a text format is not domain
+   work: `domain` holds only passes over the library's object model.
 
 2. **Dependencies point inward: inbound → domain ← outbound.** `domain`
-   depends only on the area's own domain and on core model types. Outbound
-   implementations depend on the ports `domain` declares. An adapter never
+   depends only on the area's own domain, on core model types and on the
+   model's public edit API (`vektor-build`). Outbound
+   implementations depend on the ports `domain` declares. A port is declared
+   by the domain that calls it. An adapter never
    imports a peer adapter, inbound or outbound.
    `di` is the outermost layer. It may import anything in its own module,
    other modules' public API and `org.koin.*`. `domain`, `inbound` and
@@ -49,9 +58,10 @@ without one.
    stateless, constructor-injected and bound in the module's Koin declaration
    (ADR-0030). Their names use the ADR-0029 stage verbs (`LoadAssets`,
    `HitTestPointer`, `ProjectScene`).
-4. **The public module class is the inbound facade.** `VektorParser`,
-   `VektorPipeline` and `VektorRasterizer` call use cases; they gain no new
-   public API. Facades, meaning main-source files in a package without an
+4. **The public module class is the inbound facade.** `VektorPipeline` and
+   `VektorRasterizer` call use cases; `VektorParser` hands the caller's text
+   to its inbound parser (`parser.internal.inbound.svg`), which builds the
+   model and runs the domain passes. They gain no new public API. Facades, meaning main-source files in a package without an
    `internal` segment, may reference their own module's `di` entry points:
    that is how the wiring reaches callers. `vektor-compose` stays container-free (ADR-0002) and wires what
    it needs by constructor.

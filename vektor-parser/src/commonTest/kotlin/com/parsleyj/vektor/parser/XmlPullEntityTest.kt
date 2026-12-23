@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.parser.internal.XmlEvent
-import com.parsleyj.vektor.parser.internal.XmlPull
+import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
+import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

@@ -82,9 +82,9 @@
     <ID>TooManyFunctions:BuildDsl.kt:com.parsleyj.vektor.build.BuildDsl.kt</ID>
     <ID>TooManyFunctions:ClipProjection.kt:ClipProjection</ID>
     <ID>TooManyFunctions:ComposeCanvasRenderer.kt:ComposeCanvasRenderer : TreeRenderer</ID>
-    <ID>TooManyFunctions:ConditionalProcessing.kt:com.parsleyj.vektor.parser.internal.ConditionalProcessing.kt</ID>
+    <ID>TooManyFunctions:ConditionalProcessing.kt:com.parsleyj.vektor.parser.internal.domain.ConditionalProcessing.kt</ID>
     <ID>TooManyFunctions:CssColorParser.kt:com.parsleyj.vektor.core.paint.internal.CssColorParser.kt</ID>
-    <ID>TooManyFunctions:CssFilterFunctions.kt:com.parsleyj.vektor.parser.internal.CssFilterFunctions.kt</ID>
+    <ID>TooManyFunctions:CssFilterFunctions.kt:com.parsleyj.vektor.parser.internal.inbound.svg.css.CssFilterFunctions.kt</ID>
     <ID>TooManyFunctions:MarkerVertices.kt:MarkerWalkAccumulator</ID>
     <ID>TooManyFunctions:ParseContext.kt:ParseContext</ID>
     <ID>TooManyFunctions:PathBounds.kt:com.parsleyj.vektor.core.path.PathBounds.kt</ID>

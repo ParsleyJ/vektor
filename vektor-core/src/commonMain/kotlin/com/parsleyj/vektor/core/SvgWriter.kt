@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.writer.internal.WriteScope
-import com.parsleyj.vektor.core.writer.internal.rootElement
-import com.parsleyj.vektor.core.writer.internal.serialize
+import com.parsleyj.vektor.core.writer.internal.inbound.WriteScope
+import com.parsleyj.vektor.core.writer.internal.inbound.rootElement
+import com.parsleyj.vektor.core.writer.internal.inbound.serialize
 
 /**
  * The output of [writeSvg]: the SVG text plus every issue raised while

@@ -3,7 +3,7 @@ package com.parsleyj.vektor.parser
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.style.ImageRendering
-import com.parsleyj.vektor.parser.internal.parseSvgImageRendering
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgImageRendering
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

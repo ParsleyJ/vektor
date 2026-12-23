@@ -125,18 +125,19 @@ private suspend fun capture(options: Map<String, String>): Int {
     }
     val missing = mutableListOf<String>()
     REPLAY_CASES.forEach { replayCase ->
-        val fixtureDir = File(fixtures, replayCase.name)
-        if (fixtureDir.isDirectory) {
+        val fixtureDir = replayCase.inputDir(fixtures, File(template.root))
+        // An empty directory, such as an uninitialised submodule, is as missing as an absent one.
+        if (fixtureDir.isDirectory && fixtureDir.walkTopDown().any { file -> file.isFile }) {
             val rows = runCase(replayCase, fixtureDir)
             val manifest = template.copy(case = replayCase.name, fixtureHash = treeHash(fixtureDir))
             writeCase(File(out, replayCase.name), manifest, rows)
             println(CAPTURED_PREFIX + replayCase.name + CAPTURED_MIDDLE + rows.size + CAPTURED_SUFFIX)
         } else {
-            missing += replayCase.name
+            missing += "${replayCase.name} ($fixtureDir)"
         }
     }
     if (missing.isNotEmpty()) {
-        throw BlockedException("missing fixtures under $fixtures; not captured: ${missing.joinToString()}")
+        throw BlockedException("missing or empty inputs; not captured: ${missing.joinToString()}")
     }
     return EXIT_PASS
 }

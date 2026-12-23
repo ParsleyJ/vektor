@@ -1,0 +1,620 @@
+package com.parsleyj.vektor.parser.internal.inbound.svg.xml
+
+private const val INITIAL_ATTRIBUTE_CAPACITY = 8
+private const val DOCTYPE_OPEN = "<!DOCTYPE"
+private const val DECLARATION_OPEN = "<!"
+private const val DECLARATION_END = ">"
+private const val PROCESSING_INSTRUCTION_OPEN = "<?"
+private const val PROCESSING_INSTRUCTION_END = "?>"
+private const val COMMENT_OPEN = "<!--"
+private const val COMMENT_END = "-->"
+private const val CDATA_OPEN = "<![CDATA["
+private const val CDATA_END = "]]>"
+private const val HEX_RADIX = 16
+private const val MAX_UNICODE_CODE_POINT = 0x10FFFF
+private const val MAX_BMP_CODE_POINT = 0xFFFF
+private const val FIRST_SUPPLEMENTARY_CODE_POINT = 0x10000
+private const val SURROGATE_PAYLOAD_BITS = 10
+private const val SURROGATE_PAYLOAD_MASK = 0x3FF
+private const val HIGH_SURROGATE_BASE = 0xD800
+private const val LOW_SURROGATE_BASE = 0xDC00
+private const val ENTITY_DECLARATION_KEYWORD = "ENTITY"
+private const val ENTITY_DECLARATION_MIN_TOKENS = 3
+private const val PARAMETER_ENTITY_MARKER = "%"
+
+/**
+ * The set of events emitted by [XmlPull].
+ *
+ * Note that the original POC also reused `END` to signal the
+ * synthetic end of a self-closing element. The port drops that
+ * pattern: self-closing tags emit `START` with `selfClose = true`
+ * and no follow-up `END` is fabricated — the caller is responsible
+ * for not stacking the element when [XmlPull.selfClose] is set.
+ */
+internal enum class XmlEvent { START, END, TEXT, EOF }
+
+/** One attribute (name + already-entity-decoded value) on a start tag. */
+internal class XmlAttr(
+    internal val name: String,
+    internal val value: String,
+)
+
+/**
+ * A tiny pull-style XML tokenizer, ported from the POC with two
+ * fixes:
+ *
+ * 1. **Self-close pop bug fixed at the source.** The POC's pop-on-END
+ *    invariant was easy to break (and did break) because XmlPull
+ *    fabricated `END` events for `<foo/>` to "balance" the start.
+ *    The driver then had to defensively check whether the END
+ *    matched the top-of-stack. This port instead exposes
+ *    [selfClose] on the START itself, so the driver decides at
+ *    START time whether to push or finalize. No synthetic ENDs
+ *    flow downstream.
+ *
+ * 2. **Entity table hoisted.** Named XML entities are looked up via
+ *    the module-level [NAMED_ENTITIES] map rather than the
+ *    POC's per-call `when` ladder.
+ */
+internal class XmlPull(
+    private val src: String,
+) {
+    private val eventReader = EventReader()
+    internal var event: XmlEvent = XmlEvent.EOF
+        private set
+    internal var name: String = ""
+        private set
+    internal var text: String = ""
+        private set
+
+    /**
+     * `true` after a [XmlEvent.START] whose source tag was
+     * self-closing (`<foo/>`). Reset on every call to [next].
+     * Always `false` for non-START events.
+     */
+    internal var selfClose: Boolean = false
+        private set
+
+    /**
+     * Byte offset (into the source string) at which the most recent
+     * event begins. Used by the driver to derive [com.parsleyj.vektor.core.SourceLoc].
+     */
+    internal var eventOffset: Int = 0
+        private set
+
+    /**
+     * Byte offset just past the most recent event — i.e. where the
+     * next [next] call starts scanning. Paired with [eventOffset],
+     * lets the driver slice the raw source of a span of events (used
+     * for verbatim `<metadata>` capture).
+     */
+    internal val scanOffset: Int get() = pos
+
+    private val attrList = ArrayList<XmlAttr>(INITIAL_ATTRIBUTE_CAPACITY)
+    internal val attributeCount: Int get() = attrList.size
+
+    private var pos: Int = 0
+
+    private val entities = HashMap<String, String>()
+
+    private var doctypeSeen = false
+
+    /**
+     * Characters still allowed to come from declared-entity expansion,
+     * shared by declaration and use, so amplification (billion laughs, or
+     * one big entity referenced many times) stays bounded. Once spent,
+     * references are left literal.
+     */
+    private var expansionBudget: Int = EXPANSION_BUDGET
+
+    internal fun attributeName(i: Int): String = attrList[i].name
+
+    internal fun attributeValue(i: Int): String = attrList[i].value
+
+    /** Look up an attribute by name on the current START event. */
+    internal fun attribute(name: String): String? {
+        for (i in 0 until attrList.size) {
+            if (attrList[i].name == name) {
+                return attrList[i].value
+            }
+        }
+        return null
+    }
+
+    internal fun next(): XmlEvent {
+        attrList.clear()
+        selfClose = false
+        while (pos < src.length) {
+            val nextEvent = eventReader.read()
+            if (nextEvent != null) {
+                return nextEvent
+            }
+        }
+        event = XmlEvent.EOF
+        eventOffset = pos
+        return event
+    }
+
+    private fun skipUntil(needle: String) {
+        val idx = src.indexOf(needle, pos)
+        pos =
+            if (idx < 0) {
+                src.length
+            } else {
+                idx + needle.length
+            }
+    }
+
+    /**
+     * Skips a `<!DOCTYPE ...>` declaration, recording the internal
+     * subset's general `<!ENTITY name "value">` declarations so later
+     * `&name;` references in attribute values and text expand (Illustrator
+     * exports put `style="&st0;"` on every shape).
+     */
+    private fun readDoctype() {
+        // Only the first DOCTYPE is scanned, so repeated ones can't rescan to EOF each.
+        val bracket =
+            if (doctypeSeen) {
+                -1
+            } else {
+                findSubsetStart(src, pos + DOCTYPE_OPEN.length)
+            }
+        doctypeSeen = true
+        val subset =
+            if (bracket < 0) {
+                null
+            } else {
+                scanSubset(src, bracket + 1)
+            }
+        if (subset == null) {
+            // No internal subset, or an unterminated one: skip as before.
+            skipUntil(DECLARATION_END)
+            return
+        }
+        for (entry in subset.entities) {
+            val name = entry.first
+            val raw = entry.second
+            // XML: the first declaration binds. Not yet bound while its own
+            // value decodes, so a self-reference stays literal.
+            if (name !in entities) {
+                entities[name] = decodeEntities(raw)
+            }
+        }
+        pos = subset.end
+    }
+
+    private fun skipSpaces() {
+        while (pos < src.length && src[pos].isWhitespace()) {
+            pos++
+        }
+    }
+
+    private fun readName(): String {
+        val start = pos
+        while (pos < src.length) {
+            val c = src[pos]
+            if (c.isWhitespace() || c == '/' || c == '>' || c == '=') {
+                break
+            }
+            pos++
+        }
+        return src.substring(start, pos)
+    }
+
+    private fun readAttributes() {
+        while (true) {
+            skipSpaces()
+            if (pos >= src.length) {
+                return
+            }
+            val c = src[pos]
+            if (c == '/' || c == '>') {
+                return
+            }
+            val n = readName()
+            skipSpaces()
+            if (pos < src.length && src[pos] == '=') {
+                pos++
+                skipSpaces()
+                val quote =
+                    if (pos < src.length) {
+                        src[pos]
+                    } else {
+                        ' '
+                    }
+                if (quote == '"' || quote == '\'') {
+                    pos++
+                    val vStart = pos
+                    while (pos < src.length && src[pos] != quote) {
+                        pos++
+                    }
+                    val raw = src.substring(vStart, pos)
+                    if (pos < src.length) {
+                        pos++
+                    }
+                    attrList += XmlAttr(n, decodeEntities(raw))
+                } else {
+                    // Unquoted — read to next whitespace, '/' or '>'.
+                    val vStart = pos
+                    while (pos < src.length && !src[pos].isWhitespace() && src[pos] != '>' && src[pos] != '/') {
+                        pos++
+                    }
+                    attrList += XmlAttr(n, decodeEntities(src.substring(vStart, pos)))
+                }
+            } else {
+                attrList += XmlAttr(n, "")
+            }
+        }
+    }
+
+    private fun decodeEntities(s: String): String {
+        if ('&' !in s) {
+            return s
+        }
+        val out = StringBuilder(s.length)
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            if (c == '&') {
+                val semi = findReferenceEnd(s, i + 1)
+                if (semi < 0) {
+                    out.append(c)
+                    i++
+                    continue
+                }
+                val ent = s.substring(i + 1, semi)
+                val declared = withinExpansionBudget(entities[ent], expansionBudget)
+                if (declared != null) {
+                    expansionBudget -= declared.length
+                }
+                val replacement = NAMED_ENTITIES[ent] ?: declared ?: decodeCharRef(ent)
+                if (replacement != null) {
+                    out.append(replacement)
+                    i = semi + 1
+                } else {
+                    out.append(c)
+                    i++
+                }
+            } else {
+                out.append(c)
+                i++
+            }
+        }
+        return out.toString()
+    }
+
+    private inner class EventReader {
+        fun read(): XmlEvent? {
+            if (src[pos] != '<') {
+                return readTextEvent()
+            }
+            return when (src.getOrNull(pos + 1)) {
+                '?' -> {
+                    skipUntil(PROCESSING_INSTRUCTION_END)
+                    null
+                }
+
+                '!' -> {
+                    if (src.startsWith(CDATA_OPEN, pos)) {
+                        readCdataEvent()
+                    } else {
+                        skipDeclaration()
+                        null
+                    }
+                }
+
+                '/' -> {
+                    readEndEvent()
+                }
+
+                else -> {
+                    readStartEvent()
+                }
+            }
+        }
+
+        private fun skipDeclaration() {
+            when {
+                src.startsWith(COMMENT_OPEN, pos) -> {
+                    pos += COMMENT_OPEN.length
+                    skipUntil(COMMENT_END)
+                }
+
+                src.startsWith(DOCTYPE_OPEN, pos) -> {
+                    readDoctype()
+                }
+
+                else -> {
+                    // Other declaration: skip.
+                    skipUntil(DECLARATION_END)
+                }
+            }
+        }
+
+        private fun readCdataEvent(): XmlEvent {
+            eventOffset = pos
+            pos += CDATA_OPEN.length
+            val end = src.indexOf(CDATA_END, pos)
+            text =
+                if (end < 0) {
+                    val t = src.substring(pos)
+                    pos = src.length
+                    t
+                } else {
+                    val t = src.substring(pos, end)
+                    pos = end + CDATA_END.length
+                    t
+                }
+            event = XmlEvent.TEXT
+            return event
+        }
+
+        private fun readEndEvent(): XmlEvent {
+            // </name>
+            eventOffset = pos
+            pos += 2
+            val ne = readName()
+            skipSpaces()
+            if (pos < src.length && src[pos] == '>') {
+                pos++
+            }
+            event = XmlEvent.END
+            name = ne
+            return event
+        }
+
+        private fun readStartEvent(): XmlEvent {
+            // <name ...> or <name .../>
+            eventOffset = pos
+            pos++
+            val ne = readName()
+            readAttributes()
+            var isSelfClose = false
+            if (pos < src.length && src[pos] == '/') {
+                isSelfClose = true
+                pos++
+            }
+            if (pos < src.length && src[pos] == '>') {
+                pos++
+            }
+            event = XmlEvent.START
+            name = ne
+            selfClose = isSelfClose
+            return event
+        }
+
+        private fun readTextEvent(): XmlEvent {
+            // Text run until next '<'.
+            eventOffset = pos
+            val end = src.indexOf('<', pos)
+            val raw =
+                if (end < 0) {
+                    val t = src.substring(pos)
+                    pos = src.length
+                    t
+                } else {
+                    val t = src.substring(pos, end)
+                    pos = end
+                    t
+                }
+            text = decodeEntities(raw)
+            event = XmlEvent.TEXT
+            return event
+        }
+    }
+}
+
+/** Longest entity / char-ref name considered; anything longer stays literal. */
+private const val MAX_REFERENCE_NAME_LENGTH: Int = 256
+
+/**
+ * Index of the `;` closing a reference whose name starts at [from], or -1
+ * when another `&`, the end of [s], or more than [MAX_REFERENCE_NAME_LENGTH]
+ * characters come first. Bounded so `&&&…&;` stays linear.
+ */
+private fun findReferenceEnd(
+    s: String,
+    from: Int,
+): Int {
+    val limit = minOf(s.length, from + MAX_REFERENCE_NAME_LENGTH + 1)
+    for (j in from until limit) {
+        when (s[j]) {
+            ';' -> return j
+            '&' -> return -1
+        }
+    }
+    return -1
+}
+
+private fun decodeCharRef(ent: String): String? {
+    if (!ent.startsWith('#')) {
+        return null
+    }
+    val codeStr = ent.substring(1)
+    val code =
+        if (codeStr.startsWith('x') || codeStr.startsWith('X')) {
+            codeStr.substring(1).toIntOrNull(HEX_RADIX)
+        } else {
+            codeStr.toIntOrNull()
+        } ?: return null
+    if (code !in 0..MAX_UNICODE_CODE_POINT) {
+        return null
+    }
+    return buildString {
+        if (code <= MAX_BMP_CODE_POINT) {
+            append(code.toChar())
+        } else {
+            val n = code - FIRST_SUPPLEMENTARY_CODE_POINT
+            append(((n shr SURROGATE_PAYLOAD_BITS) + HIGH_SURROGATE_BASE).toChar())
+            append(((n and SURROGATE_PAYLOAD_MASK) + LOW_SURROGATE_BASE).toChar())
+        }
+    }
+}
+
+/**
+ * The XML 1.0 predefined entity set. Module-level (hoisted out of
+ * the per-call `when` ladder the POC used).
+ */
+private val NAMED_ENTITIES: Map<String, String> =
+    mapOf(
+        "amp" to "&",
+        "lt" to "<",
+        "gt" to ">",
+        "quot" to "\"",
+        "apos" to "'",
+    )
+
+/** Upper bound on characters produced by declared-entity expansion per document. */
+private const val EXPANSION_BUDGET = 4_000_000
+
+/** The declared entity [value] when it fits the remaining expansion [budget], otherwise `null`. */
+private fun withinExpansionBudget(
+    value: String?,
+    budget: Int,
+): String? =
+    if (value != null && value.length <= budget) {
+        value
+    } else {
+        null
+    }
+
+/** The internal general entities (name to raw literal value) of a DOCTYPE, and the offset just past it. */
+private class InternalSubset(
+    val entities: List<Pair<String, String>>,
+    val end: Int,
+)
+
+/** A declaration token: a quoted literal (quotes stripped) or a bare word. */
+private class DeclToken(
+    val text: String,
+    val quoted: Boolean,
+)
+
+/** Index of the `[` opening the internal subset, scanning the DOCTYPE header from [from]; -1 if none. */
+private fun findSubsetStart(
+    src: String,
+    from: Int,
+): Int {
+    var i = from
+    while (i < src.length) {
+        when (src[i]) {
+            '"', '\'' -> {
+                val close = src.indexOf(src[i], i + 1)
+                if (close < 0) {
+                    return -1
+                }
+                i = close
+            }
+
+            '[' -> {
+                return i
+            }
+
+            '>' -> {
+                return -1
+            }
+        }
+        i++
+    }
+    return -1
+}
+
+/**
+ * Linear scan of an internal subset starting at [from] (just past `[`) up
+ * to its closing `]>`. Returns `null` when the subset is unterminated.
+ */
+private fun scanSubset(
+    src: String,
+    from: Int,
+): InternalSubset? {
+    val found = ArrayList<Pair<String, String>>()
+    var i = from
+    while (i < src.length) {
+        when {
+            src[i] == ']' -> {
+                var j = i + 1
+                while (j < src.length && src[j].isWhitespace()) {
+                    j++
+                }
+                if (j < src.length && src[j] == '>') {
+                    return InternalSubset(found, j + 1)
+                }
+                i++
+            }
+
+            src.startsWith(COMMENT_OPEN, i) -> {
+                val close = src.indexOf(COMMENT_END, i + COMMENT_OPEN.length)
+                if (close < 0) {
+                    return null
+                }
+                i = close + COMMENT_END.length
+            }
+
+            src.startsWith(DECLARATION_OPEN, i) || src.startsWith(PROCESSING_INSTRUCTION_OPEN, i) -> {
+                val tokens = ArrayList<DeclToken>()
+                i = scanDecl(src, i + 2, tokens)
+                if (i < 0) {
+                    return null
+                }
+                entityOf(tokens)?.let(found::add)
+            }
+
+            else -> {
+                i++
+            }
+        }
+    }
+    return null
+}
+
+/** Tokenizes one markup declaration from [from] into [out]; returns the offset past its `>`, or -1. */
+private fun scanDecl(
+    src: String,
+    from: Int,
+    out: MutableList<DeclToken>,
+): Int {
+    var i = from
+    while (i < src.length) {
+        val c = src[i]
+        when {
+            c == '>' -> {
+                return i + 1
+            }
+
+            c == '"' || c == '\'' -> {
+                val close = src.indexOf(c, i + 1)
+                if (close < 0) {
+                    return -1
+                }
+                out += DeclToken(src.substring(i + 1, close), quoted = true)
+                i = close + 1
+            }
+
+            c.isWhitespace() -> {
+                i++
+            }
+
+            else -> {
+                val start = i
+                while (i < src.length && !src[i].isWhitespace() && src[i] != '>' && src[i] != '"' && src[i] != '\'') {
+                    i++
+                }
+                out += DeclToken(src.substring(start, i), quoted = false)
+            }
+        }
+    }
+    return -1
+}
+
+/** `ENTITY name "value"` as a pair; parameter (`%`) and external (`SYSTEM`/`PUBLIC`) entities give null. */
+private fun entityOf(tokens: List<DeclToken>): Pair<String, String>? {
+    if (tokens.size < ENTITY_DECLARATION_MIN_TOKENS || tokens[0].quoted || tokens[0].text != ENTITY_DECLARATION_KEYWORD) {
+        return null
+    }
+    val name = tokens[1]
+    val value = tokens[2]
+    if (name.quoted || name.text == PARAMETER_ENTITY_MARKER || !value.quoted) {
+        return null
+    }
+    return name.text to value.text
+}

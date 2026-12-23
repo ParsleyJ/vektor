@@ -97,7 +97,7 @@ NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 build() {
     STEP="replay build failed"
-    "$REPO/gradlew" -q -p "$CONSUMERS" "-PvektorRoot=$ROOT" :replay:installDist
+    "$REPO/gradlew" -q --no-watch-fs -p "$CONSUMERS" "-PvektorRoot=$ROOT" :replay:installDist
 }
 BIN="$CONSUMERS/replay/build/install/replay/bin/replay"
 

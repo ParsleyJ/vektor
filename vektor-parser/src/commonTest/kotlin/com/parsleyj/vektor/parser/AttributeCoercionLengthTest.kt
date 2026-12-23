@@ -2,7 +2,7 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.parser.internal.parseSvgLength
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

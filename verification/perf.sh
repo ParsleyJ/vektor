@@ -60,7 +60,7 @@ mkdir -p "$RUN"
 echo "perf: run dir $RUN"
 
 build() { # root side: compile the perf classes against root, keep classes and classpath apart per side
-    "$REPO/gradlew" -p "$CONSUMERS" -q --console=plain "-PvektorRoot=$1" :perf:classes :perf:writeRuntimeClasspath \
+    "$REPO/gradlew" -p "$CONSUMERS" -q --no-watch-fs --console=plain "-PvektorRoot=$1" :perf:classes :perf:writeRuntimeClasspath \
         > "$RUN/build-$2.log"
     cp -R "$CONSUMERS/perf/build/classes/kotlin/main" "$RUN/classes-$2"
     echo "$RUN/classes-$2:$(cat "$CONSUMERS/perf/build/runtime-classpath.txt")" > "$RUN/classpath-$2.txt"

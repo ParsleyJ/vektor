@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.parser.internal.SvgParser
-import com.parsleyj.vektor.parser.internal.SvgParserFactory
+import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParser
+import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParserFactory
 import dev.mokkery.answering.calls
 import dev.mokkery.every
 import dev.mokkery.matcher.any

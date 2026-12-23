@@ -26,7 +26,7 @@ fi
 
 RUN="$(mktemp -d "${TMPDIR:-/tmp}/edit-bench.XXXXXX")"
 trap 'rm -rf "$RUN"' EXIT
-"$REPO/gradlew" -p "$CONSUMERS" -q --console=plain "-PvektorRoot=$ROOT" :perf:classes :perf:writeRuntimeClasspath > "$RUN/build.log" 2>&1 \
+"$REPO/gradlew" -p "$CONSUMERS" -q --no-watch-fs --console=plain "-PvektorRoot=$ROOT" :perf:classes :perf:writeRuntimeClasspath > "$RUN/build.log" 2>&1 \
     || { cat "$RUN/build.log" >&2; echo "edit-bench: build failed" >&2; exit 1; }
 cp -R "$CONSUMERS/perf/build/classes/kotlin/main" "$RUN/classes"
 CLASSPATH_ARG="$RUN/classes:$(cat "$CONSUMERS/perf/build/runtime-classpath.txt")"

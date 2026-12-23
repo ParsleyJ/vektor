@@ -31,7 +31,7 @@ Total corrections: 14 (C-01 to C-14). The ones that matter most:
 | C-11 | A2 | The platform decoder is tried before SVG sniffing; nested parse errors are swallowed by `catch (_: Exception)`; every nested document fills a document-cache LRU slot |
 | C-12 | K1 | `RenderKoin` binds the public `VektorParser.Default` and `VektorPipeline.Default`, so the core projection cache is shared with render through an instance, not a Koin lookup |
 | C-13 | §1.5 | `verification/consumers` is a composite build that substitutes four library modules. Konsist does not scan it |
-| C-14 | §4 | `WriteScope.issues` (`writer/internal/Xml.kt:29`) was missing |
+| C-14 | §4 | `WriteScope.issues` (`writer/internal/inbound/Xml.kt:29`) was missing |
 
 ## 1. Module edges
 
@@ -181,7 +181,7 @@ The replay harness imports only public symbols (`spliceSlots`, `VektorRasterizer
 | `core.projection` | 18 | `Renderable`, projection walk, `ProjectionCache`, defs epoch, culling, `ExpandUses`, `hitTest`, `SlotSplice`, `ToCanvas` | Public API plus internal members |
 | `core.projection.internal` | 17 | Per-concern projections, `FilterGraphBuilder` | Internal |
 | `core.style` | 24 | `Style`, descriptor table, `CascadeStyle`, resolved style | Public API plus internal members |
-| `core.writer.internal` | 11 | SVG serialization | Internal |
+| `core.writer.internal.inbound` | 11 | SVG serialization | Internal |
 
 ### Other modules
 
@@ -191,7 +191,8 @@ The replay harness imports only public symbols (`spliceSlots`, `VektorRasterizer
 | vektor-build | `com.parsleyj.vektor.build` | 7 (+ KSP output) | DSL scopes, `DslTwin` | Public API plus internal |
 | vektor-parser | `com.parsleyj.vektor` | 1 | `VektorParser` | Public API |
 | vektor-parser | `com.parsleyj.vektor.parser` | 5 | `CssPolicy`, `UnknownPolicy`, `ParseResult`, `ParserKoin` | Public API plus internal container |
-| vektor-parser | `com.parsleyj.vektor.parser.internal` | 44 | XML pull cursor, admission, handlers, CSS cascade, source map | Internal |
+| vektor-parser | `com.parsleyj.vektor.parser.internal.inbound.svg` (+ `xml`, `css`, `handlers`, `coercion`) | 43 | XML pull cursor, admission, handlers, CSS cascade, source map | Internal |
+| vektor-parser | `com.parsleyj.vektor.parser.internal.domain` | 3 | Conditional pruning, cascade application, data-attribute application | Internal |
 | vektor-render | `com.parsleyj.vektor` | 4 | `VektorRasterizer`, `FontResolver`, `ImageFormat`, `RasterizeResult`, `ImageBitmap.encode` | Public API plus internal |
 | vektor-render | `com.parsleyj.vektor.render` | 45 (commonMain + androidMain + skikoMain) | `TreeRenderer`, `PreparedSvg`, drawing, text, effects, decoders, `DocumentProjectionCache`, `RenderKoin` | Public interfaces plus internal |
 | vektor-render | `com.parsleyj.vektor.render.internal` | 3 | `encodeImage` expect/actuals | Internal |
@@ -212,7 +213,7 @@ Row IDs (D, P, J, S, A, R, C, K, plus W, F, E for the added rows) are referenced
 
 | ID | Invariant | Owner | Callers | State | Invalidation | Tests | Allowed symbols | Fallback delegation | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| D1 | A document is an immutable value: every edit returns a new `SvgDocument`, untouched subtrees stay reference-equal | `SvgDocument` (`core/model/SvgDocument.kt:29`), kernels 467-668 | build lenses; `SvgParser.applyCssCascade`; `loadAssets` | None; persistent maps + `Lazy` | New instance per edit | `SvgDocumentTest`, `SvgDocumentBoundsTest`, `SvgReorderTest`, `DataAttributeEditTest` | Public: `SvgDocument` reads, lenses in `SvgEdits.kt:29-108`, `SvgReorder.kt:18-54`. Friend: the 11 symbols in §1.3.1 | Delegate back to the `*Internal` kernels in `SvgDocument.kt:467-685` | `SvgDocument` has no `equals` override: identity equality, which R1 and C6 rely on |
+| D1 | A document is an immutable value: every edit returns a new `SvgDocument`, untouched subtrees stay reference-equal | `SvgDocument` (`core/model/SvgDocument.kt:29`), kernels 467-668 | build lenses; `applyCascadeUpdates` (`parser/internal/domain/CascadeApplication.kt`); `loadAssets` | None; persistent maps + `Lazy` | New instance per edit | `SvgDocumentTest`, `SvgDocumentBoundsTest`, `SvgReorderTest`, `DataAttributeEditTest` | Public: `SvgDocument` reads, lenses in `SvgEdits.kt:29-108`, `SvgReorder.kt:18-54`. Friend: the 11 symbols in §1.3.1 | Delegate back to the `*Internal` kernels in `SvgDocument.kt:467-685` | `SvgDocument` has no `equals` override: identity equality, which R1 and C6 rely on |
 | D2 | `parentOf`/`childIndexOf` stay consistent across set/append/remove/replace/move | same kernels, `rebuildRoot` (720) | `SvgEdits.kt`, `SvgReorder.kt` | Persistent maps patched per edit | Structural edit rebuilds the ancestor path | `SvgDocumentTest`, `SvgReorderTest` | Friend: `parentOf`, `appendInternal`, `removeInternal`, `replaceInternal`, `moveInternal`, `parentContainerInternal`, `indexInParentInternal` | Delegate back to `SvgDocument.*Internal` kernels | `moveInternal` detaches then inserts (626-668) |
 | D3 | The SVG-id index is first-occurrence-wins and is carried over only when an edit cannot re-point an id | `SvgIdIndex` (`model/SvgIdIndex.kt:13-58`), `svgIdLazy` (34) | `nodeIdForSvgId` (493), `getElementById` (81), typed accessors (90-380) | `Lazy<Map>` per document | Rebuilt when id sequences differ | `SvgIdIndexCarryTest`, `ElementIndexTest` | Public: `getElementById` and typed accessors. Friend: `nodeIdForSvgId` | Delegate back to `SvgIdIndex` build from scratch (always correct, slower) | |
 | D4 | Attribute reads/edits are type-checked against the node first | `Attribute.narrow` (`model/Attribute.kt`), `setAttrInternal` (467), `getAttrInternal` (503) | build `set`/`get` (`SvgEdits.kt:29,41,57,73`); `loadAssets` | None | n/a | `TypedByIdAccessorsTest`, `SvgNodeTest` | Public: `SvgDocument.set`/`get`. Friend: `setAttrInternal`, `getAttrInternal` | Delegate back to `setAttrInternal`/`getAttrInternal` | Mismatch throws `IllegalArgumentException` |
@@ -223,12 +224,12 @@ Row IDs (D, P, J, S, A, R, C, K, plus W, F, E for the added rows) are referenced
 
 | ID | Invariant | Owner | Callers | State | Invalidation | Tests | Allowed symbols | Fallback delegation | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P1 | Parse runs XML scan, tree build, CSS cascade, conditional pruning, document wrap, in that order | `SvgParser.parse` (`parser/internal/SvgParser.kt:102-130`) | `VektorParser.parse` (`VektorParser.kt:57`) | `ParseContext` per parse | n/a | `ParseTest`, `CssCascadeStagesTest`, `ConditionalPruneTest`, `SwitchCollapseTest` | Public: `VektorParser.parse`, `ParseResult`, `CssPolicy`, `UnknownPolicy` | Delegate back to `SvgParser.parse` via `SvgParserFactory` (`ParserKoin.kt:15-18`) | |
-| P2 | The XML cursor advances monotonically; entity expansion is bounded | `XmlPull` (`XmlPull.kt:59-108`) | `SvgParser`, handlers | Cursor fields, `expansionBudget` | n/a | `XmlPullEntityTest`, `SourceMapTest` | Internal only: `XmlPull` event API | Delegate back to `XmlPull` | Target outbound adapter |
+| P1 | Parse runs XML scan, tree build, CSS cascade, conditional pruning, document wrap, in that order | `SvgParser.parse` (`parser/internal/inbound/svg/SvgParser.kt:102-130`) | `VektorParser.parse` (`VektorParser.kt:57`) | `ParseContext` per parse | n/a | `ParseTest`, `CssCascadeStagesTest`, `ConditionalPruneTest`, `SwitchCollapseTest` | Public: `VektorParser.parse`, `ParseResult`, `CssPolicy`, `UnknownPolicy` | Delegate back to `SvgParser.parse` via `SvgParserFactory` (`ParserKoin.kt:15-18`) | |
+| P2 | The XML cursor advances monotonically; entity expansion is bounded | `XmlPull` (`XmlPull.kt:59-108`) | `SvgParser`, handlers | Cursor fields, `expansionBudget` | n/a | `XmlPullEntityTest`, `SourceMapTest` | Internal only: `XmlPull` event API | Delegate back to `XmlPull` | Target inbound |
 | P3 | Issues accumulate in emission order; lenient returns partial, strict throws on first error | `ParseContext`, `SvgParser.finalize` (140-151) | `VektorParser.parse`, `rasterizeSvg` | Issue list | n/a | `ParseTest`, `UnsupportedFeaturesTest` | Public: `ParseResult.issues`, `unsupportedFeatures` | Delegate back to `SvgParser.finalize` | |
-| P4 | CSS is resolved at parse time; `CssPolicy.None` disables it; no selector survives into the document | `CssCascade.matchAndMerge` (`CssCascade.kt:234`), `applyCssCascade` (180) | `SvgParser.parse` | Scratch folders | n/a | `CssCascadeStagesTest`, `CssStyleBlockParseTest`, `CssAttributeOperatorSelectorTest` | Public: `CssPolicy` | Delegate back to `CssCascade.matchAndMerge` | |
-| P5 | `<switch>` and conditional attributes are resolved after cascade, before document construction | `parser/internal/ConditionalProcessing.kt` | `SvgParser.parse` (128) | None | n/a | `ConditionalEvaluatorTest`, `ConditionalPruneTest` | None public | Delegate back to `ConditionalProcessing` | |
-| W1 | Serialization is a pure function of the document; dropped constructs are reported, not thrown | `writeSvg` (`core/SvgWriter.kt:34`), `WriteScope` (`writer/internal/Xml.kt:28`) | public callers, replay harness | `WriteScope.issues` per call | n/a | `SvgWriterTest`, `SvgWriterCorpusRoundTripTest`, `SvgWriterWellFormedTest` (all in vektor-parser tests) | Public: `writeSvg`, `SvgWriteResult` | Delegate back to `writeSvg` | Added row: area 3 names `SvgWriter`; the draft had no row |
+| P4 | CSS is resolved at parse time; `CssPolicy.None` disables it; no selector survives into the document | `CssCascade.matchAndMerge` (`CssCascade.kt:234`), `applyCssCascade` (`SvgParser.kt`), applied by `applyCascadeUpdates` (`parser/internal/domain/CascadeApplication.kt`) | `SvgParser.parse` | Scratch folders | n/a | `CssCascadeStagesTest`, `CssStyleBlockParseTest`, `CssAttributeOperatorSelectorTest` | Public: `CssPolicy` | Delegate back to `CssCascade.matchAndMerge` | |
+| P5 | `<switch>` and conditional attributes are resolved after cascade, before document construction | `parser/internal/domain/ConditionalProcessing.kt` | `SvgParser.parse` (128) | None | n/a | `ConditionalEvaluatorTest`, `ConditionalPruneTest` | None public | Delegate back to `ConditionalProcessing` | |
+| W1 | Serialization is a pure function of the document; dropped constructs are reported, not thrown | `writeSvg` (`core/SvgWriter.kt:34`), `WriteScope` (`writer/internal/inbound/Xml.kt:28`) | public callers, replay harness | `WriteScope.issues` per call | n/a | `SvgWriterTest`, `SvgWriterCorpusRoundTripTest`, `SvgWriterWellFormedTest` (all in vektor-parser tests) | Public: `writeSvg`, `SvgWriteResult` | Delegate back to `writeSvg` | Added row: area 3 names `SvgWriter`; the draft had no row |
 
 ### 3.3 Projection pipeline and caches
 
@@ -316,16 +317,16 @@ Every production field-level `var`, mutable collection, lock or cache outside a 
 | `ClipLifter` (`projection/SlotSplice.kt:328`) | `unliftable` (331) | set | scratch | Per splice |
 | `PaintWalk` (`projection/SlotSplice.kt:474`) | 478-482 | maps + list | scratch | Per splice |
 | `StyleAccumulator` (`style/StyleProps.kt:652`) | 51 vars (653-703) | vars | scratch | Per merge / fold |
-| `WriteScope` (`writer/internal/Xml.kt:28`) | `issues` (29) | list | scratch | Per `writeSvg` (C-14) |
+| `WriteScope` (`writer/internal/inbound/Xml.kt:28`) | `issues` (29) | list | scratch | Per `writeSvg` (C-14) |
 
 ### vektor-build, vektor-parser
 
 | Owner (file:line) | Members | Category | Lifetime |
 | --- | --- | --- | --- |
 | `DocumentScope`, `ContainerScope`, `TextScope`, `GradientScope` (`build/BuildDsl.kt:39,92,132,179`); `PathScope` (`build/PathBuild.kt:33`); `TransformScope` (`build/TransformBuild.kt:11`); `StyleScope` (`build/StyleBuild.kt:24`) | one var or list each | scratch | One DSL block |
-| `CharCursor` (`parser/internal/CharCursor.kt:22`), `SpecificityAccumulator` (`CssCascade.kt:52`), `StyleCascadeFolder` (`CssCascade.kt:315`), `SelectorScanner` (`CssStyleSheet.kt:392`), `StopStyleAccumulator` (`GradientPatternHandlers.kt:270`), `SolidColorStyleAccumulator` (`GradientPatternHandlers.kt:344`) | vars | scratch | Per parse / selector / element |
-| `ParseContext` (`parser/internal/ParseContext.kt:82`) | 96, 115, 116, 135, 146-148 | scratch | One per `SvgParser` (per document) |
-| `XmlPull` (`parser/internal/XmlPull.kt:59`) | 62-108 | scratch | Per parse |
+| `CharCursor` (`parser/internal/inbound/svg/xml/CharCursor.kt:22`), `SpecificityAccumulator` (`CssCascade.kt:52`), `StyleCascadeFolder` (`CssCascade.kt:315`), `SelectorScanner` (`CssStyleSheet.kt:392`), `StopStyleAccumulator` (`GradientPatternHandlers.kt:270`), `SolidColorStyleAccumulator` (`GradientPatternHandlers.kt:344`) | vars | scratch | Per parse / selector / element |
+| `ParseContext` (`parser/internal/inbound/svg/handlers/ParseContext.kt:82`) | 96, 115, 116, 135, 146-148 | scratch | One per `SvgParser` (per document) |
+| `XmlPull` (`parser/internal/inbound/svg/xml/XmlPull.kt:59`) | 62-108 | scratch | Per parse |
 
 ### vektor-render
 
@@ -404,7 +405,7 @@ One accountable owner per area, in the refactor's area order. Packages follow AD
 | --- | --- | --- | --- | --- | --- |
 | O1 | Core model: `SvgDocument`, `NodeId`, `SvgIdIndex`, `Length` | vektor-core · `core.document.internal.domain` (`DocumentEdits`, `ReferenceIndex`) · domain | Public `SvgDocument`/`SvgNode` surface; the 11 friend symbols as the only cross-module edit surface | Edit kernels (`SvgDocument.kt:467-720`) and `SvgIdIndex` into the two domain types | D1, D2, D3, D4 |
 | O2 | Build: `Build`, `SvgEdits`, `SvgReorder`, `BuildTwinsProcessor` | vektor-build · `build.internal.domain` (`CreateDocument`, `EditDocument`) · domain | Public DSL, lenses, reorder; KSP processor | Intent coordination from lenses into the two use cases | D5, D6 |
-| O3 | Parser and writer: `VektorParser`, `SvgParser`, `XmlPull`, `CssCascade`, `ParseResult`, `SvgWriter` | vektor-parser · `parser.internal.domain` (admission, selector precedence) with `parser.internal.outbound` (XML cursor adapter) · domain | `VektorParser`, `ParseResult`, `writeSvg` | XML cursor outward; admission, selector precedence and serialization into the document domain | P1, P2, P3, P4, P5, W1 |
+| O3 | Parser and writer: `VektorParser`, `SvgParser`, `XmlPull`, `CssCascade`, `ParseResult`, `SvgWriter` | vektor-parser · `parser.internal.inbound.svg` (XML pull, handlers, coercion, CSS text and matching, the pipeline) with `parser.internal.domain` (conditional pruning, cascade and data-attribute application); vektor-core · `core.writer.internal.inbound` (writer) · inbound | `VektorParser`, `ParseResult`, `writeSvg` | Model-only passes (conditional pruning, cascade and data-attribute application) into `parser.internal.domain` | P1, P2, P3, P4, P5, W1 |
 | O4 | Scene: `VektorPipeline`, `CascadeStyle`, `FilterGraphBuilder`, `Renderable`, hit test, `SlotSplice` | vektor-core · `core.scene.internal.domain` (`ProjectScene`, `HitTestPointer`) · domain | `renderTree`, `hitTest`, `spliceSlots` as entry points | Pure projection, epoch, culling and hit semantics into the use cases | J1, J3, J4, J5, J6, J7, J8, F1, S1, S2, S3, S4, S5 |
 | O5 | Caches: `ProjectionCache`, `DocumentProjectionCache` | vektor-core `core.scene.internal.outbound` and vektor-render `render.internal.outbound` (memory adapters; render's is `InMemoryDocumentProjectionCache` behind the `render.internal.domain` port `DocumentProjectionCache`) · outbound. One owner, two cache classes | Cache contracts and capacities | Each cache behind a port owned by its consumer (O4 and O7) | J2, R1 |
 | O6 | Assets: `AssetResolver`, `ImageDecoder`, `loadAssets`, `DefaultImageDecoder`, `SvgAwareImageDecoder`, `EncodeImage` | vektor-core · `core.internal.domain` (`LoadAssets`, `AssetSource`, `ImageCodec` ports) with `core.internal.outbound` (their adapters); vektor-render · `render.internal.domain` (`ResolveNestedSvg`, nested-SVG ports) with `render.internal.outbound` (nested-SVG adapters) and `render.internal.inbound` (`SvgAwareImageDecoder`) · domain | Public `AssetResolver`, `ImageDecoder`, `loadAssets`, `ImageRef`, `encode` | Loading and nested resolution away from byte access and codecs | A1, A2, A3, A4, E1 |

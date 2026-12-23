@@ -3,7 +3,7 @@ package com.parsleyj.vektor.parser
 import com.parsleyj.vektor.core.geometry.MeetOrSlice
 import com.parsleyj.vektor.core.geometry.ParAlignment
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.parser.internal.parseSvgPreserveAspectRatio
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPreserveAspectRatio
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
