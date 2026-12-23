@@ -42,7 +42,7 @@ import kotlin.test.assertTrue
  * (ink > small positive value), not tight; the GREEN implementor should tune
  * them if a platform produces narrower stripes.
  *
- * [toComposeTextStyle] (private in TextLayout.kt) maps [TextDecoration] to a
+ * [toComposeTextStyle] (in ComposeTextInterop.kt) maps [TextDecoration] to a
  * Compose [androidx.compose.ui.text.style.TextDecoration] for underline and
  * line-through — that is what puts decoration pixels in the probe regions.
  *

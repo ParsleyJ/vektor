@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.render.internal.outbound.layoutText
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs

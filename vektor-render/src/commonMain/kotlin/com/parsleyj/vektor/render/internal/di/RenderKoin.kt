@@ -6,7 +6,6 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.render.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
@@ -16,6 +15,7 @@ import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
 import com.parsleyj.vektor.render.internal.domain.ReuseProjection
 import com.parsleyj.vektor.render.internal.inbound.NestedSvgRasterizerFactory
 import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
+import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.HeadlessTextMeasurement
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.render.internal.outbound.PathTranslator

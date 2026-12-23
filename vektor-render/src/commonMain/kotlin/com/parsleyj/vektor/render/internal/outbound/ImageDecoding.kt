@@ -2,7 +2,6 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.render.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.DefaultImageDecoder
 
 /**

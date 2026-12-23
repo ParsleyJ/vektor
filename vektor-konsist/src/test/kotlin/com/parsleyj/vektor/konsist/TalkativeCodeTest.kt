@@ -909,7 +909,7 @@ public class ReviewRuleTest {
             renderMain(
                 """
                 package com.parsleyj.vektor.render.internal.di
-                import com.parsleyj.vektor.render.ComposeCanvasRenderer
+                import com.parsleyj.vektor.render.TreeRenderer
                 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
                 import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
                 import com.parsleyj.vektor.render.internal.outbound.HeadlessTextMeasurement

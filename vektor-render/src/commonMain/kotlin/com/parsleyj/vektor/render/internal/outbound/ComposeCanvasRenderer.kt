@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ClipOp
@@ -38,14 +38,8 @@ import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
-import com.parsleyj.vektor.render.internal.outbound.BitmapKey
-import com.parsleyj.vektor.render.internal.outbound.PathTranslator
-import com.parsleyj.vektor.render.internal.outbound.gradientBrush
-import com.parsleyj.vektor.render.internal.outbound.patternBrush
-import com.parsleyj.vektor.render.internal.outbound.renderWithEffect
-import com.parsleyj.vektor.render.internal.outbound.renderWithMask
-import com.parsleyj.vektor.render.internal.outbound.toComposeMatrix
-import com.parsleyj.vektor.render.internal.outbound.toComposeRect
+import com.parsleyj.vektor.render.SlotPainter
+import com.parsleyj.vektor.render.TreeRenderer
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.collections.immutable.ImmutableList

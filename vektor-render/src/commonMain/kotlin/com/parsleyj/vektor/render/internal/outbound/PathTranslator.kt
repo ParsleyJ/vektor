@@ -8,7 +8,6 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.arcToCubics
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.render.ComposeCanvasRenderer
 
 /**
  * Convert VeKTor's [PathData] into a Compose [Path], memoizing the
