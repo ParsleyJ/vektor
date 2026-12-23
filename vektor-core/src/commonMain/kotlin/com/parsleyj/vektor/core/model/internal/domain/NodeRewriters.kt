@@ -1,0 +1,194 @@
+package com.parsleyj.vektor.core.model.internal.domain
+
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgContainer
+import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgDesc
+import com.parsleyj.vektor.core.model.SvgEllipse
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgGraphic
+import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgLine
+import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMarker
+import com.parsleyj.vektor.core.model.SvgMask
+import com.parsleyj.vektor.core.model.SvgMetadata
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPath
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgPolygon
+import com.parsleyj.vektor.core.model.SvgPolyline
+import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.style.Style
+import kotlinx.collections.immutable.ImmutableMap
+
+/**
+ * Return a copy of [this] node carrying [nodeId] in place of its own —
+ * the polymorphic identity rewrite the `<use>` deep-clone builds on
+ * (one definition used twice must not produce colliding identities).
+ * Pairs with [withChildren][com.parsleyj.vektor.core.model.internal.domain.withChildren] for whole-subtree re-minting.
+ * The exhaustive `when` flags every newly-added node subtype at compile
+ * time.
+ */
+internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode =
+    when (this) {
+        is SvgSvg -> copy(nodeId = nodeId)
+        is SvgG -> copy(nodeId = nodeId)
+        is SvgDefs -> copy(nodeId = nodeId)
+        is SvgSymbol -> copy(nodeId = nodeId)
+        is SvgClipPath -> copy(nodeId = nodeId)
+        is SvgMask -> copy(nodeId = nodeId)
+        is SvgMarker -> copy(nodeId = nodeId)
+        is SvgFilter -> copy(nodeId = nodeId)
+        is SvgUse -> copy(nodeId = nodeId)
+        is SvgCircle -> copy(nodeId = nodeId)
+        is SvgRect -> copy(nodeId = nodeId)
+        is SvgEllipse -> copy(nodeId = nodeId)
+        is SvgLine -> copy(nodeId = nodeId)
+        is SvgPolygon -> copy(nodeId = nodeId)
+        is SvgPolyline -> copy(nodeId = nodeId)
+        is SvgPath -> copy(nodeId = nodeId)
+        is SvgImage -> copy(nodeId = nodeId)
+        is SvgText -> copy(nodeId = nodeId)
+        is SvgTitle -> copy(nodeId = nodeId)
+        is SvgDesc -> copy(nodeId = nodeId)
+        is SvgMetadata -> copy(nodeId = nodeId)
+        is SvgLinearGradient -> copy(nodeId = nodeId)
+        is SvgRadialGradient -> copy(nodeId = nodeId)
+        is SvgPattern -> copy(nodeId = nodeId)
+        is SvgSolidColor -> copy(nodeId = nodeId)
+        is SvgView -> copy(nodeId = nodeId)
+    }
+
+/**
+ * Return a copy of [this] stylable node carrying [style] in place of its
+ * own. The cross-cutting `style` rewriter — one member of the rewriter
+ * family alongside [withNodeId], [withChildren][com.parsleyj.vektor.core.model.internal.domain.withChildren], and
+ * [withTransform] — backing [Attributes.Style][com.parsleyj.vektor.core.model.Attributes.Style]'s set side. The exhaustive
+ * `when` flags every newly-added stylable subtype at compile time.
+ */
+internal fun SvgStylable.withStyle(style: Style): SvgStylable =
+    when (this) {
+        is SvgSvg -> copy(style = style)
+        is SvgG -> copy(style = style)
+        is SvgDefs -> copy(style = style)
+        is SvgSymbol -> copy(style = style)
+        is SvgClipPath -> copy(style = style)
+        is SvgMask -> copy(style = style)
+        is SvgMarker -> copy(style = style)
+        is SvgUse -> copy(style = style)
+        is SvgCircle -> copy(style = style)
+        is SvgRect -> copy(style = style)
+        is SvgEllipse -> copy(style = style)
+        is SvgLine -> copy(style = style)
+        is SvgPolygon -> copy(style = style)
+        is SvgPolyline -> copy(style = style)
+        is SvgPath -> copy(style = style)
+        is SvgImage -> copy(style = style)
+        is SvgText -> copy(style = style)
+    }
+
+/**
+ * Return a copy of [this] node carrying [transform] in place of its own.
+ * The cross-cutting `transform` rewriter — one member of the rewriter
+ * family alongside [withNodeId], [withChildren][com.parsleyj.vektor.core.model.internal.domain.withChildren], and
+ * [withStyle] — backing [Attributes.Transform][com.parsleyj.vektor.core.model.Attributes.Transform]'s set side. The exhaustive
+ * `when` flags every newly-added node subtype at compile time — the same
+ * set [withNodeId] lists, including the gradient and a11y nodes whose
+ * `transform` is present but meaningless.
+ */
+internal fun SvgNode.withTransform(transform: Affine): SvgNode =
+    when (this) {
+        is SvgSvg -> copy(transform = transform)
+        is SvgG -> copy(transform = transform)
+        is SvgDefs -> copy(transform = transform)
+        is SvgSymbol -> copy(transform = transform)
+        is SvgClipPath -> copy(transform = transform)
+        is SvgMask -> copy(transform = transform)
+        is SvgMarker -> copy(transform = transform)
+        is SvgFilter -> copy(transform = transform)
+        is SvgUse -> copy(transform = transform)
+        is SvgCircle -> copy(transform = transform)
+        is SvgRect -> copy(transform = transform)
+        is SvgEllipse -> copy(transform = transform)
+        is SvgLine -> copy(transform = transform)
+        is SvgPolygon -> copy(transform = transform)
+        is SvgPolyline -> copy(transform = transform)
+        is SvgPath -> copy(transform = transform)
+        is SvgImage -> copy(transform = transform)
+        is SvgText -> copy(transform = transform)
+        is SvgTitle -> copy(transform = transform)
+        is SvgDesc -> copy(transform = transform)
+        is SvgMetadata -> copy(transform = transform)
+        is SvgLinearGradient -> copy(transform = transform)
+        is SvgRadialGradient -> copy(transform = transform)
+        is SvgPattern -> copy(transform = transform)
+        is SvgSolidColor -> copy(transform = transform)
+        is SvgView -> copy(transform = transform)
+    }
+
+/**
+ * Return a copy of [this] node carrying [data] in place of its own. The
+ * cross-cutting `data` rewriter, the same shape as [withTransform], backing
+ * [Attributes.Data][com.parsleyj.vektor.core.model.Attributes.Data] and
+ * [Attributes.data][com.parsleyj.vektor.core.model.Attributes.data].
+ *
+ * The 26 subtypes are split across the two sealed sub-hierarchies
+ * ([SvgGraphic], [SvgContainer]) and the rest, so each exhaustive `when`
+ * stays under the detekt complexity limit. None has an `else`, so a new
+ * subtype still breaks the build at every site.
+ */
+internal fun SvgNode.withData(data: ImmutableMap<String, String>): SvgNode =
+    when (this) {
+        is SvgGraphic -> withGraphicData(data)
+        is SvgContainer -> withContainerData(data)
+        is SvgUse -> copy(data = data)
+        is SvgFilter -> copy(data = data)
+        is SvgTitle -> copy(data = data)
+        is SvgDesc -> copy(data = data)
+        is SvgMetadata -> copy(data = data)
+        is SvgLinearGradient -> copy(data = data)
+        is SvgRadialGradient -> copy(data = data)
+        is SvgPattern -> copy(data = data)
+        is SvgSolidColor -> copy(data = data)
+        is SvgView -> copy(data = data)
+    }
+
+/** [withData] for the drawable leaves: one branch per [SvgGraphic] subtype. */
+private fun SvgGraphic.withGraphicData(data: ImmutableMap<String, String>): SvgNode =
+    when (this) {
+        is SvgCircle -> copy(data = data)
+        is SvgRect -> copy(data = data)
+        is SvgEllipse -> copy(data = data)
+        is SvgLine -> copy(data = data)
+        is SvgPolygon -> copy(data = data)
+        is SvgPolyline -> copy(data = data)
+        is SvgPath -> copy(data = data)
+        is SvgImage -> copy(data = data)
+        is SvgText -> copy(data = data)
+    }
+
+/** [withData] for the container nodes: one branch per [SvgContainer] subtype. */
+private fun SvgContainer.withContainerData(data: ImmutableMap<String, String>): SvgNode =
+    when (this) {
+        is SvgSvg -> copy(data = data)
+        is SvgG -> copy(data = data)
+        is SvgDefs -> copy(data = data)
+        is SvgSymbol -> copy(data = data)
+        is SvgClipPath -> copy(data = data)
+        is SvgMask -> copy(data = data)
+        is SvgMarker -> copy(data = data)
+    }

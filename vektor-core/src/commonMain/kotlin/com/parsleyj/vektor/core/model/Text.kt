@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.model
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.model.internal.domain.attribute
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList

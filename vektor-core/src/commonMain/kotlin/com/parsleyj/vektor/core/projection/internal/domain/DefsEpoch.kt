@@ -20,7 +20,7 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.model.withData
+import com.parsleyj.vektor.core.model.internal.domain.withData
 import kotlinx.collections.immutable.persistentMapOf
 
 // The defs-epoch axis of the projection memo (split from

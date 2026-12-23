@@ -24,6 +24,9 @@
     <ID>CyclomaticComplexMethod:FontCoercion.kt:internal fun parseSvgFontStretch: FontStretch?</ID>
     <ID>CyclomaticComplexMethod:GeometryCoercion.kt:internal fun parseSvgPreserveAspectRatio: PreserveAspectRatio?</ID>
     <ID>CyclomaticComplexMethod:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;MarkerInstance&gt;</ID>
+    <ID>CyclomaticComplexMethod:NodeRewriters.kt:internal fun SvgNode.withNodeId: SvgNode</ID>
+    <ID>CyclomaticComplexMethod:NodeRewriters.kt:internal fun SvgNode.withTransform: SvgNode</ID>
+    <ID>CyclomaticComplexMethod:NodeRewriters.kt:internal fun SvgStylable.withStyle: SvgStylable</ID>
     <ID>CyclomaticComplexMethod:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt:PathScanner$fun readNumber: Float?</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt:internal fun parseSvgPathData: PathDataParse</ID>
@@ -33,9 +36,6 @@
     <ID>CyclomaticComplexMethod:RenderWithEffect.skiko.kt:internal actual fun renderWithEffect</ID>
     <ID>CyclomaticComplexMethod:RenderingCoercion.kt:internal fun parseSvgMixBlendMode: BlendMode?</ID>
     <ID>CyclomaticComplexMethod:ShapeGeometry.kt:JoinWalker$fun advance</ID>
-    <ID>CyclomaticComplexMethod:SvgNode.kt:internal fun SvgNode.withNodeId: SvgNode</ID>
-    <ID>CyclomaticComplexMethod:SvgNode.kt:internal fun SvgNode.withTransform: SvgNode</ID>
-    <ID>CyclomaticComplexMethod:SvgNode.kt:internal fun SvgStylable.withStyle: SvgStylable</ID>
     <ID>CyclomaticComplexMethod:TextDrawing.kt:internal fun drawTextNode</ID>
     <ID>CyclomaticComplexMethod:TextFlattening.kt:TextFlattening$private fun flattenRuns</ID>
     <ID>CyclomaticComplexMethod:TextFlattening.kt:TextFlattening$private fun flattenRunsPerChar</ID>
