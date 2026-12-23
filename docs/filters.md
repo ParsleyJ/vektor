@@ -74,7 +74,7 @@ on this device; affected elements render without it
 
 Observe them with `rememberSvgIssues()` in Compose, or via
 `RasterizeResult.issues` headlessly. The decision table behind those warnings is
-`commonMain/AndroidEffectGaps.kt` — pure, commonly tested
+`render/internal/domain/AndroidEffectGaps.kt` — pure, commonly tested
 (`AndroidEffectGapsTest`), and mirroring `RenderWithEffect.android.kt` arm for
 arm. **When you close one of the issues above, delete its arm there in the same
 change** and update the row in this table; the reporting shrinks automatically.

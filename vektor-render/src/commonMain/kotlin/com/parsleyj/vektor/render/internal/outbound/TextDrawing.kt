@@ -10,7 +10,7 @@ import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.WritingMode
-import com.parsleyj.vektor.render.HALF_TURN_DEGREES
+import com.parsleyj.vektor.render.internal.domain.HALF_TURN_DEGREES
 import kotlin.math.PI
 import androidx.compose.ui.graphics.Color as ComposeColor
 

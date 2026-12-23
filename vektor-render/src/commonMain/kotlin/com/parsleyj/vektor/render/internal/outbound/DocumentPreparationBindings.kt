@@ -6,7 +6,6 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.DroppedEffectReporter
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
-import com.parsleyj.vektor.render.reportDroppedEffectPrimitives
 
 /** [TreeProjector] over [VektorPipeline.renderTree]. */
 internal class PipelineTreeProjector(

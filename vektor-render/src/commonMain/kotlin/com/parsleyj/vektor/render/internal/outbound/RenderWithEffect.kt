@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
 
 /**
  * Render [drawChildren] through an offscreen effect layer applying the filter

@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
-import com.parsleyj.vektor.render.CHANNEL_MAX
-import com.parsleyj.vektor.render.SRGB_ENCODE_THRESHOLD
-import com.parsleyj.vektor.render.SRGB_GAMMA
-import com.parsleyj.vektor.render.SRGB_LINEAR_SLOPE
-import com.parsleyj.vektor.render.SRGB_LINEAR_THRESHOLD
-import com.parsleyj.vektor.render.SRGB_OFFSET
-import com.parsleyj.vektor.render.SRGB_SCALE
+import com.parsleyj.vektor.render.internal.domain.CHANNEL_MAX
+import com.parsleyj.vektor.render.internal.domain.SRGB_ENCODE_THRESHOLD
+import com.parsleyj.vektor.render.internal.domain.SRGB_GAMMA
+import com.parsleyj.vektor.render.internal.domain.SRGB_LINEAR_SLOPE
+import com.parsleyj.vektor.render.internal.domain.SRGB_LINEAR_THRESHOLD
+import com.parsleyj.vektor.render.internal.domain.SRGB_OFFSET
+import com.parsleyj.vektor.render.internal.domain.SRGB_SCALE
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ImageFilter
 import kotlin.math.pow

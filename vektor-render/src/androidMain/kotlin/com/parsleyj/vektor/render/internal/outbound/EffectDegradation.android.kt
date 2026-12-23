@@ -1,8 +1,9 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import android.os.Build
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.domain.reportAndroidDroppedFilterPrimitives
 
 /**
  * Android actual of [reportDroppedEffectPrimitives]: reports the primitives

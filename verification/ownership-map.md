@@ -194,8 +194,9 @@ The replay harness imports only public symbols (`spliceSlots`, `VektorRasterizer
 | vektor-parser | `com.parsleyj.vektor.parser.internal.inbound.svg` (+ `xml`, `css`, `handlers`, `coercion`) | 43 | XML pull cursor, admission, handlers, CSS cascade, source map | Internal |
 | vektor-parser | `com.parsleyj.vektor.parser.internal.domain` | 3 | Conditional pruning, cascade application, data-attribute application | Internal |
 | vektor-render | `com.parsleyj.vektor` | 4 | `VektorRasterizer`, `FontResolver`, `ImageFormat`, `RasterizeResult`, `ImageBitmap.encode` | Public API plus internal |
-| vektor-render | `com.parsleyj.vektor.render` | 12 (commonMain + androidMain + skikoMain) | `TreeRenderer`, `PreparedSvg`, `DefaultImageDecoder`, `reportUnresolvedFonts`, clip paths, effect decisions, colour and angle constants | Public interfaces plus internal |
-| vektor-render | `com.parsleyj.vektor.render.internal.outbound` | 38 (commonMain + androidMain + skikoMain) | `ComposeCanvasRenderer`, text layout and drawing, font matching, brushes, image decoding and encoding, headless measurer, `PathTranslator`, effect and mask layers, adapters of the domain ports | Internal |
+| vektor-render | `com.parsleyj.vektor.render` | 6 | `TreeRenderer`, `PreparedSvg`, `DefaultImageDecoder`, `reportUnresolvedFonts`, clip paths, `AndroidEffectPlan` | Public interfaces plus internal |
+| vektor-render | `com.parsleyj.vektor.render.internal.domain` | 12 | `ResolveNestedSvg`, `ProjectDocument`, `ReuseProjection` and the ports they call, effect triage and layer geometry, dropped Android effects and their warnings, colour and angle constants | Internal |
+| vektor-render | `com.parsleyj.vektor.render.internal.outbound` | 41 (commonMain + androidMain + skikoMain) | `ComposeCanvasRenderer`, text layout and drawing, font matching, brushes, image decoding and encoding, headless measurer, `PathTranslator`, effect and mask layers, dropped-effect report, adapters of the domain ports | Internal |
 | vektor-compose | `com.parsleyj.vektor.compose` | 15 | `Vektor`, `rememberSvgPainter`, `VektorViewState`, slots, pointer, `SvgIssues`, instrumentation | Public API plus internal |
 | vektor-samples | `.samples` / `.samples.slots` | 48 / 14 | Demo app and slot demos | Mostly internal |
 | vektor-test-support | `com.parsleyj.vektor.testsupport` | 6 | `svgDoc`, assertions, `IssueRecorder` | Public (test-only) |
@@ -334,6 +335,7 @@ Every production field-level `var`, mutable collection, lock or cache outside a 
 | --- | --- | --- | --- | --- |
 | `DocumentProjectionCache` (`render/DocumentProjectionCache.kt:52`) | `map` (55), `lock` (56), `missCount` (57) | cache + lock + counter | shared | `RenderKoin` single (`RenderKoin.kt:25`) |
 | Skiko measurer (`skikoMain/.../internal/outbound/TextMeasure.skiko.kt:10`) | `sharedMeasurer` (lazy) | lazy singleton | shared | Process-wide on Skiko |
+| `ComposeCanvasRenderer` (`render/internal/outbound/ComposeCanvasRenderer.kt:87`) | `textLock` (68, file-level) | lock | shared | Process-wide |
 | `SvgAwareImageDecoder` (`render/SvgImageDecoding.kt:40`) | `decodedSvg` (52-53, `@Volatile`) | var | scratch (Q7) | One outer load |
 | `PathTranslator` (`render/internal/outbound/PathTranslator.kt:42`) | `cache` (43) | cache | scratch | One draw pass |
 | In `render/internal/outbound/`: `FamilyList` (`FontMatching.kt:21`), `GroupExtent` (`TextLayoutHorizontal.kt:138`), `PenAccumulator` (`TextLayoutHorizontal.kt:229`), `VerticalPenAccumulator` (`TextLayoutVertical.kt:85`), `GlyphWalker` (`TextPathLayout.kt:161`) | pens, cursors, lists | vars + lists | scratch | Per layout |
@@ -427,7 +429,7 @@ Code with no area and no invariant row: a11y accessors (`core/A11y.kt:18,32`), p
 | Area table → draft | `EncodeImage` | Added E1 |
 | Area table → draft | `SuiteHarness`, `PerfProbe`, `loadCatalog`, `CoverageScanner`, `TalkativeCodeTest`, replay | Test tooling; no product invariant. O10, no rows |
 | Area table → draft | Catalog, hosts, Swift `ContentView` | O11, no rows; §2 hosts line |
-| Area table → draft | Masks, effects, native text merge | Covered only through R3, R4, R6; no row pins mask or effect degradation. Candidate row for the text slice: `reportDroppedEffectPrimitives` (`EffectDegradation.kt:29`, run on both cache paths) |
+| Area table → draft | Masks, effects, native text merge | Covered only through R3, R4, R6; no row pins mask or effect degradation. Candidate row for the text slice: `reportDroppedEffectPrimitives` (`render/internal/outbound/EffectDegradation.kt:29`, run on both cache paths) |
 | Draft → area table | a11y accessors, pages, node-id counter | Not named by the area table; proposed under O1 |
 | Draft → area table | `VektorInstrumentation`, `SvgIssues` | `SvgIssues` is in area 8; instrumentation proposed under O8 |
 | Draft → area table | `ToCanvas` / `RootFitToCanvas` (`CoreKoin.kt:58`) | Not named; falls under O4 via `VektorPipeline.toCanvas` (J1) |

@@ -4,16 +4,16 @@ import androidx.compose.ui.graphics.Brush
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStop
-import com.parsleyj.vektor.render.ARGB_ALPHA_SHIFT
-import com.parsleyj.vektor.render.ARGB_GREEN_SHIFT
-import com.parsleyj.vektor.render.ARGB_RED_SHIFT
-import com.parsleyj.vektor.render.CHANNEL_MAX
-import com.parsleyj.vektor.render.SRGB_ENCODE_THRESHOLD
-import com.parsleyj.vektor.render.SRGB_GAMMA
-import com.parsleyj.vektor.render.SRGB_LINEAR_SLOPE
-import com.parsleyj.vektor.render.SRGB_LINEAR_THRESHOLD
-import com.parsleyj.vektor.render.SRGB_OFFSET
-import com.parsleyj.vektor.render.SRGB_SCALE
+import com.parsleyj.vektor.render.internal.domain.ARGB_ALPHA_SHIFT
+import com.parsleyj.vektor.render.internal.domain.ARGB_GREEN_SHIFT
+import com.parsleyj.vektor.render.internal.domain.ARGB_RED_SHIFT
+import com.parsleyj.vektor.render.internal.domain.CHANNEL_MAX
+import com.parsleyj.vektor.render.internal.domain.SRGB_ENCODE_THRESHOLD
+import com.parsleyj.vektor.render.internal.domain.SRGB_GAMMA
+import com.parsleyj.vektor.render.internal.domain.SRGB_LINEAR_SLOPE
+import com.parsleyj.vektor.render.internal.domain.SRGB_LINEAR_THRESHOLD
+import com.parsleyj.vektor.render.internal.domain.SRGB_OFFSET
+import com.parsleyj.vektor.render.internal.domain.SRGB_SCALE
 import kotlin.math.pow
 
 /** Minimum stop-offset gap below which two adjacent gradient stops are

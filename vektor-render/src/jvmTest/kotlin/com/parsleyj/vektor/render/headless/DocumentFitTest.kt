@@ -40,7 +40,7 @@ class DocumentFitTest {
     //   XMID_YMID MEET → uniform = 2.5; tx = (500 - 200*2.5)/2 = 0; ty = 0
     //   Affine(2.5, 0, 0, 2.5, 0, 0)  — the resvg canonical case
     @Test
-    fun `documentFit with default PAR scales uniformly — resvg canonical 200-into-500 case`() {
+    fun `viewBoxFit with default PAR scales uniformly — resvg canonical 200-into-500 case`() {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 200f, 200f))
@@ -55,7 +55,7 @@ class DocumentFitTest {
     //   XMIN → tx = 0; YMIN → ty = 0
     //   Affine(4, 0, 0, 4, 0, 0)
     @Test
-    fun `documentFit honours the document own preserveAspectRatio xMinYMin slice`() {
+    fun `viewBoxFit honours the document own preserveAspectRatio xMinYMin slice`() {
         val doc =
             Build.document {
                 svg(

@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 /**
  * Tests for the density + padding parameters of [VektorRasterizer.rasterize].
  *
- * T1, T2, T4 and T5 pin the feature itself (pixel values, bitmap dimensions,
+ * T1, T2, T4, T5 and T6 pin the feature itself (pixel values, bitmap dimensions,
  * issue delivery); T3 is the regression pin that confirms `density=1` plus
  * zero padding leave the pipeline unchanged.
  */
@@ -310,6 +310,46 @@ class DensityPaddingRasterizeTest {
             }
         }
     }
+
+    // ------------------------------------------------------------------
+    // T6 — density scales a document without a viewBox
+    //
+    // T2's document without its viewBox, at IntSize(64, 64) with
+    // density=Density(2f).
+    //
+    // Expected geometry:
+    //   pixelWidth = pixelHeight = round(64 * 2) = 128.
+    //   headlessContentFit: no viewBox to fit → scale by density alone, 2.
+    //   user x=0..32 → canvas x=0..64 (left half of 128 bitmap).
+    //
+    //   Pixel (40, 64): canvas x=40 ≡ user x=20 (inside the red rect; without
+    //   the density scale the rect ends at canvas x=32).
+    //   Pixel (90, 64): canvas x=90 ≡ user x=45 (outside the red rect).
+    // ------------------------------------------------------------------
+
+    @Test
+    fun `density 2 scales a document without a viewBox`() {
+        val bitmap =
+            rasterizeWithDensityPadding(
+                halfRectDoc(viewBox = null),
+                IntSize(64, 64),
+                density = Density(2f),
+                padding = PaddingValues(0.dp),
+            )
+        val pixels = bitmap.toPixelMap()
+
+        val insidePx = pixels[40, 64]
+        assertTrue(
+            insidePx.red > 0.5f && insidePx.green < 0.2f && insidePx.blue < 0.2f,
+            "expected red fill at (40, 64) inside the density-scaled rect, got $insidePx",
+        )
+
+        val outsidePx = pixels[90, 64]
+        assertTrue(
+            outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
+            "expected white background at (90, 64) outside the density-scaled rect, got $outsidePx",
+        )
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -335,11 +375,12 @@ private fun greenCircleDoc(): SvgDocument =
 
 /**
  * Half-rect doc: viewBox 0 0 64 64, red rect covering the left half (x=0..32).
- * Used for T2 (density scaling), mirrors the fixture in DocumentFitTest.
+ * Used for T2 (density scaling), mirrors the fixture in DocumentFitTest. T6 passes a
+ * `null` [viewBox] for the same shapes without one.
  */
-private fun halfRectDoc(): SvgDocument =
+private fun halfRectDoc(viewBox: Rect? = Rect(0f, 0f, 64f, 64f)): SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+        svg(viewBox = viewBox) {
             rect(
                 x = 0f,
                 y = 0f,

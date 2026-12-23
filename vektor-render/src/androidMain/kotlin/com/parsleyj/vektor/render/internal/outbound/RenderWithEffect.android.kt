@@ -19,8 +19,8 @@ import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.AndroidEffectPlan
-import com.parsleyj.vektor.render.CHANNEL_MAX
 import com.parsleyj.vektor.render.ShadowGeometry
+import com.parsleyj.vektor.render.internal.domain.CHANNEL_MAX
 import com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
