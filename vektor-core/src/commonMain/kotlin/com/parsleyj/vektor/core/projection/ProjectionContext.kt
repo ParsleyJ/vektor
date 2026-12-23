@@ -2,12 +2,16 @@ package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.asContainerOrNull
+import com.parsleyj.vektor.core.style.VectorEffect
 
 /**
  * Per-invocation context threaded down the walk: the document (for
  * clip-path and paint-server id lookups), the
- * runtime-issue sink, and the two per-walk cache-key constants
- * ([defsEpoch], [viewportBucket]) computed ONCE in
+ * runtime-issue sink, and the per-walk cache-key constants
+ * ([defsEpoch], [viewportBucket], [readsParentCtm]) computed ONCE in
  * [BasicShapesProjectGeometry.invoke] before the walk — never per node.
  */
 internal class ProjectionContext(
@@ -19,8 +23,38 @@ internal class ProjectionContext(
      * The viewport-cull bucket for this walk (cache key + cull operand).
      * [ViewportBucket.None] on the no-cull path; a
      * [ViewportBucket.Cell] carrying the outward-rounded bucket rect when a
-     * viewport is active. Same value used as the [ProjectionKey] second axis
+     * viewport is active. Same value used as a [ProjectionKey] axis
      * AND as the intersect operand inside the cull gate.
      */
     internal val viewportBucket: ViewportBucket,
-)
+) {
+    /**
+     * Whether a subtree's projection in this walk can depend on its
+     * accumulated parent CTM, so [ProjectionKey.parentCtm] must carry it.
+     *
+     * True when a viewport is active (every node's cull test maps its bounds
+     * through the parent CTM) or when any node in [doc] declares
+     * `vector-effect: non-scaling-stroke` (its stroke width divides by the
+     * parent CTM's scale). The document-wide check, rather than a per-subtree
+     * one, also covers marker, mask and clip content reached by reference
+     * from outside the subtree. False otherwise: then no projection input
+     * reads the parent CTM and an ancestor transform edit still reuses
+     * unchanged descendants.
+     *
+     * One early-exit walk of [doc] per invocation, not per lookup.
+     */
+    internal val readsParentCtm: Boolean =
+        when (viewportBucket) {
+            ViewportBucket.None -> containsNonScalingStroke(doc.root)
+            is ViewportBucket.Cell -> true
+        }
+}
+
+/** Whether [node] or any descendant declares `vector-effect: non-scaling-stroke`. */
+private fun containsNonScalingStroke(node: SvgNode): Boolean {
+    // SvgStylable is a capability interface, not a sealed subtype narrowing.
+    if (node is SvgStylable && node.style.vectorEffect == VectorEffect.NonScalingStroke) {
+        return true
+    }
+    return node.asContainerOrNull()?.children?.any(::containsNonScalingStroke) ?: false
+}
