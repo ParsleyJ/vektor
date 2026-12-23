@@ -198,7 +198,7 @@ each slot's frame, box and paint index). It prints one JSON line per workload.
 Output lands in `verification/runs/perf/<baseline-sha>-vs-<candidate-sha>/`
 (`+dirty` marks a tree with changes, `-self` the same root twice):
 `baseline-NN.jsonl`, `candidate-NN.jsonl`, `order.txt`, `manifest.txt`,
-`summary.txt`, `verdict.json`. A full run takes about 4 minutes of timed
+`summary.txt`, `verdict.json`. A full run takes about 5 minutes of timed
 runs plus the two builds. Run it on a quiet machine on AC power; other load
 widens the spread and turns verdicts UNSTABLE.
 
@@ -235,7 +235,8 @@ pairs than `runs` in the policy prints its rows, then
 
 Exit codes: 0 PASS, 1 FAIL, 2 UNSTABLE, BLOCKED or DIAGNOSTIC, 64 usage. The noise pilot is the same
 root passed twice; it must PASS for every workload before the policy changes.
-The pilot at the baseline (12 pairs, shared machine) passed every workload;
+The pilot at the baseline (12 pairs, shared machine) passed the 16 workloads
+of that time; the two `paint-servers` rows are not piloted yet. There,
 the widest spread was 0.054 (`raster/text-free-control`), 0.085 in an
 earlier pilot (`raster/synthetic-100`).
 
