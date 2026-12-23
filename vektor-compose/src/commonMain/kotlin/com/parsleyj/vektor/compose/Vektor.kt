@@ -27,6 +27,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
+import com.parsleyj.vektor.compose.internal.domain.viewZoom
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgIssue

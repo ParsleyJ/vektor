@@ -10,20 +10,14 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.unit.DpSize
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.compose.internal.domain.OverlayPlacement
+import com.parsleyj.vektor.compose.internal.domain.overlayPlacement
 import com.parsleyj.vektor.core.model.NodeId
-import kotlin.math.PI
-import kotlin.math.roundToInt
-
-/** Degrees in a half turn, used to convert a rotation in radians to degrees. */
-private const val HALF_TURN_DEGREES: Float = 180f
 
 /**
  * One declared slot, carried to [SlotHost] as the [SlotBox]'s layout id. [key] is its host key;
@@ -116,41 +110,3 @@ private class SlotViewConfiguration(
 ) : ViewConfiguration by delegate {
     override val minimumTouchTargetSize: DpSize get() = DpSize.Zero
 }
-
-/**
- * The [graphicsLayer] terms that place a [bounds]-sized box under the
- * absolute [ctm].
- *
- * The box's local origin is the node-local [bounds] top-left, so the
- * placement decomposes `ctm · translate(bounds)`: same linear part as
- * [ctm], but its translation is `ctm · boundsTopLeft` — exactly where the
- * box origin lands. Skew is dropped: the discrete graphicsLayer terms
- * carry translation, scale and rotation only.
- */
-internal fun overlayPlacement(
-    bounds: Rect,
-    ctm: Affine,
-): OverlayPlacement {
-    val placed = ctm * Affine.translate(bounds.x, bounds.y)
-    val d = placed.decompose()
-    return OverlayPlacement(
-        widthPx = bounds.width.roundToInt().coerceAtLeast(0),
-        heightPx = bounds.height.roundToInt().coerceAtLeast(0),
-        translationX = d.translate.x,
-        translationY = d.translate.y,
-        scaleX = d.scaleX,
-        scaleY = d.scaleY,
-        rotationDegrees = d.rotation * HALF_TURN_DEGREES / PI.toFloat(),
-    )
-}
-
-/** Resolved graphicsLayer terms for one overlay node; see [overlayPlacement]. */
-internal data class OverlayPlacement(
-    val widthPx: Int,
-    val heightPx: Int,
-    val translationX: Float,
-    val translationY: Float,
-    val scaleX: Float,
-    val scaleY: Float,
-    val rotationDegrees: Float,
-)

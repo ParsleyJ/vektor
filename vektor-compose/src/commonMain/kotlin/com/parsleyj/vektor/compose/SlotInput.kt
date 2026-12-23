@@ -14,6 +14,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.compose.internal.domain.inverseOrNull
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.projection.FramedClip

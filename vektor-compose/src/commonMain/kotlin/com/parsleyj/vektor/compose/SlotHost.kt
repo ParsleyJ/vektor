@@ -17,6 +17,8 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
+import com.parsleyj.vektor.compose.internal.domain.OverlayPlacement
+import com.parsleyj.vektor.compose.internal.domain.overlayPlacement
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine

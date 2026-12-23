@@ -14,11 +14,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
-import kotlin.math.abs
-import kotlin.math.sqrt
 
 /**
  * The zoom and pan of one [Vektor], and the host's geometry queries for its template and slots.
@@ -83,9 +82,6 @@ public class VektorViewState internal constructor() {
 /** A [VektorViewState] remembered across recompositions, with no zoom or pan. */
 @Composable
 public fun rememberVektorViewState(): VektorViewState = remember { VektorViewState() }
-
-/** The zoom of [view]: the square root of its area scale, as the renderer measures a CTM's scale. */
-internal fun viewZoom(view: Affine): Float = sqrt(abs(view.a * view.d - view.b * view.c))
 
 /** Runs [block] with [view] applied on top of the current transform. */
 internal inline fun DrawScope.withView(
