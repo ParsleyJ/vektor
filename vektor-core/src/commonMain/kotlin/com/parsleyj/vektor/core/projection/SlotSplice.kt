@@ -74,17 +74,19 @@ public data class SplicedTree(
     /** markerId to the clips still applied to the marker, outermost first; absent when none. */
     val clipChains: Map<NodeId, List<FramedClip>>,
     /**
-     * Markers whose anchor is not in the tree at all, in declaration order; they are not inserted.
-     * A marker in [consumedAnchors] is not listed here.
+     * The other markers that are not inserted, in declaration order: the anchor is not in the
+     * tree, is a [SpliceAnchor.TopOf] on a leaf (a node that is not a [Container]), which has no
+     * children to paint above, or is a [SpliceAnchor.Replace] of a [SlotMarker]. A marker in
+     * [consumedAnchors] is not listed here.
      */
     val missingAnchors: List<NodeId>,
     /**
      * markerId to the id of the [SpliceAnchor.Replace]d element whose envelope swallowed the
      * marker's anchor, in declaration order; these markers are not inserted. The anchor is a
-     * descendant of that element, including through same-id filter, mask or clip wrappers, so
-     * it is in the tree but replaced along with its ancestor. For a [SpliceAnchor.TopOf] slot
-     * on the replaced group itself, the value is the anchor itself: the envelope has no children
-     * to paint above. When replaced elements nest, the value is the outermost one.
+     * descendant of that element, including through same-id mask or filter wrappers, so it is in
+     * the tree but replaced along with its ancestor. For a [SpliceAnchor.TopOf] slot on the
+     * replaced element itself, group or leaf, the value is the anchor itself: the envelope keeps
+     * no children to paint above. When replaced elements nest, the value is the outermost one.
      */
     val consumedAnchors: Map<NodeId, NodeId>,
     /** Unclipped markers whose clip could not be lifted because a filter encloses sibling content. */

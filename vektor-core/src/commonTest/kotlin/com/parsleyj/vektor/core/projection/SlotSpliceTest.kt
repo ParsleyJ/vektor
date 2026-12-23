@@ -238,14 +238,16 @@ class SlotSpliceTest {
     fun `replaced_child_of_replaced_group_is_consumed_not_missing`() {
         val child = leaf()
         val g = group(listOf(child, leaf()))
-        val parentOnly = listOf<Renderable>(g).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(g.nodeId))))
+        // The filter encloses a sibling, so the clip stays on the unclipped slot.
+        val root = group(listOf(g, leaf()), clip = clipDefinition(), effect = filterGraph())
+        val parent = splice(slotA, SpliceAnchor.Replace(g.nodeId), unclipped = true)
+        val parentOnly = listOf<Renderable>(root).spliceSlots(listOf(parent))
+        assertEquals(setOf(slotA), parentOnly.clipChains.keys)
+        assertEquals(listOf(slotA), parentOnly.unliftableClips)
 
         val result =
-            listOf<Renderable>(g).spliceSlots(
-                listOf(
-                    splice(slotA, SpliceAnchor.Replace(g.nodeId)),
-                    splice(slotB, SpliceAnchor.Replace(child.nodeId), declarationIndex = 1),
-                ),
+            listOf<Renderable>(root).spliceSlots(
+                listOf(parent, splice(slotB, SpliceAnchor.Replace(child.nodeId), declarationIndex = 1, unclipped = true)),
             )
 
         assertEquals(mapOf(slotB to g.nodeId), result.consumedAnchors)
@@ -254,6 +256,26 @@ class SlotSpliceTest {
         assertEquals(parentOnly.frames, result.frames)
         assertEquals(parentOnly.elementBoxes, result.elementBoxes)
         assertEquals(parentOnly.paintIndex, result.paintIndex)
+        assertEquals(parentOnly.clipChains, result.clipChains)
+        assertEquals(parentOnly.unliftableClips, result.unliftableClips)
+    }
+
+    @Test
+    fun `consumed_anchors_keep_declaration_order`() {
+        val first = leaf()
+        val second = leaf()
+        val g = group(listOf(first, second))
+        // Declared against paint order, tie-break order and marker id order.
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(g.nodeId)),
+                splice(slotC, SpliceAnchor.Above(second.nodeId), order = 1, declarationIndex = 1),
+                splice(slotB, SpliceAnchor.Below(first.nodeId), order = 0, declarationIndex = 2),
+            )
+
+        val result = listOf<Renderable>(g).spliceSlots(slots)
+
+        assertEquals(listOf(slotC, slotB), result.consumedAnchors.keys.toList())
     }
 
     @Test

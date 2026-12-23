@@ -206,10 +206,10 @@ internal fun publishedFrame(
 /**
  * Reports slot problems through [onIssue], each at most once per slot while it stays declared:
  * a placement naming no element, an anchor missing from the canvas tree, an anchor inside an
- * element another slot replaces, a missing geometry on
- * a placement with no default box, a clip that cannot be lifted off an unclipped slot, and a skewed frame (the slot's input and semantics drop the
- * skew). A slot that stops being declared is forgotten, so a problem that returns is reported
- * again.
+ * element another slot replaces, a missing geometry on a placement with no default box, a clip
+ * that cannot be lifted off an unclipped slot, and a skewed frame (the slot's input and
+ * semantics drop the skew). A slot that stops being declared is forgotten, so a problem that
+ * returns is reported again.
  */
 internal class SlotIssueReporter(
     private val onIssue: (SvgIssue) -> Unit,
@@ -235,7 +235,7 @@ internal class SlotIssueReporter(
                     SvgIssue(Severity.Warning, "slot '${entry.key}' names $target, which does not exist; it places nothing", null),
                 )
             } else if (marker in frame.spliced.consumedAnchors) {
-                warnConsumed(entry, anchors[index], frame.spliced.consumedAnchors.getValue(marker), declared, anchors)
+                warnConsumed(index, declared, anchors, frame.spliced.consumedAnchors.getValue(marker))
             } else if (marker in frame.spliced.missingAnchors) {
                 warn(
                     SlotProblem(marker, SlotProblemKind.MissingAnchor),
@@ -277,24 +277,29 @@ internal class SlotIssueReporter(
     }
 
     /**
-     * Warns that [entry]'s [anchor] is element [replacedId] or inside it, naming the slots in
-     * [declared] that replace it.
+     * Warns that the anchor of the slot at [index] in [declared] is element [replacedId] or inside
+     * it, naming the declared slots that replace it. [anchors] is parallel to [declared]. Runs on
+     * every measure, so it does nothing once the problem is reported.
      */
     private fun warnConsumed(
-        entry: SlotEntry,
-        anchor: SpliceAnchor?,
-        replacedId: NodeId,
+        index: Int,
         declared: List<SlotEntry>,
         anchors: List<SpliceAnchor?>,
+        replacedId: NodeId,
     ) {
-        val replacing = declared.filterIndexed { index, _ -> anchors[index] == SpliceAnchor.Replace(replacedId) }
+        val entry = declared[index]
+        val problem = SlotProblem(entry.markerId, SlotProblemKind.ConsumedAnchor)
+        if (problem in reported) {
+            return
+        }
+        val replacement = SpliceAnchor.Replace(replacedId)
+        val replacing = declared.filterIndexed { other, _ -> anchors[other] == replacement }
         val elementId: String =
             checkNotNull(replacing.firstNotNullOfOrNull { other -> anchorId(other.placement) }) {
                 "consumed anchor without a replacing slot"
             }
         val replacers = replacing.joinToString { other -> "$SLOT_LABEL '${other.key}'" }
-        val problem = SlotProblem(entry.markerId, SlotProblemKind.ConsumedAnchor)
-        if (anchor == SpliceAnchor.TopOf(replacedId)) {
+        if (anchors[index] == SpliceAnchor.TopOf(replacedId)) {
             warn(
                 problem,
                 SvgIssue(
