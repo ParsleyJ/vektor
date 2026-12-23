@@ -308,9 +308,11 @@ every slice, so the public API is unchanged.
 | S3 | 194 / 5 | Model passes → `parser.internal.domain` (see "S3 evidence"); detekt row 85 follows the file |
 
 Every slice passed gate 1 (final gate excepted), the platform compiles,
-`spotlessCheck` and replay. S2 and S3 also passed both negative controls. The
-per-module `detektMain*` tasks, which the root `detekt` task in gate 1 does
-not run, pass for core, parser, render and build after S3. The merged result
+`spotlessCheck` and replay. S2 and S3 also passed both negative controls.
+Gate 1's unqualified `detekt` runs every module's `detekt`, which the
+convention plugin hangs `detektMainJvm` and `detektMainAndroid` off, so the
+full-analysis rules (`LongParameterList` and the rest of
+`detekt-analysis.yml`) ran at every slice. The merged result
 passes replay and both negative controls. `check -Pcomposition`, run per
 module, fails only on the known JS browser tests (compose 106 of 172, samples
 9 of 108, the same as after P4.2); JVM, iOS and Wasm tests pass.
