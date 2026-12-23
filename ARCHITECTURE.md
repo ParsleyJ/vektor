@@ -135,7 +135,7 @@ per-concern lowering was split out into stateless collaborators that take
 a `ProjectionScope` (the `ctx` + `parentCtm` + `visited` + recursion back-edge
 bundle, `projection/ProjectionScope.kt`):
 the file-level `projectText` in `projection/ProjectGeometry.kt` and the
-siblings in `projection/internal/`: `ShapeProjection.kt` (the seven shape
+siblings in `projection/internal/domain/`: `ShapeProjection.kt` (the seven shape
 leaves), `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`
 (the clip/filter/mask/marker wrap tail) and `TransformPivot.kt`.
 The memo-key/cull machinery lives in
@@ -154,10 +154,10 @@ Rendered-vs-ClipSilhouette rule. Together they:
   the single entry point (`projectFill` / `projectStroke` are its style-driven
   façades), and `url(#id)` server lookup — gradients/patterns/`solidColor` — plus
   the `<paint>` fallback grammar are file-private helpers beneath it,
-- flatten text to positioned runs (`projection/internal/TextFlattening.kt`,
+- flatten text to positioned runs (`projection/internal/domain/TextFlattening.kt`,
   incl. `<textPath>` arc-length placement, ADR-0015),
 - project filters / clips / masks
-  (`projection/internal/{Filter,Clip,Mask}Projection.kt`, ADR-0014; the filter
+  (`projection/internal/domain/{Filter,Clip,Mask}Projection.kt`, ADR-0014; the filter
   side is itself split into `FilterProjection.kt` — the entry object and its
   region/padding policy — plus `FilterGraphBuilder.kt`,
   `FilterPrimitiveLowering.kt`, `FilterRegion.kt` and `FilterTransferTables.kt`).
@@ -278,10 +278,10 @@ Things that appear everywhere and must be learned once:
 | Style values & cascade semantics | [Style](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/style/) (`Style.kt`, `CascadeStyle.kt`) |
 | Paint resolution (gradients, patterns, fallback) | [PaintProjection.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/PaintProjection.kt) — entry point `PaintProjection.projectPaint(…)`. See also `GradientResolution.kt`, `PatternResolution.kt` and `PatternProjection.kt`. |
 | Path math | [Path](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/path/) (`PathData.kt`, `ArcGeometry.kt`, `PathLength.kt`) |
-| Projection engine | [ProjectGeometry.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/ProjectGeometry.kt) (the walk and `projectText`) + [projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/) (`ShapeProjection.kt`, `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`) |
+| Projection engine | [ProjectGeometry.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/ProjectGeometry.kt) (the walk and `projectText`) + [projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/) (`ShapeProjection.kt`, `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`) |
 | Projection memo key & viewport cull | [ProjectionCache.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/ProjectionCache.kt), `DefsEpoch.kt`, `ViewportCulling.kt` |
-| Filters / clip / mask projection | [Projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/) |
-| Text layout & flattening | [TextFlattening.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/TextFlattening.kt) and [renderer](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/) (`TextLayoutHorizontal.kt`, `TextLayoutVertical.kt`, `TextPathLayout.kt`) |
+| Filters / clip / mask projection | [Projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/) |
+| Text layout & flattening | [TextFlattening.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/TextFlattening.kt) and [renderer](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/) (`TextLayoutHorizontal.kt`, `TextLayoutVertical.kt`, `TextPathLayout.kt`) |
 | Drawing to canvas | [ComposeCanvasRenderer.kt](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/ComposeCanvasRenderer.kt) |
 | Platform effects / brushes / encode | `vektor-render/src/{skikoMain,androidMain}/` |
 | Compose integration & slots | [Compose](vektor-compose/src/commonMain/kotlin/com/parsleyj/vektor/compose/) |

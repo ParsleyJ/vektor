@@ -222,7 +222,7 @@ private fun resolveLengthAdjustments(
  *
  * Exists so the pen-walk mutation is confined to private members rather
  * than closed-over `var`s in [layoutText] (no-closure house rule;
- * mirrors `PenCarry` in `projection/internal/TextFlattening.kt` and
+ * mirrors `PenCarry` in `projection/internal/domain/TextFlattening.kt` and
  * `BoundsAccumulator` in `PathBounds.kt`).
  */
 private class PenAccumulator(

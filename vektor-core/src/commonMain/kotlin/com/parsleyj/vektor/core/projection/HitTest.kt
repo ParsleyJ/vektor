@@ -3,12 +3,12 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.projection.internal.containerAccepts
-import com.parsleyj.vektor.core.projection.internal.imageHits
-import com.parsleyj.vektor.core.projection.internal.inverseOrNull
-import com.parsleyj.vektor.core.projection.internal.pathHits
-import com.parsleyj.vektor.core.projection.internal.slotHits
-import com.parsleyj.vektor.core.projection.internal.textHits
+import com.parsleyj.vektor.core.projection.internal.domain.containerAccepts
+import com.parsleyj.vektor.core.projection.internal.domain.imageHits
+import com.parsleyj.vektor.core.projection.internal.domain.inverseOrNull
+import com.parsleyj.vektor.core.projection.internal.domain.pathHits
+import com.parsleyj.vektor.core.projection.internal.domain.slotHits
+import com.parsleyj.vektor.core.projection.internal.domain.textHits
 
 /**
  * The [NodeId] of the topmost painted leaf under [point], or `null` when nothing is hit.

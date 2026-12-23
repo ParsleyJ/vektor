@@ -555,7 +555,7 @@ internal class InliningExpandUses : ExpandUses {
  * an [SvgContainer]), so they must be re-identified explicitly in that arm.
  *
  * Package-internal so both [InliningExpandUses] and
- * [com.parsleyj.vektor.core.projection.internal.MarkerProjection] can share this
+ * [com.parsleyj.vektor.core.projection.internal.domain.MarkerProjection] can share this
  * logic without duplication.
  */
 internal fun reidentNode(node: SvgNode): SvgNode {
@@ -592,7 +592,7 @@ internal fun reidentNode(node: SvgNode): SvgNode {
  * `<text>` run styles; nodes without a context sentinel are returned as-is.
  *
  * Shared by [InliningExpandUses] (use shadow trees, null replacements) and
- * [com.parsleyj.vektor.core.projection.internal.MarkerProjection] (marker
+ * [com.parsleyj.vektor.core.projection.internal.domain.MarkerProjection] (marker
  * content, replaced with the marker-bearing shape's resolved paints).
  */
 internal fun substituteContextPaint(

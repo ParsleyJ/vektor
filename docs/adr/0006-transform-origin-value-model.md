@@ -94,7 +94,7 @@ wrong for `transform-origin`:
 
 The pivot is resolved by the file-private `resolveAxis` and assembled into
 the effective matrix by `pivotedCtm` in
-`vektor-core/…/projection/internal/TransformPivot.kt` (split out of
+`vektor-core/…/projection/internal/domain/TransformPivot.kt` (split out of
 `BasicShapesProjectGeometry` in #267), both called at projection time (stage 3).
 
 ## Decision 3 — Null Fast-Path
@@ -119,7 +119,7 @@ declare `viewBox`.
 - **Consequences (done):** `TransformOrigin` and `OriginComponent` are pure
   value types (sealed interface / data class); they carry no projection
   logic. Pivot resolution is wholly contained in
-  `projection/internal/TransformPivot.kt` — `pivotedCtm` is called at every leaf
+  `projection/internal/domain/TransformPivot.kt` — `pivotedCtm` is called at every leaf
   and container assembly site (`ShapeProjection.pathLike`,
   `ContainerProjection.container`, `projectText` in `ProjectGeometry.kt`,
   `ImageProjection.image`).

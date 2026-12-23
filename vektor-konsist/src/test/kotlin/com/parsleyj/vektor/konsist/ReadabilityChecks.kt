@@ -64,7 +64,7 @@ private val geometryFiles: Set<String> =
 private val dataTableFiles: Set<String> =
     setOf(
         "$CORE_PATH/paint/internal/CssNamedColors.kt", // CSS named-color keywords and channel values.
-        "$CORE_PATH/projection/internal/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
+        "$CORE_PATH/projection/internal/domain/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
     )
 
 internal const val BUILD_TWINS_PROCESSOR_PATH: String =

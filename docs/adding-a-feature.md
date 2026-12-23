@@ -40,7 +40,7 @@ Work the pipeline top to bottom; each stage has a test seam.
      cascade merge in `SvgParser.kt` / `CssCascade.kt` handles it — geometry
      properties go through `applyGeometryCssToDoc`.
 4. **Consume it in [projection](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/)**
-   - Geometry: the shape's builder in [ShapeProjection.kt](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/ShapeProjection.kt),
+   - Geometry: the shape's builder in [ShapeProjection.kt](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ShapeProjection.kt),
      reached from the dispatch arm in `ProjectGeometry.kt` (+ helpers like
      `ShapeGeometry`). Example: auto radii resolve via
      `mirroredEllipseRadius(value, fallback)` at projection time — the model

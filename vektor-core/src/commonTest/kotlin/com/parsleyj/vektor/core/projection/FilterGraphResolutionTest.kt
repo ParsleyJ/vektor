@@ -5,8 +5,8 @@ import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.projection.internal.FilterProjection
-import com.parsleyj.vektor.core.projection.internal.projectionTestScope
+import com.parsleyj.vektor.core.projection.internal.domain.FilterProjection
+import com.parsleyj.vektor.core.projection.internal.domain.projectionTestScope
 import com.parsleyj.vektor.core.style.FilterValue
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

@@ -18,8 +18,8 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.projection.internal.clipChildContains
-import com.parsleyj.vektor.core.projection.internal.clipContains
+import com.parsleyj.vektor.core.projection.internal.domain.clipChildContains
+import com.parsleyj.vektor.core.projection.internal.domain.clipContains
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.Style
