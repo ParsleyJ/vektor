@@ -199,6 +199,95 @@ class SlotLifecycleTest {
             assertEquals(1, warnings.size, "one warning for the missing anchor; got $issues")
         }
 
+    /** An anchor in the document but not in the painted tree places nothing and warns once. */
+    @Test
+    fun missing_anchor_warns_once() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            var tick by mutableIntStateOf(0)
+            setContent {
+                Box(Modifier.size(100.dp)) {
+                    Vektor(svg = WITH_DEFS, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                        check(tick >= 0)
+                        Slot("hidden", SlotPlacement.Above("unpainted"), geometry = { GRID_BOX }) { Fill(Color.Red) }
+                    }
+                }
+            }
+            waitForIdle()
+            repeat(3) {
+                tick++
+                waitForIdle()
+            }
+            val warnings = issues.filter { it.severity == Severity.Warning && "unpainted" in it.message }
+            assertEquals(
+                listOf("slot 'hidden' names element id 'unpainted', which is not in the painted tree; it places nothing"),
+                warnings.map { it.message },
+            )
+        }
+
+    /** An anchor inside an element another slot replaces places nothing and warns once, naming that slot. */
+    @Test
+    fun anchor_inside_replaced_element_warns_once() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            var tick by mutableIntStateOf(0)
+            setContent {
+                Box(Modifier.size(100.dp)) {
+                    Vektor(svg = NESTED, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                        check(tick >= 0)
+                        Slot("outer", SlotPlacement.Element("group")) { Fill(SlotBlue) }
+                        Slot("inner", SlotPlacement.Element("child")) { Fill(Color.Red) }
+                    }
+                }
+            }
+            waitForIdle()
+            repeat(2) {
+                tick++
+                waitForIdle()
+            }
+            val warnings = issues.filter { it.severity == Severity.Warning && "'inner'" in it.message }
+            assertEquals(
+                listOf(
+                    "slot 'inner' names element id 'child', which is inside element id 'group', " +
+                        "replaced by slot 'outer'; it places nothing",
+                ),
+                warnings.map { it.message },
+            )
+        }
+
+    /** A top-of-group slot on a group two other slots replace places nothing and names both. */
+    @Test
+    fun top_of_replaced_group_warns_once_naming_every_replacing_slot() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            var tick by mutableIntStateOf(0)
+            setContent {
+                Box(Modifier.size(100.dp)) {
+                    Vektor(svg = NESTED, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                        check(tick >= 0)
+                        Slot("a", SlotPlacement.Element("group")) { Fill(SlotBlue) }
+                        Slot("b", SlotPlacement.Element("group")) { Fill(SlotBlue) }
+                        Slot("top", SlotPlacement.TopOfGroup("group"), geometry = { GRID_BOX }) { Fill(Color.Red) }
+                        Slot("deep", SlotPlacement.Above("child"), geometry = { GRID_BOX }) { Fill(Color.Red) }
+                    }
+                }
+            }
+            waitForIdle()
+            repeat(2) {
+                tick++
+                waitForIdle()
+            }
+            val warnings = issues.filter { it.severity == Severity.Warning && "places nothing" in it.message }
+            assertEquals(
+                listOf(
+                    "slot 'top' names group id 'group', which is replaced by slot 'a', slot 'b'; it places nothing",
+                    "slot 'deep' names element id 'child', which is inside element id 'group', " +
+                        "replaced by slot 'a', slot 'b'; it places nothing",
+                ),
+                warnings.map { it.message },
+            )
+        }
+
     /** A slot whose placement has no default box and no geometry is hidden and warns once. */
     @Test
     fun missing_geometry_warns_once() =
@@ -265,6 +354,13 @@ private const val BASE =
 private const val SKEWED =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="skewX(20)">""" +
         """<rect id="target" x="20" y="30" width="40" height="40" fill="#ff0000"/></g></svg>"""
+private const val WITH_DEFS =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>""" +
+        """<rect id="unpainted" width="10" height="10"/></defs>""" +
+        """<rect id="base" x="0" y="0" width="100" height="100" fill="#00ff00"/></svg>"""
+private const val NESTED =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g id="group">""" +
+        """<rect id="child" x="0" y="0" width="100" height="100" fill="#00ff00"/></g></svg>"""
 private val GRID_BOX = SlotGeometry(Rect(10f, 10f, 80f, 80f))
 
 private fun cell(
