@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.projection
+package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
@@ -31,9 +31,6 @@ import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.path.pathBounds
-import com.parsleyj.vektor.core.projection.internal.domain.ShapeProjection
-import com.parsleyj.vektor.core.projection.internal.domain.effectiveStrokeWidth
-import com.parsleyj.vektor.core.projection.internal.domain.pointsGeometryBound
 import com.parsleyj.vektor.core.style.Style
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -142,8 +139,8 @@ private fun quantiseViewport(
  * nodes) — the caller must NOT cull when `null` is returned.
  *
  * This is the same bound that [ShapeProjection]'s builders compute, so the
- * cull decision is consistent with the eventual [PathLike.bounds]: a node
- * deemed intersecting the viewport here will produce a [PathLike] whose
+ * cull decision is consistent with the eventual [com.parsleyj.vektor.core.projection.PathLike.bounds]: a node
+ * deemed intersecting the viewport here will produce a [com.parsleyj.vektor.core.projection.PathLike] whose
  * bounds also intersect it.
  *
  * A file-level `private fun` (not a local fun) per house rules.
@@ -276,7 +273,7 @@ private fun strokedBound(
 /**
  * Apply stroke-width outset to [bound] when [style] has a visible stroke,
  * replicating the outset in [ShapeProjection]'s leaf assembler so the cull
- * bound is consistent with the final [PathLike.bounds].
+ * bound is consistent with the final [com.parsleyj.vektor.core.projection.PathLike.bounds].
  *
  * Derives the half-width from [effectiveStrokeWidth], the single owner of
  * "does this stroke paint, and how wide" — a stroke that paints nothing

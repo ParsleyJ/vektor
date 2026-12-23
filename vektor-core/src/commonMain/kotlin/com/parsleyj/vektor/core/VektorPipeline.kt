@@ -15,7 +15,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.ToCanvas
-import com.parsleyj.vektor.core.projection.ViewportBucket
+import com.parsleyj.vektor.core.projection.internal.domain.ViewportBucket
 import com.parsleyj.vektor.core.style.CascadeStyle
 
 /**

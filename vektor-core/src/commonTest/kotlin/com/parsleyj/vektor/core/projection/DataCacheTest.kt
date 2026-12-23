@@ -13,6 +13,8 @@ import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
+import com.parsleyj.vektor.core.projection.internal.domain.computeDefsEpochForDoc
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.asContainer

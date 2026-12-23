@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.projection
+package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgDefs
@@ -41,7 +41,7 @@ import kotlinx.collections.immutable.persistentMapOf
  * Over-invalidation (epoch bumps when an unrelated definition changes) is
  * safe: it produces unnecessary recomputation, never stale results.
  *
- * Called once per [BasicShapesProjectGeometry.invoke], not per node.
+ * Called once per [com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry.invoke], not per node.
  */
 internal fun computeDefsEpochForDoc(doc: SvgDocument): Int {
     val acc = DefsEpochAccumulator()

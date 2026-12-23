@@ -139,7 +139,7 @@ siblings in `projection/internal/domain/`: `ShapeProjection.kt` (the seven shape
 leaves), `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`
 (the clip/filter/mask/marker wrap tail) and `TransformPivot.kt`.
 The memo-key/cull machinery lives in
-`projection/DefsEpoch.kt` and `projection/ViewportCulling.kt`. Every
+`projection/internal/domain/DefsEpoch.kt` and `projection/internal/domain/ViewportCulling.kt`. Every
 collaborator that needs to re-enter the walk (clip-path children, mask
 children, `feImage` fragments, `<marker>` bodies) does so through the single
 seam `ProjectionScope.lower` rather than
@@ -182,7 +182,7 @@ overlay, mask-content-aware effect scanning, …) shares one traversal seam —
 
 `projection/ToCanvas.kt` applies the viewport fit (`viewBox` ×
 `preserveAspectRatio`) as one affine. Projection results are cached
-(`projection/ProjectionCache.kt` in core; `internal/outbound/DocumentProjectionBindings.kt`
+(`projection/internal/domain/ProjectionCache.kt` in core; `internal/outbound/DocumentProjectionBindings.kt`
 / `PreparedSvg.kt` in [render](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/)).
 
 ### 4. Rasterize / draw — `vektor-render`
@@ -279,7 +279,7 @@ Things that appear everywhere and must be learned once:
 | Paint resolution (gradients, patterns, fallback) | [PaintProjection.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/PaintProjection.kt) — entry point `PaintProjection.projectPaint(…)`. See also `GradientResolution.kt`, `PatternResolution.kt` and `PatternProjection.kt`. |
 | Path math | [Path](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/path/) (`PathData.kt`, `ArcGeometry.kt`, `PathLength.kt`) |
 | Projection engine | [ProjectGeometry.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/ProjectGeometry.kt) (the walk and `projectText`) + [projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/) (`ShapeProjection.kt`, `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`) |
-| Projection memo key & viewport cull | [ProjectionCache.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/ProjectionCache.kt), `DefsEpoch.kt`, `ViewportCulling.kt` |
+| Projection memo key & viewport cull | [ProjectionCache.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ProjectionCache.kt), `DefsEpoch.kt`, `ViewportCulling.kt` |
 | Filters / clip / mask projection | [Projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/) |
 | Text layout & flattening | [TextFlattening.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/TextFlattening.kt) and [renderer](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/) (`TextLayoutHorizontal.kt`, `TextLayoutVertical.kt`, `TextPathLayout.kt`) |
 | Drawing to canvas | [ComposeCanvasRenderer.kt](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/ComposeCanvasRenderer.kt) |
