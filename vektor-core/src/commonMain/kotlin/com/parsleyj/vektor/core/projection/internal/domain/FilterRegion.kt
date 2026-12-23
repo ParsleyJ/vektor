@@ -3,8 +3,8 @@ package com.parsleyj.vektor.core.projection.internal.domain
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.PERCENT_SCALE
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits

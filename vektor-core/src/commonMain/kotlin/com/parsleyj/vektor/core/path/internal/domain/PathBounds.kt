@@ -1,8 +1,12 @@
-package com.parsleyj.vektor.core.path
+package com.parsleyj.vektor.core.path.internal.domain
 
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.internal.EPSILON_ARC_ANGLE
-import com.parsleyj.vektor.core.geometry.internal.EPSILON_NEAR_ZERO
+import com.parsleyj.vektor.core.geometry.internal.domain.EPSILON_ARC_ANGLE
+import com.parsleyj.vektor.core.geometry.internal.domain.EPSILON_NEAR_ZERO
+import com.parsleyj.vektor.core.path.ArcCenter
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.arcCenterParameterization
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2

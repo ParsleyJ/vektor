@@ -12,7 +12,7 @@ import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.path.internal.ShapeGeometry
+import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.BlendMode

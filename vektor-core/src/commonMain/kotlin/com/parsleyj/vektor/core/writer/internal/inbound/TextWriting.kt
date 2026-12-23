@@ -2,7 +2,7 @@ package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX
+import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.LengthAdjust

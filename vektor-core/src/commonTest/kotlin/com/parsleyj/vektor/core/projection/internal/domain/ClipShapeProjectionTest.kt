@@ -8,7 +8,7 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.internal.ShapeGeometry
+import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipPathValue

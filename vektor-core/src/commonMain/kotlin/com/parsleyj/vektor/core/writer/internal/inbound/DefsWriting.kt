@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX
+import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.MaskContentUnits

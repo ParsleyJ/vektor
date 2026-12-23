@@ -3,7 +3,6 @@ package com.parsleyj.vektor.core.internal.domain
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle

@@ -3,7 +3,7 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.path.pathTightBounds
+import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

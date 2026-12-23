@@ -40,8 +40,8 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.internal.domain.withChildren
-import com.parsleyj.vektor.core.model.withNodeId
-import com.parsleyj.vektor.core.model.withStyle
+import com.parsleyj.vektor.core.model.internal.domain.withNodeId
+import com.parsleyj.vektor.core.model.internal.domain.withStyle
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Display
