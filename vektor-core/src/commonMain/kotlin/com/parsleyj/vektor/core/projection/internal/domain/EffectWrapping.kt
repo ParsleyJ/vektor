@@ -15,7 +15,7 @@ import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.resolved
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 

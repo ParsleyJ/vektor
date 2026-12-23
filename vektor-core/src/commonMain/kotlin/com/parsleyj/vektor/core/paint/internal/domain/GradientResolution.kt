@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.paint
+package com.parsleyj.vektor.core.paint.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
@@ -16,6 +16,8 @@ import com.parsleyj.vektor.core.model.SvgGradient
 import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStop
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedStop
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -34,7 +36,7 @@ private const val DEFAULT_GRADIENT_RADIUS_PERCENT: Float = 50f
 
 /**
  * The shared resolution facts the paint owner's server pass
- * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.projectPaint])
+ * ([com.parsleyj.vektor.core.paint.internal.domain.PaintProjection.projectPaint])
  * computes once, before the linear/radial split, and hands to the
  * geometry-owning [GradientTemplate] members. A plain value holder: every
  * field is an already-derived fact, not a raw template attribute.
@@ -362,7 +364,7 @@ private class GradientChainAccumulator {
 /**
  * Walk [start]'s `href` chain accumulating unset attributes. A STEP of the
  * paint pipeline, not an entry point: the paint owner
- * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.projectPaint])
+ * ([com.parsleyj.vektor.core.paint.internal.domain.PaintProjection.projectPaint])
  * is the only caller. Common
  * attributes (units, transform, spread, stops) inherit across gradient
  * TYPES — read through [SvgGradient] via [mergeSharedInto] regardless of

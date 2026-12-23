@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.paint
+package com.parsleyj.vektor.core.paint.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
@@ -15,7 +15,7 @@ import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.paint.internal.projectTileChildren
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -27,7 +27,7 @@ import kotlinx.collections.immutable.toPersistentList
  * a tile child that re-references it terminates at the cycle guard.
  *
  * A STEP of the paint pipeline, not an entry point: the paint owner
- * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.projectPaint])
+ * ([com.parsleyj.vektor.core.paint.internal.domain.PaintProjection.projectPaint])
  * is the only caller — reach patterns through it, never directly.
  *
  * Steps: href-chain merge (first-set-wins); empty/zero size guard;

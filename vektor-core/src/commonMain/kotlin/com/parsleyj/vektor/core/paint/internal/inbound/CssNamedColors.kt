@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.paint.internal
+package com.parsleyj.vektor.core.paint.internal.inbound
 
 import com.parsleyj.vektor.core.paint.Color
 

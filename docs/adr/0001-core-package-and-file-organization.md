@@ -37,7 +37,7 @@ root:
 ```
 core.geometry      Point, Rect, Size, Length, Affine, PreserveAspectRatio
 core.model         SvgNode, SvgDocument, Shapes, Text, NodeId, Attribute, Gradients, Patterns, A11yNodes (SvgTitle/SvgDesc/SvgMetadata)
-core.paint         Paint, ResolvedPaint, Color, GradientResolution, PatternResolution
+core.paint         Paint, ResolvedPaint, Color
 core.style         Style, CascadeStyle, ResolvedStyle
 core.projection    Renderable, ProjectGeometry, ProjectionContext, ProjectionCache, ToCanvas, ExpandUses
 core.path          PathData, PathBuild, PathBounds, PathLength, ArcGeometry
@@ -48,10 +48,10 @@ core               (flat) Build, BuildDsl, Issues, Images, A11y, VektorPipeline 
 from the flat root to `core.internal.di`, the role package for Koin wiring.
 
 *Amendment (issue #292):* `core.paint.PaintResolution` was folded into the single
-paint owner `core.paint.internal.PaintProjection` — per §3 below, paint-resolution
-internals belong in the mirrored `internal` subpackage. `GradientResolution` /
-`PatternResolution` remain in `core.paint` as the per-server-type lowering the
-owner calls.
+paint owner `core.paint.internal.domain.PaintProjection` — per §3 below,
+paint-resolution internals belong in the mirrored `internal` subpackage.
+`GradientResolution` / `PatternResolution`, the per-server-type lowering the owner
+calls, live beside it.
 
 *Amendment (issues #293, #267):* the two `core.projection` monoliths were split
 along §4's file-naming rule. `Renderable.kt` keeps the sealed root and `withCtm`;
@@ -76,7 +76,7 @@ extensions remain flat in `A11y.kt`.
 
 **3. Internals mirror the public subpackages.** Implementation-only code lives in
 a per-area `internal` package next to the public code it backs
-(`core.paint.internal`, `core.projection.internal.domain`,
+(`core.paint.internal.domain`, `core.projection.internal.domain`,
 `core.path.internal.domain`, `core.geometry.internal.domain`) rather than in one
 flat `core.internal` drawer.
 

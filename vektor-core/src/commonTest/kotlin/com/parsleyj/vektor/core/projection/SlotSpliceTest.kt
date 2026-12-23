@@ -234,8 +234,211 @@ class SlotSpliceTest {
         val result = listOf<Renderable>(a).spliceSlots(listOf(splice(slotA, SpliceAnchor.Below(NodeId.mint()))))
 
         assertEquals(listOf(slotA), result.missingAnchors)
+        assertTrue(result.consumedAnchors.isEmpty())
         assertEquals(listOf<Renderable>(a), result.tree)
         assertTrue(result.frames.isEmpty())
+    }
+
+    @Test
+    fun `replaced_child_of_replaced_group_is_consumed_not_missing`() {
+        val child = leaf()
+        val g = group(listOf(child, leaf()))
+        // The filter encloses a sibling, so the clip stays on the unclipped slot.
+        val root = group(listOf(g, leaf()), clip = clipDefinition(), effect = filterGraph())
+        val parent = splice(slotA, SpliceAnchor.Replace(g.nodeId), unclipped = true)
+        val parentOnly = listOf<Renderable>(root).spliceSlots(listOf(parent))
+        assertEquals(setOf(slotA), parentOnly.clipChains.keys)
+        assertEquals(listOf(slotA), parentOnly.unliftableClips)
+
+        val result =
+            listOf<Renderable>(root).spliceSlots(
+                listOf(parent, splice(slotB, SpliceAnchor.Replace(child.nodeId), declarationIndex = 1, unclipped = true)),
+            )
+
+        assertEquals(mapOf(slotB to g.nodeId), result.consumedAnchors)
+        assertTrue(result.missingAnchors.isEmpty())
+        assertEquals(parentOnly.tree, result.tree)
+        assertEquals(parentOnly.frames, result.frames)
+        assertEquals(parentOnly.elementBoxes, result.elementBoxes)
+        assertEquals(parentOnly.paintIndex, result.paintIndex)
+        assertEquals(parentOnly.clipChains, result.clipChains)
+        assertEquals(parentOnly.unliftableClips, result.unliftableClips)
+    }
+
+    @Test
+    fun `consumed_anchors_keep_declaration_order`() {
+        val first = leaf()
+        val second = leaf()
+        val g = group(listOf(first, second))
+        // Declared against paint order, tie-break order and marker id order.
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(g.nodeId)),
+                splice(slotC, SpliceAnchor.Above(second.nodeId), order = 1, declarationIndex = 1),
+                splice(slotB, SpliceAnchor.Below(first.nodeId), order = 0, declarationIndex = 2),
+            )
+
+        val result = listOf<Renderable>(g).spliceSlots(slots)
+
+        assertEquals(listOf(slotC, slotB), result.consumedAnchors.keys.toList())
+    }
+
+    @Test
+    fun `below_and_above_a_descendant_of_a_replaced_group_are_consumed`() {
+        val first = leaf()
+        val second = leaf()
+        val g = group(listOf(first, second))
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(g.nodeId)),
+                splice(slotB, SpliceAnchor.Below(first.nodeId)),
+                splice(slotC, SpliceAnchor.Above(second.nodeId)),
+            )
+
+        val result = listOf<Renderable>(g).spliceSlots(slots)
+
+        assertEquals(mapOf(slotB to g.nodeId, slotC to g.nodeId), result.consumedAnchors)
+        assertTrue(result.missingAnchors.isEmpty())
+        assertEquals(listOf(slotA), assertIs<Container>(result.tree.single()).children.map { it.nodeId })
+    }
+
+    @Test
+    fun `grandchild_under_nested_replaced_groups_maps_to_the_outermost`() {
+        val grandchild = leaf()
+        val inner = group(listOf(grandchild))
+        val outer = group(listOf(inner))
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(outer.nodeId)),
+                splice(slotB, SpliceAnchor.Replace(inner.nodeId)),
+                splice(slotC, SpliceAnchor.Above(grandchild.nodeId)),
+            )
+
+        val result = listOf<Renderable>(outer).spliceSlots(slots)
+
+        assertEquals(mapOf(slotB to outer.nodeId, slotC to outer.nodeId), result.consumedAnchors)
+        assertTrue(result.missingAnchors.isEmpty())
+    }
+
+    @Test
+    fun `child_behind_a_same_id_wrapper_in_a_replaced_group_is_consumed`() {
+        val inner = leaf()
+        val wrapper = group(listOf(inner), effect = filterGraph()).copy(nodeId = inner.nodeId)
+        val g = group(listOf(wrapper))
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(g.nodeId)),
+                splice(slotB, SpliceAnchor.Replace(inner.nodeId)),
+            )
+
+        val result = listOf<Renderable>(g).spliceSlots(slots)
+
+        assertEquals(mapOf(slotB to g.nodeId), result.consumedAnchors)
+        assertTrue(result.missingAnchors.isEmpty())
+    }
+
+    @Test
+    fun `anchors_inside_a_replaced_group_behind_its_same_id_wrapper_map_to_the_group`() {
+        val child = leaf()
+        val g = group(listOf(child))
+        val wrapper = group(listOf(g), effect = filterGraph()).copy(nodeId = g.nodeId)
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(g.nodeId)),
+                splice(slotB, SpliceAnchor.Above(child.nodeId)),
+                splice(slotC, SpliceAnchor.TopOf(g.nodeId)),
+            )
+
+        val result = listOf<Renderable>(wrapper).spliceSlots(slots)
+
+        assertEquals(mapOf(slotB to g.nodeId, slotC to g.nodeId), result.consumedAnchors)
+        assertTrue(result.missingAnchors.isEmpty())
+        val kept = assertIs<Container>(result.tree.single())
+        assertEquals(wrapper.effect, kept.effect)
+        assertEquals(listOf(slotA), assertIs<Container>(kept.children.single()).children.map { it.nodeId })
+    }
+
+    @Test
+    fun `top_of_a_replaced_group_is_consumed_by_the_group_itself`() {
+        val g = group(listOf(leaf()))
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(g.nodeId)),
+                splice(slotB, SpliceAnchor.TopOf(g.nodeId)),
+            )
+
+        val result = listOf<Renderable>(g).spliceSlots(slots)
+
+        assertEquals(mapOf(slotB to g.nodeId), result.consumedAnchors)
+        assertTrue(result.missingAnchors.isEmpty())
+        assertEquals(listOf(slotA), assertIs<Container>(result.tree.single()).children.map { it.nodeId })
+    }
+
+    @Test
+    fun `below_and_above_a_replaced_group_resolve_around_its_envelope`() {
+        val g = group(listOf(leaf()))
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(g.nodeId)),
+                splice(slotB, SpliceAnchor.Below(g.nodeId)),
+                splice(slotC, SpliceAnchor.Above(g.nodeId)),
+            )
+
+        val result = listOf<Renderable>(g).spliceSlots(slots)
+
+        assertTrue(result.consumedAnchors.isEmpty())
+        assertTrue(result.missingAnchors.isEmpty())
+        assertEquals(listOf(slotB, g.nodeId, slotC), result.tree.map { it.nodeId })
+    }
+
+    @Test
+    fun `anchor_under_a_group_two_slots_replace_maps_to_the_group`() {
+        val child = leaf()
+        val g = group(listOf(child))
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(g.nodeId)),
+                splice(slotB, SpliceAnchor.Replace(g.nodeId), declarationIndex = 1),
+                splice(slotC, SpliceAnchor.Below(child.nodeId), declarationIndex = 2),
+            )
+
+        val result = listOf<Renderable>(g).spliceSlots(slots)
+
+        assertEquals(mapOf(slotC to g.nodeId), result.consumedAnchors)
+        assertEquals(listOf(slotA, slotB), assertIs<Container>(result.tree.single()).children.map { it.nodeId })
+    }
+
+    @Test
+    fun `missing_anchor_beside_a_replaced_group_stays_missing`() {
+        val g = group(listOf(leaf()))
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(g.nodeId)),
+                splice(slotB, SpliceAnchor.Below(NodeId.mint())),
+            )
+
+        val result = listOf<Renderable>(g).spliceSlots(slots)
+
+        assertEquals(listOf(slotB), result.missingAnchors)
+        assertTrue(result.consumedAnchors.isEmpty())
+    }
+
+    @Test
+    fun `no_overlap_consumes_nothing`() {
+        val child = leaf()
+        val g = group(listOf(child))
+        val other = leaf()
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(child.nodeId)),
+                splice(slotB, SpliceAnchor.Replace(other.nodeId)),
+                splice(slotC, SpliceAnchor.TopOf(g.nodeId)),
+            )
+
+        val result = listOf<Renderable>(g, other).spliceSlots(slots)
+
+        assertTrue(result.consumedAnchors.isEmpty())
+        assertTrue(result.missingAnchors.isEmpty())
     }
 
     @Test
@@ -456,11 +659,11 @@ class SlotSpliceTest {
     }
 
     /**
-     * R1, pins current behaviour: the parent's envelope consumes its subtree, so the child's
-     * element slot never resolves and is reported in [SplicedTree.missingAnchors].
+     * R1: the parent's envelope consumes its subtree, so the child's element slot places
+     * nothing and is reported in [SplicedTree.consumedAnchors].
      */
     @Test
-    fun `replace_parent_and_child_reports_child_missing`() {
+    fun `replace_parent_and_child_reports_child_consumed`() {
         val child = leaf()
         val sibling = leaf(ctm = Affine.translate(20f, 0f))
         val parent = group(listOf(child, sibling))
@@ -472,7 +675,8 @@ class SlotSpliceTest {
 
         val result = listOf<Renderable>(parent).spliceSlots(slots, inputTargets = setOf(parent.nodeId, child.nodeId))
 
-        assertEquals(listOf(slotB), result.missingAnchors)
+        assertEquals(mapOf(slotB to parent.nodeId), result.consumedAnchors)
+        assertTrue(result.missingAnchors.isEmpty())
         assertEquals(mapOf(slotA to Rect(0f, 0f, 30f, 10f)), result.elementBoxes)
         assertEquals(mapOf(parent.nodeId to 0, slotA to 1), result.paintIndex)
         assertEquals(setOf(slotA), result.frames.keys)
@@ -481,9 +685,9 @@ class SlotSpliceTest {
         assertEquals(listOf(slotA), envelope.children.map { it.nodeId })
     }
 
-    /** R6, pins current behaviour: below and above a descendant of a replaced group are reported missing. */
+    /** R6: below and above a descendant of a replaced group are reported as consumed. */
     @Test
-    fun `below_above_on_descendant_of_replaced_group_are_missing`() {
+    fun `below_above_on_descendant_of_replaced_group_are_consumed`() {
         val child = leaf()
         val parent = group(listOf(child, leaf()))
         val slots =
@@ -495,7 +699,8 @@ class SlotSpliceTest {
 
         val result = listOf<Renderable>(parent).spliceSlots(slots, inputTargets = setOf(child.nodeId))
 
-        assertEquals(listOf(slotB, slotC), result.missingAnchors)
+        assertEquals(mapOf(slotB to parent.nodeId, slotC to parent.nodeId), result.consumedAnchors)
+        assertTrue(result.missingAnchors.isEmpty())
         assertEquals(setOf(slotA), result.elementBoxes.keys)
         assertEquals(mapOf(slotA to 0), result.paintIndex)
         assertEquals(setOf(slotA), result.frames.keys)

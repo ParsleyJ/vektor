@@ -97,7 +97,7 @@ The cascade resolves **at parse time**: winning declarations merge into each
 node's resolved `Style` / `transform` / geometry; no selectors survive into
 `SvgDocument`. External CSS (`@import`, `<?xml-stylesheet?>`) is out of scope.
 
-### Presentation-property descriptor table (`vektor-core/.../style/StyleProps.kt`)
+### Presentation-property descriptor table (`vektor-core/.../style/internal/domain/PresentationProps.kt`)
 
 One row per `Style` field (css name, inherited flag, `Style.INITIAL` seeding,
 initial value, get-lens, accumulator writer) is the single source of truth
@@ -117,7 +117,7 @@ document. `systemLanguages` defaults to `["en"]`, overridable via `VektorParser.
 SVG Tiny 1.2 §11.8 definitional paint server. Modeled as `SvgSolidColor` — a
 leaf that is neither `SvgContainer` nor `SvgStylable`; `solidColor` +
 `solidOpacity` collapse to `ResolvedPaint.Solid` in the paint owner,
-`PaintProjection` (`paint/internal/PaintProjection.kt`)
+`PaintProjection` (`paint/internal/domain/PaintProjection.kt`)
 (opacity folds into the color channel; `currentColor` resolves at the
 reference site). resvg doesn't implement it → unit-test-only acceptance
 (ADR-0013).

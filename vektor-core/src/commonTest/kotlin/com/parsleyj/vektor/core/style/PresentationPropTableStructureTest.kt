@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.StyleProp
+import com.parsleyj.vektor.core.style.internal.domain.presentationProps
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

@@ -3,6 +3,49 @@ package com.parsleyj.vektor.core.style
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.internal.domain.StyleProp
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.core.style.internal.domain.alignmentBaselineProp
+import com.parsleyj.vektor.core.style.internal.domain.baselineShiftProp
+import com.parsleyj.vektor.core.style.internal.domain.clipRuleProp
+import com.parsleyj.vektor.core.style.internal.domain.colorProp
+import com.parsleyj.vektor.core.style.internal.domain.directionProp
+import com.parsleyj.vektor.core.style.internal.domain.displayProp
+import com.parsleyj.vektor.core.style.internal.domain.dominantBaselineProp
+import com.parsleyj.vektor.core.style.internal.domain.fillOpacityProp
+import com.parsleyj.vektor.core.style.internal.domain.fillProp
+import com.parsleyj.vektor.core.style.internal.domain.fillRuleProp
+import com.parsleyj.vektor.core.style.internal.domain.fontKerningProp
+import com.parsleyj.vektor.core.style.internal.domain.fontSizeProp
+import com.parsleyj.vektor.core.style.internal.domain.fontStretchProp
+import com.parsleyj.vektor.core.style.internal.domain.fontStyleProp
+import com.parsleyj.vektor.core.style.internal.domain.fontVariantProp
+import com.parsleyj.vektor.core.style.internal.domain.fontWeightProp
+import com.parsleyj.vektor.core.style.internal.domain.imageRenderingProp
+import com.parsleyj.vektor.core.style.internal.domain.isolationProp
+import com.parsleyj.vektor.core.style.internal.domain.letterSpacingProp
+import com.parsleyj.vektor.core.style.internal.domain.maskTypeProp
+import com.parsleyj.vektor.core.style.internal.domain.mixBlendModeProp
+import com.parsleyj.vektor.core.style.internal.domain.opacityProp
+import com.parsleyj.vektor.core.style.internal.domain.overflowProp
+import com.parsleyj.vektor.core.style.internal.domain.paintOrderProp
+import com.parsleyj.vektor.core.style.internal.domain.shapeRenderingProp
+import com.parsleyj.vektor.core.style.internal.domain.strokeDashArrayProp
+import com.parsleyj.vektor.core.style.internal.domain.strokeDashOffsetProp
+import com.parsleyj.vektor.core.style.internal.domain.strokeLineCapProp
+import com.parsleyj.vektor.core.style.internal.domain.strokeLineJoinProp
+import com.parsleyj.vektor.core.style.internal.domain.strokeMiterLimitProp
+import com.parsleyj.vektor.core.style.internal.domain.strokeOpacityProp
+import com.parsleyj.vektor.core.style.internal.domain.strokeProp
+import com.parsleyj.vektor.core.style.internal.domain.strokeWidthProp
+import com.parsleyj.vektor.core.style.internal.domain.textAnchorProp
+import com.parsleyj.vektor.core.style.internal.domain.textDecorationProp
+import com.parsleyj.vektor.core.style.internal.domain.unicodeBidiProp
+import com.parsleyj.vektor.core.style.internal.domain.vectorEffectProp
+import com.parsleyj.vektor.core.style.internal.domain.viewportFillOpacityProp
+import com.parsleyj.vektor.core.style.internal.domain.visibilityProp
+import com.parsleyj.vektor.core.style.internal.domain.wordSpacingProp
+import com.parsleyj.vektor.core.style.internal.domain.writingModeProp
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.jvm.JvmInline
 
@@ -176,6 +219,3 @@ public value class ResolvedStyle(
     /** Nullable BY DESIGN (initial `none` has no non-null encoding); passes [Style.viewportFill] through unchanged. */
     public val viewportFill: Paint? get() = style.viewportFill
 }
-
-/** Wrap this [Style] in a defaulting [ResolvedStyle] view. */
-internal fun Style.resolved(): ResolvedStyle = ResolvedStyle(this)

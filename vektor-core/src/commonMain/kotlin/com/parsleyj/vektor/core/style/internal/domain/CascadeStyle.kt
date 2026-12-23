@@ -35,15 +35,6 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.StyleAccumulator
-import com.parsleyj.vektor.core.style.StyleProp
-import com.parsleyj.vektor.core.style.SvgInitialValues
-import com.parsleyj.vektor.core.style.colorProp
-import com.parsleyj.vektor.core.style.fillProp
-import com.parsleyj.vektor.core.style.opacityProp
-import com.parsleyj.vektor.core.style.presentationProps
-import com.parsleyj.vektor.core.style.strokeProp
-import com.parsleyj.vektor.core.style.viewportFillProp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
