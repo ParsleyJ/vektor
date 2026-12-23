@@ -57,7 +57,7 @@ dependencyResolutionManagement {
 
 includeBuild(vektorRoot) {
     dependencySubstitution {
-        listOf("vektor-core", "vektor-build", "vektor-parser", "vektor-render").forEach { module ->
+        listOf("vektor-core", "vektor-build", "vektor-parser", "vektor-render", "vektor-compose").forEach { module ->
             substitute(module("com.parsleyj:$module")).using(project(":$module"))
         }
     }

@@ -15,7 +15,8 @@ artifacts are published.
   fields, `Build` with every argument spelled out, a suspend call through
   `runBlocking`, Kotlin lambdas.
 - `perf/`: JVM performance workloads and their statistical comparison, run
-  through `verification/perf.sh` (see below).
+  through `verification/perf.sh`, and the non-gating edit and Compose layout
+  microbenchmark of `verification/edit-bench.sh` (both below).
 
 ## Running
 
@@ -167,10 +168,22 @@ the 100-node synthetic document of the in-tree `PerfProbe`, `VektorPipeline`
 projection (`renderTree`), `VektorRasterizer.draw` into a
 persistent bitmap, headless rasterization of the synthetic document, nested
 SVG images (with a PNG tile) through an `AssetResolver`, text labels and a
-text-free control of the same layout, and the JVM rows of the group geometry
+text-free control of the same layout, the JVM rows of the group geometry
 cost matrix: `spliceSlots` on a prepared canvas tree with no replacement, one
 path, one group and four disjoint groups, on a wide (fan-out 8, depth 2) and
-a deep (fan-out 2, depth 7) tree generated from a fixed seed.
+a deep (fan-out 2, depth 7) tree generated from a fixed seed, and two paint
+server rows, `project/paint-servers` and `raster/paint-servers`.
+
+Both paint server rows use one document of 24 shapes, each filled by one
+gradient or pattern and stroked by another: linear and radial gradients in both
+`gradientUnits`, with transforms, all three spread methods and stops inherited
+through `href`, and two patterns with a `patternTransform` and gradient-filled
+content. The projection row edits the root's `color`, which the shared stops
+read, before every op. Each op then resolves every paint again, where
+`project/render-tree-100` projects one unchanged document and is served by the
+projection cache. The raster row rasterizes one unchanged document, like the
+other raster rows, so the projection cache answers for the resolved paints;
+every op builds and draws all the brushes, pattern tiles included.
 
 `perf.sh` compiles `perf` against each root separately (two Gradle runs; the
 classes and runtime classpath of each side are copied into the run
@@ -179,8 +192,9 @@ order ABBA. Each process measures every workload: 100 warm-up samples, 100
 timed samples of a fixed op count, `System.nanoTime` per sample, JVM-wide
 heap allocation over the timed samples divided by the op count, a sink fed
 by every op result and printed, and an untimed checksum of the full result
-(pixel CRC, node counts; for splices every node's label, kind and absolute
-CTM in traversal order plus each slot's frame, box and paint index). It prints one JSON line per workload.
+(pixel CRC, node counts, the resolved paints for `project/paint-servers`;
+for splices every node's label, kind and absolute CTM in traversal order plus
+each slot's frame, box and paint index). It prints one JSON line per workload.
 Output lands in `verification/runs/perf/<baseline-sha>-vs-<candidate-sha>/`
 (`+dirty` marks a tree with changes, `-self` the same root twice):
 `baseline-NN.jsonl`, `candidate-NN.jsonl`, `order.txt`, `manifest.txt`,
@@ -236,8 +250,24 @@ cost stays inside the draw and raster workloads. The reason is recorded in
 
 Not covered: Android device runs (USB phone; none attached when this was
 written), iOS devices, browsers, Compose recomposition and frame timing
-(the Compose counter tests keep those), cold start and first-font timing,
+(the Compose counter tests keep the counts, and `edit-bench.sh` times
+headless frames without gating them), cold start and first-font timing,
 retained heap.
+
+## Edit and Compose layout microbenchmark
+
+```sh
+export ANDROID_HOME=$HOME/Library/Android/sdk
+verification/edit-bench.sh /abs/worktree [rounds]
+```
+
+Diagnostic only: no thresholds, no verdict. It compiles `perf` against one root
+and prints `case  median_ns  p10_ns  p90_ns` rows from a single process. The
+projection rows edit, pan, parse and write a small document. The `compose-*` rows
+drive `Vektor { Slot(...) }` headlessly, with eight slots under a template clip
+and one input target, to show whether a change to slot publication or hit
+routing slows layout. The script's header says what each row does per op and
+how to compare two roots, which takes several alternating runs of each.
 
 ## Not covered yet
 

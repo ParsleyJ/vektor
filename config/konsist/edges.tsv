@@ -44,6 +44,7 @@ vektor-test-support	vektor-core	commonMain	api	-	module	O10	shared test helpers 
 verification/consumers/jvm-kotlin	vektor-build	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/jvm-kotlin	vektor-render	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/perf	vektor-build	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
+verification/consumers/perf	vektor-compose	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/perf	vektor-render	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/replay	vektor-build	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/replay	vektor-render	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates

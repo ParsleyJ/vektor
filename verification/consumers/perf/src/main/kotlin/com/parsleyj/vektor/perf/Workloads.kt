@@ -144,7 +144,7 @@ internal suspend fun allWorkloads(): List<Workload> {
             RASTER_TEXT_FREE,
             OPS_RASTER_TEXT_FREE,
         ) { VektorRasterizer.rasterize(textFreeDoc, IntSize(RENDER_PX, RENDER_PX)) },
-    ) + slotWorkloads()
+    ) + slotWorkloads() + paintServerWorkloads()
 }
 
 /** Draw into one persistent bitmap, reusing one draw scope; the checksum draws once on a fresh bitmap. */
@@ -172,7 +172,7 @@ private fun drawWorkload(canvasTree: List<Renderable>): Workload {
     )
 }
 
-private fun rasterWorkload(
+internal fun rasterWorkload(
     name: String,
     opsPerSample: Int,
     rasterize: suspend () -> RasterizeResult,
@@ -285,7 +285,7 @@ private suspend fun nestedAssets(): Map<String, ByteArray> {
 }
 
 /** Fills [template]'s `%d`/`%s` slots; [Locale.ROOT] keeps digits ASCII on every host. */
-private fun svgText(
+internal fun svgText(
     template: String,
     vararg values: Any,
 ): String = String.format(Locale.ROOT, template, *values)

@@ -214,7 +214,7 @@ private suspend fun runCase(
     return samples
 }
 
-/** `EditBenchKt [rounds]`: one line per case, `case  median_ns  p10_ns  p90_ns`. */
+/** `EditBenchKt [rounds]`: one line per case, `case  median_ns  p10_ns  p90_ns`; the `compose-*` rows come last. */
 public suspend fun main(args: Array<String>) {
     val rounds = args.getOrNull(0)?.toIntOrNull() ?: DEFAULT_ROUNDS
     if (rounds <= 0) {
@@ -231,6 +231,16 @@ public suspend fun main(args: Array<String>) {
                 median(sorted),
                 quantile(sorted, QUANTILE_LOW),
                 quantile(sorted, QUANTILE_HIGH),
+            ),
+        )
+    }
+    for (case in runComposeCases(rounds, SystemMonotonicClock)) {
+        println(
+            ROW_FORMAT.format(
+                case.name,
+                median(case.sorted),
+                quantile(case.sorted, QUANTILE_LOW),
+                quantile(case.sorted, QUANTILE_HIGH),
             ),
         )
     }

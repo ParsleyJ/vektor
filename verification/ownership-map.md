@@ -30,7 +30,7 @@ Total corrections: 14 (C-01 to C-14). The ones that matter most:
 | C-10 | S1 | Mask and filter are kept by same-id wrapper recursion; blend is kept only on path envelopes; image and text envelopes keep only opacity and clip |
 | C-11 | A2 | The platform decoder is tried before SVG sniffing; nested parse errors are swallowed by `catch (_: Exception)`; every nested document fills a document-cache LRU slot |
 | C-12 | K1 | `RenderKoin` binds the public `VektorParser.Default` and `VektorPipeline.Default`, so the core projection cache is shared with render through an instance, not a Koin lookup |
-| C-13 | §1.5 | `verification/consumers` is a composite build that substitutes four library modules. Konsist does not scan it |
+| C-13 | §1.5 | `verification/consumers` is a composite build that substitutes five library modules. Konsist does not scan it |
 | C-14 | §4 | `WriteScope.issues` (`writer/internal/inbound/Xml.kt:29`) was missing |
 
 ## 1. Module edges
@@ -155,7 +155,7 @@ All are declared in `vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/
 
 | Consumer | Provider | Kind | Declared at |
 | --- | --- | --- | --- |
-| consumers build | worktree root | `includeBuild` + substitution of `vektor-core`, `vektor-build`, `vektor-parser`, `vektor-render` | `verification/consumers/settings.gradle.kts:58-62` |
+| consumers build | worktree root | `includeBuild` + substitution of `vektor-core`, `vektor-build`, `vektor-parser`, `vektor-render`, `vektor-compose` | `verification/consumers/settings.gradle.kts:58-62` |
 | consumers build | worktree `gradle/libs.versions.toml` | version catalogue | `verification/consumers/settings.gradle.kts:54` |
 | `:jvm-kotlin` | vektor-render, vektor-build, `compose.uiText` | implementation | `verification/consumers/jvm-kotlin/build.gradle.kts:23-28` |
 | `:jvm-java` | vektor-parser, vektor-build | implementation | `verification/consumers/jvm-java/build.gradle.kts:13-14` |
