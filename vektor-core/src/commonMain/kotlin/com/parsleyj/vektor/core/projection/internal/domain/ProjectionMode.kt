@@ -1,4 +1,6 @@
-package com.parsleyj.vektor.core.projection
+package com.parsleyj.vektor.core.projection.internal.domain
+
+import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 
 /**
  * What a projection walk is producing, threaded through the leaf-shape

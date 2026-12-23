@@ -1,10 +1,13 @@
-package com.parsleyj.vektor.core.projection
+package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.ProjectionKey
+import com.parsleyj.vektor.core.projection.ViewportBucket
 import com.parsleyj.vektor.core.style.VectorEffect
 
 /**

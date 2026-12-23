@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 /**
  * Direct unit contracts for [ShapeProjection]: drives
  * [ShapeProjection.circle] against a test-built
- * [com.parsleyj.vektor.core.projection.ProjectionScope] whose injected
+ * [com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope] whose injected
  * `NodeLowering` stubs the only re-entry point a leaf shape can trigger —
  * `clip-path` reference resolution via [ClipProjection].
  *

@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  * inputs, and the aggregated [FilterProjection.outsetBounds].
  *
  * All tests drive [FilterProjection.project] with a test-built
- * [com.parsleyj.vektor.core.projection.ProjectionScope] over a
+ * [com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope] over a
  * [FilterValue.Inline] (no document lookup involved) — the Ref arm shares the
  * same [buildGraph] lowering, covered by the projection tests that parse a
  * `<filter>` element. None of these scenarios reference `feImage`, so the

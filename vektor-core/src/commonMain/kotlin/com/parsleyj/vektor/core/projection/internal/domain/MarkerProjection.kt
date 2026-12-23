@@ -20,7 +20,6 @@ import com.parsleyj.vektor.core.path.MarkerVertex
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.markerVertices
 import com.parsleyj.vektor.core.path.orientAngleDegrees
-import com.parsleyj.vektor.core.projection.ReferenceResolution
 import com.parsleyj.vektor.core.projection.reidentNode
 import com.parsleyj.vektor.core.projection.substituteContextPaint
 import com.parsleyj.vektor.core.style.Overflow

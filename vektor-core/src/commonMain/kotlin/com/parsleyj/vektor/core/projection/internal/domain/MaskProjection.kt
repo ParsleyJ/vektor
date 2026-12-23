@@ -12,8 +12,6 @@ import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.withTransform
 import com.parsleyj.vektor.core.paint.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.core.projection.MaskSpec
-import com.parsleyj.vektor.core.projection.ProjectionMode
-import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.maskTypeProp

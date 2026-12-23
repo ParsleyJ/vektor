@@ -38,7 +38,7 @@ import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.paint.gradientSolid
 import com.parsleyj.vektor.core.paint.mergeChain
 import com.parsleyj.vektor.core.paint.resolvePattern
-import com.parsleyj.vektor.core.projection.ReferenceResolution
+import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues

@@ -44,6 +44,10 @@ import com.parsleyj.vektor.core.projection.internal.domain.FilterProjection
 import com.parsleyj.vektor.core.projection.internal.domain.ImageProjection
 import com.parsleyj.vektor.core.projection.internal.domain.MarkerProjection
 import com.parsleyj.vektor.core.projection.internal.domain.MaskProjection
+import com.parsleyj.vektor.core.projection.internal.domain.NodeLowering
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectionContext
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectionMode
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope
 import com.parsleyj.vektor.core.projection.internal.domain.ShapeProjection
 import com.parsleyj.vektor.core.projection.internal.domain.TextFlattening
 import com.parsleyj.vektor.core.projection.internal.domain.pivotedCtm

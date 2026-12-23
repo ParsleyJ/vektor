@@ -16,7 +16,6 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.path.pathTightBounds
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.Visibility

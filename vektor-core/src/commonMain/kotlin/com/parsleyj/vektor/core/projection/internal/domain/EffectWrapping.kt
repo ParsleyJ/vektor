@@ -10,8 +10,6 @@ import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.ProjectionMode
-import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.style.FillRule

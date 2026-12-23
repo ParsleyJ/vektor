@@ -11,7 +11,6 @@ import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 
 /** Upper bound of SVG's feSpecularLighting specularExponent. */

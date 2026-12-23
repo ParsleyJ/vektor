@@ -14,7 +14,6 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.projection.MaskSpec
-import com.parsleyj.vektor.core.projection.NodeLowering
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.internal.domain.MaskProjection.MaskResolution
 import com.parsleyj.vektor.core.style.FillRule
@@ -31,14 +30,14 @@ import kotlin.test.fail
 /**
  * Unit contracts for [MaskProjection.project], migrated to the scope-taking
  * overload: driven directly with a test-built
- * [com.parsleyj.vektor.core.projection.ProjectionScope] whose injected
+ * [com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope] whose injected
  * `NodeLowering` stubs the mask-child re-entry — no full projection stage
  * required. Mirrors [ClipResolutionUnitTest].
  *
  * Every stub built with [renderedLowering] additionally asserts it is only
- * ever invoked in [com.parsleyj.vektor.core.projection.ProjectionMode.Rendered]
+ * ever invoked in [com.parsleyj.vektor.core.projection.internal.domain.ProjectionMode.Rendered]
  * — mask children are projected through the FULL entry, per the mode
- * contract stated once on [com.parsleyj.vektor.core.projection.ProjectionScope.lower].
+ * contract stated once on [com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope.lower].
  *
  * Tests cover the [MaskResolution.Masked] and [MaskResolution.Hidden]
  * outcomes of the full resolve path.
