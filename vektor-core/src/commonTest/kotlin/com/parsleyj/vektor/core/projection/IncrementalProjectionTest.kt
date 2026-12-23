@@ -33,8 +33,8 @@ import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
 import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.replace
 import com.parsleyj.vektor.set

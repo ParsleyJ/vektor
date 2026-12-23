@@ -16,7 +16,7 @@ import com.parsleyj.vektor.core.projection.internal.domain.ExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ToCanvas
 import com.parsleyj.vektor.core.projection.internal.domain.ViewportBucket
-import com.parsleyj.vektor.core.style.CascadeStyle
+import com.parsleyj.vektor.core.style.internal.domain.CascadeStyle
 
 /**
  * The `:vektor-core` pipeline: projects an [SvgDocument] into viewBox-space

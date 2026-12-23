@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.style
+package com.parsleyj.vektor.core.style.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -35,20 +35,30 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.StyleAccumulator
+import com.parsleyj.vektor.core.style.StyleProp
+import com.parsleyj.vektor.core.style.SvgInitialValues
+import com.parsleyj.vektor.core.style.colorProp
+import com.parsleyj.vektor.core.style.fillProp
+import com.parsleyj.vektor.core.style.opacityProp
+import com.parsleyj.vektor.core.style.presentationProps
+import com.parsleyj.vektor.core.style.strokeProp
+import com.parsleyj.vektor.core.style.viewportFillProp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Pipeline stage 2: resolve the SVG presentation-attribute cascade
  * top-down so every node carries a fully-inherited paint and style
- * by the time it reaches [ProjectGeometry].
+ * by the time it reaches [com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry].
  *
  * The real walker is [InheritingCascadeStyle]; [IdentityCascadeStyle]
  * is the pass-through stub kept for stage-isolation tests.
  *
  * **Uniform stage-shape contract:** every issue-emitting [SvgDocument]
- * stage is `(input, IssueSink) -> output` — [ExpandUses], this stage,
- * and [ProjectGeometry] all end in an [IssueSink] so [VektorPipeline.renderTree] can
+ * stage is `(input, IssueSink) -> output` — [com.parsleyj.vektor.core.projection.internal.domain.ExpandUses], this stage,
+ * and [com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry] all end in an [IssueSink] so [VektorPipeline.renderTree] can
  * thread one shared sink through each. CascadeStyle accepts the sink to
  * match its peers but currently reports nothing; it may begin emitting
  * cascade diagnostics later without a signature change.
@@ -73,7 +83,7 @@ internal fun interface CascadeStyle {
  * Merges one generic (non-special) row of the cascade: replacement
  * inheritance when [row] inherits (own wins, else the parent's resolved
  * value propagates), own-value-only otherwise (`null` stays `null` —
- * unset, defaulted later at the [ResolvedStyle] boundary). A file-level
+ * unset, defaulted later at the [com.parsleyj.vektor.core.style.ResolvedStyle] boundary). A file-level
  * helper (not inlined into [InheritingCascadeStyle.resolveStyle]'s loop
  * body) so the per-row type parameter `T` of [StyleProp] stays scoped to
  * a single call, per the no-local-functions house rule.
@@ -105,7 +115,7 @@ internal class IdentityCascadeStyle : CascadeStyle {
 /**
  * The production cascade implementation: a top-down walk seeded by
  * [Style.INITIAL] that fully resolves every stylable node's [Style]
- * before [ProjectGeometry] runs.
+ * before [com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry] runs.
  *
  * **Inheritance rules:**
  * - All inheritable [Style] fields use *replacement* inheritance: a
@@ -113,7 +123,7 @@ internal class IdentityCascadeStyle : CascadeStyle {
  *   value propagates unchanged (no multiplication or merging).
  * - `opacity` does **not** inherit and is NOT accumulated here: each
  *   node's resolved `opacity` is its own value (`?: 1`). It is
- *   group-compositing alpha — [ProjectGeometry] routes it onto the
+ *   group-compositing alpha — [com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry] routes it onto the
  *   node's [Renderable] (containers always; leaves only when both fill
  *   and stroke paint) and the renderer composites via `saveLayer`.
  *   (The product baking double-darkened overlapping siblings

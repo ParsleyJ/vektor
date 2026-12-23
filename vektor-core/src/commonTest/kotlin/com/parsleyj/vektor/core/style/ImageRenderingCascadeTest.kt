@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

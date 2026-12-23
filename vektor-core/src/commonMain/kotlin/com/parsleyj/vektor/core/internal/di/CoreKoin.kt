@@ -10,8 +10,8 @@ import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
 import com.parsleyj.vektor.core.projection.internal.domain.ToCanvas
-import com.parsleyj.vektor.core.style.CascadeStyle
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
+import com.parsleyj.vektor.core.style.internal.domain.CascadeStyle
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
