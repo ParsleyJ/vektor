@@ -15,7 +15,8 @@ artifacts are published.
   fields, `Build` with every argument spelled out, a suspend call through
   `runBlocking`, Kotlin lambdas.
 - `perf/`: JVM performance workloads and their statistical comparison, run
-  through `verification/perf.sh` (see below).
+  through `verification/perf.sh`, and the non-gating edit and Compose layout
+  microbenchmark of `verification/edit-bench.sh` (both below).
 
 ## Running
 
@@ -236,8 +237,24 @@ cost stays inside the draw and raster workloads. The reason is recorded in
 
 Not covered: Android device runs (USB phone; none attached when this was
 written), iOS devices, browsers, Compose recomposition and frame timing
-(the Compose counter tests keep those), cold start and first-font timing,
+(the Compose counter tests keep the counts, and `edit-bench.sh` times
+headless frames without gating them), cold start and first-font timing,
 retained heap.
+
+## Edit and Compose layout microbenchmark
+
+```sh
+export ANDROID_HOME=$HOME/Library/Android/sdk
+verification/edit-bench.sh /abs/worktree [rounds]
+```
+
+Diagnostic only: no thresholds, no verdict. It compiles `perf` against one root
+and prints `case  median_ns  p10_ns  p90_ns` rows from a single process. The
+projection rows edit, pan, parse and write a small document. The `compose-*` rows
+drive `Vektor { Slot(...) }` headlessly, with eight slots under a template clip
+and one input target, to show whether a change to slot publication or hit
+routing slows layout. The script's header says what each row does per op and
+how to compare two roots, which takes several alternating runs of each.
 
 ## Not covered yet
 

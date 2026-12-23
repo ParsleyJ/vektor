@@ -234,7 +234,7 @@ public suspend fun main(args: Array<String>) {
             ),
         )
     }
-    for (case in runComposeCases(rounds, WARMUP_FRAMES, SystemMonotonicClock)) {
+    for (case in runComposeCases(rounds, SystemMonotonicClock)) {
         println(
             ROW_FORMAT.format(
                 case.name,
