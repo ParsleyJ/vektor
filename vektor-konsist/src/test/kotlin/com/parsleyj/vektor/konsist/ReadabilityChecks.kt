@@ -467,7 +467,7 @@ private fun isExemptInlineData(
                 (literal.parent as? KtBinaryExpression)?.operationToken == KtTokens.RANGE
         }
 
-        "vektor-compose/src/commonMain/kotlin/com/parsleyj/vektor/compose/DebugOverlay.kt" -> {
+        "vektor-compose/src/commonMain/kotlin/com/parsleyj/vektor/compose/internal/inbound/DebugOverlay.kt" -> {
             val property = literal.getStrictParentOfType<KtProperty>()
             literal is KtConstantExpression && property?.typeReference?.text == "Color" &&
                 (property.initializer as? KtCallExpression)?.calleeExpression?.text == "Color"

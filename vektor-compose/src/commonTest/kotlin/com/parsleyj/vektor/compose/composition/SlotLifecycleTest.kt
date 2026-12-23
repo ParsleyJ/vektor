@@ -16,11 +16,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.compose.LocalVektorInstrumentation
 import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.compose.VektorInstrumentation
+import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
+import com.parsleyj.vektor.compose.internal.inbound.VektorInstrumentation
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect

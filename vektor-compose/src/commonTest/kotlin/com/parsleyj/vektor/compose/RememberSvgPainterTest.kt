@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.compose
 
 import androidx.compose.ui.geometry.Size
+import com.parsleyj.vektor.compose.internal.inbound.intrinsicSizeOf
 import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,7 +10,7 @@ import kotlin.test.assertEquals
 // Pure headless tests (no composition, no Skiko, no waitForIdle).
 //
 // These target `intrinsicSizeOf(viewBox: Rect?): Size` directly (the
-// `internal` pure helper in SvgPainter.kt).  They run on the local JVM host
+// `internal` pure helper in internal/inbound/IntrinsicSize.kt).  They run on the local JVM host
 // without the Compose runtime, so they stay in the default-checked package.
 //
 // The composition smoke test that used to live here

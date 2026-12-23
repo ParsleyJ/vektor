@@ -27,8 +27,28 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
+import com.parsleyj.vektor.compose.internal.domain.viewZoom
+import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
+import com.parsleyj.vektor.compose.internal.inbound.FlashRect
+import com.parsleyj.vektor.compose.internal.inbound.LinkOverlayBox
+import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
+import com.parsleyj.vektor.compose.internal.inbound.NANOS_PER_MILLI
+import com.parsleyj.vektor.compose.internal.inbound.SlotHost
+import com.parsleyj.vektor.compose.internal.inbound.SlotIssueReporter
+import com.parsleyj.vektor.compose.internal.inbound.TemplateTapBox
+import com.parsleyj.vektor.compose.internal.inbound.anyLink
+import com.parsleyj.vektor.compose.internal.inbound.collectInputTargets
+import com.parsleyj.vektor.compose.internal.inbound.collectLinkTargets
+import com.parsleyj.vektor.compose.internal.inbound.composeContentFit
+import com.parsleyj.vektor.compose.internal.inbound.drawDebugOverlay
+import com.parsleyj.vektor.compose.internal.inbound.drawFlash
+import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
+import com.parsleyj.vektor.compose.internal.inbound.publishFit
+import com.parsleyj.vektor.compose.internal.inbound.publishedFrame
+import com.parsleyj.vektor.compose.internal.inbound.rememberSvgPointerModifier
+import com.parsleyj.vektor.compose.internal.inbound.withView
 import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.description
 import com.parsleyj.vektor.core.geometry.Affine
@@ -40,18 +60,6 @@ import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.reportUnresolvedFonts
-
-/**
- * The shared stable instance backing every composable `assetResolver` default.
- *
- * Composable default-parameter expressions re-run on every recomposition of the
- * function's scope, so a `DataUriAssetResolver()` default mints a NEW
- * (identity-unequal) instance per pass. Because the resolver keys the `prepared`
- * [produceState], a fresh key re-launches the producer, whose new `PreparedSvg`
- * invalidates the scope again — a self-sustaining recomposition + re-projection
- * loop on the default call path. A single hoisted instance keeps the key stable.
- */
-internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()
 
 /**
  * Compose entry point — draw [document] into a [Canvas].

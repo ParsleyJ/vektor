@@ -8,7 +8,7 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.compose.producePreparedSvg
+import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.geometry.Rect

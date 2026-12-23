@@ -5,6 +5,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import com.parsleyj.vektor.compose.internal.inbound.SlotBox
+import com.parsleyj.vektor.compose.internal.inbound.SlotEntry
+import com.parsleyj.vektor.compose.internal.inbound.SlotHost
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 

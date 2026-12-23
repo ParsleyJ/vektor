@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.compose
+package com.parsleyj.vektor.compose.internal.inbound
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState

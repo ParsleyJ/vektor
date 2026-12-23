@@ -16,20 +16,16 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
+import com.parsleyj.vektor.compose.internal.inbound.composeContentFit
+import com.parsleyj.vektor.compose.internal.inbound.intrinsicSizeOf
+import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.reportUnresolvedFonts
-
-/**
- * Maps a document's viewBox extent to a Compose [Size]: returns the viewBox
- * width × height, or [Size.Unspecified] when [viewBox] is `null` (signals
- * Compose to size the painter entirely from layout constraints).
- */
-internal fun intrinsicSizeOf(viewBox: Rect?): Size = viewBox?.let { Size(it.width, it.height) } ?: Size.Unspecified
 
 /**
  * Compose [Painter] adapter that draws a prepared [SvgDocument] through
