@@ -113,6 +113,16 @@ private const val FILL_R1: String = "#336699"
 private const val FILL_C1: String = "#ffcc00"
 private const val FILL_R2: String = "#cc3300"
 
+private const val SUITE_TESTS_PATH: String = "vektor-render/test-resources/resvg-suite/tests"
+private const val SVG_EXTENSION: String = "svg"
+private const val STEP_TOTALS: String = "totals"
+private const val KIND_PARSE_ISSUE: String = "parse.issue"
+private const val KIND_WRITE_ISSUE: String = "write.issue"
+private const val KEY_SEEN: String = "seen"
+private const val KEY_ROUND_TRIPPED: String = "round-tripped"
+private const val KEY_SKIPPED_EXCEPTION: String = "skipped.exception"
+private const val KEY_SKIPPED_WRITER_ISSUES: String = "skipped.writer-issues"
+
 private const val NONE_LABEL: String = "none"
 private const val ANON_LABEL: String = "anon"
 private const val NO_PARENT_LABEL: String = "no-parent"
@@ -200,6 +210,78 @@ internal suspend fun documentEditRoundtrip(
     trace.add(STEP_REPARSE, KEY_STABLE, (rewritten == written.svg).toString())
     trace.add(STEP_BOUNDS_EDITED, KEY_INTRINSIC, "", rectFloats(BOUNDS_PREFIX, VektorPipeline.intrinsicBounds(removed)))
     trace.add(STEP_BOUNDS_REPARSED, KEY_INTRINSIC, "", rectFloats(BOUNDS_PREFIX, VektorPipeline.intrinsicBounds(reparsed.doc)))
+}
+
+/** The resvg suite's test directory inside [root], the root under test. */
+internal fun resvgSuiteTests(root: File): File = File(root, SUITE_TESTS_PATH)
+
+/**
+ * Every `.svg` under [suite], in sorted relative-path order, one step per file: parse issues in
+ * order, element count, written-text hash, writer issues and whether writing the reparsed text
+ * gives the same text; or, when the parse throws, the exception's simple class name. Ends with
+ * the suite totals.
+ */
+internal suspend fun corpusResvgSuite(
+    suite: File,
+    trace: Trace,
+) {
+    val paths =
+        suite
+            .walkTopDown()
+            .filter { file -> file.isFile && file.extension == SVG_EXTENSION }
+            .map { file -> file.relativeTo(suite).invariantSeparatorsPath }
+            .sorted()
+            .toList()
+    val totals = CorpusTotals()
+    for (path in paths) {
+        recordCorpusFile(trace, path, File(suite, path).readText(), totals)
+    }
+    trace.add(STEP_TOTALS, KEY_SEEN, totals.seen.toString())
+    trace.add(STEP_TOTALS, KEY_ROUND_TRIPPED, totals.roundTripped.toString())
+    trace.add(STEP_TOTALS, KEY_SKIPPED_EXCEPTION, totals.skippedException.toString())
+    trace.add(STEP_TOTALS, KEY_SKIPPED_WRITER_ISSUES, totals.skippedWriterIssues.toString())
+}
+
+/** Running counts of the corpus case. */
+private class CorpusTotals {
+    var seen: Int = 0
+    var roundTripped: Int = 0
+    var skippedException: Int = 0
+    var skippedWriterIssues: Int = 0
+}
+
+private suspend fun recordCorpusFile(
+    trace: Trace,
+    step: String,
+    text: String,
+    totals: CorpusTotals,
+) {
+    totals.seen++
+    val parsed = runCatching { VektorParser.parse(text) }
+    val failure = parsed.exceptionOrNull()
+    if (failure is Exception) {
+        // Any throw is the observation; only its class is stable enough to compare.
+        trace.add(step, KEY_EXCEPTION, failure.javaClass.simpleName)
+        totals.skippedException++
+        return
+    } else if (failure != null) {
+        throw failure
+    }
+    val result = parsed.getOrThrow()
+    issueRows(trace, step, KIND_PARSE_ISSUE, result.issues)
+    trace.add(step, KEY_ELEMENTS, countNodes(result.doc).toString())
+    val written = writeSvg(result.doc)
+    trace.add(step, KEY_WRITE, textHash(written.svg))
+    issueRows(trace, step, KIND_WRITE_ISSUE, written.issues)
+    if (written.issues.isNotEmpty()) {
+        totals.skippedWriterIssues++
+        return
+    }
+    val stable = writeSvg(VektorParser.parse(written.svg).doc).svg == written.svg
+    trace.add(step, KEY_STABLE, stable.toString())
+    if (stable) {
+        totals.roundTripped++
+    }
 }
 
 private suspend fun recordParse(
