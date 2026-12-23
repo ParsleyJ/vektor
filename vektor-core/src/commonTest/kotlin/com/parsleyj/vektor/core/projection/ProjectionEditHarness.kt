@@ -5,7 +5,10 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
+import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.get

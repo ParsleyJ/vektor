@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf

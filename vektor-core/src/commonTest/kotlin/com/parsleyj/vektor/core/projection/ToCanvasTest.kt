@@ -11,10 +11,12 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.RootFitToCanvas
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.ToCanvas
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
+import com.parsleyj.vektor.core.projection.internal.domain.ToCanvas
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.testsupport.assertAffine

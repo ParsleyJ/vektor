@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TransformOrigin

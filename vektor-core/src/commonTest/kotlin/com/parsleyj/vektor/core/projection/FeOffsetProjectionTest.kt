@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.FilterValue
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs

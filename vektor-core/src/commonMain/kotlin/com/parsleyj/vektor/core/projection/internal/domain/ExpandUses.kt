@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.projection
+package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity

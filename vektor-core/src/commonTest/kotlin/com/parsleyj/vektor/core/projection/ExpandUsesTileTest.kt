@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgGraphic
 import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertIs

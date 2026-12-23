@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.projection.internal.domain.foldUseLayer
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.PresentationPropertyFixtures
 import com.parsleyj.vektor.core.style.Style
@@ -13,7 +14,7 @@ import kotlin.test.assertNotNull
  * AC1 — `<use>` fold preserves every one of [Style]'s 51 presentation
  * properties.
  *
- * [Style.foldUseLayer] is the layer [InliningExpandUses] folds a `<use>`
+ * [Style.foldUseLayer] is the layer [com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses] folds a `<use>`
  * element's own style UNDER its target's, once per clone (see the 9
  * `inline*` call sites in ExpandUses.kt). Before the table-driven rewrite,
  * `foldUseLayer` built its result with a `Style(...)` literal naming only

@@ -7,14 +7,14 @@ import com.parsleyj.vektor.core.internal.di.CoreKoin
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ExpandUses
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.ProjectGeometry
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.ToCanvas
+import com.parsleyj.vektor.core.projection.internal.domain.ExpandUses
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.ToCanvas
 import com.parsleyj.vektor.core.projection.internal.domain.ViewportBucket
 import com.parsleyj.vektor.core.style.CascadeStyle
 
