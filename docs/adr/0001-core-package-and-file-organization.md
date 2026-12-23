@@ -76,8 +76,9 @@ extensions remain flat in `A11y.kt`.
 
 **3. Internals mirror the public subpackages.** Implementation-only code lives in
 a per-area `internal` package next to the public code it backs
-(`core.paint.internal`, `core.projection.internal`, `core.path.internal`,
-`core.geometry.internal`) rather than in one flat `core.internal` drawer.
+(`core.paint.internal`, `core.projection.internal.domain`,
+`core.path.internal.domain`, `core.geometry.internal.domain`) rather than in one
+flat `core.internal` drawer.
 
 **4. File-naming rule.**
 - One primary public type → **singular** file named for the type (`Color.kt`).

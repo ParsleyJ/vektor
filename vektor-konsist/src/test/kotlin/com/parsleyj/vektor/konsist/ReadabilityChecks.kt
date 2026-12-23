@@ -58,7 +58,7 @@ private val geometryFiles: Set<String> =
     setOf(
         "$CORE_PATH/path/ArcGeometry.kt", // SVG endpoint-to-center arc formulas.
         "$CORE_PATH/path/ArcToCubic.kt", // Trigonometric arc-to-Bézier conversion.
-        "$CORE_PATH/path/internal/ShapeGeometry.kt", // Parametric geometry of primitive shapes.
+        "$CORE_PATH/path/internal/domain/ShapeGeometry.kt", // Parametric geometry of primitive shapes.
     )
 
 private val dataTableFiles: Set<String> =

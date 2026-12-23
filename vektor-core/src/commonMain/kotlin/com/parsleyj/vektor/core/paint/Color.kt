@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.core.paint
 
-import com.parsleyj.vektor.core.internal.CURRENT_COLOR_KEYWORD
+import com.parsleyj.vektor.core.internal.domain.CURRENT_COLOR_KEYWORD
+import com.parsleyj.vektor.core.internal.domain.HEX_COLOR_PREFIX
+import com.parsleyj.vektor.core.internal.domain.RGBA_FUNCTION_PREFIX
 import com.parsleyj.vektor.core.paint.internal.CssNamedColors
 import com.parsleyj.vektor.core.paint.internal.parseHex
 import com.parsleyj.vektor.core.paint.internal.parseHsl
 import com.parsleyj.vektor.core.paint.internal.parseRgb
 
-internal const val HEX_COLOR_PREFIX: String = "#"
 private const val RGB_FUNCTION_PREFIX: String = "rgb("
-internal const val RGBA_FUNCTION_PREFIX: String = "rgba("
 private const val HSL_FUNCTION_PREFIX: String = "hsl("
 private const val HSLA_FUNCTION_PREFIX: String = "hsla("
 

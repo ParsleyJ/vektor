@@ -1,8 +1,7 @@
-package com.parsleyj.vektor.core.path.internal
+package com.parsleyj.vektor.core.path.internal.domain
 
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.geometry.internal
+package com.parsleyj.vektor.core.geometry.internal.domain
 
 /** Tolerance for testing whether an affine transform's determinant is too
  *  close to zero to invert reliably. Guards [Affine.inverse] against
@@ -25,3 +25,5 @@ internal const val EPSILON_NEAR_ZERO: Float = 1e-10f
  *  this value the displacement vector is treated as zero, allowing the cubic
  *  Bézier tangent fallback chain to skip to the next control point. */
 internal const val EPSILON_LENGTH_SQUARED: Float = 1e-20f
+
+internal const val PERCENT_SCALE: Float = 100f

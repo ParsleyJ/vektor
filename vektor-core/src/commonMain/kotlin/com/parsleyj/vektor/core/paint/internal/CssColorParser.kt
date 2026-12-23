@@ -3,7 +3,7 @@
  */
 package com.parsleyj.vektor.core.paint.internal
 
-import com.parsleyj.vektor.core.geometry.PERCENT_SCALE
+import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
 import com.parsleyj.vektor.core.paint.Color
 
 private const val HEX_RADIX: Int = 16

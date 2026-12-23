@@ -3,7 +3,7 @@ package com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.path.pathTightBounds
+import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

@@ -87,7 +87,7 @@
     <ID>TooManyFunctions:CssFilterFunctions.kt:com.parsleyj.vektor.parser.internal.inbound.svg.css.CssFilterFunctions.kt</ID>
     <ID>TooManyFunctions:MarkerVertices.kt:MarkerWalkAccumulator</ID>
     <ID>TooManyFunctions:ParseContext.kt:ParseContext</ID>
-    <ID>TooManyFunctions:PathBounds.kt:com.parsleyj.vektor.core.path.PathBounds.kt</ID>
+    <ID>TooManyFunctions:PathBounds.kt:com.parsleyj.vektor.core.path.internal.domain.PathBounds.kt</ID>
     <ID>TooManyFunctions:PatternProjection.kt:com.parsleyj.vektor.core.paint.internal.PatternProjection.kt</ID>
     <ID>TooManyFunctions:RenderWithEffect.android.kt:com.parsleyj.vektor.render.internal.outbound.RenderWithEffect.android.kt</ID>
     <ID>TooManyFunctions:StyleAttributeReader.kt:StyleAttributeReader</ID>
