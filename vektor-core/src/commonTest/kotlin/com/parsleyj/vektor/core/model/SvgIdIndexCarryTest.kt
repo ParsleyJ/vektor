@@ -5,6 +5,7 @@ import com.parsleyj.vektor.append
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.model.internal.domain.attribute
 import com.parsleyj.vektor.move
 import com.parsleyj.vektor.parentOf
 import com.parsleyj.vektor.remove

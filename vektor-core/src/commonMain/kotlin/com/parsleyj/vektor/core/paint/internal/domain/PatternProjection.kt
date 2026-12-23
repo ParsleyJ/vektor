@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.paint.internal
+package com.parsleyj.vektor.core.paint.internal.domain
 
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.IssueSink
@@ -40,15 +40,15 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.path.internal.ShapeGeometry
-import com.parsleyj.vektor.core.path.pathBounds
+import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
+import com.parsleyj.vektor.core.path.internal.domain.pathBounds
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.resolved
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.abs

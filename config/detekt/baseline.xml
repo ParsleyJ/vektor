@@ -24,6 +24,9 @@
     <ID>CyclomaticComplexMethod:FontCoercion.kt:internal fun parseSvgFontStretch: FontStretch?</ID>
     <ID>CyclomaticComplexMethod:GeometryCoercion.kt:internal fun parseSvgPreserveAspectRatio: PreserveAspectRatio?</ID>
     <ID>CyclomaticComplexMethod:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;MarkerInstance&gt;</ID>
+    <ID>CyclomaticComplexMethod:NodeRewriters.kt:internal fun SvgNode.withNodeId: SvgNode</ID>
+    <ID>CyclomaticComplexMethod:NodeRewriters.kt:internal fun SvgNode.withTransform: SvgNode</ID>
+    <ID>CyclomaticComplexMethod:NodeRewriters.kt:internal fun SvgStylable.withStyle: SvgStylable</ID>
     <ID>CyclomaticComplexMethod:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt:PathScanner$fun readNumber: Float?</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt:internal fun parseSvgPathData: PathDataParse</ID>
@@ -33,9 +36,6 @@
     <ID>CyclomaticComplexMethod:RenderWithEffect.skiko.kt:internal actual fun renderWithEffect</ID>
     <ID>CyclomaticComplexMethod:RenderingCoercion.kt:internal fun parseSvgMixBlendMode: BlendMode?</ID>
     <ID>CyclomaticComplexMethod:ShapeGeometry.kt:JoinWalker$fun advance</ID>
-    <ID>CyclomaticComplexMethod:SvgNode.kt:internal fun SvgNode.withNodeId: SvgNode</ID>
-    <ID>CyclomaticComplexMethod:SvgNode.kt:internal fun SvgNode.withTransform: SvgNode</ID>
-    <ID>CyclomaticComplexMethod:SvgNode.kt:internal fun SvgStylable.withStyle: SvgStylable</ID>
     <ID>CyclomaticComplexMethod:TextDrawing.kt:internal fun drawTextNode</ID>
     <ID>CyclomaticComplexMethod:TextFlattening.kt:TextFlattening$private fun flattenRuns</ID>
     <ID>CyclomaticComplexMethod:TextFlattening.kt:TextFlattening$private fun flattenRunsPerChar</ID>
@@ -83,12 +83,12 @@
     <ID>TooManyFunctions:ClipProjection.kt:ClipProjection</ID>
     <ID>TooManyFunctions:ComposeCanvasRenderer.kt:ComposeCanvasRenderer : TreeRenderer</ID>
     <ID>TooManyFunctions:ConditionalProcessing.kt:com.parsleyj.vektor.parser.internal.domain.ConditionalProcessing.kt</ID>
-    <ID>TooManyFunctions:CssColorParser.kt:com.parsleyj.vektor.core.paint.internal.CssColorParser.kt</ID>
+    <ID>TooManyFunctions:CssColorParser.kt:com.parsleyj.vektor.core.paint.internal.inbound.CssColorParser.kt</ID>
     <ID>TooManyFunctions:CssFilterFunctions.kt:com.parsleyj.vektor.parser.internal.inbound.svg.css.CssFilterFunctions.kt</ID>
     <ID>TooManyFunctions:MarkerVertices.kt:MarkerWalkAccumulator</ID>
     <ID>TooManyFunctions:ParseContext.kt:ParseContext</ID>
-    <ID>TooManyFunctions:PathBounds.kt:com.parsleyj.vektor.core.path.PathBounds.kt</ID>
-    <ID>TooManyFunctions:PatternProjection.kt:com.parsleyj.vektor.core.paint.internal.PatternProjection.kt</ID>
+    <ID>TooManyFunctions:PathBounds.kt:com.parsleyj.vektor.core.path.internal.domain.PathBounds.kt</ID>
+    <ID>TooManyFunctions:PatternProjection.kt:com.parsleyj.vektor.core.paint.internal.domain.PatternProjection.kt</ID>
     <ID>TooManyFunctions:RenderWithEffect.android.kt:com.parsleyj.vektor.render.internal.outbound.RenderWithEffect.android.kt</ID>
     <ID>TooManyFunctions:StyleAttributeReader.kt:StyleAttributeReader</ID>
     <ID>TooManyFunctions:StyleBuild.kt:com.parsleyj.vektor.build.StyleBuild.kt</ID>

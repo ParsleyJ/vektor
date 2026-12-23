@@ -45,6 +45,7 @@ private const val SLOT_SKEW_EPSILON = 1e-4f
 /** How a diagnostic names a placement target. */
 private const val ELEMENT_LABEL = "element id"
 private const val GROUP_LABEL = "group id"
+private const val SLOT_LABEL = "slot"
 private const val DOCUMENT_TOP_LABEL = "the document top"
 
 /** Smallest slot content size in pixels: a box under a pixel wide still lays out one. */
@@ -206,10 +207,11 @@ internal fun publishedFrame(
 
 /**
  * Reports slot problems through [onIssue], each at most once per slot while it stays declared:
- * a placement naming no element, an anchor missing from the canvas tree, a missing geometry on
- * a placement with no default box, a clip that cannot be lifted off an unclipped slot, and a skewed frame (the slot's input and semantics drop the
- * skew). A slot that stops being declared is forgotten, so a problem that returns is reported
- * again.
+ * a placement naming no element, an anchor missing from the canvas tree, an anchor inside an
+ * element another slot replaces, a missing geometry on a placement with no default box, a clip
+ * that cannot be lifted off an unclipped slot, and a skewed frame (the slot's input and
+ * semantics drop the skew). A slot that stops being declared is forgotten, so a problem that
+ * returns is reported again.
  */
 internal class SlotIssueReporter(
     private val onIssue: (SvgIssue) -> Unit,
@@ -234,6 +236,8 @@ internal class SlotIssueReporter(
                     SlotProblem(marker, SlotProblemKind.UnknownElement),
                     SvgIssue(Severity.Warning, "slot '${entry.key}' names $target, which does not exist; it places nothing", null),
                 )
+            } else if (marker in frame.spliced.consumedAnchors) {
+                warnConsumed(index, declared, anchors, frame.spliced.consumedAnchors.getValue(marker))
             } else if (marker in frame.spliced.missingAnchors) {
                 warn(
                     SlotProblem(marker, SlotProblemKind.MissingAnchor),
@@ -274,6 +278,51 @@ internal class SlotIssueReporter(
         }
     }
 
+    /**
+     * Warns that the anchor of the slot at [index] in [declared] is element [replacedId] or inside
+     * it, naming the declared slots that replace it. [anchors] is parallel to [declared]. Runs on
+     * every measure, so it does nothing once the problem is reported.
+     */
+    private fun warnConsumed(
+        index: Int,
+        declared: List<SlotEntry>,
+        anchors: List<SpliceAnchor?>,
+        replacedId: NodeId,
+    ) {
+        val entry = declared[index]
+        val problem = SlotProblem(entry.markerId, SlotProblemKind.ConsumedAnchor)
+        if (problem in reported) {
+            return
+        }
+        val replacement = SpliceAnchor.Replace(replacedId)
+        val replacing = declared.filterIndexed { other, _ -> anchors[other] == replacement }
+        val elementId: String =
+            checkNotNull(replacing.firstNotNullOfOrNull { other -> anchorId(other.placement) }) {
+                "consumed anchor without a replacing slot"
+            }
+        val replacers = replacing.joinToString { other -> "$SLOT_LABEL '${other.key}'" }
+        if (anchors[index] == SpliceAnchor.TopOf(replacedId)) {
+            warn(
+                problem,
+                SvgIssue(
+                    Severity.Warning,
+                    "slot '${entry.key}' names ${describe(entry.placement)}, which is replaced by $replacers; it places nothing",
+                    null,
+                ),
+            )
+        } else {
+            warn(
+                problem,
+                SvgIssue(
+                    Severity.Warning,
+                    "slot '${entry.key}' names ${describe(entry.placement)}, which is inside $ELEMENT_LABEL '$elementId', " +
+                        "replaced by $replacers; it places nothing",
+                    null,
+                ),
+            )
+        }
+    }
+
     private fun warn(
         problem: SlotProblem,
         issue: SvgIssue,
@@ -290,7 +339,28 @@ private data class SlotProblem(
     val kind: SlotProblemKind,
 )
 
-private enum class SlotProblemKind { UnknownElement, MissingAnchor, MissingGeometry, Skew, UnliftableClip }
+private enum class SlotProblemKind {
+    /** The placement names an element id the document does not have. */
+    UnknownElement,
+
+    /** The anchor element is not in the painted tree. */
+    MissingAnchor,
+
+    /**
+     * The anchor element is inside an element another slot replaces, or is the replaced group
+     * of a top-of-group slot, so the replacement's envelope took the anchor.
+     */
+    ConsumedAnchor,
+
+    /** The placement has no default box and the slot gives no geometry. */
+    MissingGeometry,
+
+    /** The slot's frame is skewed. */
+    Skew,
+
+    /** A filter encloses the clip an unclipped slot should escape. */
+    UnliftableClip,
+}
 
 /** What [placement] names, for a diagnostic. */
 private fun describe(placement: SlotPlacement): String =

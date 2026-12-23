@@ -29,8 +29,8 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.path.internal.ShapeGeometry
-import com.parsleyj.vektor.core.path.pathBounds
+import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
+import com.parsleyj.vektor.core.path.internal.domain.pathBounds
 import com.parsleyj.vektor.core.style.Style
 import kotlin.math.abs
 import kotlin.math.ceil

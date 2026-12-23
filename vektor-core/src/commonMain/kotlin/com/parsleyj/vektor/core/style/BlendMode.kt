@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
  * The Porter-Duff/CSS blending operator used to composite an element
  * against the backdrop already painted beneath it (`mix-blend-mode`).
@@ -9,7 +11,7 @@ package com.parsleyj.vektor.core.style
  * effect only via a `style=""` declaration or a CSS stylesheet rule; a
  * bare `mix-blend-mode="multiply"` attribute is NOT honoured (it is
  * skipped by the presentation-attribute surface). See
- * [com.parsleyj.vektor.core.style.SvgInitialValues.MIX_BLEND_MODE].
+ * [com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.MIX_BLEND_MODE].
  *
  * **NOT inherited.** Only the element's own authored value applies; the
  * cascade resolves it own-only (the [BaselineShift]/`transform-origin`

@@ -1,0 +1,64 @@
+package com.parsleyj.vektor.core.style
+
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.core.style.internal.domain.presentationProps
+import com.parsleyj.vektor.core.style.internal.domain.strokeDashArrayProp
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * [Style.INITIAL] is built from the presentation-property table, and the table from
+ * [SvgInitialValues]. The JVM initialises each of these classes on first use, so the
+ * order depends on what a program touches first. Each entry point is touched first in a
+ * fresh JVM and must leave the same complete table and initial style behind.
+ */
+class StyleInitializationOrderTest {
+    @Test
+    fun `every first entry point leaves the same complete table and initial style`() {
+        val expected = describeStyleTable()
+        for (entryPoint in StyleEntryPoint.entries) {
+            assertEquals(expected, describeInFreshJvm(entryPoint), "touched first: $entryPoint")
+        }
+    }
+}
+
+private enum class StyleEntryPoint(
+    val touch: () -> Any,
+) {
+    INITIAL_STYLE({ Style.INITIAL }),
+    TABLE({ presentationProps }),
+    PROPERTY_NAMES({ Style.presentationPropertyNames }),
+    SINGLE_ROW({ strokeDashArrayProp }),
+    INITIAL_VALUES({ SvgInitialValues.STROKE_DASH_ARRAY }),
+}
+
+/** Entry point of the fresh JVM: touches the named entry point, then prints the table. */
+fun main(arguments: Array<String>) {
+    StyleEntryPoint.valueOf(arguments.single()).touch()
+    println(describeStyleTable())
+}
+
+private fun describeStyleTable(): String =
+    presentationProps.joinToString(
+        separator = "\n",
+        prefix = "${Style.presentationPropertyNames}\n",
+    ) { row -> "${row.cssName}: default ${row.resolvedDefault}, initial ${row.get(Style.INITIAL)}" }
+
+private fun describeInFreshJvm(entryPoint: StyleEntryPoint): String {
+    val process =
+        ProcessBuilder(
+            Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+            "-cp",
+            System.getProperty("java.class.path"),
+            "com.parsleyj.vektor.core.style.StyleInitializationOrderTestKt",
+            entryPoint.name,
+        ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+    val description =
+        process.inputStream
+            .bufferedReader()
+            .readText()
+            .trim()
+    assertEquals(0, process.waitFor(), "exit code of the JVM that touched $entryPoint first")
+    return description
+}

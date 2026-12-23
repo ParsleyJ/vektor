@@ -3,9 +3,9 @@ package com.parsleyj.vektor.core.projection.internal.domain
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.internal.EPSILON_DETERMINANT
+import com.parsleyj.vektor.core.geometry.internal.domain.EPSILON_DETERMINANT
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.path.flattenedChords
+import com.parsleyj.vektor.core.path.internal.domain.flattenedChords
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike

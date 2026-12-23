@@ -14,8 +14,8 @@
     <ID>LongParameterList:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
     <ID>LongParameterList:PathBuild.kt:context(scope: PathScope) public fun arcTo</ID>
     <ID>LongParameterList:PathBuild.kt:context(scope: PathScope) public fun cubicTo</ID>
-    <ID>LongParameterList:PathLength.kt:private fun flattenCubic</ID>
-    <ID>LongParameterList:PathLength.kt:private fun flattenQuad</ID>
+    <ID>LongParameterList:PathFlattening.kt:private fun flattenCubic</ID>
+    <ID>LongParameterList:PathFlattening.kt:private fun flattenQuad</ID>
     <ID>LongParameterList:PatternProjection.kt:internal fun projectTileChildren: List&lt;Renderable&gt;</ID>
     <ID>LongParameterList:PatternProjection.kt:private fun projectTilePointChain: PathLike?</ID>
     <ID>LongParameterList:PatternProjection.kt:private fun tilePath: PathLike</ID>

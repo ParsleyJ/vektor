@@ -260,6 +260,13 @@ recorded decision. D2 = A, S0 lands as a test-only slice. If the gap 5 test
 confirms the misleading missing-anchor report, it is not fixed in the refactor;
 it comes back with options.
 
+**D3, the confirmed overlap report:** C. Fixed on `main` first, in a
+separate change, before the refactor moves more code: `SplicedTree` reports
+anchors consumed by an ancestor's `Replace` apart from `missingAnchors`, and
+`SlotProblemKind` gains a matching value whose warning names the replacing
+slot. The fix then merges into the refactor branch, and the S0 test
+`replace_parent_and_child_reports_child_missing` follows the new report.
+
 ## Open
 
 | Item | Status |

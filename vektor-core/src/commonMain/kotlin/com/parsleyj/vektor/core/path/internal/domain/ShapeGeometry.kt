@@ -1,9 +1,9 @@
-package com.parsleyj.vektor.core.path.internal
+package com.parsleyj.vektor.core.path.internal.domain
 
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.internal.EPSILON_JOIN_DEGENERATE
-import com.parsleyj.vektor.core.geometry.internal.EPSILON_LENGTH_SQUARED
-import com.parsleyj.vektor.core.geometry.internal.EPSILON_NEAR_ZERO
+import com.parsleyj.vektor.core.geometry.internal.domain.EPSILON_JOIN_DEGENERATE
+import com.parsleyj.vektor.core.geometry.internal.domain.EPSILON_LENGTH_SQUARED
+import com.parsleyj.vektor.core.geometry.internal.domain.EPSILON_NEAR_ZERO
 import com.parsleyj.vektor.core.path.ArcCenter
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData

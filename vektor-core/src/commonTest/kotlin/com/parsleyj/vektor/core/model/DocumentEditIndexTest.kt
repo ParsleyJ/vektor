@@ -4,6 +4,7 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.append
 import com.parsleyj.vektor.bringToFront
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.core.model.internal.domain.attribute
 import com.parsleyj.vektor.indexInParent
 import com.parsleyj.vektor.lower
 import com.parsleyj.vektor.move

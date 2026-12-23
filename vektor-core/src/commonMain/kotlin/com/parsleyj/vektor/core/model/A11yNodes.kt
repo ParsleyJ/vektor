@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.model.internal.domain.attribute
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 

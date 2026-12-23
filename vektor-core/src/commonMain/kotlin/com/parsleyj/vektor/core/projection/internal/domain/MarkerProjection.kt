@@ -23,7 +23,7 @@ import com.parsleyj.vektor.core.path.orientAngleDegrees
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.resolved
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI

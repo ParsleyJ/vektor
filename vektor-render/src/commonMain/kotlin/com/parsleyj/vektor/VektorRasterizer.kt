@@ -79,9 +79,14 @@ internal const val MAX_QUALITY: Int = 100
  * (`DocumentProjectionCache`, keyed by document identity), so documents
  * stay strongly referenced until evicted. Concurrent calls on one
  * instance are safe provided the documents and the caller-supplied
- * resolvers are. The `suspend` entry points run on the caller's
- * coroutine context (asset resolution included); this class installs
- * no dispatcher, so dispatch heavy work yourself.
+ * resolvers are. All instances together draw one text at a time, because
+ * Compose's text layout is not thread-safe; everything else runs in
+ * parallel. On Skiko targets, Compose text that the application lays out
+ * on another thread at the same time is outside that protection and can
+ * still hang or end the process.
+ * The `suspend` entry points run on the caller's coroutine context
+ * (asset resolution included); this class installs no dispatcher, so
+ * dispatch heavy work yourself.
  */
 public open class VektorRasterizer internal constructor(
     internal val parser: VektorParser,

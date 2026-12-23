@@ -38,7 +38,6 @@ class EffectTriageTest {
     @Test
     fun `a blur without spread and a morphology with a zero radius pass through`() {
         assertTrue(isDisabledPassThrough(RenderEffectSpec.Blur(0f)))
-        // covers: SVG11.15.20.02
         assertTrue(isDisabledPassThrough(RenderEffectSpec.Morphology(MorphologyOperator.Erode, rx = 2f, ry = 0f)))
         assertFalse(isDisabledPassThrough(RenderEffectSpec.Blur(1f)))
         assertFalse(isDisabledPassThrough(RenderEffectSpec.Morphology(MorphologyOperator.Dilate, rx = 1f, ry = 1f)))

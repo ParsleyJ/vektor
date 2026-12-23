@@ -151,7 +151,7 @@ Rendered-vs-ClipSilhouette rule. Together they:
 - expand `<use>` (`projection/internal/domain/ExpandUses.kt`) and synthesize
   `<marker>` instances (ADR-0016),
 - resolve paints — one owner, `PaintProjection` in
-  `paint/internal/PaintProjection.kt`: `projectPaint(paint, currentColor, …)` is
+  `paint/internal/domain/PaintProjection.kt`: `projectPaint(paint, currentColor, …)` is
   the single entry point (`projectFill` / `projectStroke` are its style-driven
   façades), and `url(#id)` server lookup — gradients/patterns/`solidColor` — plus
   the `<paint>` fallback grammar are file-private helpers beneath it,
@@ -279,7 +279,7 @@ Things that appear everywhere and must be learned once:
 | CSS cascade | [Parser CSS](vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg/css/): `CssStyleSheet.kt` (stylesheet + selector parsing), `CssSelectorModel.kt`, `CssCascade.kt` (specificity, matching, merge) (ADR-0011) |
 | Node types & lenses | [Model](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/model/) (`SvgNode.kt`, `Shapes.kt`, …) |
 | Style values & cascade semantics | [Style](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/style/) (`Style.kt`; the cascade is `internal/domain/CascadeStyle.kt`) |
-| Paint resolution (gradients, patterns, fallback) | [PaintProjection.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/PaintProjection.kt) — entry point `PaintProjection.projectPaint(…)`. See also `GradientResolution.kt`, `PatternResolution.kt` and `PatternProjection.kt`. |
+| Paint resolution (gradients, patterns, fallback) | [PaintProjection.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/domain/PaintProjection.kt) — entry point `PaintProjection.projectPaint(…)`. See also `GradientResolution.kt`, `PatternResolution.kt` and `PatternProjection.kt`. |
 | Path math | [Path](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/path/) (`PathData.kt`, `ArcGeometry.kt`, `PathLength.kt`) |
 | Projection engine | [ProjectGeometry.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ProjectGeometry.kt) (the walk and `projectText`) + [projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/) (`ShapeProjection.kt`, `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`) |
 | Projection memo key & viewport cull | [ProjectionCache.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ProjectionCache.kt), `DefsEpoch.kt`, `ViewportCulling.kt` |

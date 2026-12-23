@@ -1,10 +1,11 @@
 package com.parsleyj.vektor.core.geometry
 
+import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
+
 private const val POINTS_PER_INCH: Float = 72f
 private const val PICAS_PER_INCH: Float = 6f
 private const val MM_PER_INCH: Float = 25.4f
 private const val CM_PER_INCH: Float = 2.54f
-internal const val PERCENT_SCALE: Float = 100f
 private const val CSS_REFERENCE_DPI: Float = 96f
 
 /**
