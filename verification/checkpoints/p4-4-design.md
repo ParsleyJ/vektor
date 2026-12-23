@@ -255,6 +255,11 @@ final gate stays at 194 / 5.
 | D1 | Move the private splice code? | **A:** no move; record the decision. **B:** move all three passes and `geometryBox` to `core.projection.internal.domain`, with `spliceSlots` delegating. This gives consistency with ADR-0001 §3 and the P4.2 hit-test shape. **C:** move only `geometryBox` (plan §2.4, "move only the private calculation"). This splits the box rule, which is also written in `envelope`, across two packages. | **A.** No test in the boundary table improves. The gate count and package count are the same, and B or C costs visibility churn for nothing a reviewer can check. |
 | D2 | Land S0 even with no move? | **A:** land the test-only S0 (gaps 1–6). **B:** skip it; this note records the gaps. | **A.** The plan row says to characterize first. The gaps cover public behaviour described in plan §2.4 that no test runs today, and gap 5 is one the plan names. It adds no main-source change. |
 
+**Rulings:** D1 = A, no move; P4.4 closes with the measurements and this
+recorded decision. D2 = A, S0 lands as a test-only slice. If the gap 5 test
+confirms the misleading missing-anchor report, it is not fixed in the refactor;
+it comes back with options.
+
 ## Open
 
 | Item | Status |
