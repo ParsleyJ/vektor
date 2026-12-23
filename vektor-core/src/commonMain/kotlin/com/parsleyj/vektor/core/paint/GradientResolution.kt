@@ -289,7 +289,7 @@ private fun mergeSharedInto(
  * a linear?" decision that selects which [GradientTemplate] leaf
  * [toTemplate] builds. Replaces the loose `var`s the walk used; mirrors the
  * established accumulator pattern (BoundsAccumulator in `PathBounds.kt`,
- * PenCarry in `projection/internal/TextFlattening.kt`).
+ * PenCarry in `projection/internal/domain/TextFlattening.kt`).
  */
 private class GradientChainAccumulator {
     // linear geometry

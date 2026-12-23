@@ -9,7 +9,7 @@ import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.projection.internal.TextFlattening
+import com.parsleyj.vektor.core.projection.internal.domain.TextFlattening
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

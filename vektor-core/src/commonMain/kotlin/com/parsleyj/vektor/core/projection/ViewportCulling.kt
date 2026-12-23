@@ -31,9 +31,9 @@ import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.path.pathBounds
-import com.parsleyj.vektor.core.projection.internal.ShapeProjection
-import com.parsleyj.vektor.core.projection.internal.effectiveStrokeWidth
-import com.parsleyj.vektor.core.projection.internal.pointsGeometryBound
+import com.parsleyj.vektor.core.projection.internal.domain.ShapeProjection
+import com.parsleyj.vektor.core.projection.internal.domain.effectiveStrokeWidth
+import com.parsleyj.vektor.core.projection.internal.domain.pointsGeometryBound
 import com.parsleyj.vektor.core.style.Style
 import kotlin.math.abs
 import kotlin.math.ceil

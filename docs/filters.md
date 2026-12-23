@@ -106,5 +106,5 @@ The canonical, always-current version of this list is the KDoc on
 |---|---|
 | Wrong pixels on JVM/iOS/web | `skikoMain/.../outbound/FilterNodeLowering.skiko.kt` (the per-primitive `ImageFilter` lowering), then `skikoMain/.../outbound/RenderWithEffect.skiko.kt` (the `saveLayer` composition) |
 | Wrong pixels only on Android | this table, then `androidMain/.../outbound/RenderWithEffect.android.kt` |
-| Wrong graph *shape* (inputs, subregions, region) on every platform | `vektor-core/.../projection/internal/FilterGraphBuilder.kt` (graph wiring), `FilterRegion.kt` (region/subregion), `FilterPrimitiveLowering.kt` (primitive → spec), all entered from `FilterProjection.kt` |
+| Wrong graph *shape* (inputs, subregions, region) on every platform | `vektor-core/.../projection/internal/domain/FilterGraphBuilder.kt` (graph wiring), `FilterRegion.kt` (region/subregion), `FilterPrimitiveLowering.kt` (primitive → spec), all entered from `FilterProjection.kt` |
 | A primitive vanishing before render | the parser (`Filter*Handlers.kt`) — unsupported primitives drop there |

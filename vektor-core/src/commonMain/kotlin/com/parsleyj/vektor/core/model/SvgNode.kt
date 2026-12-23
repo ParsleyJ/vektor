@@ -374,7 +374,7 @@ public enum class MaskType {
  *
  * The primary constructor is `internal`; mint via [Build.mask].
  *
- * @see com.parsleyj.vektor.core.projection.internal.MaskProjection
+ * @see com.parsleyj.vektor.core.projection.internal.domain.MaskProjection
  * @see com.parsleyj.vektor.core.projection.MaskSpec
  * @see SvgDocument.maskById
  */

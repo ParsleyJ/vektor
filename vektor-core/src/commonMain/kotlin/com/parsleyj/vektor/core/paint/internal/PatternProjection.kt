@@ -412,7 +412,7 @@ private fun unionMappedChildBounds(children: List<Renderable>): Rect =
  * Project a tile [SvgImage] node into an [ImageLike].
  *
  * Intentional partial mirror of `ImageProjection.image`
- * (`core.projection.internal`): uses the
+ * (`core.projection.internal.domain`): uses the
  * node's own [SvgImage.transform] directly as [ImageLike.ctm] (tile
  * children live in tile-local space). Sizing follows SVG2 default sizing:
  * a single `auto` dimension derives from the declared one through the
