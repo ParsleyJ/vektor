@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.projection
+package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
@@ -37,25 +37,9 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
-import com.parsleyj.vektor.core.projection.internal.domain.ClipProjection
-import com.parsleyj.vektor.core.projection.internal.domain.ContainerProjection
-import com.parsleyj.vektor.core.projection.internal.domain.EffectWrapping
-import com.parsleyj.vektor.core.projection.internal.domain.FilterProjection
-import com.parsleyj.vektor.core.projection.internal.domain.ImageProjection
-import com.parsleyj.vektor.core.projection.internal.domain.MarkerProjection
-import com.parsleyj.vektor.core.projection.internal.domain.MaskProjection
-import com.parsleyj.vektor.core.projection.internal.domain.NodeLowering
-import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
-import com.parsleyj.vektor.core.projection.internal.domain.ProjectionContext
-import com.parsleyj.vektor.core.projection.internal.domain.ProjectionKey
-import com.parsleyj.vektor.core.projection.internal.domain.ProjectionMode
-import com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope
-import com.parsleyj.vektor.core.projection.internal.domain.ShapeProjection
-import com.parsleyj.vektor.core.projection.internal.domain.TextFlattening
-import com.parsleyj.vektor.core.projection.internal.domain.ViewportBucket
-import com.parsleyj.vektor.core.projection.internal.domain.ViewportCulling
-import com.parsleyj.vektor.core.projection.internal.domain.computeDefsEpochForDoc
-import com.parsleyj.vektor.core.projection.internal.domain.pivotedCtm
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
@@ -85,7 +69,7 @@ internal fun interface ProjectGeometry {
 }
 
 /**
- * The current projection: containers → [Container]; the basic shapes
+ * The current projection: containers → [com.parsleyj.vektor.core.projection.Container]; the basic shapes
  * (`circle`, `rect`, `ellipse`, `line`, `polygon`, `polyline`) → one
  * [PathLike] each; the a11y nodes (`title`, `desc`, `metadata`) →
  * nothing. Future shape variants land here as `is …` arms; the

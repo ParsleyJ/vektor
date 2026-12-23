@@ -5,6 +5,8 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.projection.internal.domain.foldUseLayer
+import com.parsleyj.vektor.core.projection.internal.domain.substituteContextPaint
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

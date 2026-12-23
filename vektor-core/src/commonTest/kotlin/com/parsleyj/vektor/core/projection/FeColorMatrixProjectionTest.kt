@@ -9,10 +9,10 @@ import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf

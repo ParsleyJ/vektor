@@ -271,7 +271,7 @@ private fun isCoreInlineDiagnostic(
     if (source.path == "$CORE_PATH/model/SvgPages.kt" && function?.name == "unknownPage" && function.bodyExpression == literal) {
         return true
     }
-    if (source.path == "$CORE_PATH/projection/ExpandUses.kt" && isUseCycleSeparator(literal)) {
+    if (source.path == "$CORE_PATH/projection/internal/domain/ExpandUses.kt" && isUseCycleSeparator(literal)) {
         return true
     }
     if (source.path == "$CORE_WRITER_PATH/Xml.kt" && function?.name == "writable") {

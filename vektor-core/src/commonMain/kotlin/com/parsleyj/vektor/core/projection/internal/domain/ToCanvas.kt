@@ -1,8 +1,10 @@
-package com.parsleyj.vektor.core.projection
+package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.withCtm
 
 /**
  * Pipeline stage 4: maps a viewBox-space [Renderable] tree into canvas space

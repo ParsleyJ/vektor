@@ -23,7 +23,7 @@ private val standardObjectMethods: Set<String> = setOf("equals", "hashCode", "to
 private val binaryArithmetic: Set<String> = setOf("plus", "minus", "times", "div")
 private val nonPlainClassModifiers =
     listOf(KtTokens.OPEN_KEYWORD, KtTokens.ABSTRACT_KEYWORD, KtTokens.SEALED_KEYWORD, KtTokens.DATA_KEYWORD, KtTokens.INNER_KEYWORD)
-private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.core.projection"
+private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.core.projection.internal.domain"
 
 // These interface methods are callable with operator syntax in the published API.
 private val publishedInvokeSignatures: Set<String> =

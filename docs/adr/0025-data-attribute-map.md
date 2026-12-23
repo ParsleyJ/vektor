@@ -270,7 +270,7 @@ module and the compose module expose nothing new.
   defHash(node: SvgNode): Int = if (node.data.isEmpty()) node.hashCode() else
   node.withData(persistentMapOf()).hashCode()`, and update the KDoc to say a
   definition's own data is excluded.
-- `core/projection/ExpandUses.kt`: pass `data = use.data` at every site that
+- `core/projection/internal/domain/ExpandUses.kt`: pass `data = use.data` at every site that
   sets `id = use.id`. That is:
   - each `inlineShape` branch, or one `.withData(use.data)` on its result;
   - `useWrapper`;

@@ -19,7 +19,7 @@ import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.SlotUnderlyingKind
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.ToCanvas
+import com.parsleyj.vektor.core.projection.internal.domain.ToCanvas
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
@@ -43,13 +43,13 @@ import kotlin.test.fail
  *
  * The final test (test 6) exercises `withCtm` through a plain
  * `List<Renderable>` reference, mirroring the `tree.map { it.withCtm(…) }`
- * call that [RootFitToCanvas] will use. An exhaustive `when (r)` with no
+ * call that [com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas] will use. An exhaustive `when (r)` with no
  * `else` in the loop body pins that every sealed variant is covered.
  *
  * Integration regression net: [ToCanvasTest] already pins the
  * fit-compose order (`fit * ctm`), multi-root fan-out, child-reference
  * preservation, identity fit, empty tree, and the default `VektorPipeline.toCanvas`
- * plumbing. The [RootFitToCanvas] reduction to `tree.map { it.withCtm(…) }`
+ * plumbing. The [com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas] reduction to `tree.map { it.withCtm(…) }`
  * is covered there; this file covers the new `withCtm` member directly.
  */
 class RenderableWithCtmTest {

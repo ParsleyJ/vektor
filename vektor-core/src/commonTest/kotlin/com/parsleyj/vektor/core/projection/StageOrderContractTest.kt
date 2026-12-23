@@ -10,6 +10,9 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
+import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +22,7 @@ import kotlin.test.assertTrue
 /**
  * Pipeline stage-order contract: a raw un-expanded `<use>` reaching
  * stage 3 (projection) is a LOUD, collected Warning — not a silent empty
- * output. [VektorPipeline.renderTree] can never trip this (it always runs [ExpandUses]
+ * output. [VektorPipeline.renderTree] can never trip this (it always runs [com.parsleyj.vektor.core.projection.internal.domain.ExpandUses]
  * first); invoking the stage directly is the trap the issue makes audible.
  */
 class StageOrderContractTest {

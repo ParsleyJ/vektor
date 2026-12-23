@@ -20,8 +20,6 @@ import com.parsleyj.vektor.core.path.MarkerVertex
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.markerVertices
 import com.parsleyj.vektor.core.path.orientAngleDegrees
-import com.parsleyj.vektor.core.projection.reidentNode
-import com.parsleyj.vektor.core.projection.substituteContextPaint
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
@@ -49,7 +47,7 @@ private const val DEGREES_PER_HALF_TURN: Double = 180.0
  * "rewrite into ordinary nodes" strategy `ExpandUses` uses for `<symbol>`.
  *
  * **Why a projection-stage collaborator and not a pipeline pre-pass like
- * [com.parsleyj.vektor.core.projection.ExpandUses]:** marker placement needs the
+ * [com.parsleyj.vektor.core.projection.internal.domain.ExpandUses]:** marker placement needs the
  * shape's FLATTENED-command vertices and the referencing element's resolved
  * `stroke-width` (for [com.parsleyj.vektor.core.model.MarkerUnits.STROKE_WIDTH]
  * scaling) and resolved `marker-*` refs — all post-cascade, per-leaf data the
