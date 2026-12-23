@@ -261,6 +261,12 @@ draws (`drag_proxy`).
 | D4 | Perf evidence for S2 | **A:** counters only (above). **B:** also run `perf.sh` once after S2, knowing it cannot see vektor-compose. **C:** add a non-gating compose layout microbenchmark to `edit-bench.sh` (memo hit, geometry-only move). | **A.** B measures code that did not move. C costs a Compose UI harness in the perf consumer for a slice with no logic change. Revisit C only if D3 becomes B. |
 | D5 | Land S0 | **A:** land the test-only S0 first. **B:** skip it and record the gaps only. | **A.** The plan row names SlotHitShapes invalidation and query behaviour, and neither is pinned today. |
 
+**Rulings:** D1 = A (all 53), D2 = B (inbound plus a small domain),
+D3 = A (`slotPose` unchanged), D4 = C (a non-gating Compose layout
+microbenchmark in `edit-bench.sh`, baseline taken before S2 moves code),
+D5 = A (S0 first). S0 and the benchmark run in parallel; S1 to S3 follow once
+the overlap-report fix from P4.4 D3 has reached this branch.
+
 ## Open
 
 | Item | Status |
