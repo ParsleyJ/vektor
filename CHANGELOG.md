@@ -31,7 +31,8 @@ any artifact publishing happen separately.
 - **`SplicedTree.consumedAnchors`** — a slot whose anchor sits inside an element
   another slot replaces is now reported in the new `consumedAnchors` map (marker id
   to the outermost replaced element's id) and no longer in `missingAnchors`, which
-  keeps only anchors absent from the painted tree. `SplicedTree` gained the
+  keeps only anchors absent from the painted tree. A top-of-group slot on a group
+  another slot replaces is reported there too, mapped to that group. `SplicedTree` gained the
   parameter after `missingAnchors`, with no default, so direct constructor callers
   must pass it; its later components shift by one.
 - **Links hit their painted shape** — a link's tap area is now the painted shape of
@@ -67,7 +68,9 @@ any artifact publishing happen separately.
 
 - A slot whose element sits inside an element another slot replaces now warns that
   its element is inside that replaced element and names the replacing slot,
-  instead of claiming its element is not in the painted tree. It still places nothing.
+  instead of claiming its element is not in the painted tree. A `TopOfGroup` slot on
+  a group another slot replaces warns that the group is replaced, naming that slot.
+  Both still place nothing.
 - Horizontal `ideographic` alignment and dominant baselines approximate the em-box
   bottom using normalized layout ascent and descent, instead of the layout-box bottom
   used by `text-after-edge` (#353). Vertical layout still ignores baseline offsets.

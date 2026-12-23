@@ -81,9 +81,10 @@ public data class SplicedTree(
     /**
      * markerId to the id of the [SpliceAnchor.Replace]d element whose envelope swallowed the
      * marker's anchor, in declaration order; these markers are not inserted. The anchor is a
-     * descendant of that element (or the element a same-id wrapper wraps), so it is in the
-     * tree but replaced along with its ancestor. When replaced elements nest, the value is the
-     * outermost one.
+     * descendant of that element, including through same-id filter, mask or clip wrappers, so
+     * it is in the tree but replaced along with its ancestor. For a [SpliceAnchor.TopOf] slot
+     * on the replaced group itself, the value is the anchor itself: the envelope has no children
+     * to paint above. When replaced elements nest, the value is the outermost one.
      */
     val consumedAnchors: Map<NodeId, NodeId>,
     /** Unclipped markers whose clip could not be lifted because a filter encloses sibling content. */
@@ -244,12 +245,17 @@ private class MarkerInsertion(
         val replacing = replace[node.nodeId]
         val replaced = replacing?.let { slots -> envelope(node, slots) }
         if (replaced != null) {
+            // A TopOf slot on the replaced group itself has no children left to paint above.
+            consumedBy.getOrPut(node.nodeId) { node.nodeId }
             recordConsumed(node, node.nodeId)
         }
         return replaced ?: rewriteChildren(node, topOf[node.nodeId].orEmpty())
     }
 
-    /** Records every anchor below [node] as swallowed by the envelope replacing [replacedId]. */
+    /**
+     * Records every anchor below [node] as swallowed by the envelope replacing [replacedId]. A
+     * same-id wrapper's inner node maps to [replacedId] too, like the replaced node itself.
+     */
     private fun recordConsumed(
         node: Renderable,
         replacedId: NodeId,
@@ -257,7 +263,7 @@ private class MarkerInsertion(
         when (node) {
             is Container -> {
                 for (child in node.children) {
-                    if (child.nodeId != replacedId && child.nodeId in targets) {
+                    if (child.nodeId in targets) {
                         consumedBy.getOrPut(child.nodeId) { replacedId }
                     }
                     recordConsumed(child, replacedId)

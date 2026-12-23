@@ -235,7 +235,7 @@ internal class SlotIssueReporter(
                     SvgIssue(Severity.Warning, "slot '${entry.key}' names $target, which does not exist; it places nothing", null),
                 )
             } else if (marker in frame.spliced.consumedAnchors) {
-                warnConsumed(entry, frame.spliced.consumedAnchors.getValue(marker), declared, anchors)
+                warnConsumed(entry, anchors[index], frame.spliced.consumedAnchors.getValue(marker), declared, anchors)
             } else if (marker in frame.spliced.missingAnchors) {
                 warn(
                     SlotProblem(marker, SlotProblemKind.MissingAnchor),
@@ -276,24 +276,44 @@ internal class SlotIssueReporter(
         }
     }
 
-    /** Warns that [entry]'s anchor is inside element [replacedId], naming the slots in [declared] that replace it. */
+    /**
+     * Warns that [entry]'s [anchor] is element [replacedId] or inside it, naming the slots in
+     * [declared] that replace it.
+     */
     private fun warnConsumed(
         entry: SlotEntry,
+        anchor: SpliceAnchor?,
         replacedId: NodeId,
         declared: List<SlotEntry>,
         anchors: List<SpliceAnchor?>,
     ) {
         val replacing = declared.filterIndexed { index, _ -> anchors[index] == SpliceAnchor.Replace(replacedId) }
-        val elementId: String = replacing.firstNotNullOfOrNull { other -> anchorId(other.placement) } ?: replacedId.toString()
-        warn(
-            SlotProblem(entry.markerId, SlotProblemKind.ConsumedAnchor),
-            SvgIssue(
-                Severity.Warning,
-                "slot '${entry.key}' names ${describe(entry.placement)}, which is inside $ELEMENT_LABEL '$elementId', " +
-                    "replaced by ${replacing.joinToString { other -> "$SLOT_LABEL '${other.key}'" }}; it places nothing",
-                null,
-            ),
-        )
+        val elementId: String =
+            checkNotNull(replacing.firstNotNullOfOrNull { other -> anchorId(other.placement) }) {
+                "consumed anchor without a replacing slot"
+            }
+        val replacers = replacing.joinToString { other -> "$SLOT_LABEL '${other.key}'" }
+        val problem = SlotProblem(entry.markerId, SlotProblemKind.ConsumedAnchor)
+        if (anchor == SpliceAnchor.TopOf(replacedId)) {
+            warn(
+                problem,
+                SvgIssue(
+                    Severity.Warning,
+                    "slot '${entry.key}' names ${describe(entry.placement)}, which is replaced by $replacers; it places nothing",
+                    null,
+                ),
+            )
+        } else {
+            warn(
+                problem,
+                SvgIssue(
+                    Severity.Warning,
+                    "slot '${entry.key}' names ${describe(entry.placement)}, which is inside $ELEMENT_LABEL '$elementId', " +
+                        "replaced by $replacers; it places nothing",
+                    null,
+                ),
+            )
+        }
     }
 
     private fun warn(
@@ -319,7 +339,10 @@ private enum class SlotProblemKind {
     /** The anchor element is not in the painted tree. */
     MissingAnchor,
 
-    /** The anchor element is inside an element another slot replaces, so its envelope took the anchor. */
+    /**
+     * The anchor element is inside an element another slot replaces, or is the replaced group
+     * of a top-of-group slot, so the replacement's envelope took the anchor.
+     */
     ConsumedAnchor,
 
     /** The placement has no default box and the slot gives no geometry. */

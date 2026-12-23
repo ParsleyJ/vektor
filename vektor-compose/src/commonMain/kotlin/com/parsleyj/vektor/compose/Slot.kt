@@ -8,13 +8,16 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 
-/** Where a slot sits in the template's paint order. Ids are SVG `id` attributes. */
+/**
+ * Where a slot sits in the template's paint order. Ids are SVG `id` attributes. A placement
+ * whose element is inside an element another slot replaces places nothing and reports a
+ * Warning naming that slot; so does a [TopOfGroup] on a group another slot replaces.
+ */
 public sealed interface SlotPlacement {
     /**
      * Replaces element [id]. The slot box defaults to the element's bounds, and the element's
      * clip, mask, opacity, blend and filter apply to the slot content. An id that matches no
-     * element places nothing and reports a Warning. An element inside another element a slot
-     * replaces places nothing either, with a Warning naming that slot.
+     * element places nothing and reports a Warning.
      */
     public data class Element(
         val id: String,

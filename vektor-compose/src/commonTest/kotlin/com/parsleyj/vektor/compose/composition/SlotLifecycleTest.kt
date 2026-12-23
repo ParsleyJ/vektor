@@ -204,14 +204,20 @@ class SlotLifecycleTest {
     fun missing_anchor_warns_once() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
+            var tick by mutableIntStateOf(0)
             setContent {
                 Box(Modifier.size(100.dp)) {
                     Vektor(svg = WITH_DEFS, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                        check(tick >= 0)
                         Slot("hidden", SlotPlacement.Above("unpainted"), geometry = { GRID_BOX }) { Fill(Color.Red) }
                     }
                 }
             }
             waitForIdle()
+            repeat(3) {
+                tick++
+                waitForIdle()
+            }
             val warnings = issues.filter { it.severity == Severity.Warning && "unpainted" in it.message }
             assertEquals(
                 listOf("slot 'hidden' names element id 'unpainted', which is not in the painted tree; it places nothing"),
@@ -244,6 +250,39 @@ class SlotLifecycleTest {
                 listOf(
                     "slot 'inner' names element id 'child', which is inside element id 'group', " +
                         "replaced by slot 'outer'; it places nothing",
+                ),
+                warnings.map { it.message },
+            )
+        }
+
+    /** A top-of-group slot on a group two other slots replace places nothing and names both. */
+    @Test
+    fun top_of_replaced_group_warns_once_naming_every_replacing_slot() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            var tick by mutableIntStateOf(0)
+            setContent {
+                Box(Modifier.size(100.dp)) {
+                    Vektor(svg = NESTED, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                        check(tick >= 0)
+                        Slot("a", SlotPlacement.Element("group")) { Fill(SlotBlue) }
+                        Slot("b", SlotPlacement.Element("group")) { Fill(SlotBlue) }
+                        Slot("top", SlotPlacement.TopOfGroup("group"), geometry = { GRID_BOX }) { Fill(Color.Red) }
+                        Slot("deep", SlotPlacement.Above("child"), geometry = { GRID_BOX }) { Fill(Color.Red) }
+                    }
+                }
+            }
+            waitForIdle()
+            repeat(2) {
+                tick++
+                waitForIdle()
+            }
+            val warnings = issues.filter { it.severity == Severity.Warning && "places nothing" in it.message }
+            assertEquals(
+                listOf(
+                    "slot 'top' names group id 'group', which is replaced by slot 'a', slot 'b'; it places nothing",
+                    "slot 'deep' names element id 'child', which is inside element id 'group', " +
+                        "replaced by slot 'a', slot 'b'; it places nothing",
                 ),
                 warnings.map { it.message },
             )
