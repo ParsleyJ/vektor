@@ -28,6 +28,14 @@ any artifact publishing happen separately.
   covers the shape's `x`/`y`/`width`/`height` (or path extent), no longer half the
   stroke width beyond it, and a group's slot covers the union of its children's
   geometry boxes. `slotBounds` and slot input follow the same box.
+- **`SplicedTree.consumedAnchors`** — a slot whose anchor sits inside an element
+  another slot replaces is now reported in the new `consumedAnchors` map (marker id
+  to the outermost replaced element's id) and no longer in `missingAnchors`. A `TopOf`
+  slot on an element another slot replaces is reported there too, mapped to that
+  element. `missingAnchors` keeps anchors absent from the painted tree and `TopOf`
+  anchors on a leaf, which has no children to paint above. `SplicedTree` gained the
+  parameter after `missingAnchors`, with no default, so direct constructor callers
+  must pass it; its later components shift by one.
 - **Links hit their painted shape** — a link's tap area is now the painted shape of
   its content, not its bounding box, and links stack with slots and input targets
   in paint order: whatever paints on top gets the tap first.
@@ -59,6 +67,17 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Drawing SVG text on several threads at once no longer ends the process or hangs on
+  Skiko targets. It happened when the texts differed only in colour, on the first use of
+  fonts from a `FontResolver`, and with many different text styles. Texts are now laid
+  out and painted one at a time; the rest of each drawing still runs in parallel. Compose
+  text that the application lays out on another thread at the same time is not covered and
+  can still hang or end the process.
+- A slot whose element sits inside an element another slot replaces now warns that
+  its element is inside that replaced element and names the replacing slot,
+  instead of claiming its element is not in the painted tree. A `TopOfGroup` slot on
+  an element another slot replaces warns that it is replaced, naming that slot.
+  Both still place nothing.
 - Horizontal `ideographic` alignment and dominant baselines approximate the em-box
   bottom using normalized layout ascent and descent, instead of the layout-box bottom
   used by `text-after-edge` (#353). Vertical layout still ignores baseline offsets.

@@ -57,7 +57,8 @@ internal data class PathPlacedGlyph(
 
 /**
  * Lay a `<textPath>` run's glyphs along its referenced path — PURE: no
- * DrawScope, no canvas, no shared mutable state, mirroring [layoutText].
+ * DrawScope, no canvas, mirroring [layoutText], and like it called under
+ * the renderer's text lock.
  *
  * Walks [run]'s content one grapheme at a time, advancing the along-path
  * distance by each glyph's measured width from [placement]'s start offset, and
