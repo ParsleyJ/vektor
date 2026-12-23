@@ -15,7 +15,6 @@ import com.parsleyj.vektor.core.projection.ClipChild
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.ProjectionMode
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FilterValue
@@ -33,7 +32,7 @@ import kotlin.test.assertSame
 /**
  * Direct unit contracts for [EffectWrapping], driven
  * with hand-built [Renderable] children and a test-built
- * [com.parsleyj.vektor.core.projection.ProjectionScope].
+ * [com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope].
  *
  * Covers the [ProjectionMode.ClipSilhouette] no-op guard shared by all three
  * wraps, the mask outcomes ([wrap] mask-only), the filter opacity-hoist rule

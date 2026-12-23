@@ -5,10 +5,6 @@ import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.projection.NodeLowering
-import com.parsleyj.vektor.core.projection.ProjectionContext
-import com.parsleyj.vektor.core.projection.ProjectionMode
-import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.ViewportCulling
 import com.parsleyj.vektor.core.projection.computeDefsEpochForDoc

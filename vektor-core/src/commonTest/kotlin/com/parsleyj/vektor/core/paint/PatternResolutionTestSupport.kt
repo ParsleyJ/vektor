@@ -16,10 +16,10 @@ import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.ReferenceResolution
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.IssueRecorder
 import com.parsleyj.vektor.testsupport.TestColors

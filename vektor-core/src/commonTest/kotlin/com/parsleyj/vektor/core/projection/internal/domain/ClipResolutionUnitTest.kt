@@ -26,7 +26,7 @@ import kotlin.test.fail
 
 /**
  * Unit contracts for [ClipProjection.project] (the scope-taking
- * overload), driven directly with a test-built [com.parsleyj.vektor.core.projection.ProjectionScope] whose
+ * overload), driven directly with a test-built [com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope] whose
  * injected `NodeLowering` stubs the clip-child re-entry — no document walk
  * stood up. This complements the existing `ClipResolutionTest`, which
  * exercises the same logic through the full
@@ -35,9 +35,9 @@ import kotlin.test.fail
  * collaborator is independently testable per the issue's criterion.
  *
  * Every stub built with [clipSilhouetteLowering] additionally asserts it is
- * only ever invoked in [com.parsleyj.vektor.core.projection.ProjectionMode.ClipSilhouette]
+ * only ever invoked in [com.parsleyj.vektor.core.projection.internal.domain.ProjectionMode.ClipSilhouette]
  * — the mode contract stated once on
- * [com.parsleyj.vektor.core.projection.ProjectionScope.lower].
+ * [com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope.lower].
  */
 class ClipResolutionUnitTest {
     private val bounds = Rect(0f, 0f, 10f, 10f)

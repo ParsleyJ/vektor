@@ -35,7 +35,7 @@ import kotlin.test.assertNull
  * with hand-built [PathLike] children — the recursion that would normally
  * produce them belongs to the projector, not this collaborator
  * (see the class KDoc on [ContainerProjection]) — and a
- * test-built [com.parsleyj.vektor.core.projection.ProjectionScope].
+ * test-built [com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope].
  *
  * Covers bounds/opacity/blend/isolation assembly, the Hidden-prune contract
  * shared with [ClipProjection]/[MaskProjection], and the filter-outset rule:

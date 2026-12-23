@@ -133,7 +133,7 @@ content in viewBox space, without slots or viewport culling. The engine is
 the *walk*: the memo cache, the recursion, and the node-type dispatch. Every
 per-concern lowering was split out into stateless collaborators that take
 a `ProjectionScope` (the `ctx` + `parentCtm` + `visited` + recursion back-edge
-bundle, `projection/ProjectionScope.kt`):
+bundle, `projection/internal/domain/ProjectionScope.kt`):
 the file-level `projectText` in `projection/ProjectGeometry.kt` and the
 siblings in `projection/internal/domain/`: `ShapeProjection.kt` (the seven shape
 leaves), `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`
