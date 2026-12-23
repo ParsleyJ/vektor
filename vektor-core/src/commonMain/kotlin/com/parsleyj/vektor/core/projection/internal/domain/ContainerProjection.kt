@@ -11,7 +11,7 @@ import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.internal.PaintProjection
+import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec

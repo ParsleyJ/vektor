@@ -19,7 +19,7 @@ import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.paint.DEFAULT_FONT_SIZE
+import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry

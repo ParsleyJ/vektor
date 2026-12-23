@@ -35,7 +35,7 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.internal.PaintProjection
+import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
@@ -85,7 +85,7 @@ internal fun interface ProjectGeometry {
  * [ProjectionScope] (ADR-0001 §3): geometry → [ShapeProjection],
  * `<image>` → [ImageProjection], `<text>` → the file-level [projectText],
  * container assembly → [ContainerProjection], post-effects → [EffectWrapping], pivot
- * math → [pivotedCtm], paint → [PaintProjection] (`core.paint.internal`),
+ * math → [pivotedCtm], paint → [PaintProjection] (`core.paint.internal.domain`),
  * clip/mask/filter/marker reference resolution → [ClipProjection] /
  * [MaskProjection] / [FilterProjection] / [MarkerProjection], text flattening
  * → [TextFlattening]. The projector↔collaborator recursion back-edges are all

@@ -3,10 +3,10 @@ package com.parsleyj.vektor.core.paint
 import com.parsleyj.vektor.core.internal.domain.CURRENT_COLOR_KEYWORD
 import com.parsleyj.vektor.core.internal.domain.HEX_COLOR_PREFIX
 import com.parsleyj.vektor.core.internal.domain.RGBA_FUNCTION_PREFIX
-import com.parsleyj.vektor.core.paint.internal.CssNamedColors
-import com.parsleyj.vektor.core.paint.internal.parseHex
-import com.parsleyj.vektor.core.paint.internal.parseHsl
-import com.parsleyj.vektor.core.paint.internal.parseRgb
+import com.parsleyj.vektor.core.paint.internal.inbound.CssNamedColors
+import com.parsleyj.vektor.core.paint.internal.inbound.parseHex
+import com.parsleyj.vektor.core.paint.internal.inbound.parseHsl
+import com.parsleyj.vektor.core.paint.internal.inbound.parseRgb
 
 private const val RGB_FUNCTION_PREFIX: String = "rgb("
 private const val HSL_FUNCTION_PREFIX: String = "hsl("

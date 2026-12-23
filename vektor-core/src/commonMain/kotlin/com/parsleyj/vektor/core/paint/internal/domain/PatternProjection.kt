@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.paint.internal
+package com.parsleyj.vektor.core.paint.internal.domain
 
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.IssueSink

@@ -1,7 +1,7 @@
 /*
  * Internal CSS Level 3 color-literal parser backing Color.parse; not part of the public API.
  */
-package com.parsleyj.vektor.core.paint.internal
+package com.parsleyj.vektor.core.paint.internal.inbound
 
 import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
 import com.parsleyj.vektor.core.paint.Color

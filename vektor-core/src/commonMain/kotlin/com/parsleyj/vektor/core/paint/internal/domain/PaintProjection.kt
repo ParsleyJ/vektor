@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.paint.internal
+package com.parsleyj.vektor.core.paint.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
@@ -29,15 +29,10 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.GradientResolveContext
-import com.parsleyj.vektor.core.paint.GradientTemplate
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStop
 import com.parsleyj.vektor.core.paint.ResolvedStroke
-import com.parsleyj.vektor.core.paint.gradientSolid
-import com.parsleyj.vektor.core.paint.mergeChain
-import com.parsleyj.vektor.core.paint.resolvePattern
 import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
@@ -62,8 +57,8 @@ import kotlin.math.sqrt
  * documented way in.
  *
  * Beneath the owner sit the per-server-type lowerings it calls — the gradient
- * `href` chain merge plus linear/radial geometry (`paint/GradientResolution.kt`)
- * and the pattern tile pipeline (`paint/PatternResolution.kt` →
+ * `href` chain merge plus linear/radial geometry (`GradientResolution.kt`)
+ * and the pattern tile pipeline (`PatternResolution.kt` →
  * [projectTileChildren]). Those are steps of this pipeline, not entry points:
  * reach them through [projectPaint].
  *
