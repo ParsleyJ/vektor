@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.kotlinJvm)
     application
+    // Compiles the @Composable fixture of the edit-bench compose rows (ComposeBench.kt).
+    alias(libs.plugins.composeCompiler)
 }
 
 val vektorVersion: String = "0.0.0-SNAPSHOT"
@@ -22,6 +24,10 @@ kotlin {
 dependencies {
     implementation("com.parsleyj:vektor-render:$vektorVersion")
     implementation("com.parsleyj:vektor-build:$vektorVersion")
+    implementation("com.parsleyj:vektor-compose:$vektorVersion")
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
     implementation(libs.kotlinx.coroutinesCore)
     implementation(libs.compose.uiText)
     // JsonElement API only; no serialization compiler plugin.

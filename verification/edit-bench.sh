@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Non-gating projection edit microbenchmark: compiles the perf consumer against <abs-root>
 # the way perf.sh does and runs EditBenchKt. Prints `case  median_ns  p10_ns  p90_ns` rows.
+# The projection rows come first, then the `compose-*` rows: the public `Vektor { Slot(...) }`
+# driven headlessly by ImageComposeScene on eight Element slots, one op being a state write plus
+# one frame (recompose, layout and draw): compose-memo-hit (relayout with equal inputs),
+# compose-geometry-move (one slot's explicit geometry), compose-resplice (one slot toggles Element/Above placement).
 #
 # usage: edit-bench.sh <abs-root> [rounds]
 # Exit 0 when it ran; non-zero only when it could not build or run (64 usage).
