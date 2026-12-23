@@ -126,29 +126,29 @@ unless marked otherwise. Within a group of sibling files, only the first
 path includes the directory.
 
 Entry: `VektorPipeline.renderTree(document, ...)` in `VektorPipeline.kt` (class
-`VektorPipeline`, called through its `Default` companion or an injected instance).
-`pipeline.intrinsicBounds(document)` measures that same instance's projected
-content in viewBox space, without slots or viewport culling. The engine is
-`BasicShapesProjectGeometry` in `projection/internal/domain/ProjectGeometry.kt`, which owns only
-the *walk*: the memo cache, the recursion, and the node-type dispatch. Every
-per-concern lowering was split out into stateless collaborators that take
-a `ProjectionScope` (the `ctx` + `parentCtm` + `visited` + recursion back-edge
-bundle, `projection/internal/domain/ProjectionScope.kt`):
-the file-level `projectText` in `projection/internal/domain/ProjectGeometry.kt` and the
+`VektorPipeline`, called through its `Default` companion or an injected
+instance). `pipeline.intrinsicBounds(document)` measures that same instance's
+projected content in viewBox space, without slots or viewport culling. The
+engine is `BasicShapesProjectGeometry` in
+`projection/internal/domain/ProjectGeometry.kt`, which owns only the *walk*: the
+memo cache, the recursion, and the node-type dispatch. Every per-concern
+lowering was split out into stateless collaborators that take a
+`ProjectionScope` (the `ctx` + `parentCtm` + `visited` + recursion back-edge
+bundle, `projection/internal/domain/ProjectionScope.kt`): the file-level
+`projectText` in `projection/internal/domain/ProjectGeometry.kt` and the
 siblings in `projection/internal/domain/`: `ShapeProjection.kt` (the seven shape
 leaves), `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`
-(the clip/filter/mask/marker wrap tail) and `TransformPivot.kt`.
-The memo-key/cull machinery lives in
-`projection/internal/domain/DefsEpoch.kt` and `projection/internal/domain/ViewportCulling.kt`. Every
-collaborator that needs to re-enter the walk (clip-path children, mask
-children, `feImage` fragments, `<marker>` bodies) does so through the single
-seam `ProjectionScope.lower` rather than
-holding a reference to the projector — see its KDoc for the
+(the clip/filter/mask/marker wrap tail) and `TransformPivot.kt`. The
+memo-key/cull machinery lives in `projection/internal/domain/DefsEpoch.kt` and
+`projection/internal/domain/ViewportCulling.kt`. Every collaborator that needs
+to re-enter the walk (clip-path children, mask children, `feImage` fragments,
+`<marker>` bodies) does so through the single seam `ProjectionScope.lower`
+rather than holding a reference to the projector — see its KDoc for the
 Rendered-vs-ClipSilhouette rule. Together they:
 
 - resolve CTMs and the style cascade to concrete values,
-- expand `<use>` (`projection/internal/domain/ExpandUses.kt`) and synthesize `<marker>` instances
-  (ADR-0016),
+- expand `<use>` (`projection/internal/domain/ExpandUses.kt`) and synthesize
+  `<marker>` instances (ADR-0016),
 - resolve paints — one owner, `PaintProjection` in
   `paint/internal/PaintProjection.kt`: `projectPaint(paint, currentColor, …)` is
   the single entry point (`projectFill` / `projectStroke` are its style-driven
@@ -157,10 +157,11 @@ Rendered-vs-ClipSilhouette rule. Together they:
 - flatten text to positioned runs (`projection/internal/domain/TextFlattening.kt`,
   incl. `<textPath>` arc-length placement, ADR-0015),
 - project filters / clips / masks
-  (`projection/internal/domain/{Filter,Clip,Mask}Projection.kt`, ADR-0014; the filter
-  side is itself split into `FilterProjection.kt` — the entry object and its
-  region/padding policy — plus `FilterGraphBuilder.kt`,
-  `FilterPrimitiveLowering.kt`, `FilterRegion.kt` and `FilterTransferTables.kt`).
+  (`projection/internal/domain/{Filter,Clip,Mask}Projection.kt`, ADR-0014; the
+  filter side is itself split into `FilterProjection.kt` — the entry object and
+  its region/padding policy — plus `FilterGraphBuilder.kt`,
+  `FilterPrimitiveLowering.kt`, `FilterRegion.kt` and
+  `FilterTransferTables.kt`).
 
 Output: `List<Renderable>` — the second sealed hierarchy to learn. The root
 interface and `withCtm` live in `projection/Renderable.kt`; the variants are in
@@ -182,8 +183,9 @@ overlay, mask-content-aware effect scanning, …) shares one traversal seam —
 
 `projection/internal/domain/ToCanvas.kt` applies the viewport fit (`viewBox` ×
 `preserveAspectRatio`) as one affine. Projection results are cached
-(`projection/internal/domain/ProjectionCache.kt` in core; `internal/outbound/DocumentProjectionBindings.kt`
-/ `PreparedSvg.kt` in [render](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/)).
+(`projection/internal/domain/ProjectionCache.kt` in core;
+`internal/outbound/DocumentProjectionBindings.kt` / `PreparedSvg.kt` in
+[render](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/)).
 
 ### 4. Rasterize / draw — `vektor-render`
 
