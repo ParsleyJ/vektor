@@ -265,7 +265,7 @@ module and the compose module expose nothing new.
 - Do the same constructor change in the node classes defined in `Shapes.kt`,
   `Text.kt`, `Gradients.kt`, `Patterns.kt`, `A11yNodes.kt`, `SvgSolidColor.kt`
   and `SvgView.kt`. `SvgStop` is not an `SvgNode`, so leave it alone.
-- `core/projection/DefsEpoch.kt`: in `DefsEpochAccumulator.visit`, fold
+- `core/projection/internal/domain/DefsEpoch.kt`: in `DefsEpochAccumulator.visit`, fold
   `defHash(node)` instead of `node.hashCode()`. Add `private fun
   defHash(node: SvgNode): Int = if (node.data.isEmpty()) node.hashCode() else
   node.withData(persistentMapOf()).hashCode()`, and update the KDoc to say a
