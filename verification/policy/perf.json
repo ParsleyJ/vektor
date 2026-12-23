@@ -14,13 +14,14 @@
   "rationale": {
     "runs": "12 process pairs (24 JVMs) in ABBA order, about 4 minutes on the reference host. With 8 pairs, seven workloads exceeded a 0.05 spread bound and one reached 0.116; 12 pairs kept every workload under 0.09. Must be a multiple of 4 so each half of the run is ABBA-balanced.",
     "samples": "100 warm-up and 100 measured samples per workload per process, each sample 1 to 10 ms of ops, so JIT warm-up is well past and per-process medians are stable. The remaining spread is between processes, which only more processes reduce.",
-    "alpha": "Exact one-sided rank-sum test on per-process medians (and bytes/op). 16 workloads x 2 metrics = 32 tests; 0.001 each keeps the family-wise false-alarm rate under 3.2% before the repeatability gate. With 12 vs 12 the smallest attainable p is 3.7e-7, so a consistent slowdown of any size can reach significance; no percentage tolerance applies. The gate compares per-process medians and bytes/op only; tail latency within a process (p95NsPerOp) is not gated.",
+    "alpha": "Exact one-sided rank-sum test on per-process medians (and bytes/op). 18 workloads x 2 metrics = 36 tests; 0.001 each keeps the family-wise false-alarm rate under 3.6% before the repeatability gate. With 12 vs 12 the smallest attainable p is 3.7e-7, so a consistent slowdown of any size can reach significance; no percentage tolerance applies. The gate compares per-process medians and bytes/op only; tail latency within a process (p95NsPerOp) is not gated.",
     "maxRelativeIqr": "Above the largest spread seen in any pilot (0.116 with 8 pairs, 0.085 and 0.054 with 12) with margin; one baseline-vs-candidate run reached 0.109 on raster/synthetic-100. A side noisier than this cannot rule out a slowdown of that order, so the verdict is UNSTABLE."
   },
   "pilot": {
     "baseline": "5217aff3e9d7 vs itself, same compiled classes, 12 pairs, 235 s of timed runs (rerun after dropping project/to-canvas-100)",
     "host": "Darwin arm64, 18 cores, OpenJDK 21.0.11, shared machine (load average about 3)",
     "verdict": "PASS for all 16 workloads",
+    "notMeasured": "project/paint-servers and raster/paint-servers were added after this pilot, so it has no spread for them",
     "columns": "medianUs = warm median per op; spread = relative IQR of per-process medians (first side, second side); ratio = paired median ratio",
     "workloads": {
       "parse/synthetic-100": {
