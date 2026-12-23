@@ -15,7 +15,7 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 private val broadCatchBoundaries: Set<String> =
     setOf(
         // Platform image decoder converts third-party decoding failures to a nullable result.
-        "vektor-render/src/skikoMain/kotlin/com/parsleyj/vektor/render/ImageDecoding.skiko.kt",
+        "vektor-render/src/skikoMain/kotlin/com/parsleyj/vektor/render/internal/outbound/ImageDecoding.skiko.kt",
     )
 
 internal fun exceptionHandlers(source: Source): List<Finding> =

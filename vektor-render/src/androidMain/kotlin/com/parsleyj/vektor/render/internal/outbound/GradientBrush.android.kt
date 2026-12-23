@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import android.graphics.LinearGradient
 import android.graphics.Matrix

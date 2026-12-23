@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import android.graphics.Matrix
 import androidx.compose.ui.geometry.Offset
@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.render.TreeRenderer
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.sqrt

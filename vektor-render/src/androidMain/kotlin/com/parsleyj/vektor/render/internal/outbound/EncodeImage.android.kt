@@ -1,10 +1,9 @@
-package com.parsleyj.vektor.render.internal
+package com.parsleyj.vektor.render.internal.outbound
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import com.parsleyj.vektor.ImageFormat
-import com.parsleyj.vektor.MAX_QUALITY
 import java.io.ByteArrayOutputStream
 
 // Bitmap.CompressFormat.WEBP is deprecated on API ≥ 30 in favour of

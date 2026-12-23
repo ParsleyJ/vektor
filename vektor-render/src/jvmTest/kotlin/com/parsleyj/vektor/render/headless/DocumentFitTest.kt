@@ -9,10 +9,11 @@ import com.parsleyj.vektor.core.geometry.MeetOrSlice
 import com.parsleyj.vektor.core.geometry.ParAlignment
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.documentFit
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.math.abs
 import kotlin.test.Test
@@ -20,8 +21,9 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Pins [documentFit] and the end-to-end scaling behaviour of [VektorRasterizer.rasterize]
- * for documents that declare a `viewBox`.
+ * Pins [viewBoxFit] over a document's own root, through the private [documentFit], and the
+ * end-to-end scaling behaviour of [VektorRasterizer.rasterize] for documents that declare a
+ * `viewBox`.
  *
  * All numeric expectations are hand-derived and annotated inline.
  *
@@ -32,13 +34,6 @@ class DocumentFitTest {
     // ---- private assertion helpers -----------------------------------------------
 
     private val epsilon = 1e-4f
-
-    @Test
-    fun `documentFit returns identity when document has no viewBox`() {
-        val doc = SvgDocument.placeholder() // placeholder has viewBox = null
-        val fit = documentFit(doc, 200, 200)
-        assertAffine(a = 1f, b = 0f, c = 0f, d = 1f, e = 0f, f = 0f, actual = fit, label = "null-viewBox")
-    }
 
     // viewBox = 0 0 200 200, target = 500×500, default PAR
     //   scaleX = scaleY = 500/200 = 2.5
@@ -53,8 +48,6 @@ class DocumentFitTest {
         val fit = documentFit(doc, 500, 500)
         assertAffine(a = 2.5f, b = 0f, c = 0f, d = 2.5f, e = 0f, f = 0f, actual = fit, label = "default-PAR")
     }
-
-    // ---- documentFit: null viewBox -------------------------------------------------
 
     // viewBox = 0 0 100 50, target = 200×200, preserveAspectRatio="xMinYMin slice"
     //   scaleX = 200/100 = 2, scaleY = 200/50 = 4
@@ -77,7 +70,7 @@ class DocumentFitTest {
     // ---- documentFit: default PAR (xMidYMid meet) ----------------------------------
 
     // Document: viewBox 0 0 64 64; filled rect covering x=0..32, y=0..64 (left half).
-    // Rasterized at 128×128: documentFit gives scale (2,2), so:
+    // Rasterized at 128×128: the viewBox fit gives scale (2,2), so:
     //   - viewBox x=0..32 maps to canvas x=0..64 (left half of bitmap).
     //   - viewBox x=32..64 maps to canvas x=64..128 (right half of bitmap).
     //
@@ -157,4 +150,14 @@ class DocumentFitTest {
             )
         }
     }
+}
+
+/** [viewBoxFit] with the root `viewBox` and `preserveAspectRatio` of [document]. */
+private fun documentFit(
+    document: SvgDocument,
+    width: Int,
+    height: Int,
+): Affine {
+    val viewBox = requireNotNull(document.root.viewBox) { "the test document declares a viewBox" }
+    return viewBoxFit(viewBox, Size(width.toFloat(), height.toFloat()), document.root.preserveAspectRatio)
 }

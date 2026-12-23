@@ -2,6 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Path
 import com.parsleyj.vektor.core.projection.ClipDefinition
+import com.parsleyj.vektor.render.internal.outbound.PathTranslator
 
 /**
  * The clip region of this definition as a Compose [Path], in the local space of the

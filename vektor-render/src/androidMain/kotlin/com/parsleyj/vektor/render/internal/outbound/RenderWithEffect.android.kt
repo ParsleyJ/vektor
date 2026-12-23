@@ -31,7 +31,6 @@ import com.parsleyj.vektor.render.internal.domain.effectLayerGeometry
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
 import com.parsleyj.vektor.render.internal.domain.triageEffect
 import com.parsleyj.vektor.render.planAndroidEffect
-import com.parsleyj.vektor.render.toArgb
 import kotlin.math.roundToInt
 
 /** Name given to the offscreen [android.graphics.RenderNode] of an effect layer. */

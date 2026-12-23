@@ -18,6 +18,7 @@ import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.render.internal.outbound.BitmapKey
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import kotlinx.coroutines.runBlocking
 import java.util.Base64

@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.style.DominantBaseline
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.test.Test
