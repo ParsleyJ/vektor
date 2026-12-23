@@ -13,14 +13,15 @@ import kotlin.test.assertNotNull
  * Tests for [pathTightBounds] — the tight (curve-extrema) variant of path
  * bounding-box computation.
  *
- * Each test specifies a result that differs from the covering-hull [pathBounds]
- * contract:
+ * Each test specifies a result that differs from the covering-hull
+ * [pathBounds][com.parsleyj.vektor.core.path.internal.domain.pathBounds] contract:
  *  - Bézier segments use derivative-root extrema instead of the control-point
  *    hull, so the box is strictly smaller when control points overshoot.
  *  - An [PathCommand.ArcTo] contributes only the SWEPT ellipse extent, not the
  *    full rotated-ellipse box.
  *
- * [PathBoundsTest] pins the covering-hull [pathBounds] contract separately.
+ * [PathBoundsTest] pins the covering-hull
+ * [pathBounds][com.parsleyj.vektor.core.path.internal.domain.pathBounds] contract separately.
  *
  * Tolerance note: ε = 1e-3f throughout (trig + float arithmetic).
  */
