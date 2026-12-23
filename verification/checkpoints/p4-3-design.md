@@ -1,16 +1,18 @@
 # Checkpoint P4.3 — parser, XML pull, CSS cascade, writer: design
 
-Recorded 2026-12-23 on top of `d64e7ff3`, against the baseline `7ed9e393`. No
-code changes yet. This note lists what the move covers, the tests that pin
-its behaviour, the slices and the open choices.
+Recorded 2026-12-23 on top of `d64e7ff3`, against the baseline `7ed9e393`.
+Revision 2 applies the D1 ruling. No code changes yet. This note lists what
+the move covers, the tests that pin its behaviour, the slices and the open
+choices.
+
+**Public API.** The ruling can be carried out without changing it. Every
+moved declaration is `internal`; `VektorParser` and `writeSvg` keep their
+packages and signatures and change only imports.
 
 Scope:
 
 - `vektor-parser`: the public `VektorParser` (stays where it is) and the
-  non-role package `parser.internal` (44 files, 11,362 lines). That package
-  holds `SvgParser`, the XML pull tokenizer `XmlPull`, the CSS stylesheet,
-  selector and cascade code, conditional processing, element handlers and
-  attribute coercion.
+  non-role package `parser.internal` (44 files, 11,265 lines).
 - `vektor-core`: the public `writeSvg` (stays where it is) and the non-role
   package `core.writer.internal` (11 files, 1,547 lines).
 
@@ -19,195 +21,237 @@ Scope:
 On `d64e7ff3`, `:vektor-konsist:finalGateTest` fails, as it is meant to, with
 194 declarations and 7 packages: `core.geometry.internal`, `core.internal`,
 `core.paint.internal`, `core.path.internal`, `core.writer.internal`,
-`parser.internal`, `render.internal`.
+`parser.internal`, `render.internal`. None of the 194 declarations is in
+P4.3's area (they are compose, render, the core style/paint/path model and
+core `geometry/Length.kt:7`). P4.3's share: 0 declarations, 2 packages.
+`core.internal` (`SvgVocabulary.kt`) is out of scope. All 241 top-level
+declarations below are `internal`; there is no `expect`/`actual` in either
+package.
 
-None of the 194 declarations is in P4.3's area. They are compose, render, the
-core style/paint/path model, and core `geometry/Length.kt:7` (`PERCENT_SCALE`).
-Everything in this area already sits inside an `*.internal` package, so it
-counts only toward the second check. P4.3's share: 0 declarations,
-2 packages (`core.writer.internal`, `parser.internal`). `core.internal` holds
-only `SvgVocabulary.kt` next to existing `di`/`domain`/`outbound`
-subpackages; it is out of scope.
+### Classification of `parser.internal`
 
-All 241 top-level declarations below are `internal`. There is no
-`expect`/`actual` in either package: `vektor-parser` has only `commonMain`,
-`commonTest` and `jvmTest`, and the writer lives in core `commonMain` only.
+The test applied: does the code take XML or text (or text-derived values
+such as raw attribute maps and CSS declaration strings), or does it take and
+return core model types only? Each file was read for its inputs and outputs.
 
-| Group | File (package `parser.internal` unless noted) | Declarations | Proposed role | Why |
-|---|---|---|---|---|
-| Entry and pipeline | `SvgParser.kt` | `SvgParser` :66, `applyCssCascade` :180, `SvgParserFactory` :572 | domain | Pure: String in, `ParseResult` out. Stage order in `parse` :102–130. |
-| XML pull | `XmlPull.kt`, `CharCursor.kt` | `XmlEvent` :34, `XmlAttr` :37, `XmlPull` :59; `CharCursor` :18 | domain (D1) | In-memory tokenizer over a `String`, with its own entity budget. No I/O and no platform type. |
-| Parse state | `ParseContext.kt`, `SourceMap.kt` | `ViewportAxis` :29, `StylableAttrs` :49, `MatchInfo` :64, `ParseContext` :82; `sourceLocFor` :13 | domain | Per-document state; `ParseContext.kt:95` owns `val pull: XmlPull = XmlPull(xml)`. |
-| CSS | `CssStyleSheet.kt`, `CssSelectorModel.kt`, `CssCascade.kt`, `CssNodeLevelProperties.kt`, `CssFilterFunctions.kt`, `StyleAttributeReader.kt`, `StyleParser.kt` | `parseStyleSheet` :40, `stripStyleAttributeComments` :145; 18 selector-model types; `matchAndMerge` :234; 5; `parseCssFilterFunctions` :53; 3; 2 | domain | Selector precedence and merge rules. |
-| Conditional processing | `ConditionalProcessing.kt` | `applyConditionalProcessing` :61, `evaluateConditional` :302, `SUPPORTED_SVG_FEATURES` :387 | domain | Pure pruning over the built tree. |
-| Element dispatch | `ElementHandlers.kt` and the `*Handlers.kt` siblings (`FilterHandlers.kt` 9, Filter*, Container, GradientPattern, Metadata, Reference, Text, …) | `ElementHandler` :26, `elementHandlersList` :44, `elementHandlers` :78 | domain (D1 C) | They turn pull events into model nodes. They are rules, not caller adapters. |
-| Coercion and names | `NumberCoercion.kt` (18, its own `PERCENT_SCALE` :45), `PaintCoercion.kt` (11), `MarkupNames.kt` (10, `DEFAULT_SYSTEM_LANGUAGE` :11), the other `*Coercion.kt`, `PathDataParser.kt`, `TransformParser.kt`, `TransformOriginParser.kt`, `DataAttributes.kt` | about 150 | domain | String → typed value. |
-| Wiring | `parser/internal/di/ParserKoin.kt` | `parserModule`, `ParserKoin` | di (already) | Only its imports :3–4 change. |
-| Writer | `core/writer/internal/` (package `core.writer.internal`): `Xml.kt` (7), `Formatting.kt` (10), `NodeWriting.kt` (4), `DefsWriting.kt` (6), `MarkupNames.kt` (6), `ShapeWriting.kt` (5), `Angles`, `Colors`, `NestedSvgWriting`, `StyleWriting`, `TextWriting` (1 each) | `XmlAttribute` :7, `XmlNode` :13, `WriteScope` :28, `serialize` :56, `escapeText` :164, `escapeAttribute` :167, `attr` :175 (Xml.kt); `rootElement` :36, `writeNode` :63, `children` :233, `element` :243 (NodeWriting.kt); `styleAttributes` :77 (StyleWriting.kt) | `core.writer.internal.domain` | Model → String, pure. |
-
-The full declaration list (199 parser, 42 writer) was taken by a scan of
-column-0 declarations. Every name sits in one of the files above.
-
-Public API that stays put, with only imports changing:
-
-- `VektorParser.kt` (package `com.parsleyj.vektor`): imports `parser.internal`
-  at :6–8 (`DEFAULT_SYSTEM_LANGUAGE`, `SvgParserFactory`, `di.ParserKoin`).
-  `parse` :57 calls `parsers.create(...).parse()`. It is the inbound facade
-  (ADR-0035 §4), so no `inbound` package is needed.
-- `core/SvgWriter.kt`: `SvgWriteResult` :17, `writeSvg` :34–38, imports
-  :4–6 (`WriteScope`, `rootElement`, `serialize`).
-- `parser/CssPolicy.kt`, `ParseResult.kt`, `UnknownPolicy.kt`,
-  `UnsupportedFeatures.kt` are untouched.
-
-Who uses them outside their package (main code):
-
-| Declaration | References |
-|---|---|
-| `SvgParser`, `SvgParserFactory` | `ParserKoin.kt:3–4`, `VektorParser.kt:7` |
-| `DEFAULT_SYSTEM_LANGUAGE` | `VektorParser.kt:6` |
-| `evaluateConditional` | KDoc link in core `model/ConditionalProcessing.kt:14` (cross-module; text only) |
-| `WriteScope`, `rootElement`, `serialize` | `SvgWriter.kt:4–6` only |
-| Writer → core | the writer imports `core.internal.CURRENT_COLOR_KEYWORD` and `FRAGMENT_PREFIX`. A domain package may name a non-role package (`EdgeChecks.kt:279–287` rejects only `di`, adapters and platform prefixes). |
-
-Imports from both packages are core public API, `vektor-build` (`Build`,
-`set`), `kotlin.math` and `kotlinx.collections.immutable`. None is in the
-domain platform list (`EdgeChecks.kt:69–82`), so the role check passes after
-the move.
-
-Konsist, edge and baseline rows that name these files:
-
-| Source | Rows | Keys on | Effect of a move |
+| Class | Files | Grounding | Goes to |
 |---|---|---|---|
-| K-07 `ReadabilityChecks.kt:48` | `CORE_WRITER_PATH = "$CORE_PATH/writer/internal"`, used by `writerMarkupFiles` :50–52 and rows :190, :205, :228–231, :277, :298, :306 | path prefix | Change the constant to `.../writer/internal/domain` in the moving commit; every row follows. |
-| K-07 `ParserLiteralSites.kt:18–19` | `PARSER_INTERNAL_PATH`. `parserFile()` :327–338 accepts a path only if it starts with that prefix and has no `/` after it, then returns the bare file name. Rows key on that name: `attributeFiles` :23–41, `decodingFiles` :46–65, `branchSpellings` (e.g. `CssCascade/matchesPseudoClass` :74), `XmlPull/NAMED_ENTITIES` :243, `SvgParser` finalize :301, diagnostics :311–317. | path prefix, then file name | **Delicate.** If the files move and the constant does not, `parserFile()` returns null and every exemption is dropped silently. The constant must change in the same commit. A split across two role directories (D1 B, D4 B) would need `parserFile()` to accept a set of prefixes. |
-| `TalkativeCodeTest.kt:434, 475, 494, 515, 534` | fixtures built from `$CORE_WRITER_PATH` / `$PARSER_INTERNAL_PATH` | the constants | Follow automatically. The synthetic `parser.internal.Lexer` fixture at :1083 is a string; unaffected. |
-| K-11 `StructureChecks.kt:28–34` | projection and cascade only | — | No parser or writer row. `SvgParserFactory.create` is not an operator. |
-| `BoundaryChecks.kt:54–60` | `render.internal.outbound.VektorNestedSvgParser` | — | Unaffected. |
-| `edges.tsv` rows 31–33, 37–38 | module-level only (parser → build/core/test-support, render → parser) | module | Unaffected; no row names `parser.internal`. |
-| Detekt `config/detekt/baseline.xml` rows 85, 87 | `TooManyFunctions:ConditionalProcessing.kt:com.parsleyj.vektor.parser.internal.ConditionalProcessing.kt`, same for `CssFilterFunctions.kt` | package FQN | Rewrite to `...parser.internal.domain...` in the moving commit (row 92 shows an earlier move doing the same). |
-| Detekt baseline, the rest | rows 5, 6, 11, 13, 14, 17, 18, 24, 25, 28, 29, 34, 43, 44, 46, 54, 62, 73–76, 79, 80, 89, 93; analysis baseline rows 8, 11, 32, 33 | file name and signature | Unchanged. The writer has no rows. |
-| Conformance | one `@covers SVG11.5.1.01` in `ParseDispatchTest.kt:122`; 32 parser test files carry markers | file found by walking test source sets (`CoverageScanner.kt:107–125`) | The scanner finds markers by walking, not by path. Moved test files keep their markers. |
+| Parsing: XML layer (2) | `XmlPull.kt`, `CharCursor.kt` | `XmlPull` :59 tokenizes a `String`, `XmlEvent` :34, `XmlAttr` :37; `CharCursor` :18 | inbound |
+| Parsing: parse state, source map, names (4) | `ParseContext.kt`, `SourceMap.kt`, `ViewportAttrs.kt`, `MarkupNames.kt` | `ParseContext` :82 owns `XmlPull` :95 and the per-document captures :122–172; `sourceLocFor` :13; `readViewBoxAttr` :18 reads `ctx`; markup constants :3–12 | inbound |
+| Parsing: dispatch and handlers (15) | `ElementHandlers.kt`, `ContainerHandlers.kt`, `ShapeHandlers.kt`, `TextHandlers.kt`, `DefinitionalHandlers.kt`, `GradientPatternHandlers.kt`, `ReferenceHandlers.kt`, `MetadataHandlers.kt`, `FilterHandlers.kt`, `FilterColorHandlers.kt`, `FilterCompositingHandlers.kt`, `FilterConvolveHandlers.kt`, `FilterLightingHandlers.kt`, `FilterSourceHandlers.kt`, `FilterSpatialHandlers.kt` | every entry takes `ParseContext` and reads pull events: `elementHandlers` :78, `parseSvg` :197, `parseNestedSvg` :57 (nested `<svg>` lowering happens while reading), `parseFilter` :28, `filterPrimitiveHandlers` :121 | inbound |
+| Parsing: value coercion (13) | the ten `*Coercion.kt` files (`NumberCoercion.kt`, `PaintCoercion.kt`, …), `PathDataParser.kt`, `TransformParser.kt`, `TransformOriginParser.kt` | all `(raw: String) → T?`: e.g. `parseSvgNumber` :71, `parseSvgPaint` :76, `parseSvgPathData` :55, `parseSvgTransform` :34. `BasicShapeCoercion.kt` is text too: `parseSvgBasicShapeClip(raw: String)` :59 | inbound |
+| Parsing: CSS (6) | `CssStyleSheet.kt`, `CssSelectorModel.kt`, `CssCascade.kt`, `CssFilterFunctions.kt`, `StyleAttributeReader.kt`, `StyleParser.kt` | `parseStyleSheet` :40; selectors match raw attribute strings (`ElementMatchKey.rawAttributes` :183, `matchesValue` :294); `matchAndMerge` :234 coerces declaration strings through `StyleAttributeReader` :26 | inbound |
+| Model manipulation (1) | `ConditionalProcessing.kt` | `applyConditionalProcessing` :61 takes and returns `SvgSvg`; its only other inputs are `ctx.conditionalAttrs` (`Map<NodeId, ConditionalProcessing>`, core type, `ParseContext.kt:156`), `ctx.switchGroups` (`Set<NodeId>`, :172) and `ctx.systemLanguages` (:93), read at :69–70, :143–144, :185–186, :256. `evaluateConditional` :302 and `SUPPORTED_SVG_FEATURES` :387 are pure | domain |
+| Mixed (3) | `SvgParser.kt` | parsing: `SvgParser` :66 (pull at :104, :133), `collectCascadeUpdates` :435 and `collectStylableUpdates` :506 (call `matchAndMerge` :518, `parseSvgTransform` :528), `SvgParserFactory` :572. Model: the apply loop in `applyCssCascade` :209–227, `applyGeometryCascadeUpdate` :233 to `applyLineGeometryToDoc` (ends :421), `NodeCascadeUpdate` :544–565 (typed `Style`, `Affine`, `GeometryUpdate` in, `SvgDocument` out) | split: S3 |
+| | `DataAttributes.kt` | parsing: `readDataAttributes` :22 reads pull attributes. Model: `applyDataAttributes` :46 takes `SvgSvg` and `ctx.dataAttrs` (:50–55), returns `SvgSvg` | split: S3 |
+| | `CssNodeLevelProperties.kt` | parsing: `CascadeResult` :33 (`transform: String`), `coerceGeometryUpdates` :132 (`Map<String, String>` in), `NODE_LEVEL_CSS_PROPERTIES` :199. The typed `GeometryUpdate` :55 is the input of the model pass above | type to domain: S3 |
 
-Living docs that name the paths: `ARCHITECTURE.md:80, 276–278`,
+Counts: 40 parsing, 1 model manipulation, 3 mixed. `di/ParserKoin.kt` is
+already a role package.
+
+**Where parsing goes, by ADR-0035.** Inbound: the caller hands text to
+`VektorParser`, the inbound facade (§4), which hands it to the parser; the
+parser turns it into core model types and calls the domain passes. Outbound
+is ruled out: it holds "implementations of the ports `domain` declares" (§1), and
+no domain code needs text read for it. Target: `parser.internal.inbound`.
+
+**May inbound build core model types?** Yes. ADR-0035 §2 restricts only
+`domain` ("`domain` depends only on the area's own domain and on core model
+types") and adapters among themselves ("An adapter never imports a peer
+adapter, inbound or outbound."). Nothing limits what else inbound names, and
+Konsist agrees: `EdgeChecks.kt:291–300` flags only `di` and a peer adapter
+under another prefix.
+
+### What stays in the domain of `vektor-parser`
+
+`parser.internal.domain` is created and holds three files:
+`ConditionalProcessing.kt` (whole, 424 lines), the cascade application split
+out of `SvgParser.kt` with `NodeCascadeUpdate` and `GeometryUpdate` (about
+230 lines), and `applyDataAttributes` (about 17 lines). It is not empty, so
+the package count is unaffected by the question; the final gate counts only
+packages outside roles, and `parser.internal` itself becomes empty.
+
+### Writer
+
+`core.writer.internal` (11 files): `Xml.kt` (`XmlNode` :13, `WriteScope` :28,
+`serialize` :56, escaping :164–175), `NodeWriting.kt` (`rootElement` :36,
+`writeNode` :63), `Formatting.kt`, `DefsWriting.kt`, `MarkupNames.kt`,
+`ShapeWriting.kt`, `StyleWriting.kt`, `TextWriting.kt`, `NestedSvgWriting.kt`,
+`Angles.kt`, `Colors.kt`. Core model in, `String` out. Its only caller is
+`core/SvgWriter.kt:4–6` (`writeSvg` :34–38). It imports
+`core.internal.CURRENT_COLOR_KEYWORD` and `FRAGMENT_PREFIX`, a non-role
+package any role may name. Placement is D5.
+
+## Dependency direction after the move
+
+| # | Edge that would point the wrong way | Fix |
+|---|---|---|
+| W1 | domain `applyConditionalProcessing` takes `ctx: ParseContext` (inbound) | Take `conditionals: Map<NodeId, ConditionalProcessing>`, `switchGroups: Set<NodeId>`, `systemLanguages: List<String>` instead; the body uses nothing else of `ctx` (lines above). One caller, `SvgParser.kt:128`. Tests call only `evaluateConditional` and `SUPPORTED_SVG_FEATURES`, which are unchanged. |
+| W2 | domain `applyDataAttributes` takes `ctx` | Take `dataAttrs: Map<NodeId, ImmutableMap<String, String>>`. One caller, `SvgParser.kt:118`. |
+| W3 | domain cascade application needs `GeometryUpdate`, declared in inbound `CssNodeLevelProperties.kt:55` | Move the type to domain; inbound (`CssNodeLevelProperties`, `CssCascade`, `SvgParser`) imports it from domain, which is the allowed direction. |
+| W4 | core `model/ConditionalProcessing.kt:14` KDoc links `parser.internal.evaluateConditional` | Text only, cross-module; rewrite the FQN to `parser.internal.domain`. |
+
+No edge needs a port: the domain passes are called by inbound, never the
+reverse, and nothing calls outbound. `di/ParserKoin.kt` importing inbound is
+allowed (`di` may import anything). `VektorParser` importing inbound
+(`SvgParserFactory`, `DEFAULT_SYSTEM_LANGUAGE`) is a facade import, outside
+the role check.
+
+Question for the ADR wording, not for Konsist: the domain passes import
+`com.parsleyj.vektor.Build`, `set` and `remove` from vektor-build, the
+model's public edit API. §2 says domain depends "only on the area's own
+domain and on core model types". Konsist passes them (not a platform
+prefix, `EdgeChecks.kt:69–82`). This is the first domain package to name
+vektor-build; the ADR edit below covers it.
+
+## Rows and documents that name these files
+
+| Source | Rows | Effect |
+|---|---|---|
+| K-07 `ReadabilityChecks.kt:48` | `CORE_WRITER_PATH`, used by :50–52, :190, :205, :228–231, :277, :298, :306 | Point it at the D5 package in S1; every row follows. |
+| K-07 `ParserLiteralSites.kt:18–19` | `PARSER_INTERNAL_PATH`; `parserFile()` :327–338 accepts a path only directly under that prefix and returns the bare file name. Rows key on file names: `attributeFiles` :23–41, `decodingFiles` :46–65, `CssNodeLevelProperties/...` :77, :247, :252, `ConditionalProcessing/SUPPORTED_SVG_FEATURES` :262, `XmlPull/NAMED_ENTITIES` :243, `SvgParser` :301, :311 | **Delicate.** Files now sit in two directories, so `parserFile()` must accept a set of prefixes (inbound and domain). The :262 row then still matches in domain; the rest match in inbound. No file name repeats across the two. If the constant is left behind, every exemption is dropped. Change in the same commit as the files. |
+| `TalkativeCodeTest.kt:434, 475, 494, 515, 534` | fixtures built from the two constants | Follow; the fixtures at :494, :515, :534 name inbound files. |
+| Detekt `config/detekt/baseline.xml:85, 87` | `TooManyFunctions` on `ConditionalProcessing.kt` and `CssFilterFunctions.kt`, keyed on package FQN | Rewrite to `...parser.internal.domain...` and `...parser.internal.inbound...` in S2. Other rows key on file name and signature; the writer has none. |
+| `edges.tsv`, `StructureChecks.kt:28–34`, `BoundaryChecks.kt:54–60` | module level or other areas | Unaffected. |
+| Conformance | markers found by walking test sources (`CoverageScanner.kt:107–125`) | Unaffected. |
+
+Living docs to update with the moves: `ARCHITECTURE.md:80, 276–278`,
 `docs/adding-a-feature.md:25, 32, 77`, `docs/adr/0027-svg-writer.md:62`.
-Historical records (`docs/adr/0025-data-attribute-map.md:281–298`,
-`verification/ownership-map.md`) stay as they are.
+
+### ADR-0035 and ownership-map edits (made in S2, not now)
+
+- ADR-0035 §1, line 27: inbound becomes "adapters translating caller input
+  into use-case calls, including the readers that parse caller text into
+  core model types". If D5 = B, add "and the writers that serialize the model
+  back to text for the caller".
+- ADR-0035 §1, new sentence after line 37: "Parsing and serialization of a
+  text format are not domain responsibilities; `domain` holds only passes
+  over the library's object model."
+- ADR-0035 §2, line 40: "core model types" becomes "core model types and
+  the model's public edit API (`vektor-build`)".
+- ADR-0035 §4, lines 52–53: `VektorParser` hands caller text to its inbound
+  parser rather than calling a use case directly.
+- Ownership map row O3 (:407): owner packages become `parser.internal.inbound`
+  (XML pull, handlers, coercion, CSS text and matching, the pipeline) and
+  `parser.internal.domain` (conditional pruning, cascade and data-attribute
+  application), writer per D5; drop "XML cursor outward" and the outbound
+  adapter.
+- Ownership map row P2 (:227): "Target outbound adapter" becomes "Target
+  inbound".
 
 ## Hot paths
 
 - **Parse.** `VektorParser.parse` → `SvgParser.parse` (`SvgParser.kt:102–130`):
-  advance to the first start tag → root check → data attributes → `parseSvg`
-  → `applyDataAttributes` → `applyCssCascade` (skipped under
-  `CssPolicy.None`) → `applyConditionalProcessing` → `finalize`. The per-char
-  loop is in `XmlPull`. `ctx.pull.` is called about 140 times across 18 files.
-  Element dispatch is a table lookup (`ElementHandlers.kt:78`), and
-  `matchAndMerge` (`CssCascade.kt:234`) runs per node when a stylesheet
-  exists.
-- **Write.** `writeSvg` → `rootElement` → `serialize` (`Xml.kt:56`), plus
-  escaping per attribute and text node.
-- **Boundaries a move could disturb.** None found. There is no `expect`
-  boundary, no `inline fun` and no `value class` in either package. Every
-  move stays inside one module, and `internal` is module-wide, so call
-  sites, visibility and JIT shape are the same. `NodeWriting.kt:142, 186, 227`
-  print `${node::class}` only in `error()` on impossible branches.
+  first start tag → root check → data attributes → `parseSvg` →
+  `applyDataAttributes` → `applyCssCascade` (skipped under `CssPolicy.None`)
+  → `applyConditionalProcessing` → `finalize`. The per-char loop is in
+  `XmlPull`; `ctx.pull.` is called about 140 times across 18 files. All of it
+  stays in one package (inbound) under D4 A.
+- **Write.** `writeSvg` → `rootElement` → `serialize` (`Xml.kt:56`).
+- **Boundaries.** No `expect`, no `inline fun`, no `value class` in either
+  package; every move stays inside one module and `internal` is module-wide.
+  The S3 splits replace a private call with an internal one across files; the
+  JIT sees the same shape.
 
 ## Tests and gaps
 
 | What is pinned | Where |
 |---|---|
-| Handler table covers exactly the supported names, no duplicates, unknown Drop/RecurseChildren, nested `<svg>`, issue with source location | `parser/internal/ParseDispatchTest.kt:27, :122, :153` (package `parser.internal`; moves with it) |
-| Source map, style-property linkage | `SourceMapTest`, `StylePropertyLinkageTest` (package `parser.internal`; move with it) |
-| Cascade stages, conditional pruning, `<switch>` collapse | `CssCascadeStagesTest`, `ConditionalPruneTest`, `SwitchCollapseTest`, `ConditionalEvaluatorTest`, `ParseTest` |
-| DI wiring | `ParserBindingTest`, `ParserModuleGraphTest` (import `SvgParser`, `SvgParserFactory`, `di.parserModule`) |
-| Coercion units | 33 more parser `commonTest` files importing `parser.internal.*`, `XmlPullEntityTest` among them (35 with the two above) |
-| Writer text | `SvgWriterTest` (13 tests: round trip, writing twice gives the same text, data-attribute order, escaping, unsupported element/property issues, arcs, markers); `jvmTest/SvgWriterWellFormedTest` (8 tests) |
-| Corpus round trip | `jvmTest/SvgWriterCorpusRoundTripTest.kt`: parse, write, reparse, compare `structure()`, floor `ROUND_TRIP_FLOOR = 900` (:11, :47) |
-| Issue traces, public API | replay `DocumentCases.kt:128–134`: wrong root lenient/strict, mixed.svg lenient, strict, recurse-unknown, css-none, lang-it. `recordParse` :205–220 records issues, element count and the `writeSvg` hash per step; :157–158 and :193–198 hash the edit round trip. |
+| Handler table, unknown policy, nested `<svg>`, issue location | `parser/internal/ParseDispatchTest.kt:27, :122, :153` |
+| Source map, style-property linkage | `SourceMapTest`, `StylePropertyLinkageTest` |
+| Cascade, pruning, `<switch>` collapse | `CssCascadeStagesTest`, `ConditionalPruneTest`, `SwitchCollapseTest`, `ConditionalEvaluatorTest`, `ParseTest` |
+| DI wiring | `ParserBindingTest`, `ParserModuleGraphTest` |
+| Coercion units | 30 parser test files import `parser.internal.*` |
+| Writer text | `SvgWriterTest` (13), `jvmTest/SvgWriterWellFormedTest` (8) |
+| Corpus round trip | `jvmTest/SvgWriterCorpusRoundTripTest.kt`, `ROUND_TRIP_FLOOR = 900` (:11, :47) |
+| Issue traces, public API | replay `DocumentCases.kt:128–134`, `recordParse` :205–220 |
 
-Gaps a move could hide (S0):
+Gap closed by S0: the corpus test skips throwing parses (:33) and files with
+writer issues (:35–37) and compares structure, not text, at any count ≥ 900;
+replay's `mixed.svg` is the only trace through `applyCssCascade`. S0 adds a
+replay case over the whole resvg suite (issues in order, element count,
+`writeSvg` hash, writer issues, and the three file counts). It is being
+implemented separately.
 
-1. **Corpus coverage and issue order.** The corpus test skips files whose
-   parse throws (`runCatching … ?: continue`, :33) and files with writer
-   issues (:35–37). It compares structure, not text, and passes at any count
-   ≥ 900. A change in admission, issue order or serialized text on the
-   resvg suite would pass. Close it with a replay case over the whole suite
-   that reuses `recordParse` per file: issues in order (severity, message,
-   source), element count, `writeSvg` hash and writer issues, plus the
-   counts of files round-tripped, skipped on exception and skipped on writer
-   issues (D2). `replay.sh compare` then checks base against candidate.
-2. **Stylesheet path.** Replay's `mixed.svg` is the only trace through
-   `applyCssCascade`. Gap 1 covers it on the suite's `<style>` files.
+**Pre-move recording (D2 dependency).** Every D2 option can record the
+pre-move output from the untouched candidate `d64e7ff3` (code identical to
+`800adbb5`, which adds only this note):
 
-The slices are package renames with unchanged bodies, so no other gap needs
-a test first.
+- A, replay case: yes. `replay.sh` builds the harness from the running tree
+  against `-PvektorRoot=<root>` (`replay.sh:100`) and records from a clean
+  checkout of that root's HEAD (:125). Compare with `d64e7ff3` passed as the
+  expected baseline, since `DEFAULT_BASELINE` is `7ed9e393` (:48).
+- B, JVM test with a digest: yes, if it uses only `VektorParser` and
+  `writeSvg`; it then runs on a `d64e7ff3` checkout to produce the digest.
+- C, exact floor: yes; run the existing corpus test on `d64e7ff3` and read
+  the count.
+
+So the moves need not wait for S0; S0 compares against `d64e7ff3` when it
+lands, and no move merges before that comparison passes. All need the resvg
+submodule (Open).
 
 ## Slices
 
 | # | Slice | Kind | What moves where | Rows touched | Final gate after (decl. / pkg.) | Rollback seam |
 |---|---|---|---|---|---|---|
-| S0 | Characterization | delicate (test design) | Gap 1 as a `verification/consumers/replay` case. Main sources unchanged. Recorded on the baseline and on `d64e7ff3`; both must match before S1. | none | 194 / 7 | Test-only commit |
-| S1 | Writer | mechanical | All 11 files of `core.writer.internal` → `core.writer.internal.domain`, same names, bodies unchanged. `SvgWriter.kt:4–6` imports. `ADR-0027:62` package name. | K-07 `CORE_WRITER_PATH` (`ReadabilityChecks.kt:48`). No baseline rows. | 194 / 6 | Revert one commit |
-| S2 | Parser | delicate (silent exemption loss, size) | All 44 files of `parser.internal` (not `di`) → `parser.internal.domain`, same names, bodies unchanged. The 3 test files in package `parser.internal` move to the same package in `commonTest`. Imports change in `VektorParser.kt:6–7`, `ParserKoin.kt:3–4` and 35 test files. KDoc FQN in core `model/ConditionalProcessing.kt:14`. Links in `ARCHITECTURE.md` and `docs/adding-a-feature.md`. | K-07 `PARSER_INTERNAL_PATH` (`ParserLiteralSites.kt:18–19`). Detekt baseline rows 85 and 87. | 194 / 5 | Revert one commit. Code, the path constant and the two baseline rows change together. |
+| S0 | Characterization | delicate (test design) | Replay corpus case (D2 A), done separately. Main sources unchanged. | none | 194 / 7 | Test-only commit |
+| S1 | Writer | mechanical | All 11 files of `core.writer.internal` → the D5 package, same names and bodies. `SvgWriter.kt:4–6` imports; `ADR-0027:62`. | `CORE_WRITER_PATH` | 194 / 6 | Revert one commit |
+| S2 | Parser move | delicate (silent exemption loss, size) | All 44 files → `parser.internal.inbound`, bodies unchanged (`ConditionalProcessing.kt` included; S3 moves it to domain). The 3 test files in package `parser.internal` move to `parser.internal.inbound`; 31 test files re-import. `VektorParser.kt:6–7`, `ParserKoin.kt:3–4`, W4, living docs, ADR-0035 and ownership-map edits above. | `PARSER_INTERNAL_PATH` → inbound; Detekt rows 85, 87 | 194 / 5 | Revert one commit; code, constant and baseline rows change together |
+| S3 | Domain extraction | delicate (body extraction, signatures) | `ConditionalProcessing.kt` → `parser.internal.domain` with W1; `ConditionalEvaluatorTest` imports domain. Out of inbound `SvgParser.kt`: the apply loop :209–227, the geometry appliers :233–421 and `NodeCascadeUpdate` :544–565 → domain `CascadeApplication.kt` as `applyCascadeUpdates(root, updates)`; `GeometryUpdate` (W3) → the same file. `applyDataAttributes` → domain `DataAttributeApplication.kt` with W2. Inbound keeps `applyCssCascade` (collect, then call domain) and `readDataAttributes`. | `parserFile()` takes the two role prefixes, so the `ConditionalProcessing` row :262 matches in domain; Detekt row 85 follows the file (check K-07 count) | 194 / 5 | Revert one commit |
 
-S1 and S2 are independent; either order works. S2 stays one commit: it is
-one package rename, and a partial move would leave `parser.internal` open
-and need `parserFile()` changed.
+S1 and S2 are independent. S3 follows S2. S2 stays one commit: a partial
+move would leave `parser.internal` open and `parserFile()` half changed.
+S2 stays a pure rename. S3 is separate because it is the only slice that edits bodies or signatures; its review is
+a diff of moved lines.
 
 ### Final-gate progression
 
-From 194 declarations and 7 packages on `d64e7ff3`: S0 → 194 / 7,
-S1 → 194 / 6, S2 → 194 / 5. Left after P4.3: `core.geometry.internal`,
-`core.internal`, `core.paint.internal`, `core.path.internal`,
-`render.internal`.
+From 194 / 7 on `d64e7ff3`: S0 → 194 / 7, S1 → 194 / 6, S2 → 194 / 5,
+S3 → 194 / 5. New role packages: `parser.internal.inbound`,
+`parser.internal.domain` and the D5 writer package. Left after P4.3:
+`core.geometry.internal`, `core.internal`, `core.paint.internal`,
+`core.path.internal`, `render.internal`.
 
 ### Per-slice evidence
 
 | Group | Checks |
 |---|---|
-| API and Konsist | `apiCheck` with no `.api` diff (everything moved is `internal`); `:vektor-konsist:test` (role rules, K-07 with the same exemption count, no new baseline rows); `:vektor-conformance:test` |
-| JVM tests | `:vektor-core:jvmTest`; `:vektor-build:jvmTest`; `:vektor-parser:jvmTest` (`SvgWriterCorpusRoundTripTest`, `SvgWriterTest`, `ParseDispatchTest`, `CssCascadeStagesTest`). Needs the resvg submodule (Open). |
-| Render | `:vektor-render:jvmTest`, then a focused rerun of `*TextLayoutTest`, `*TextPathPlacementTest` and `*FontResolverRenderTest` |
-| Slot set | Not needed: neither slice touches projection or splice code. Run it once with F. |
-| Platform compiles, core and parser | JVM, Android, iOS simulator arm64, JS, Wasm |
+| API and Konsist | `apiCheck` with no `.api` diff; `:vektor-konsist:test` (role rules with no new finding, K-07 with the same exemption count, no new baseline rows); `:vektor-conformance:test` |
+| JVM tests | `:vektor-core:jvmTest`; `:vektor-build:jvmTest`; `:vektor-parser:jvmTest` (corpus round trip, `SvgWriterTest`, `ParseDispatchTest`, `CssCascadeStagesTest`, `ConditionalPruneTest`). Needs the resvg submodule. |
+| Render | `:vektor-render:jvmTest`, then `*TextLayoutTest`, `*TextPathPlacementTest`, `*FontResolverRenderTest` |
+| Slot set | Not needed: no slice touches projection or splice code. Run it once with F. |
+| Platform compiles | JVM, Android, iOS simulator arm64, JS, Wasm for core and parser |
 | Formatting | `spotlessCheck` |
-| Replay | `replay.sh compare` (`DocumentCases` with the S0 corpus case, `SlotCases`) after S1 and S2 |
-| Gate and performance | The final-gate count. `perf.sh` (16 workloads, ABBA) after S2, reading `parse/synthetic-100` and `raster/nested-images`. The D3 microbenchmark before S0 and after S2. |
+| Replay | `replay.sh compare` (with the S0 case, expected baseline `d64e7ff3`) after S1, S2 and S3 |
+| Gate and performance | The final-gate count. `perf.sh` (16 workloads, ABBA) after S3, reading `parse/synthetic-100` and `raster/nested-images`. The D3 microbenchmark before S1 and after S3. |
 | Last slice | `./gradlew check -Pcomposition` |
 
 ## Performance
 
 `parse/synthetic-100` (`verification/consumers/perf/.../Workloads.kt:45,
-:122`, `parseOp` :194) parses 100 circles and rects with presentation
-attributes. It exercises `XmlPull`, dispatch, coercion and `finalize`, but
-has no `<style>`, so `applyCssCascade` returns early. `raster/nested-images`
-(:50, :139) probably parses nested SVG assets per op (Open). No frozen
-workload calls `writeSvg`.
-
-Parse is covered; the cascade and the writer are not. As in P4.2, extend the
-non-gating `verification/edit-bench.sh` (`EditBench.kt`, public API only, so
-it builds against both layouts) with two cases (D3):
-
-- parse of the synthetic document plus a `<style>` block with type, class
-  and id selectors;
-- `writeSvg` of the parsed synthetic document.
-
-A move-only change should leave both within noise. A regression on the
-first alone points at S2's cascade files; on the second, at S1.
+:122`, `parseOp` :194) exercises `XmlPull`, dispatch, coercion and
+`finalize`, but has no `<style>`, so `applyCssCascade` returns early.
+`raster/nested-images` (:50, :139) probably parses nested SVG assets per op
+(Open). No frozen workload calls `writeSvg`. D3 A adds two non-gating
+microbenchmark cases (parse with a `<style>` block; `writeSvg` of the parsed
+document), implemented separately. A regression on the first alone points
+at S2 or S3's cascade code; on the second, at S1.
 
 ## Decisions
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| D1 | Role of the XML pull layer | A: everything to `parser.internal.domain`; `XmlPull` and `CharCursor` are in-memory tokenizers. B: an XML-cursor port in domain with `XmlPull` in `parser.internal.outbound`, as `verification/ownership-map.md` row O3 sketched. That puts an interface call behind about 140 `ctx.pull.*` sites on the per-event path, needs `parserFile()` to accept two prefixes, and has no second implementation. C: also put the element handlers in `inbound`. They are called by `SvgParser`, not by callers, so `inbound` → domain would invert. | A. ADR-0035 reserves outbound for I/O and platform services; parsing a `String` is neither. B can follow if a streaming source appears. |
-| D2 | Form of S0 | A: a replay corpus case as in gap 1, compared with `replay.sh compare`. It builds against both layouts and records every file. B: a JVM test with a checked-in digest of the same data. It is easier to run, but any intentional parser change must rewrite the digest. C: only raise `ROUND_TRIP_FLOOR` to today's exact count. | A. It is the plan's "issue traces" route and keeps frozen fixtures out of the main tree. C alone does not see issue order or text. |
-| D3 | Perf coverage | A: extend the non-gating microbenchmark with the two cases above, plus `perf.sh` as listed. B: add gated `parse/style-*` and `write/*` workloads. That reopens the frozen 16-workload policy and needs a new pilot. C: `perf.sh` only. | A. Same reasoning as P4.2 D3. |
-| D4 | Shape inside `parser.internal.domain` | A: flat, one package with the same file names. B: subpackages (`domain.xml`, `domain.css`, `domain.coercion`). That adds cross-package imports to most of the 44 files, rewrites `parserFile()` and breaks the bare-name rows in `ParserLiteralSites.kt`. | A. A rename keeps the diff mechanical. B is a separate refactor with its own review. |
+| D1 | Where parsing lives | **Decided:** none of the earlier A/B/C. Parsing is not a domain responsibility: all parsing (XML layer and SVG element handlers) moves out of the domain; the domain keeps only the library's own object model and manipulates that. Start the move. | Carried out as `parser.internal.inbound` (parsing) and `parser.internal.domain` (model passes), above. |
+| D2 | Form of S0 | A: a replay corpus case as in the gap above, compared with `replay.sh compare`. It builds against both layouts and records every file. B: a JVM test with a checked-in digest of the same data. It is easier to run, but any intentional parser change must rewrite the digest. C: only raise `ROUND_TRIP_FLOOR` to today's exact count. | Decided: A. |
+| D3 | Perf coverage | A: extend the non-gating microbenchmark with the two cases above, plus `perf.sh` as listed. B: add gated `parse/style-*` and `write/*` workloads. That reopens the frozen 16-workload policy and needs a new pilot. C: `perf.sh` only. | Decided: A. |
+| D4 | Shape inside `parser.internal.inbound` (re-framed for D1) | A: flat, one package with today's 43 file names. `parserFile()` takes the two role prefixes, each flat; every file-name row stays; no new imports inside inbound (same package). B: subpackages `inbound.xml` (`XmlPull`, `CharCursor`, `SourceMap`), `inbound.css` (six CSS files, `CssNodeLevelProperties`), `inbound.handlers` (15 handler files, `ParseContext`, `ViewportAttrs`), `inbound.coercion` (13 coercion files, `MarkupNames`). Allowed by Konsist (same role prefix, `EdgeChecks.kt:296`), but `parserFile()` must accept subdirectories and its rows either key on `dir/File` or keep bare names with a uniqueness check; most files gain imports (the 18 files that call `ctx.pull.` import `xml`, every handler imports `coercion`), and `internal` cross-package references need explicit imports in tests. | A. The move stays a rename that review can diff mechanically. B is a separate refactor with its own review, possible later. |
+| D5 | Where the writer lives (not named by the ruling) | A: `core.writer.internal.domain`, as revision 1 proposed: a pure function of the model. It contradicts the principle behind D1 (text format work is not domain). B: `core.writer.internal.inbound`, the mirror of the parser: `writeSvg` is the caller-facing entry and the writer turns the caller's document into the caller's text. Needs the ADR-0035 §1 wording above. C: `core.writer.internal.outbound` behind a `DocumentSerializer` port in a core domain package. Outbound is for ports domain declares and uses (§1); no domain code calls the writer, so the port would have one implementation and no domain consumer, and string building is not I/O. D: move the writer to vektor-parser beside the parser. `writeSvg` is core public API, so this changes the public surface; excluded. | B. It applies D1's rule to the other direction of the same format, needs no port, and shares S2's ADR edit. A, B and C cost the same in S1 (a rename and `CORE_WRITER_PATH`). |
 
 ## Open
 
 | Item | Status |
 |---|---|
-| The resvg-suite submodule is not initialized in `wt-t23` (`git submodule status` prints `-d8e06433… vektor-render/test-resources/resvg-suite`). `SvgWriterCorpusRoundTripTest` and the S0 case need it. Slice worktrees need `git submodule update --init vektor-render/test-resources/resvg-suite`. The `candidate` and `baseline` worktrees have it. | Reproduced |
-| `SvgWriterCorpusRoundTripTest` hides coverage drops: it skips throwing parses (:33) and writer issues (:35–37) and passes at any count ≥ 900 | Suspected weakness; S0 records it |
+| The resvg-suite submodule is not initialized in `wt-t23` (`git submodule status` prints `-d8e06433… vektor-render/test-resources/resvg-suite`). The corpus test and S0 need it: `git submodule update --init vektor-render/test-resources/resvg-suite` in slice worktrees. | Reproduced |
+| `SvgWriterCorpusRoundTripTest` hides coverage drops (:33, :35–37, floor ≥ 900) | Suspected weakness; S0 records it |
 | `raster/nested-images` parses its nested SVG assets on each op through `VektorNestedSvgParser` | Suspected; unverified |
 | Non-JVM replay, device and browser runs | Final-gate items, as at P0–P1 |
