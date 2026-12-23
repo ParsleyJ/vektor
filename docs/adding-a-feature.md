@@ -13,23 +13,23 @@ Throughout, the running example is a real, recent feature: SVG2's
 
 Work the pipeline top to bottom; each stage has a test seam.
 
-1. **Model** (`vektor-core/.../core/model` or `vektor-core/.../core/style`)
+1. **Model** ([nodes](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/model/) or [style](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/style/))
    - Geometry-ish attribute (per-element, like `rx`): add the field to the node
      data class (`Shapes.kt` / `SvgNode.kt`) **and** a typed attribute lens in
      its companion so the edit API can reach it (`SvgEllipse.Rx` style — copy an
      existing lens; its KDoc states the null/auto semantics).
    - Inherited/cascading style property (like `fill` or `vector-effect`): add it
-     to `Style` (`style/Style.kt`), decide inheritance in `CascadeStyle.kt`, and
+     to `Style` (`Style.kt`), decide inheritance in `CascadeStyle.kt`, and
      give it a resolved default in `SvgInitialValues` — *not* in
      `Style.INITIAL` unless it genuinely cascades from the root.
-2. **String → typed value** (`vektor-parser/.../internal/*Coercion.kt`, split by
+2. **String → typed value** ([parser](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/) `*Coercion.kt` files, split by
    attribute domain — numbers in `NumberCoercion.kt`, paints in
    `PaintCoercion.kt`, fonts in `FontCoercion.kt`, …)
    - Add or reuse a `parseSvg*` coercion. Check the existing helpers first —
      lengths, numbers, paints, angles, and lists all exist; a new grammar is
      rare. Invalid input never throws: return null and let the caller report an
      `SvgIssue`.
-3. **Read it** (`vektor-parser/.../internal/`)
+3. **Read it** ([parser internals](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/))
    - Element-specific attribute: the element's `parse*` handler in the family
      file that owns it (`ShapeHandlers.kt`, `TextHandlers.kt`,
      `ContainerHandlers.kt`, …); `ElementHandlers.kt` holds only the dispatch
@@ -39,15 +39,15 @@ Work the pipeline top to bottom; each stage has a test seam.
    - If the property is also settable via CSS (`<style>` rules), check the
      cascade merge in `SvgParser.kt` / `CssCascade.kt` handles it — geometry
      properties go through `applyGeometryCssToDoc`.
-4. **Consume it in projection** (`vektor-core/.../core/projection`)
-   - Geometry: the shape's builder in `projection/internal/ShapeProjection.kt`,
+4. **Consume it in [projection](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/)**
+   - Geometry: the shape's builder in [ShapeProjection.kt](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/ShapeProjection.kt),
      reached from the dispatch arm in `ProjectGeometry.kt` (+ helpers like
      `ShapeGeometry`). Example: auto radii resolve via
      `mirroredEllipseRadius(value, fallback)` at projection time — the model
      stores what was authored, projection resolves it.
-   - Paint/style: `paint/internal/PaintProjection.kt` (the one paint owner —
+   - Paint/style: [PaintProjection.kt](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/PaintProjection.kt) (the one paint owner —
      entry point `PaintProjection.projectPaint`; per-server-type lowering lives
-     in `paint/GradientResolution.kt` / `paint/PatternResolution.kt`).
+     in `GradientResolution.kt` / `PatternResolution.kt` under [paint](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/)).
    - Ask: does the *renderer* need to know, or can projection fully resolve it
      into existing `Renderable` fields? Prefer full resolution — the renderer
      should stay dumb.
@@ -67,17 +67,17 @@ Work the pipeline top to bottom; each stage has a test seam.
 
 Everything in section A, plus:
 
-1. **Node type** (`vektor-core/.../core/model`) — a new leaf/container in the sealed
+1. **Node type** ([model](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/model/)) — a new leaf/container in the sealed
    `SvgNode` hierarchy with an `internal constructor`. Decide its supertype
    honestly: is it stylable? a container? or a *definitional* leaf that is
    neither (like `SvgView`, `SvgSolidColor`)? Adding the type will break every
    exhaustive `when` over the hierarchy — **that is the feature**: the compiler
    is handing you the complete list of dispatch sites to visit (projection,
    edits, expansion, samples). Do not silence any branch with a default.
-2. **Handler + dispatch** (`vektor-parser/.../internal/`) — a `parse<Element>`
+2. **Handler + dispatch** ([parser internals](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/)) — a `parse<Element>`
    function in the matching `*Handlers.kt` family file, plus its tag-name entry
    in the `elementHandlers` table in `ElementHandlers.kt`.
-3. **Build factory** (`vektor-build/.../Build.kt`) — add the `Build.*` factory
+3. **Build factory** ([Build.kt](../vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/Build.kt)) — add the `Build.*` factory
    and mark it `@DslTwin`; its in-scope DSL twin is generated by
    `:vektor-build-ksp` (one parameter per line). A container element (children,
    text runs or gradient stops) instead marks its list-overload factory
@@ -89,7 +89,7 @@ Everything in section A, plus:
    server, `<use>` target, marker…), wire the lookup through the document's
    `elementsById` at *projection* time, never at render time (the renderer has
    no `SvgDocument`). Follow the paint-server dispatch inside
-   `paint/internal/PaintProjection.kt` (the `resolvePaintServer` helper under
+   [PaintProjection.kt](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/PaintProjection.kt) (the `resolvePaintServer` helper under
    `PaintProjection.projectPaint`) as the template.
 
 ## C. Prove it: which tests (ADR-0013 decision tree)
@@ -101,9 +101,9 @@ acceptance* chosen by what the oracles cover:
 | Does the resvg suite have fixtures for it? | Then |
 |---|---|
 | Yes, currently tagged `"fail"`/`"skip"` in `vektor-render/test-resources/expected.toml` | Your fix should *graduate* them: run the suite, replace the tag with a measured floor. The harness fails loudly when a `"fail"`-tagged fixture starts passing — that's the prompt. |
-| resvg implements the feature but its suite has no fixture | Add a hand-written fixture under `test-resources/custom-fixtures/` (ADR-0013). |
+| resvg implements the feature but its suite has no fixture | Add a hand-written fixture under `vektor-render/test-resources/custom-fixtures/` (ADR-0013). |
 | resvg doesn't implement it (e.g. `<solidColor>`, `viewport-fill`) | Unit-test-only acceptance, stated explicitly in the test's KDoc (ADR-0013). |
-| It's covered by the WPT/charm corpora | The Chromium-oracle floors in `test-resources/corpus/*-expected.toml` pin it; re-pin per `tools/oracle/ORACLE_PIN.md` if you add fixtures. |
+| It's covered by the WPT/charm corpora | The Chromium-oracle floors in `vektor-render/test-resources/corpus/*-expected.toml` pin it; re-pin per [ORACLE_PIN.md](../tools/oracle/ORACLE_PIN.md) if you add fixtures. |
 
 The ellipse-auto example did all of the above in one pass: parser + geometry
 change, then `expected.toml` graduated three `shapes/ellipse/*` fixtures from

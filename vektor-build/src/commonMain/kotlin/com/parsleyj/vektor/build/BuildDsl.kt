@@ -172,8 +172,8 @@ public fun tspan(
 /**
  * Receiver scope of the `linearGradient { ... }` / `radialGradient
  * { ... }` DSL blocks: collects `<stop>`s in declaration order.
- * Offsets are clamped to `0..1` and made non-decreasing (the SVG
- * stop-list normalization the parser applies too).
+ * Each offset is clamped to `0..1`, then raised to the previous
+ * stop's offset if it would otherwise be smaller.
  */
 @VektorDsl
 public class GradientScope internal constructor() {

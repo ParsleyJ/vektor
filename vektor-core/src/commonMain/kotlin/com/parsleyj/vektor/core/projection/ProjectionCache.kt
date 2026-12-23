@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core.projection
 
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
@@ -11,8 +12,14 @@ import kotlinx.atomicfu.locks.synchronized
  * structurally shared after a `doc.set` — skip re-projection entirely.
  *
  * Keys on [ProjectionKey] (post-cascade subtree value + definition epoch +
- * viewport-cull bucket) → the `Renderable?` that
- * subtree produces. A single instance survives across `renderTree()` calls;
+ * viewport-cull bucket + parent CTM when the walk reads it + root viewBox)
+ * → the `Renderable?` that subtree produces.
+ *
+ * **Invariant:** an entry is reused only when every input its result
+ * depends on is equal. The subtree carries its own state (post-cascade, so
+ * inherited style too); the other axes carry the state that lives outside
+ * it: referenced definitions, the cull bucket, the accumulated parent CTM
+ * and the root viewBox. A single instance survives across `renderTree()` calls;
  * different `SvgDocument` instances sharing subtrees reuse each other's
  * entries — the structural-sharing win the immutable model depends on.
  *
@@ -38,6 +45,9 @@ import kotlinx.atomicfu.locks.synchronized
  * - Correctness depends on [ProjectionKey.defsEpoch] changing whenever a
  *   referenced definition (`<clipPath>`, gradient) changes, even when the
  *   referencing subtree's value is stable. See [computeDefsEpochForDoc].
+ * - A new projection input read from outside the subtree (an ancestor, the
+ *   root, another element) needs its own key axis, or the cache serves a
+ *   stale result when only that input changes.
  *
  * @property maxEntries bounded-LRU capacity; `0` disables caching.
  */
@@ -153,7 +163,7 @@ internal class ProjectionCache(
 /**
  * Cache key for one `project(node, ∅)` call in [ProjectionCache].
  *
- * Four axes together determine whether a cached result is valid:
+ * Five axes together determine whether a cached result is valid:
  *
  * - [subtree] — the post-cascade node, compared by VALUE equality.
  *   A `doc.set` produces a new field value → different key → miss.
@@ -175,6 +185,27 @@ internal class ProjectionCache(
  *   (`bucket ⊇ viewport`): small pans preserve the incremental win;
  *   a node visible in the real viewport is never wrongly culled.
  *
+ * - [parentCtm] — the accumulated parent CTM the subtree is projected
+ *   under, or `null` when the walk reads no parent CTM
+ *   ([ProjectionContext.readsParentCtm]). Two inputs read it: the cull test
+ *   under a [ViewportBucket.Cell], and the `vector-effect:
+ *   non-scaling-stroke` width, which divides by `√|det(parentCtm)|`. Every
+ *   descendant's parent CTM is this one composed with value-equal node
+ *   transforms, so this one matrix covers the whole subtree. When neither
+ *   input applies the axis is `null` and an ancestor transform edit still
+ *   reuses unchanged descendants.
+ *
+ * - [rootViewBox] — the root `<svg>` viewBox, the reference box for
+ *   `transform-origin` pivots, marker lengths and filter regions anywhere in
+ *   the tree. A root viewBox edit leaves descendants value-equal, so it
+ *   needs its own axis.
+ *
+ * **Float equality:** [parentCtm] and [rootViewBox] compare by data-class
+ * equality on their `Float` fields (`Float.compare`, so `NaN == NaN` and
+ * `-0f != 0f`). Equal keys hold the exact operands the projection consumes,
+ * so a hit always replays the same arithmetic: no false hit. Values that are
+ * numerically equal but differ in sign of zero only cost a miss.
+ *
  * **Gotcha:** hashing [subtree] is O(subtree size). The cache win
  * materialises only when projection work (clip resolution, gradient lookup,
  * etc.) outweighs hashing cost.
@@ -184,11 +215,15 @@ internal class ProjectionCache(
  * @property viewportBucket viewport-cull bucket (value axis);
  *   defaults to [ViewportBucket.None] so construction sites predating the
  *   cull stay on the no-cull path unchanged.
+ * @property parentCtm accumulated parent CTM when the walk reads it, else `null` (value axis).
+ * @property rootViewBox root `<svg>` viewBox, `null` when none is declared (value axis).
  */
 internal data class ProjectionKey(
     val subtree: SvgNode,
     val defsEpoch: Int,
     val viewportBucket: ViewportBucket = ViewportBucket.None,
+    val parentCtm: Affine?,
+    val rootViewBox: Rect?,
 )
 
 /**

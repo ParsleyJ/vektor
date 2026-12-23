@@ -119,8 +119,9 @@ internal fun interface ProjectGeometry {
  *
  * Per-subtree memo: a [ProjectionCache] (the injected
  * [cache], a process-lifetime Koin `single`) memoizes
- * `project(node, ∅)` so subtrees reference-equal to a previously-
- * projected version are reused instead of re-walked — O(depth)
+ * `project(node, ∅)` so subtrees value-equal to a previously-
+ * projected version, under the same [ProjectionKey] axes, are reused
+ * instead of re-walked — O(depth)
  * re-projection on a single-knob `doc.set` instead of O(N). This is the
  * *subtree memo*, the intra-tree level beneath `ToCanvas`'s *canvas memo*.
  * The clip-internal recursion (non-empty `visited`) is NOT memoized.
@@ -165,9 +166,10 @@ internal class BasicShapesProjectGeometry(
                     viewportBucket = ViewportCulling.bucketFor(viewport),
                 ),
                 // The accumulated parent CTM for the root is identity; each
-                // container multiplies in its child's node-local transform
-                // Used ONLY for the cull test — never stored on a
-                // Renderable, so the toCanvas/render contract is untouched.
+                // container multiplies in its child's node-local transform.
+                // Used for the cull test and the non-scaling stroke width —
+                // never stored on a Renderable, so the toCanvas/render
+                // contract is untouched.
                 Affine.identity(),
                 emptySet(),
             ),
@@ -198,13 +200,25 @@ internal class BasicShapesProjectGeometry(
             }
 
             else -> {
-                // The viewport bucket is the second key axis: a node
-                // culled to null against one bucket recomputes under a different
-                // bucket, so scroll-back projects correctly instead of serving a
-                // stale culled null. None on the no-cull path keeps the key
-                // the same shape as before culling existed.
+                // The viewport bucket is a key axis: a node culled to null
+                // against one bucket recomputes under a different bucket, so
+                // scroll-back projects correctly instead of serving a stale
+                // culled null. The parent CTM joins the key only when this walk
+                // reads it (cull or non-scaling stroke), so an ancestor
+                // transform edit still reuses unchanged descendants otherwise.
                 cache.getOrComputeNullable(
-                    ProjectionKey(node, ctx.defsEpoch, ctx.viewportBucket),
+                    ProjectionKey(
+                        subtree = node,
+                        defsEpoch = ctx.defsEpoch,
+                        viewportBucket = ctx.viewportBucket,
+                        parentCtm =
+                            if (ctx.readsParentCtm) {
+                                parentCtm
+                            } else {
+                                null
+                            },
+                        rootViewBox = ctx.doc.root.viewBox,
+                    ),
                 ) { projectUncached(node, ctx, parentCtm, emptySet()) }
             }
         }
@@ -305,7 +319,8 @@ internal class BasicShapesProjectGeometry(
             }
 
             is SvgContainer -> {
-                // Accumulate the CTM down the spine for the cull test only:
+                // Accumulate the CTM down the spine for the cull test and the
+                // non-scaling stroke width:
                 // each child's cull basis is parentCtm composed with the
                 // child's node-local transform, in child-to-root order
                 // (Affine.times applies the right operand first). The stored

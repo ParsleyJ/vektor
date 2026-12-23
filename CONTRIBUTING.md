@@ -31,8 +31,10 @@ without any additional conditions. No separate CLA is required.
   run `./gradlew apiDump` and commit the updated `.api` files in the same
   commit.
 - **Public-API documentation** is enforced by a focused
-  [detekt](https://detekt.dev/) gate: every public symbol in the library and
-  samples modules must have KDoc. Run `./gradlew detekt` to check.
+  [detekt](https://detekt.dev/) gate. It checks public classes, functions and
+  properties in `src/*Main` across the five library modules and `vektor-samples`.
+  Overrides inherit documentation. Tests and generated sources are outside
+  this gate. Run `./gradlew detekt` to check.
 - **Size/complexity ratchet** (same detekt run): oversized units (long
   methods, huge files, deep nesting) fail the build. Pre-existing debt is
   grandfathered in `config/detekt/baseline.xml` — don't add to the baseline;

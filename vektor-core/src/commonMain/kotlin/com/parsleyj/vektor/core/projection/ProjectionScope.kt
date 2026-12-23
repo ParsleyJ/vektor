@@ -51,7 +51,7 @@ internal fun interface NodeLowering {
  *
  * @property ctx the per-invocation walk context (document, issue sink, cache-key constants).
  * @property parentCtm the accumulated parent CTM, used for the cull basis and
- *   for mapping stroke paint servers; never stored on a [Renderable].
+ *   the non-scaling stroke width; never stored on a [Renderable].
  * @property visited the ids on the current reference-resolution chain (clip,
  *   mask, `feImage`, marker), empty on the normal rendering walk.
  */
