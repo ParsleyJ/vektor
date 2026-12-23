@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
  * One paintable layer of a shape, as ordered by `paint-order`: the
  * element's fill, its stroke, or its markers.
@@ -22,7 +24,7 @@ package com.parsleyj.vektor.core.style
  * fill/stroke sequence honours the authored order; honouring the
  * [MARKERS] position in the paint loop is a no-op until markers land.
  *
- * @see com.parsleyj.vektor.core.style.SvgInitialValues.PAINT_ORDER
+ * @see com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.PAINT_ORDER
  * @see ResolvedStyle.paintOrder
  */
 public enum class PaintOrderSlot {

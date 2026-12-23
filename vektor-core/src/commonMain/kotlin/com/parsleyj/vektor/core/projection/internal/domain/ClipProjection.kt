@@ -19,7 +19,7 @@ import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.paint.DEFAULT_FONT_SIZE
+import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
@@ -37,8 +37,8 @@ import com.parsleyj.vektor.core.style.ClipValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ShapeRadius
-import com.parsleyj.vektor.core.style.SvgInitialValues
-import com.parsleyj.vektor.core.style.resolved
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.sqrt

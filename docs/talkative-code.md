@@ -104,7 +104,7 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   processor configuration, annotation keys and numeric literals are still checked.
 
   **Core and parser conventions:** `vektor-core` owns the writer-side spelling
-  of SVG/XML/CSS vocabulary. Use `StyleProps.kt` for CSS presentation names,
+  of SVG/XML/CSS vocabulary. Use `PresentationProps.kt` for CSS presentation names,
   core's internal declarations for tokens used across core (such as `#` in
   fragment references), and writer-internal names for tokens shared only by
   writer code. The writer and parser are separate Kotlin modules: the parser

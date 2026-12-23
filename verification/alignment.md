@@ -26,3 +26,9 @@ Main commits that land after the baseline, and when the oracle was re-recorded a
 
 | Main commit | Date | Summary | Affects comparison? | Re-recorded at |
 |---|---|---|---|---|
+| `3348057f` | 2026-12-16 | KDoc contracts, documentation paths and ADR sources | No: comments and documents only | Not yet |
+| `8684351a` | 2026-12-23 | Projection cache keyed on the parent transform and root `viewBox` | Only for one document projected under two transforms or viewBoxes, which the baseline can answer wrongly. No replay case shows it: replay passes with this commit merged | Not yet |
+| `e95f3d43` | 2026-12-23 | A slot whose anchor another slot replaced is reported apart (`SplicedTree.consumedAnchors`) | Only for overlapping slots: the baseline lists the anchor in `missingAnchors`. No replay case shows it: replay passes with this commit merged | Not yet |
+| `4b9327d7` | 2026-12-23 | SVG text is laid out and painted under one lock | Pixels: no. Timing: the text rows of `perf.sh` include taking the lock | Not yet |
+
+The oracle is recorded again once, at the final main.

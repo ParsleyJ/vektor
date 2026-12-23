@@ -33,7 +33,7 @@ public data class TextDecoration(
          * No decoration lines — the SVG/CSS initial value and the
          * resolved-boundary default when [Style.textDecoration] is `null`.
          *
-         * @see com.parsleyj.vektor.core.style.SvgInitialValues.TEXT_DECORATION
+         * @see com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.TEXT_DECORATION
          */
         public val NONE: TextDecoration = TextDecoration(underline = false, overline = false, lineThrough = false)
     }

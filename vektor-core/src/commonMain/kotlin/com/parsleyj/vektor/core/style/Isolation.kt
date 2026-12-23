@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
  * Whether an element forms a fresh, isolated compositing group for its
  * descendants' blending (`isolation`).
@@ -13,7 +15,7 @@ package com.parsleyj.vektor.core.style
  * **CSS-only.** Like [BlendMode], `isolation` is a pure CSS property with
  * NO presentation-attribute form: it takes effect only via `style=""` or
  * a CSS rule, never as a bare `isolation="isolate"` attribute. See
- * [com.parsleyj.vektor.core.style.SvgInitialValues.ISOLATION].
+ * [com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.ISOLATION].
  *
  * **NOT inherited.** Only the element's own authored value applies; the
  * cascade resolves it own-only (the [BaselineShift]/`transform-origin`
