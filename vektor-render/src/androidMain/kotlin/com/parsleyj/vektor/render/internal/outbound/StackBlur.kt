@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import com.parsleyj.vektor.render.ARGB_ALPHA_SHIFT
-import com.parsleyj.vektor.render.ARGB_GREEN_SHIFT
-import com.parsleyj.vektor.render.ARGB_RED_SHIFT
-import com.parsleyj.vektor.render.CHANNEL_MASK
+import com.parsleyj.vektor.render.internal.domain.ARGB_ALPHA_SHIFT
+import com.parsleyj.vektor.render.internal.domain.ARGB_GREEN_SHIFT
+import com.parsleyj.vektor.render.internal.domain.ARGB_RED_SHIFT
+import com.parsleyj.vektor.render.internal.domain.CHANNEL_MASK
 import kotlin.math.max
 import kotlin.math.min
 

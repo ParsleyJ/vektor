@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.domain
 
 // Bit shifts that place the alpha, red and green channels in a packed ARGB pixel.
 internal const val ARGB_ALPHA_SHIFT: Int = 24

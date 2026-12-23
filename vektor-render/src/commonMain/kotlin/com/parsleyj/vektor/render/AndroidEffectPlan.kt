@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.render.internal.domain.RENDER_EFFECT_MIN_API
 import kotlinx.collections.immutable.ImmutableList
 
 /**

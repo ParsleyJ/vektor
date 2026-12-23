@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.outbound
 
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.projection.Renderable

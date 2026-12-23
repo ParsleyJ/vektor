@@ -16,6 +16,10 @@ import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
+import com.parsleyj.vektor.render.internal.domain.androidDroppedPrimitiveIssue
+import com.parsleyj.vektor.render.internal.domain.collectAndroidDroppedFilterPrimitives
+import com.parsleyj.vektor.render.internal.domain.reportAndroidDroppedFilterPrimitives
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test

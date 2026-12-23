@@ -140,6 +140,11 @@ back within a lane from the latest commit.
 | Render | 66 / 1 → S5 43 / 1 → S6 22 / 0 → S7 0 / 0 |
 | Total | 141 / 5 → 0 / 0, in any interleaving of the two lanes |
 
+**S5 landed in two parts.** D1 was still open when the render lane reached it, and each of its options
+moves the rest of the row the same way. S6 and S7 therefore went first (66 / 1 → 45 / 0 → 23 / 0), then S5
+without `AndroidEffectPlan.kt`: 20 declarations, which leaves 3 / 0. Those three (`AndroidEffectPlan`,
+`ShadowGeometry`, `planAndroidEffect`) wait in their file for the ruling.
+
 **What can run in parallel.** The two lanes, with each other and with P5.1. Core, render and compose do
 not see each other's internals, so no Kotlin source file is in two of them. They meet only in
 `ReadabilityChecks.kt`, `config/detekt/*.xml`, `ownership-map.md` and `ARCHITECTURE.md`, on different
@@ -235,7 +240,7 @@ later code change restarts items 3 to 9 and the device runs it can affect.
 
 Taken as recommended: D2, D3, D4, D5, D6, D7, D10 and D11, all A. D5 follows the rule that the oracle
 is re-recorded only at phase boundaries, D10 the rule that a split must first show a violation the checks
-cannot express. Still open: **D1** (before S5), **D8** and **D9** (before the final evidence run).
+cannot express. Still open: **D1** (before the second part of S5), **D8** and **D9** (before the final evidence run).
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.domain
 
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
@@ -9,9 +9,8 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.forEachNode
-import com.parsleyj.vektor.render.internal.domain.EffectTriage
-import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
-import com.parsleyj.vektor.render.internal.domain.triageEffect
+import com.parsleyj.vektor.render.AndroidEffectPlan
+import com.parsleyj.vektor.render.planAndroidEffect
 
 // SVG element names used when reporting filter primitives dropped by the Android backend.
 private const val FE_TURBULENCE: String = "feTurbulence"
@@ -104,7 +103,8 @@ internal fun androidDroppedFilterPrimitives(
  * mask content — deduplicated across the whole document.
  *
  * This is the "once per dropped primitive per DOCUMENT" aggregation the
- * prepare-time reporting seam ([reportDroppedEffectPrimitives]) emits from;
+ * prepare-time reporting seam
+ * ([com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives]) emits from;
  * pure and common so it is testable without an Android runtime.
  */
 internal fun collectAndroidDroppedFilterPrimitives(
