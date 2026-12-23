@@ -27,6 +27,7 @@ private const val CASE_SCENE_CACHE_AXES: String = "scene/cache-axes"
 private const val CASE_ASSET_FIRST_FRAME: String = "asset/first-frame"
 private const val CASE_SLOTS_REPLACEMENT_BOX: String = "slots/replacement-box"
 private const val CASE_TEXT_DEFAULT_AND_EXPLICIT: String = "text/default-and-explicit"
+private const val CASE_CORPUS_RESVG_SUITE: String = "corpus/resvg-suite"
 
 private const val STEP_CASE: String = "case"
 private const val KIND_CRASH: String = "crash"
@@ -62,10 +63,14 @@ private const val CHILDREN_PREFIX: String = " children="
 private const val SOURCE_PREFIX: String = " source="
 private const val UNDERLYING_PREFIX: String = " underlying="
 
-/** One scenario: reads only from its fixture directory and writes only rows. */
+/**
+ * One scenario: reads only from its input directory and writes only rows. The input is
+ * `fixtures/<name>` unless [inputDir] picks a directory of the root under test.
+ */
 internal class ReplayCase(
     internal val name: String,
     internal val run: suspend (fixture: File, trace: Trace) -> Unit,
+    internal val inputDir: (fixtures: File, root: File) -> File = { fixtures, _ -> File(fixtures, name) },
 )
 
 /** Fixed order; the comparator relies on names, not on this order. */
@@ -77,6 +82,7 @@ internal val REPLAY_CASES: List<ReplayCase> =
         ReplayCase(CASE_ASSET_FIRST_FRAME, ::assetFirstFrame),
         ReplayCase(CASE_SLOTS_REPLACEMENT_BOX, ::slotsReplacementBox),
         ReplayCase(CASE_TEXT_DEFAULT_AND_EXPLICIT, ::textDefaultAndExplicit),
+        ReplayCase(CASE_CORPUS_RESVG_SUITE, ::corpusResvgSuite) { _, root -> resvgSuiteTests(root) },
     )
 
 /**
