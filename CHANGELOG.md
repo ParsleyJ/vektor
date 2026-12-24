@@ -89,6 +89,13 @@ any artifact publishing happen separately.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
   - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
+- On Android, a group with `opacity` keeps it when its filter changes nothing (a zero blur or
+  morphology radius) or uses a primitive that Android does not draw. It was fully opaque.
+- On Android below 12, and in headless rasterization on any version, the time a blur takes
+  depends on the size of its layer only. It also grew with `stdDeviation`, to seconds or
+  more for a value of a million.
+- On Android, a JPEG with an EXIF orientation is drawn turned, and its width and height are
+  those of the turned picture, as on the other platforms.
 
 ### Added — core capabilities
 

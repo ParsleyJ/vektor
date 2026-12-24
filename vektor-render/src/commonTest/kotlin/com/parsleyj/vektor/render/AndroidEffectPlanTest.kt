@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.render.internal.domain.AndroidEffectPlan
@@ -11,6 +13,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
+private val LAYER_BOUNDS = Rect(0f, 0f, 16f, 4f)
+
 /**
  * Specification for [planAndroidEffect], which must:
  *   - branch on `hardwareAccelerated && apiLevel >= 31` → [AndroidEffectPlan.RenderNode]
@@ -18,6 +22,25 @@ import kotlin.test.assertNull
  *   - map [RenderEffectSpec.DropShadow] to (σ, σ) + [ShadowGeometry](dx, dy, color)
  */
 class AndroidEffectPlanTest {
+    // -------------------------------------------------------------------------
+    // T0 — Morphology radii end at the layer: a kernel as wide as the layer
+    // already reaches every pixel of it.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `T0a morphology radius is at most the layer on each axis`() {
+        val plan =
+            planAndroidEffect(
+                effect = RenderEffectSpec.Morphology(MorphologyOperator.Dilate, rx = 6f, ry = 1_000_000f),
+                bounds = LAYER_BOUNDS,
+                hardwareAccelerated = false,
+                apiLevel = 33,
+            )
+        val morphology = assertIs<AndroidEffectPlan.Morphology>(plan)
+        assertEquals(6f, morphology.rx, "a radius inside the layer is kept")
+        assertEquals(LAYER_BOUNDS.height, morphology.ry, "a radius beyond the layer ends at its height")
+    }
+
     // -------------------------------------------------------------------------
     // T1 — Path selection: parametrised four-way table
     //
@@ -30,6 +53,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = blurSpec(4f),
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
@@ -41,6 +65,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = blurSpec(4f),
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 30,
             )
@@ -52,6 +77,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = blurSpec(4f),
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = false,
                 apiLevel = 33,
             )
@@ -63,6 +89,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = blurSpec(4f),
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = false,
                 apiLevel = 24,
             )
@@ -80,6 +107,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = blurSpec(2f),
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 30,
             )
@@ -91,6 +119,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = blurSpec(2f),
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
@@ -110,6 +139,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = blurSpec(sigma),
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
@@ -128,6 +158,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = blurSpec(sigma),
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = false,
                 apiLevel = 24,
             )
@@ -145,6 +176,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = blurSpec(5f),
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
@@ -157,6 +189,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = blurSpec(5f),
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = false,
                 apiLevel = 24,
             )
@@ -177,6 +210,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = spec,
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
@@ -200,6 +234,7 @@ class AndroidEffectPlanTest {
         val plan =
             planAndroidEffect(
                 effect = spec,
+                bounds = LAYER_BOUNDS,
                 hardwareAccelerated = false,
                 apiLevel = 24,
             )
