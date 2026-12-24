@@ -41,6 +41,14 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.sqrt
 
 /**
+ * How many levels of nesting are read, the root `<svg>` being the first; what
+ * lies deeper is skipped. Reading, projecting, drawing and writing all recurse
+ * over the tree, and with all effects on every level drawing takes more than
+ * half of a 1 MB stack at this depth.
+ */
+internal const val MAX_NESTING_LEVELS: Int = 256
+
+/**
  * The viewport reference axis for percentage coordinate resolution
  * (SVG §7.10): x-coordinates and widths scale the viewport WIDTH,
  * y-coordinates and heights the HEIGHT, radii/other distances the
@@ -121,6 +129,10 @@ internal class ParseContext(
      * See [currentViewport]/[pushViewport]/[popViewport]/[readCoordAttr].
      */
     private val viewportStack = ArrayDeque<Size>()
+
+    /** Levels of the built tree that are open at the cursor, the root `<svg>` included. */
+    private var openLevels = 1
+    private var isDepthReported = false
     internal val styleReader: StyleAttributeReader =
         StyleAttributeReader(pull::attribute) { message ->
             recordIssue(Severity.Warning, message, currentLoc())
@@ -631,6 +643,48 @@ internal class ParseContext(
     // --- the recursion driver + dispatch ---
 
     /**
+     * Read the child element whose START is current with [read] — or, when it
+     * lies deeper than [MAX_NESTING_LEVELS], skip it with everything in it.
+     *
+     * Every reader that descends from an element into its children goes through
+     * here, so none of them can overflow the stack on a deeply nested file.
+     */
+    internal fun <T> readChildElement(read: () -> List<T>): List<T> {
+        if (openLevels >= MAX_NESTING_LEVELS) {
+            reportTooDeep()
+            if (!pull.selfClose) {
+                skipToMatchingEnd(pull.name)
+            }
+            return emptyList()
+        }
+        return descend(levels = 1, read)
+    }
+
+    /** Run [read] with [levels] more levels of the built tree open around the cursor. */
+    internal fun <T> descend(
+        levels: Int,
+        read: () -> T,
+    ): T {
+        openLevels += levels
+        val result = read()
+        openLevels -= levels
+        return result
+    }
+
+    /** Record that content below [MAX_NESTING_LEVELS] was skipped, once per document. */
+    internal fun reportTooDeep() {
+        if (isDepthReported) {
+            return
+        }
+        isDepthReported = true
+        recordIssue(
+            Severity.Error,
+            "nested more than $MAX_NESTING_LEVELS levels deep; everything below that level is skipped",
+            source = currentLoc(),
+        )
+    }
+
+    /**
      * The shared container pattern: read the common id/style/transform of
      * the current START, then (unless self-closing) recurse into [name]'s
      * children, and hand both to [build]. Collapses the five container
@@ -667,7 +721,7 @@ internal class ParseContext(
         while (pull.next() != XmlEvent.EOF) {
             when (pull.event) {
                 XmlEvent.START -> {
-                    out.addAll(parseStartTag())
+                    out.addAll(readChildElement(::parseStartTag))
                 }
 
                 XmlEvent.END -> {

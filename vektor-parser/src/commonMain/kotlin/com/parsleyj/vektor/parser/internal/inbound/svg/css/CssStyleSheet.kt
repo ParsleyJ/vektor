@@ -41,12 +41,21 @@ private const val UNIVERSAL_SELECTOR = "*"
  *   rules get [startOrder]+1, [startOrder]+2, etc.
  * @param startsInDataUri whether an earlier rule's braces cut a data URI open, so that
  *   [text] can be a piece of its payload; see [CssDeclaration.followsDataUri].
+ * @param levelsLeft how many levels of nested at-rule blocks are read; a
+ *   deeper block is skipped.
+ * @param onTooDeep called for each block skipped for its depth.
  */
 internal fun parseStyleSheet(
     text: String,
     startOrder: Int,
     startsInDataUri: Boolean = false,
+    levelsLeft: Int,
+    onTooDeep: () -> Unit,
 ): List<CssRule> {
+    if (levelsLeft < 0) {
+        onTooDeep()
+        return emptyList()
+    }
     val stripped = stripCssComments(text)
     val rules = mutableListOf<CssRule>()
     var order = startOrder
@@ -65,7 +74,7 @@ internal fun parseStyleSheet(
             pos = mediaBody.second
             if (resolveMediaType(selectorText) != MediaType.Print) {
                 // Screen or All: recursively parse the inner rule set.
-                val innerRules = parseStyleSheet(mediaBody.first, order, dataUriCut)
+                val innerRules = parseStyleSheet(mediaBody.first, order, dataUriCut, levelsLeft - 1, onTooDeep)
                 rules.addAll(innerRules)
                 order += innerRules.size
             }
@@ -83,11 +92,7 @@ internal fun parseStyleSheet(
         // Expand comma-separated selector list
         val selectorParts = selectorText.split(',')
         for (selectorPart in selectorParts) {
-            val trimmed = selectorPart.trim()
-            if (trimmed.isEmpty()) {
-                continue
-            }
-            val selector = parseCssSelector(trimmed) ?: continue
+            val selector = parseCssSelector(selectorPart) ?: continue
             rules.add(CssRule(selector, declarations, order++))
         }
     }

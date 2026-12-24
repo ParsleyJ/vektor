@@ -72,6 +72,17 @@ any artifact publishing happen separately.
   Text in a data URI that is not encoded (SVG or CSS source), or that follows a scheme
   written with CSS escapes, can still show in pieces of up to 60 characters. The names in
   `unsupportedFeatures()` and in the error for an unknown page are cut in the same way.
+- Files that nest elements without bound, or whose `<use>` references multiply, no longer
+  end the process with a stack overflow or out-of-memory error. The parser reads 256
+  levels of nested elements, a nested `<svg>` counting as three, and as many nested style
+  sheet blocks; what lies deeper is skipped. The `<use>` references of a document may
+  create 75,000 elements, plus four for each `<use>` and two for each element it
+  contains, and a tree of 256 levels; references beyond that are not drawn. Each limit
+  reports one Error issue, so a file that is nested too deep throws with `strict = true`.
+  Markers, patterns, masks, clip paths, `<tref>` and `feImage` references that multiply
+  have no limit yet. Embedded SVG pictures have no common one: each gets its own.
+- A `feTurbulence` with a very high `numOctaves` draws the picture that 20 octaves give,
+  instead of failing or losing parts of it.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid

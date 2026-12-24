@@ -28,6 +28,9 @@ import kotlinx.collections.immutable.persistentListOf
 
 private const val NESTED_VIEWPORT_CLIP_ID_PREFIX = "__vektor-nested-svg-viewport-"
 
+/** The most groups [buildNestedSvgWrapper] puts between a nested `<svg>` and its children. */
+private const val NESTED_SVG_INNER_LEVELS = 2
+
 // Container handlers (split from ElementHandlers.kt): the grouping and
 // viewport-establishing elements — root/nested `<svg>`, `<g>`, `<a>`,
 // `<switch>`, `<defs>`, `<symbol>` — plus the nested-`<svg>` lowering helpers.
@@ -83,20 +86,22 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
     val childViewport = viewBox?.let { Size(it.width, it.height) } ?: viewport
     childViewport?.let(ctx::pushViewport)
     val wrapper =
-        ctx.parseContainer(SVG_ELEMENT) { children, common ->
-            buildNestedSvgWrapper(
-                children = children,
-                common = common,
-                originX = originX,
-                originY = originY,
-                fit =
-                    if (viewBox != null && viewport != null) {
-                        viewBoxFit(viewBox, viewport, par)
-                    } else {
-                        Affine.identity()
-                    },
-                viewport = viewport?.let { NestedSvgViewport(it, viewBox, par, sizeAuthored) },
-            )
+        ctx.descend(NESTED_SVG_INNER_LEVELS) {
+            ctx.parseContainer(SVG_ELEMENT) { children, common ->
+                buildNestedSvgWrapper(
+                    children = children,
+                    common = common,
+                    originX = originX,
+                    originY = originY,
+                    fit =
+                        if (viewBox != null && viewport != null) {
+                            viewBoxFit(viewBox, viewport, par)
+                        } else {
+                            Affine.identity()
+                        },
+                    viewport = viewport?.let { NestedSvgViewport(it, viewBox, par, sizeAuthored) },
+                )
+            }
         }
     childViewport?.let { ctx.popViewport() }
     return if (disabled) {
