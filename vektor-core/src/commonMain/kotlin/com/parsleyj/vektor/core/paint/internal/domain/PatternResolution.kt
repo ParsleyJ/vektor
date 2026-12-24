@@ -77,7 +77,9 @@ internal fun resolvePattern(
     // is folded into [transform] below, not into the rect itself.
     val tileRect = Rect(resolvedX, resolvedY, resolvedWidth, resolvedHeight)
 
-    // -- 4. transform = OBB-bbox-map(bounds) ∘ patternTransform --
+    // -- 4. transform = patternTransform ∘ OBB-bbox-map(bounds) --
+    // The SVG text puts patternTransform inside the box map, as for gradients. Chrome and
+    // resvg resolve the tile in user space first and transform it there, and so does this.
     val obbCtm =
         when (units) {
             PatternUnits.OBJECT_BOUNDING_BOX -> {
@@ -89,10 +91,10 @@ internal fun resolvePattern(
             }
         }
     val patTransform = merged.patternTransform ?: Affine.identity()
-    val transform = obbCtm * patTransform
+    val transform = patTransform * obbCtm
 
-    // Singular guard: if the 2×2 part has zero determinant, the pattern transform is non-invertible.
-    if (transform.a * transform.d - transform.c * transform.b == 0f) {
+    // Singular guard on each factor: rounding in their product can hide a zero determinant.
+    if (isSingular(patTransform) || isSingular(obbCtm)) {
         onIssue.report(
             SvgIssue(Severity.Warning, "pattern has a non-invertible transform; painting nothing", null),
         )
@@ -104,7 +106,7 @@ internal fun resolvePattern(
     val tile =
         projectTileChildren(
             tile = merged.tile,
-            contentCtm = tileContentCtm(contentUnits, bounds, obbCtm, transform),
+            contentCtm = tileContentCtm(contentUnits, bounds, patTransform),
             doc = doc,
             onIssue = onIssue,
             visited = visited,
@@ -123,23 +125,23 @@ internal fun resolvePattern(
  * The scale that lays tile content out along the two transformed edges of the
  * tile. The shader supplies the origin, rotation, shear and reflection.
  *
- * [transform] already includes [obbCtm], the bounding-box map of the pattern
- * units. Its box dimensions are divided out here: user-space content does not
- * grow with the box, and fractional content is multiplied by them once.
+ * Only fractional content grows with the box. User-space content takes the scale
+ * of [patternTransform] alone, whatever the units of the tile itself.
  */
 private fun tileContentCtm(
     contentUnits: PatternContentUnits,
     bounds: Rect,
-    obbCtm: Affine,
-    transform: Affine,
+    patternTransform: Affine,
 ): Affine {
-    val sx = hypot(transform.a, transform.b) / obbCtm.a
-    val sy = hypot(transform.c, transform.d) / obbCtm.d
+    val sx = hypot(patternTransform.a, patternTransform.b)
+    val sy = hypot(patternTransform.c, patternTransform.d)
     return when (contentUnits) {
         PatternContentUnits.USER_SPACE_ON_USE -> Affine.scale(sx, sy)
         PatternContentUnits.OBJECT_BOUNDING_BOX -> Affine.scale(sx * bounds.width, sy * bounds.height)
     }
 }
+
+private fun isSingular(map: Affine): Boolean = map.a * map.d - map.c * map.b == 0f
 
 /**
  * First-set-wins merge of [start]'s attribute chain down its [SvgPattern.href]

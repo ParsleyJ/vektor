@@ -119,8 +119,8 @@ public sealed interface ResolvedPaint {
      * stops / spread). [tile] is the tile content already lowered to
      * [Renderable]s (a nested pattern fill on a tile child carries its own
      * nested [Pattern]); [tileRect] is the tile box in the units chosen at
-     * resolution; [transform] is the shader's local matrix (units mapping ∘
-     * patternTransform); [alpha] is the composed paint opacity applied as a
+     * resolution; [transform] is the shader's local matrix (patternTransform ∘
+     * units mapping); [alpha] is the composed paint opacity applied as a
      * uniform layer alpha (per-paint, same contract as [Gradient.alpha]).
      *
      * **Coordinate system of [tile].** The origin is the top-left corner of
@@ -136,7 +136,8 @@ public sealed interface ResolvedPaint {
      *
      * @property tile the recursively-projected content of one tile.
      * @property tileRect the tile box the renderer repeats, before [transform].
-     * @property transform the shader's local matrix (units mapping ∘ patternTransform).
+     * @property transform the shader's local matrix (patternTransform ∘ units mapping):
+     *   patternTransform acts in the painted shape's user space.
      * @property alpha composed paint opacity applied as a uniform layer alpha.
      */
     public data class Pattern(

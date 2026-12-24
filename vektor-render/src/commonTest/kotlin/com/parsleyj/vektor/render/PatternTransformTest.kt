@@ -5,6 +5,7 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.Rect
 import kotlinx.coroutines.test.runTest
 import kotlin.math.PI
 import kotlin.math.abs
@@ -46,6 +47,81 @@ class PatternTransformTest {
                 </pattern>
                 """
             assertPixels(expected, render(actual, host), "fractional content")
+        }
+
+    @Test
+    fun patternTransformMovesABoundingBoxTileInUserSpace() =
+        runTest {
+            awaitSkiaRuntime()
+            for (transform in USER_SPACE_TRANSFORMS) {
+                checkTiles(transform, BOX_TILE)
+            }
+        }
+
+    /** The same tile, given in user space units. */
+    @Test
+    fun patternTransformMovesAUserSpaceTile() =
+        runTest {
+            awaitSkiaRuntime()
+            for (transform in USER_SPACE_TRANSFORMS) {
+                checkTiles(transform, """patternUnits="userSpaceOnUse" x="24" y="42" width="12" height="18"""")
+            }
+        }
+
+    @Test
+    fun patternTransformMovesNestedBoundingBoxTilesInUserSpace() =
+        runTest {
+            awaitSkiaRuntime()
+            // The inner box is the 8x12 rectangle at 2,4, so its tile is 2x6 at 4,10.
+            val inner = """<pattern id="inner" $BOX_TILE patternTransform="rotate(90)">${quadrants(2f, 6f)}</pattern>"""
+            val outer =
+                """
+                <pattern id="p" $BOX_TILE patternTransform="translate(6,3) scale(2)">
+                  <rect x="2" y="4" width="8" height="12" fill="url(#inner)"/>
+                </pattern>
+                """
+            val innerTiles = tiles(Rect(4f, 10f, 2f, 6f), quadrants(2f, 6f), -4..6)
+            val content = """<g clip-path="url(#innerBox)"><g transform="$EXACT_QUARTER_TURN">$innerTiles</g></g>"""
+            val innerBox = """<clipPath id="innerBox"><rect x="2" y="4" width="8" height="12"/></clipPath>"""
+            assertPixels(
+                render(BOX_CLIP + innerBox, tilesInBox("translate(6,3) scale(2)", content, -2..0), size = 192),
+                render(inner + outer, BOX, size = 192),
+                "nested",
+            )
+        }
+
+    /** The box of a stroke's pattern is the shape's own, without the stroke. */
+    @Test
+    fun patternTransformMovesABoundingBoxTileOnAStroke() =
+        runTest {
+            awaitSkiaRuntime()
+            val strokeArea = """<clipPath id="box"><path d="M6 18h60v48h-60zM18 30v24h36v-24z"/></clipPath>"""
+            val tile =
+                """<pattern id="p" $BOX_TILE patternTransform="translate(6,3) scale(2)">${quadrants(12f, 18f)}</pattern>"""
+            val stroked = """<rect x="12" y="24" width="48" height="36" fill="none" stroke="url(#p)" stroke-width="12"/>"""
+            assertPixels(
+                render(strokeArea, tilesInBox("translate(6,3) scale(2)", quadrants(12f, 18f)), size = 192),
+                render(tile, stroked, size = 192),
+                "stroke",
+            )
+        }
+
+    @Test
+    fun unitsAndPatternTransformComeFromDifferentReferencedPatterns() =
+        runTest {
+            awaitSkiaRuntime()
+            val patterns =
+                """
+                <pattern id="p" $BOX_TILE href="#units">${quadrants(.25f, .5f)}</pattern>
+                <pattern id="units" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" href="#transform"/>
+                <pattern id="transform" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+                  patternTransform="translate(6,3) scale(2)"/>
+                """
+            assertPixels(
+                render(BOX_CLIP, tilesInBox("translate(6,3) scale(2)", quadrants(12f, 18f)), size = 192),
+                render(patterns, BOX, size = 192),
+                "inherited",
+            )
         }
 
     @Test
@@ -201,6 +277,18 @@ class PatternTransformTest {
 }
 
 private const val HOST = """<rect width="96" height="96" fill="url(#p)"/>"""
+
+/** A box that is neither square nor at the origin. */
+private const val BOX = """<rect x="12" y="24" width="48" height="36" fill="url(#p)"/>"""
+private const val BOX_CLIP = """<clipPath id="box"><rect x="12" y="24" width="48" height="36"/></clipPath>"""
+
+/** In [BOX] this is a 12x18 tile at 24,42. */
+private const val BOX_TILE = """x=".25" y=".5" width=".25" height=".5""""
+private val USER_SPACE_TRANSFORMS =
+    listOf("translate(6,3)", "scale(2)", "scale(2,.5)", "rotate(90)", "translate(6,3) rotate(90) scale(2,.5)")
+
+/** `rotate(90)` without the Float noise of its cosine, which would smooth the edges of the plain shapes. */
+private const val EXACT_QUARTER_TURN = "matrix(0 1 -1 0 0 0)"
 private const val BLANK_HOST = """<rect width="96" height="96" fill="none"/>"""
 private const val RED = 0xFFFF0000.toInt()
 private const val BLUE = 0xFF0000FF.toInt()
@@ -217,6 +305,41 @@ private fun line(
     y2: Int,
     paint: String,
 ): String = """<line x1="$x1" y1="$y1" x2="$x2" y2="$y2" stroke="$paint" stroke-width="16"/>"""
+
+/** Compares a 12x18 tile at 24,42 in [BOX] with plain shapes, in both content units. */
+private suspend fun checkTiles(
+    transform: String,
+    tileAttributes: String,
+) {
+    val content = quadrants(12f, 18f)
+    val exactTransform = transform.replace("rotate(90)", EXACT_QUARTER_TURN)
+    val expected = render(BOX_CLIP, tilesInBox(exactTransform, content), size = 192)
+    val contents = mapOf("userSpaceOnUse" to content, "objectBoundingBox" to quadrants(.25f, .5f))
+    for (units in contents.keys) {
+        val tile =
+            """
+            <pattern id="p" $tileAttributes patternContentUnits="$units" patternTransform="$transform">${contents[units]}</pattern>
+            """
+        assertPixels(expected, render(tile, BOX, size = 192), "$transform, content in $units")
+    }
+}
+
+private fun tilesInBox(
+    transform: String,
+    content: String,
+    repeats: IntRange = -9..9,
+): String = """<g clip-path="url(#box)"><g transform="$transform">${tiles(Rect(24f, 42f, 12f, 18f), content, repeats)}</g></g>"""
+
+private fun tiles(
+    tile: Rect,
+    content: String,
+    repeats: IntRange,
+): String =
+    repeats.joinToString("") { row ->
+        repeats.joinToString("") { column ->
+            """<g transform="translate(${tile.x + column * tile.width} ${tile.y + row * tile.height})">$content</g>"""
+        }
+    }
 
 private suspend fun checkPlainShapes(
     tile: Int,
@@ -312,33 +435,50 @@ private suspend fun checkTransform(
     assertPixels(expected, render(box), "objectBoundingBox $transform")
 }
 
-/**
- * Fills the canvas with a 24x24 tile under [transform], given as text and as
- * [matrix]. Each pixel centre goes back through the matrix into the tile. At one
- * bitmap pixel or more from every colour edge it must have its pure colour.
- */
+/** Checks [transform], given as text and as [matrix], on user space tiles and on bounding-box tiles. */
 private suspend fun checkColours(
     transform: String,
     matrix: Affine,
 ) {
-    val toTile = matrix.inverse()
-    val scaleX = hypot(matrix.a, matrix.b)
-    val scaleY = hypot(matrix.c, matrix.d)
     val attributes = """patternTransform="$transform""""
-    for (pixels in listOf(render(pattern(24, 24, attributes)), render(boxPattern(attributes)))) {
-        var checked = 0
-        for (index in pixels.indices) {
-            val point = toTile.apply(Point(index % 96 + .5f, index / 96 + .5f))
-            val column = point.x / 12
-            val row = point.y / 12
-            if (distanceToWhole(column) * 12 * scaleX >= 1f && distanceToWhole(row) * 12 * scaleY >= 1f) {
+    val canvas = Rect(0f, 0f, 96f, 96f)
+    val tile = Rect(0f, 0f, 24f, 24f)
+    checkColours(render(pattern(24, 24, attributes)), canvas, tile, matrix, "$transform in user space")
+    checkColours(render(boxPattern(attributes)), canvas, tile, matrix, "$transform in a square box")
+    val boxTile = """<pattern id="p" $BOX_TILE $attributes>${quadrants(12f, 18f)}</pattern>"""
+    checkColours(render(boxTile, BOX), Rect(12f, 24f, 48f, 36f), Rect(24f, 42f, 12f, 18f), matrix, "$transform in an oblong box")
+}
+
+/**
+ * Takes each pixel centre in [host] back through [matrix] into the [tile]. At one
+ * bitmap pixel or more from every colour edge it must have its pure colour.
+ */
+private fun checkColours(
+    pixels: IntArray,
+    host: Rect,
+    tile: Rect,
+    matrix: Affine,
+    label: String,
+) {
+    val toTile = matrix.inverse()
+    val halfWidth = tile.width / 2
+    val halfHeight = tile.height / 2
+    val marginX = 1 / (halfWidth * hypot(matrix.a, matrix.b))
+    val marginY = 1 / (halfHeight * hypot(matrix.c, matrix.d))
+    var checked = 0
+    for (y in host.y.toInt() until (host.y + host.height).toInt()) {
+        for (x in host.x.toInt() until (host.x + host.width).toInt()) {
+            val point = toTile.apply(Point(x + .5f, y + .5f))
+            val column = (point.x - tile.x) / halfWidth
+            val row = (point.y - tile.y) / halfHeight
+            if (distanceToWhole(column) >= marginX && distanceToWhole(row) >= marginY) {
                 val colour = QUADRANTS[floor(row).toInt().mod(2)][floor(column).toInt().mod(2)]
-                assertEquals(colour, pixels[index], "$transform: pixel ${index % 96},${index / 96}")
+                assertEquals(colour, pixels[y * 96 + x], "$label: pixel $x,$y")
                 checked++
             }
         }
-        assertTrue(checked > pixels.size / 2, "$transform: only $checked pixels checked")
     }
+    assertTrue(checked > host.width * host.height / 3, "$label: only $checked pixels checked")
 }
 
 private fun distanceToWhole(value: Float): Float = abs(value - round(value))

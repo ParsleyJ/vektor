@@ -73,6 +73,19 @@ class PatternUnitsResolutionTest {
     }
 
     @Test
+    fun `patternTransform applies in user space after the bounding box map`() {
+        val translate = Affine.translate(5f, 0f)
+        val doc =
+            docWithPattern(
+                width = Length(0.25f, LengthUnit.USER),
+                height = Length(0.25f, LengthUnit.USER),
+                patternTransform = translate,
+            )
+        val pattern = assertIs<ResolvedPaint.Pattern>(resolvePat(doc, bounds = Rect(10f, 20f, 40f, 30f)).paint)
+        assertEquals(translate * Affine.translate(10f, 20f) * Affine.scale(40f, 30f), pattern.transform)
+    }
+
+    @Test
     fun `patternUnits userSpaceOnUse - transform is just patternTransform`() {
         val translate = Affine.translate(3f, 7f)
         val doc =

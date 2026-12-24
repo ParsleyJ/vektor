@@ -80,6 +80,11 @@ any artifact publishing happen separately.
   own position and transform and the average scale of its ancestors. It does not see the
   rotation or offset of an ancestor. Under an uneven scale, such as `scale(2,1)` or
   `preserveAspectRatio="none"`, it can also smooth tiles that do fall on whole pixels.
+- `patternTransform` now acts in user space on a pattern with
+  `patternUnits="objectBoundingBox"`, the default, as in Chrome and resvg, although the
+  text of the standard puts it inside the bounding box. Before, it acted there:
+  `translate(5,0)` moved the tiles by five box widths, and a rotation skewed them in a box
+  that is not square. `ResolvedPaint.Pattern.transform` holds the new order.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid

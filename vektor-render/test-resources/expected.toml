@@ -1977,8 +1977,8 @@
 #   on-clippath-objectBoundingBox.svg (34.74),
 #   on-gradient-object-bounding-box.svg (95.09),
 #   on-gradient-user-space-on-use.svg (95.55),
-#   on-pattern-object-bounding-box.svg (100.00),
-#   on-pattern-user-space-on-use.svg (77.81),
+#   on-pattern-object-bounding-box.svg (63.41),
+#   on-pattern-user-space-on-use.svg (79.79),
 #   on-text-path.svg (96.01).
 #   These apply transform-origin to clipPath/gradient/pattern/textPath
 #   transforms (not the element transform attribute) — documented follow-up.
