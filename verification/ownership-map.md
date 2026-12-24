@@ -189,7 +189,7 @@ The replay and performance harnesses import only public symbols (`spliceSlots`, 
 | `core.path` | 5 | `PathData`, length functions, arcs, marker vertices | Public API |
 | `core.path.internal.domain` | 3 | Path and stroke bounds, flattening, shape builders | Internal |
 | `core.projection` | 8 | `Renderable` and its kinds, clip, mask and filter specs, `hitTest`, `SlotSplice` | Public API |
-| `core.projection.internal.domain` | 27 | `ExpandUses`, projection walk, per-concern projections, `FilterGraphBuilder`, `ProjectionCache`, defs epoch, culling, hit tests per shape, `ToCanvas` | Internal |
+| `core.projection.internal.domain` | 28 | `ExpandUses` and its limits, projection walk, per-concern projections, `FilterGraphBuilder`, `ProjectionCache`, defs epoch, culling, hit tests per shape, `ToCanvas` | Internal |
 | `core.style` | 23 | `Style`, property value types, `ResolvedStyle` | Public API |
 | `core.style.internal.domain` | 3 | `CascadeStyle`, presentation-property table and accumulator, style defaults | Internal |
 | `core.writer.internal.inbound` | 11 | SVG serialization | Internal |
@@ -332,6 +332,7 @@ Every production field-level `var`, mutable collection, lock or cache outside a 
 | `MiterAccumulator` (`path/internal/domain/ShapeGeometry.kt:205`) | 208-211 | vars | scratch | Per miter bounds |
 | `JoinWalker` (`path/internal/domain/ShapeGeometry.kt:240`) | 241-249 | vars | scratch | Per join walk |
 | `DefsEpochAccumulator` (`projection/internal/domain/DefsEpoch.kt:59`) | `combined` (60) | var | scratch | Per epoch |
+| `Expansion` (`projection/internal/domain/UseExpansionLimits.kt:68`) | 73-78 | vars | scratch | Per `ExpandUses` run |
 | `PenCarry` (`projection/internal/domain/TextFlattening.kt:214`), `CharPositioning` (228) | 215-218; `consumed` (235) | vars | scratch | Per text run |
 | `MarkerInsertion` (`projection/SlotSplice.kt:174`) | 178-190 | collections | scratch | Per splice |
 | `ClipLifter` (`projection/SlotSplice.kt:397`) | `unliftable` (400) | set | scratch | Per splice |
@@ -344,8 +345,8 @@ Every production field-level `var`, mutable collection, lock or cache outside a 
 | Owner (file:line) | Members | Category | Lifetime |
 | --- | --- | --- | --- |
 | `DocumentScope`, `ContainerScope`, `TextScope`, `GradientScope` (`build/BuildDsl.kt:39,92,132,179`); `PathScope` (`build/PathBuild.kt:33`); `TransformScope` (`build/TransformBuild.kt:11`); `StyleScope` (`build/StyleBuild.kt:24`) | one var or list each | scratch | One DSL block |
-| `CharCursor` (`parser/internal/inbound/svg/xml/CharCursor.kt:18`), `SpecificityAccumulator` (`CssCascade.kt:52`), `StyleCascadeFolder` (`CssCascade.kt:315`), `SelectorScanner` (`CssStyleSheet.kt:392`), `StopStyleAccumulator` (`GradientPatternHandlers.kt:282`), `SolidColorStyleAccumulator` (`GradientPatternHandlers.kt:356`) | vars | scratch | Per parse / selector / element |
-| `ParseContext` (`parser/internal/inbound/svg/handlers/ParseContext.kt:99`) | 113, 120, 132, 133, 152, 163-165 | scratch | One per `SvgParser` (per document) |
+| `CharCursor` (`parser/internal/inbound/svg/xml/CharCursor.kt:18`), `SpecificityAccumulator` (`CssCascade.kt:52`), `StyleCascadeFolder` (`CssCascade.kt:315`), `SelectorScanner` (`CssStyleSheet.kt:397`), `StopStyleAccumulator` (`GradientPatternHandlers.kt:282`), `SolidColorStyleAccumulator` (`GradientPatternHandlers.kt:356`) | vars | scratch | Per parse / selector / element |
+| `ParseContext` (`parser/internal/inbound/svg/handlers/ParseContext.kt:107`) | 121, 128, 131, 132, 144, 145, 164, 175-177 | scratch | One per `SvgParser` (per document) |
 | `XmlPull` (`parser/internal/inbound/svg/xml/XmlPull.kt:59`) | 62-108 | scratch | Per parse |
 
 ### vektor-render

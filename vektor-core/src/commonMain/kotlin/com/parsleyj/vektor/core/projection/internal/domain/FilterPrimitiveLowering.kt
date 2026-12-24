@@ -16,6 +16,13 @@ import com.parsleyj.vektor.core.projection.RenderEffectSpec
 /** Upper bound of SVG's feSpecularLighting specularExponent. */
 private const val MAX_SPECULAR_EXPONENT: Float = 128f
 
+/**
+ * Each octave adds half the amplitude of the one before, so further ones no
+ * longer show in 8-bit channels. Skia draws only part of the noise at 128
+ * octaves and refuses 256.
+ */
+private const val MAX_TURBULENCE_OCTAVES: Int = 20
+
 // Primitive lowering (split from FilterProjection.kt): one
 // FilterPrimitive to one RenderEffectSpec, including the feImage raster /
 // fragment split and the objectBoundingBox light-source scaling.
@@ -218,7 +225,7 @@ internal fun primitiveToSpec(
                 baseFrequencyY = primitive.baseFrequencyY,
                 // Skia rejects negative octave counts with a native crash;
                 // 0 renders the same empty noise as resvg.
-                numOctaves = primitive.numOctaves.coerceAtLeast(0),
+                numOctaves = primitive.numOctaves.coerceIn(0, MAX_TURBULENCE_OCTAVES),
                 seed = primitive.seed,
                 stitchTiles = primitive.stitchTiles,
                 fractalNoise = primitive.fractalNoise,
