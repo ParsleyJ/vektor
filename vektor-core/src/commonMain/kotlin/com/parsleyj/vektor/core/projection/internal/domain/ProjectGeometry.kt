@@ -40,6 +40,7 @@ import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
@@ -117,7 +118,8 @@ internal fun interface ProjectGeometry {
  * instead of re-walked — O(depth)
  * re-projection on a single-knob `doc.set` instead of O(N). This is the
  * *subtree memo*, the intra-tree level beneath `ToCanvas`'s *canvas memo*.
- * The clip-internal recursion (non-empty `visited`) is NOT memoized.
+ * The recursion inside a reference (non-empty `visited`: clip, mask, marker,
+ * pattern tile) is NOT memoized.
  */
 internal class BasicShapesProjectGeometry(
     private val cache: ProjectionCache = ProjectionCache(),
@@ -169,17 +171,37 @@ internal class BasicShapesProjectGeometry(
         )
 
     /**
+     * Project the content of a `<pattern>` [tile] through the same walk as the
+     * document, with [contentCtm] composed onto each child.
+     *
+     * [ReferenceResolution.visited] holds the pattern's own id, so a tile that
+     * reaches its pattern again ends at the cycle guard, and the walk bypasses
+     * the memo: nothing reads the context's defs epoch.
+     */
+    internal fun projectTile(
+        tile: List<SvgNode>,
+        contentCtm: Affine,
+        references: ReferenceResolution,
+    ): List<Renderable> {
+        val ctx = ProjectionContext(references.doc, references.onIssue, defsEpoch = 0, ViewportBucket.None)
+        // Tile coordinates start at (0,0). For bounding-box units the box origin
+        // is already in ResolvedPaint.Pattern.transform; adding it here would
+        // shift the children a second time and could clip the entire tile.
+        return tile
+            .mapNotNull { child -> project(child, ctx, contentCtm * child.transform, references.visited) }
+            .map { child -> child.withCtm(contentCtm * child.ctm) }
+    }
+
+    /**
      * The recursion entry consulted at EVERY node. [visited] is the set of
-     * clipPath ids on the CURRENT clip-reference resolution chain — empty
-     * everywhere except inside [ClipProjection]'s child lowering, where it
-     * guards against reference cycles.
+     * ids on the CURRENT reference resolution chain — empty on the document's
+     * own walk — and guards against reference cycles.
      *
      * The `visited == ∅` walk routes through the per-subtree memo ([cache]):
      * an unchanged container subtree short-circuits at its top
-     * without descending — the O(depth) win. The clip-internal recursion
-     * (non-empty [visited]) bypasses the cache and always recomputes (rare,
-     * shallow, and its key would need [visited] in it — out of scope, plan
-     * §0.4).
+     * without descending — the O(depth) win. The recursion inside a
+     * reference (non-empty [visited]) bypasses the cache and always recomputes
+     * (rare, shallow, and its key would need [visited] in it).
      */
     private fun project(
         node: SvgNode,

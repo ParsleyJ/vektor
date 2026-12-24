@@ -2,11 +2,15 @@ package com.parsleyj.vektor.core.paint
 
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.PatternUnits
+import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
@@ -14,9 +18,13 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.replace
 import com.parsleyj.vektor.testsupport.asPathLike
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -105,7 +113,7 @@ class PatternTileProjectionTest {
         assertEquals(15f, pattern.tileRect.height, "tileRect.height must equal 15u")
     }
     // =========================================================================
-    // 10. Tile <image> and expanded <use> in projectTileChild
+    // 10. Tile <image> and expanded <use>
     // =========================================================================
 
     @Test
@@ -134,8 +142,6 @@ class PatternTileProjectionTest {
         val paint = resolution.paint
         val issues = resolution.issues
 
-        // FAILS at current code: projectTileChild returns null for SvgImage,
-        // so tile is empty → resolvePattern may still return Pattern but tile.size == 0.
         assertTrue(issues.isEmpty(), "no issues expected; got $issues")
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
@@ -146,7 +152,7 @@ class PatternTileProjectionTest {
             pattern.tile.isNotEmpty(),
             "projected tile must contain at least one Renderable for the image child; was empty",
         )
-        // Assert that the tile contains an ImageLike (proves projectTileChild handles SvgImage).
+        // Assert that the tile contains an ImageLike (proves the tile projection handles SvgImage).
         val hasImageLike =
             pattern.tile.any { r ->
                 when (r) {
@@ -263,7 +269,66 @@ class PatternTileProjectionTest {
             "transform must be Affine.identity() for userSpaceOnUse with no patternTransform",
         )
     }
+
+    /** @covers SVG11.13.3.02 */
+    @Test
+    fun `tile children keep their text and their clip path and mask and filter`() {
+        val doc =
+            docWithPattern(
+                tileChildren =
+                    listOf(
+                        Build.text(y = 10f, runs = persistentListOf(SvgTextRun.Text("A"))),
+                        tileSquare(Style(clipPath = ClipPathValue.Ref("c"))),
+                        tileSquare(Style(mask = MaskValue.Ref("m"))),
+                        tileSquare(Style(filter = FilterValue.Ref("f"))),
+                    ),
+                definitions =
+                    listOf(
+                        Build.clipPath(persistentListOf(tileSquare()), id = "c"),
+                        Build.mask(persistentListOf(tileSquare()), id = "m"),
+                        Build.filter(id = "f", primitives = persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 2f))),
+                    ),
+            )
+
+        val resolution = resolvePat(doc)
+
+        val tile = assertIs<ResolvedPaint.Pattern>(resolution.paint).tile
+        assertEquals(4, tile.size, "projected tile children")
+        assertIs<TextLike>(tile[0])
+        assertNotNull(assertIs<PathLike>(tile[1]).clip, "clip-path")
+        assertNotNull(assertIs<Container>(tile[2]).mask, "mask")
+        assertNotNull(assertIs<Container>(tile[3]).effect, "filter")
+        assertTrue(resolution.issues.isEmpty(), "issues: ${resolution.issues}")
+    }
+
+    @Test
+    fun `a tile masked by content painted with the same pattern ends with one cyclic warning`() {
+        val doc =
+            docWithPattern(
+                tileChildren = listOf(tileSquare(Style(mask = MaskValue.Ref("m")))),
+                definitions = listOf(Build.mask(persistentListOf(tileSquare(Style(fill = Paint.Ref("pat")))), id = "m")),
+            )
+
+        val issue = resolvePat(doc).issues.single()
+
+        assertEquals(Severity.Warning, issue.severity)
+        assertTrue("cyclic" in issue.message, issue.message)
+    }
+
+    @Test
+    fun `an image that is not loaded is reported once from inside a tile`() {
+        val image = Build.image(ImageRef.Unresolved("missing.png"), width = 5f, height = 5f)
+        val doc = docWithPattern(tileChildren = listOf(Build.g(persistentListOf(image))))
+
+        val issue = resolvePat(doc).issues.single()
+
+        assertEquals(Severity.Warning, issue.severity)
+        assertTrue("image not loaded" in issue.message, issue.message)
+    }
 }
+
+/** A square as large as the tile. */
+private fun tileSquare(style: Style = Style()): SvgRect = Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = style)
 
 /**
  * A minimal [ImageRef.CustomKey] for the tile-image projection tests —

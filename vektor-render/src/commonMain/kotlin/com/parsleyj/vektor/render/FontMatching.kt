@@ -10,8 +10,8 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.forEachNode
 import com.parsleyj.vektor.render.internal.domain.issueValue
+import com.parsleyj.vektor.render.internal.domain.forEachDrawnNode
 import com.parsleyj.vektor.render.internal.outbound.matchFontFamily
 import com.parsleyj.vektor.render.internal.outbound.toComposeFontStyle
 import com.parsleyj.vektor.core.style.FontStyle as SvgFontStyle
@@ -27,7 +27,7 @@ public fun reportUnresolvedFonts(
     onIssue: (SvgIssue) -> Unit,
 ) {
     val declarations = LinkedHashSet<Triple<String?, Int, SvgFontStyle>>()
-    tree.forEachNode(descendMaskContent = true) { node ->
+    tree.forEachDrawnNode { node ->
         when (node) {
             is TextLike -> {
                 node.runs.forEach { run ->

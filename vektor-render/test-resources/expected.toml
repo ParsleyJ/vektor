@@ -1675,9 +1675,8 @@
 #   definitions. Requires <use> inside tile resolution; out of scope.
 #   TODO(#71 follow-up).
 #
-# Deferred (display=none-on-child, pattern-on-text):
-#   display=none inside tile children and pattern-on-text both require
-#   features outside the model. TODO(#71 follow-up).
+# Deferred (pattern-on-text):
+#   requires features outside the model. TODO(#71 follow-up).
 
 # Graduated (probe sweep 2026-06-21):
 #   ≥ 99   → Tier-1 MARGIN 1 → floor 98
@@ -1714,7 +1713,7 @@
 # patternUnits=objectBoundingBox-with-percent: 99.43421 → floor 98.
 "paint-servers/pattern/patternUnits=objectBoundingBox-with-percent.svg" = 98
 
-# Graduated by fixing double-bbox-translate in projectTileChildren contentCtm.
+# Graduated by fixing double-bbox-translate in the contentCtm of the tile children.
 # patternContentUnits=objectBoundingBox: 98.99517 → floor 96 (MARGIN 2, [95,99) bucket).
 "paint-servers/pattern/patternContentUnits=objectBoundingBox.svg" = 96
 # nested-objectBoundingBox: 93.55869 → floor 90 (MARGIN 3, < 95 bucket).
@@ -1736,6 +1735,10 @@
 # tiny-pattern-upscaled: 99.78987 → floor 98 (MARGIN 1, ≥ 99 bucket).
 "paint-servers/pattern/tiny-pattern-upscaled.svg" = 98
 
+# Graduated by projecting tile children like the rest of the document, `display` included.
+# display=none-on-child: 99.9968 → floor 98 (MARGIN 1, ≥ 99 bucket).
+"paint-servers/pattern/display=none-on-child.svg" = 98
+
 # Remaining "fail" sentinels: scored < 90 — not yet passing.
 # patternUnits=userSpaceOnUse-with-percent: percent units on pattern attributes; scored < 90.
 "paint-servers/pattern/patternUnits=userSpaceOnUse-with-percent.svg" = "fail"
@@ -1753,12 +1756,8 @@
 # TODO(#71 follow-up): graduate when <use>-in-tile resolution lands.
 "paint-servers/pattern/children-via-xlink-href.svg" = "skip"
 
-# Deferred — display:none on tile child (display prop not in the model).
-# TODO(#71 follow-up).
-"paint-servers/pattern/display=none-on-child.svg" = "skip"
-
-# Deferred — text child in tile (textMeasurer=null in headless tile render).
-# TODO(#71 follow-up): supply textMeasurer for text-in-pattern.
+# Text child in tile: drawn, but SSIM cannot tell. The text is black on a transparent
+# background, and both have a luma of zero, so the score is the same with and without it.
 "paint-servers/pattern/text-child.svg" = "skip"
 
 # --- filters/feGaussianBlur -------------------------------------------

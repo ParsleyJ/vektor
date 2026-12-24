@@ -15,10 +15,16 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
+import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.hypot
+
+/** Projects tile content. It holds no state: a tile's walk never consults the memo. */
+private val tileProjector: BasicShapesProjectGeometry = BasicShapesProjectGeometry(ProjectionCache(maxEntries = 0))
 
 /**
  * Resolve a `<pattern>` paint reference into a renderer-ready
@@ -32,7 +38,7 @@ import kotlin.math.hypot
  *
  * Steps: href-chain merge (first-set-wins); empty/zero size guard;
  * tileRect from effective patternUnits; transform = OBB-bbox-map(bounds) ∘
- * patternTransform with singular guard; tile projected via [projectTileChildren]
+ * patternTransform with singular guard; tile projected via [BasicShapesProjectGeometry.projectTile]
  * with [visited] forwarded for nested-pattern cycle detection;
  * alpha folded into [ResolvedPaint.Pattern.alpha].
  */
@@ -104,12 +110,10 @@ internal fun resolvePattern(
     // -- 5. Project tile children --
     val contentUnits = merged.patternContentUnits ?: PatternContentUnits.USER_SPACE_ON_USE
     val tile =
-        projectTileChildren(
+        tileProjector.projectTile(
             tile = merged.tile,
             contentCtm = tileContentCtm(contentUnits, bounds, patTransform),
-            doc = doc,
-            onIssue = onIssue,
-            visited = visited,
+            references = ReferenceResolution(doc, visited, onIssue),
         )
 
     // -- 6. Build Pattern --

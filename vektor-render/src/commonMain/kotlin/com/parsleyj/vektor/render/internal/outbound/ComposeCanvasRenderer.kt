@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
@@ -42,10 +41,8 @@ import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
-import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.abs
 import kotlin.math.sqrt
-import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.Paint as ComposePaint
@@ -66,6 +63,12 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
  * overlay's labels) does not take this lock.
  */
 private val textLock: SynchronizedObject = SynchronizedObject()
+
+/** Farther from the origin than any drawing reaches. */
+private const val FAR: Float = 1e9f
+
+/** Bounds of a layer that only the current clip limits. */
+private val UNBOUNDED: Rect = Rect(-FAR, -FAR, 2 * FAR, 2 * FAR)
 
 /**
  * The default [TreeRenderer]: walks a projected [Renderable] tree and
@@ -112,7 +115,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     ) {
         when (node) {
             is PathLike -> {
-                drawPath(scope, node, session.paths, ambientScale, srgbGradients = srgbGradients)
+                drawPath(scope, node, session, ambientScale, srgbGradients = srgbGradients)
             }
 
             is Container -> {
@@ -267,7 +270,8 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             val vFill = container.viewportFill
                             val vRect = container.viewportRect
                             if (vFill != null && vRect != null) {
-                                drawViewportBackground(vFill, vRect)
+                                val viewport = Path().apply { addRect(vRect.toComposeRect()) }
+                                paintPath(viewport, vFill, Fill, childScale, session, srgbGradients)
                             }
                             for (child in container.children) {
                                 drawNode(this, child, session, childScale, srgbGradients = srgbGradients)
@@ -319,37 +323,6 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     }
 
     /**
-     * Draw a filled rectangle covering [rect] with [paint] — the viewport
-     * background fill. Only [ResolvedPaint.Solid] is handled;
-     * gradient/pattern viewport fills are silently omitted (a known limitation).
-     *
-     * Called inside [drawContainer]'s group layer, after `applyCtm` and
-     * `withClip`, so [rect] is already in container-local (viewBox) space.
-     */
-    private fun DrawScope.drawViewportBackground(
-        paint: ResolvedPaint,
-        rect: Rect,
-    ) {
-        when (paint) {
-            is ResolvedPaint.Solid -> {
-                drawRect(
-                    color = ComposeColor(paint.color.r, paint.color.g, paint.color.b, paint.color.a),
-                    topLeft = Offset(rect.x, rect.y),
-                    size = ComposeSize(rect.width, rect.height),
-                )
-            }
-
-            ResolvedPaint.None,
-            is ResolvedPaint.Linear,
-            is ResolvedPaint.Radial,
-            is ResolvedPaint.Pattern,
-            -> {
-                Unit
-            }
-        }
-    }
-
-    /**
      * Draws [node]'s fill and stroke onto [scope] in the sequence dictated
      * by [PathLike.paintOrder] (fill/stroke/markers slots).
      *
@@ -362,15 +335,14 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     private fun drawPath(
         scope: DrawScope,
         node: PathLike,
-        paths: PathTranslator,
+        session: CanvasDrawSession,
         ambientScale: Float,
         srgbGradients: Boolean = false,
     ) {
         if (!node.visible) {
             return
         }
-        val stroke = node.stroke
-        if (node.fill == ResolvedPaint.None && stroke == null) {
+        if (node.fill == ResolvedPaint.None && node.stroke == null) {
             return
         }
 
@@ -381,25 +353,25 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         // Mirrors buildClipRegion's copy-before-mutate pattern.
         val composePath =
             Path().apply {
-                addPath(paths.translate(node.path))
+                addPath(session.paths.translate(node.path))
                 fillType = node.fillRule.toPathFillType()
             }
         // Total device-pixels-per-user-unit factor at this shape, for
         // pattern-tile bitmap resolution (see paintPath / patternBrush).
         val renderScale = ambientScale * node.ctm.scaleFactor()
         scope.applyCtm(node.ctm) {
-            withClip(node.clip, paths) {
+            withClip(node.clip, session.paths) {
                 withCompositingLayer(node.opacity, node.bounds, node.blendMode, isolated = false) {
-                    drawShape(composePath, node.fill, stroke, node.paintOrder, renderScale, srgbGradients)
+                    drawShape(composePath, node, renderScale, session, srgbGradients)
                 }
             }
         }
     }
 
     /**
-     * Paints fill/stroke in the resolved paint-order sequence.
+     * Paints the fill and stroke of [node] in the resolved paint-order sequence.
      *
-     * Each slot in [paintOrder] is visited in order; the MARKERS slot stays a
+     * Each slot in [PathLike.paintOrder] is visited in order; the MARKERS slot stays a
      * structural no-op here BY DESIGN. Marker symbols are not painted at
      * this draw site: the projection stage synthesises one ordinary `<g>`
      * Renderable per marker vertex (see
@@ -410,21 +382,20 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      */
     private fun DrawScope.drawShape(
         composePath: Path,
-        fill: ResolvedPaint,
-        stroke: ResolvedStroke?,
-        paintOrder: ImmutableList<PaintOrderSlot>,
+        node: PathLike,
         renderScale: Float,
+        session: CanvasDrawSession,
         srgbGradients: Boolean = false,
     ) {
-        for (slot in paintOrder) {
+        for (slot in node.paintOrder) {
             when (slot) {
                 PaintOrderSlot.FILL -> {
-                    paintPath(composePath, fill, Fill, renderScale, srgbGradients)
+                    paintPath(composePath, node.fill, Fill, renderScale, session, srgbGradients)
                 }
 
                 PaintOrderSlot.STROKE -> {
-                    if (stroke != null) {
-                        paintPath(composePath, stroke.paint, stroke.toComposeStroke(), renderScale, srgbGradients)
+                    node.stroke?.let { stroke ->
+                        paintPath(composePath, stroke.paint, stroke.toComposeStroke(), renderScale, session, srgbGradients)
                     }
                 }
 
@@ -455,6 +426,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         paint: ResolvedPaint,
         style: androidx.compose.ui.graphics.drawscope.DrawStyle,
         renderScale: Float,
+        session: CanvasDrawSession,
         srgbGradients: Boolean = false,
     ) {
         when (paint) {
@@ -488,7 +460,14 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 // no alpha channel, so the group-alpha cannot be baked in).
                 drawPath(
                     path = composePath,
-                    brush = patternBrush(paint, renderScale, this@ComposeCanvasRenderer),
+                    brush =
+                        patternBrush(
+                            paint,
+                            renderScale,
+                            this@ComposeCanvasRenderer,
+                            session.textMeasurer,
+                            session.fontResolver,
+                        ),
                     alpha = paint.alpha,
                     style = style,
                 )
@@ -603,9 +582,10 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      *   layer back with the filter applied. Skiko attaches the native image-filter;
      *   Android records into a `RenderNode` (or an offscreen-bitmap fallback).
      *   This guarantees the blur halo has room to spread beyond the sharp edge.
-     *
-     * Known limitation: blend on a filtered group is not composited — the effect path passes
-     * through opacity only.
+     * - `effect != null` with a [blendMode] other than Normal → the filtered
+     *   result goes into one more layer, composited at [opacity] with [blendMode].
+     *   That layer is not cut to [bounds]: a filter that paints transparent
+     *   black reaches beyond them (see [renderWithEffect]).
      */
     private inline fun DrawScope.withGroupLayer(
         opacity: Float,
@@ -616,11 +596,20 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         noinline drawNodes: DrawScope.(List<Renderable>) -> Unit,
         noinline block: DrawScope.() -> Unit,
     ) {
-        if (effect == null) {
-            withCompositingLayer(opacity, bounds, blendMode, isolated, block)
-        } else {
-            // Known limitation: blend on a filtered group not composited
-            renderWithEffect(this, bounds, effect, opacity, drawNodes, block)
+        when {
+            effect == null -> {
+                withCompositingLayer(opacity, bounds, blendMode, isolated, block)
+            }
+
+            blendMode == BlendMode.Normal -> {
+                renderWithEffect(this, bounds, effect, opacity, drawNodes, block)
+            }
+
+            else -> {
+                withCompositingLayer(opacity, UNBOUNDED, blendMode, isolated) {
+                    renderWithEffect(this, bounds, effect, opacity = 1f, drawNodes, block)
+                }
+            }
         }
     }
 

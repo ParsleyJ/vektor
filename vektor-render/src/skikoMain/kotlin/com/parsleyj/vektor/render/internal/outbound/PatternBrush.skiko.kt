@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.text.TextMeasurer
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.render.TreeRenderer
@@ -19,9 +21,11 @@ internal actual fun patternBrush(
     pattern: ResolvedPaint.Pattern,
     renderScale: Float,
     tileRenderer: TreeRenderer,
+    textMeasurer: TextMeasurer?,
+    fontResolver: FontResolver?,
 ): Brush {
     val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, renderScale)
-    val bitmap = geometry.renderTile(pattern.tile, renderScale, tileRenderer)
+    val bitmap = geometry.renderTile(pattern.tile, renderScale, tileRenderer, textMeasurer, fontResolver)
     val skiaImage = Image.makeFromBitmap(bitmap.asSkiaBitmap())
     // Nearest sampling drops a row at the seams of a fractional tile. Linear sampling
     // moves the colour edges of a whole-pixel tile, because Float noise shifts the samples.

@@ -68,7 +68,8 @@ public enum class PatternContentUnits {
  * The primary constructor is `internal`; mint via [Build.pattern].
  *
  * **Known limitations:** `viewBox`/`preserveAspectRatio` inner viewport and
- * `overflow` are not supported.
+ * `overflow` are not supported. A reference to an id defined inside a tile, such
+ * as a `<clipPath>` or a gradient, finds nothing.
  *
  * @property tile the tile template children (NOT document content — not
  *   in the container-tree index; walked separately by [loadAssets] for
