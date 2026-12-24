@@ -3173,7 +3173,7 @@
 # systemLanguage=en-US.svg:    systemLanguage="en-US" matches "en" — live 100.00.
 # systemLanguage=en.svg:       systemLanguage="en" exact match — live 100.00.
 # systemLanguage=ru-Ru.svg:    systemLanguage="ru-Ru" fails "en"; next child wins — live 100.00.
-# systemLanguage=ru-en.svg:    systemLanguage="ru en" — "en" matches, first child wins — live 100.00.
+# systemLanguage=ru-en.svg:    systemLanguage="ru, en" — "en" matches, first child wins — live 100.00.
 # with-attributes.svg:         switch child carries presentation attrs; winner inherits — live 100.00.
 
 "structure/switch/comment-as-first-child.svg" = 99
@@ -3203,7 +3203,7 @@
 # en-US.svg:   systemLanguage="en-US" on <rect>; matches "en" → kept — live 100.00.
 # en.svg:      systemLanguage="en" on <rect>; exact match → kept — live 100.00.
 # ru-Ru.svg:   systemLanguage="ru-RU" on <rect>; fails "en" → removed — live 100.00.
-# ru-en.svg:   systemLanguage="ru en" on <rect>; "en" matches → kept — live 100.00.
+# ru-en.svg:   systemLanguage="ru, en" on <rect>; "en" matches → kept — live 100.00.
 
 "structure/systemLanguage/en-GB.svg" = 99
 "structure/systemLanguage/en-US.svg" = 99

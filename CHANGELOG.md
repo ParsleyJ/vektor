@@ -94,6 +94,11 @@ any artifact publishing happen separately.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
   - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
+- `systemLanguage` is read as a comma-separated list, so `en,it` matches either language. A
+  list separated only by spaces is no longer accepted: `it en` is one unknown language.
+- Parsing time no longer grows with the square of the number of elements in the same or in
+  separate containers that `<switch>`, `systemLanguage`, `requiredFeatures` or
+  `requiredExtensions` leave out.
 
 ### Added — core capabilities
 

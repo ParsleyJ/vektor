@@ -270,18 +270,14 @@ internal class ParseContext(
      * present, or `null` when ALL three are absent (so the caller can skip the
      * record and keep [conditionalAttrs] sparse).
      *
-     * Each attribute is tokenised on whitespace; an absent attribute stays
-     * `null` (always passes), distinct from a present-but-empty list.
-     *
-     * Tokenisation uses whitespace splitting, which covers the SVG 1.1 §5.8.1
-     * grammar for all three attributes (`requiredFeatures` is space-separated;
-     * `requiredExtensions`/`systemLanguage` accept space or comma — whitespace
-     * split handles the common cases in practice; the oracle suite passes).
+     * `requiredFeatures` and `requiredExtensions` are whitespace-separated lists,
+     * `systemLanguage` is a comma-separated one (SVG 1.1 §5.8.3-5.8.5). An absent
+     * attribute stays `null` (always passes), distinct from a present-but-empty list.
      */
     internal fun readConditionalAttrs(): ConditionalProcessing? {
-        val requiredFeatures = readConditionalTokens("requiredFeatures")
-        val requiredExtensions = readConditionalTokens("requiredExtensions")
-        val systemLanguage = readConditionalTokens("systemLanguage")
+        val requiredFeatures = pull.attribute("requiredFeatures")?.split(WHITESPACE_RUN)?.toTokens()
+        val requiredExtensions = pull.attribute("requiredExtensions")?.split(WHITESPACE_RUN)?.toTokens()
+        val systemLanguage = pull.attribute("systemLanguage")?.split(',')?.toTokens()
         if (requiredFeatures == null && requiredExtensions == null && systemLanguage == null) {
             return null
         }
@@ -752,20 +748,10 @@ internal class ParseContext(
         }
         return nodes
     }
-
-    /**
-     * Tokenise a single conditional-processing attribute [name] on whitespace,
-     * dropping empty tokens. Returns `null` when the attribute is absent (the
-     * "always passes" state), or a (possibly empty) [PersistentList] otherwise.
-     */
-    private fun readConditionalTokens(name: String): PersistentList<String>? {
-        val raw = pull.attribute(name) ?: return null
-        return raw
-            .split(WHITESPACE_RUN)
-            .filter { it.isNotEmpty() }
-            .toPersistentList()
-    }
 }
+
+/** The parts of a list attribute, trimmed and without the empty ones. */
+private fun List<String>.toTokens(): PersistentList<String> = map { it.trim() }.filter { it.isNotEmpty() }.toPersistentList()
 
 /**
  * Build an [ElementMatchKey] from a [MatchInfo] snapshot and the
