@@ -32,6 +32,31 @@ class SelectorMatchingTest {
             }
         }
 
+    @Test
+    fun `sibling steps and first child count every element and work on ancestors too`() =
+        runTest {
+            for (entry in SIBLING_MATCHES) {
+                val drawing = "<svg><style>${entry.key}{fill:red}</style>$SIBLINGS</svg>"
+                val filled = listOf("one", "two", "three", "four").filter { style(drawing, it).fill != null }
+                assertEquals(entry.value, filled.joinToString(" "), entry.key)
+            }
+        }
+
+    @Test
+    fun `a comma or bracket in the quotes of an attribute selector is part of the value`() =
+        runTest {
+            for (value in listOf("a,b", "a]b", "a, .c", "[a] > b")) {
+                val red = style("""<svg><rect id="r" fill="red"/></svg>""", "r")
+                for (selector in listOf("""rect[data-x="$value"]""", """circle, [data-x='$value'], g""")) {
+                    assertEquals(
+                        red,
+                        style("""<svg><style>$selector{fill:red}</style><rect id="r" data-x="$value"/></svg>""", "r"),
+                        selector,
+                    )
+                }
+            }
+        }
+
     private suspend fun style(
         drawing: String,
         id: String,
@@ -62,4 +87,24 @@ private val MATCHES =
         ".a > .c > rect + rect" to "",
         ".b > .c > rect + rect" to "next",
         ".a .c .c > rect:first-child" to "low",
+    )
+
+private const val SIBLINGS =
+    """<g><g class="a"><title>t</title><rect id="one"/><circle/><rect id="two"/><rect id="three"/></g>
+       <g class="b"><rect id="four"/></g></g>"""
+
+/** Selectors, and the ids of the elements in [SIBLINGS] that they match. */
+private val SIBLING_MATCHES =
+    mapOf(
+        ".a + .b > rect" to "four",
+        ".a + .b rect" to "four",
+        ".b + .a rect" to "",
+        ".a:first-child + g rect" to "four",
+        "g > g:first-child > rect" to "one two three",
+        "svg > g:first-child rect" to "",
+        "style + g rect" to "one two three four",
+        "rect:first-child" to "four",
+        "title + rect" to "one",
+        "circle + rect + rect" to "three",
+        "* + rect" to "one two three",
     )

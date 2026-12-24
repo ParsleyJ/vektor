@@ -4,6 +4,7 @@ private const val MEDIA_AT_RULE = "@media"
 private const val CHILD_COMBINATOR = ">"
 private const val ADJACENT_SIBLING_COMBINATOR = "+"
 private const val UNIVERSAL_SELECTOR = "*"
+private const val SELECTOR_END = ","
 
 // =============================================================================
 // CSS stylesheet parser
@@ -105,10 +106,10 @@ private class StyleSheetReader(
         selectors: String,
         declarations: List<StyleDeclaration>,
     ) {
-        for (selectorPart in selectors.split(',')) {
-            val selector = parseCssSelector(selectorPart) ?: continue
-            rules += CssRule(selector, declarations, startOrder + rules.size)
-        }
+        val list = CssScanner(selectors)
+        do {
+            parseCssSelector(list.readUntil(SELECTOR_END))?.let { rules += CssRule(it, declarations, startOrder + rules.size) }
+        } while (list.readDelimiter() != null)
     }
 }
 
@@ -253,7 +254,7 @@ private fun tokenizeSelectorTokens(selector: String): List<String> {
 
             c == '[' -> {
                 // Consume the entire [...] attribute selector as one token.
-                val end = selector.indexOf(']', i + 1)
+                val end = closingBracketOf(selector, i)
                 if (end < 0) {
                     acc.append(selector.substring(i))
                     i = selector.length
@@ -397,8 +398,8 @@ private class SelectorScanner(
      * position (which must point at the `[`). Returns `null` on malformed input.
      */
     private fun readAttributeSelector(): AttributeSelector? {
+        val closeIdx = closingBracketOf(input, pos)
         pos++ // consume '['
-        val closeIdx = input.indexOf(']', pos)
         if (closeIdx < 0) {
             return null
         }
@@ -454,6 +455,23 @@ private class SelectorScanner(
         }
         return input.substring(start, pos)
     }
+}
+
+/** Where the `]` for the `[` at [open] is, which may hold others in quotes; -1 without one. */
+private fun closingBracketOf(
+    selector: String,
+    open: Int,
+): Int {
+    var quote: Char? = null
+    for (i in open until selector.length) {
+        val c = selector[i]
+        when {
+            c == quote -> quote = null
+            quote == null && c in QUOTES -> quote = c
+            quote == null && c == ']' -> return i
+        }
+    }
+    return -1
 }
 
 /** The character before `=` that turns `[attr=value]` into another [AttrOp]. */

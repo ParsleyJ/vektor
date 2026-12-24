@@ -534,9 +534,9 @@ class CssCascadeStagesTest {
             val result =
                 VektorParser.parse(
                     """<svg>""" +
-                        """<style>rect:first-child{fill:green}</style>""" +
                         """<rect id="first" width="1" height="1"/>""" +
                         """<rect id="second" width="1" height="1"/>""" +
+                        """<style>rect:first-child{fill:green}</style>""" +
                         """</svg>""",
                     css = CssPolicy.Inline,
                 )
