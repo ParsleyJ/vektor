@@ -67,6 +67,12 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- A few finite numbers no longer end the drawing with an exception: a turned or skewed
+  gradient on a line that is almost flat, gradient points, dash lengths, spot lights and
+  transfer function values so far apart that their distance does not fit in a `Float`, and
+  a negative or very large filter region with `feTile`. A gradient that cannot be drawn
+  paints nothing, with a warning; dashes that cannot be added up make a solid line; a
+  negative `width` or `height` of a filter or filter primitive counts as 0.
 - Transforms (also of gradients and patterns) and `points` now read packed numbers such
   as `10-20` and `.5.5`. Before, the whole transform was ignored and the shape stopped at
   the packed pair.

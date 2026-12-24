@@ -147,6 +147,24 @@ class GradientResolutionTest {
     }
 
     @Test
+    fun `gradientTransform without a usable inverse paints nothing with a warning`() {
+        val tooSmall = Affine.rotate(90f) * Affine.scale(1e-9f, 1e-9f)
+        val tooFar = Affine.translate(3e38f, 0f) * Affine.scale(1e-3f, 1e-3f)
+        for (transform in listOf(tooSmall, tooFar, Affine.scale(Float.POSITIVE_INFINITY, 1f))) {
+            val d =
+                doc {
+                    linearGradient(id = "g", gradientTransform = transform, gradientUnits = GradientUnits.USER_SPACE_ON_USE) {
+                        stop(0f, TestColors.RED)
+                        stop(1f, TestColors.BLUE)
+                    }
+                }
+            val (paint, issues) = resolve(d)
+            assertEquals(ResolvedPaint.None, paint, "$transform")
+            assertEquals(Severity.Warning, issues.single().severity)
+        }
+    }
+
+    @Test
     fun `fr resolves to a focal radius on the resolved radial`() {
         val d =
             doc {

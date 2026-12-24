@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
+import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
@@ -51,7 +52,7 @@ internal fun resolveFilterRegion(
     }
     return when (filter.filterUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
-            Rect(
+            drawableRegion(
                 x = bbox.x + obbFraction(filter.x, -DEFAULT_REGION_OUTSET) * bbox.width,
                 y = bbox.y + obbFraction(filter.y, -DEFAULT_REGION_OUTSET) * bbox.height,
                 width = obbFraction(filter.width, DEFAULT_REGION_SIZE) * bbox.width,
@@ -62,7 +63,7 @@ internal fun resolveFilterRegion(
         FilterUnits.USER_SPACE_ON_USE -> {
             val vpW = viewport?.width ?: bbox.width
             val vpH = viewport?.height ?: bbox.height
-            Rect(
+            drawableRegion(
                 x =
                     filter.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE))
                         ?: (bbox.x - DEFAULT_REGION_OUTSET * bbox.width),
@@ -79,6 +80,23 @@ internal fun resolveFilterRegion(
         }
     }
 }
+
+/**
+ * The rect of a filter region or subregion with coordinates that can be drawn. A negative
+ * size is 0: both leave nothing of the filter's output (Filter Effects 1).
+ */
+private fun drawableRegion(
+    x: Float,
+    y: Float,
+    width: Float,
+    height: Float,
+): Rect =
+    Rect(
+        x = x.drawableCoordinate(),
+        y = y.drawableCoordinate(),
+        width = width.drawableCoordinate().coerceAtLeast(0f),
+        height = height.drawableCoordinate().coerceAtLeast(0f),
+    )
 
 /**
  * An objectBoundingBox length as a bbox fraction: a `%` divides by 100,
@@ -117,7 +135,7 @@ internal fun resolveSubregion(
             )
     return when (ctx.primitiveUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
-            Rect(
+            drawableRegion(
                 x = sub.x?.let { ctx.bbox.x + obbFraction(it, 0f) * ctx.bbox.width } ?: fallback.x,
                 y = sub.y?.let { ctx.bbox.y + obbFraction(it, 0f) * ctx.bbox.height } ?: fallback.y,
                 width = sub.width?.let { obbFraction(it, 1f) * ctx.bbox.width } ?: fallback.width,
@@ -128,7 +146,7 @@ internal fun resolveSubregion(
         FilterUnits.USER_SPACE_ON_USE -> {
             val vpW = ctx.viewport?.width ?: ctx.bbox.width
             val vpH = ctx.viewport?.height ?: ctx.bbox.height
-            Rect(
+            drawableRegion(
                 x = sub.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.x,
                 y = sub.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.y,
                 width = sub.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.width,
