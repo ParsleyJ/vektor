@@ -63,10 +63,10 @@ private const val NESTED_SVG_INNER_LEVELS = 2
  */
 internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
     val parent = ctx.currentViewport()
-    val xAttr = ctx.readLengthAttr("x")
-    val yAttr = ctx.readLengthAttr("y")
-    val widthAttr = ctx.readLengthAttr("width")
-    val heightAttr = ctx.readLengthAttr("height")
+    val xAttr = ctx.readLengthAttr("x", parent?.width)
+    val yAttr = ctx.readLengthAttr("y", parent?.height)
+    val widthAttr = ctx.readLengthAttr("width", parent?.width)
+    val heightAttr = ctx.readLengthAttr("height", parent?.height)
     val viewBox = readViewBoxAttr(ctx)
     val par = readPreserveAspectRatioAttr(ctx)
     val originX = resolveViewportLength(xAttr, parent?.width) ?: 0f

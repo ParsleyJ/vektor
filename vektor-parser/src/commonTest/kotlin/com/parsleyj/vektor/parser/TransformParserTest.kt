@@ -200,27 +200,78 @@ class TransformParserTest {
         assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate(10)   \t\n "))
     }
 
-    // ---- CharCursor-base characterization pins ----------------------
-    //
-    // These lock the shared-cursor primitives (skipWsp / atEnd / consume) and
-    // the transform-side forks (longest-run readNumber, doubled-comma error)
-    // across the behaviour-preserving extraction of CharCursor. They must stay
-    // green and mirror the path-side pins where the policies deliberately fork.
+    // ---- packed arguments ---------------------------------------------------
 
     @Test
-    fun `a packed signed token inside args is one invalid token`() {
-        // The transform readNumber takes the LONGEST charset run, so "10-20"
-        // scans as a single token that fails toFloatOrNull — the whole
-        // attribute is invalid. This is the grammar FORK from the path parser,
-        // where "10-20" splits into two numbers.
-        assertNull(parseSvgTransform("translate(10-20)"))
+    fun `packed signs start arguments except inside exponents`() {
+        assertEquals(Affine.translate(10f, -20f), parseSvgTransform("translate(10-20)"))
+        assertEquals(Affine.translate(0.1f, 20f), parseSvgTransform("translate(1e-1+2E+1)"))
+        assertAffineEquals(Affine.rotate(radians(45f), -10f, -10f), parseSvgTransform("rotate(45-10-10)"))
     }
 
     @Test
-    fun `a doubled-dot packed token inside args is one invalid token`() {
-        // Same longest-run rule: "1.5.5" is one token (not 1.5 then .5 as the
-        // path parser splits it) and fails validation.
-        assertNull(parseSvgTransform("translate(1.5.5)"))
+    fun `packed decimals split at the second dot`() {
+        assertEquals(Affine.translate(1.5f, 0.5f), parseSvgTransform("translate(1.5.5)"))
+        assertEquals(Affine.translate(0.5f, 0.5f), parseSvgTransform("matrix(1 0 0 1 .5.5)"))
+    }
+
+    // ---- units --------------------------------------------------------------
+
+    @Test
+    fun `px and deg give exactly the transform without units`() {
+        val accepted =
+            mapOf(
+                "translate(10px)" to "translate(10)",
+                "translate(10px,20)" to "translate(10,20)",
+                "translate(10 20px)" to "translate(10 20)",
+                "translate(-10.5px , +20PX )" to "translate(-10.5 , +20)",
+                "translate(1e3px 1E-1Px)" to "translate(1e3 1E-1)",
+                "rotate(45deg)" to "rotate(45)",
+                "rotate(-33.3DEG)" to "rotate(-33.3)",
+                "rotate(1e1deg)" to "rotate(1e1)",
+                "rotate(45deg 10px 20px)" to "rotate(45 10 20)",
+                "rotate(45, 10px, 20)" to "rotate(45, 10, 20)",
+                "rotate(45deg,10-20px)" to "rotate(45,10-20)",
+                "skewX(30deg)" to "skewX(30)",
+                "skewY( -30Deg )" to "skewY( -30 )",
+                "translate(40px,10px) rotate(10deg)" to "translate(40,10) rotate(10)",
+            )
+        for (form in accepted) {
+            val expected = parseSvgTransform(form.value).let(::assertNotNull)
+            assertEquals(expected, parseSvgTransform(form.key), form.key)
+        }
+    }
+
+    @Test
+    fun `rad turn and grad convert to degrees`() {
+        val accepted =
+            mapOf(
+                "rotate(3.1415927rad)" to "rotate(180)",
+                "rotate(-1.5707964RAD 10px 20)" to "rotate(-90 10 20)",
+                "skewX(0.7853982rad)" to "skewX(45)",
+                "skewY(0.7853982rad)" to "skewY(45)",
+                "rotate(-.25turn, 10, 20px)" to "rotate(-90, 10, 20)",
+                "rotate(25e-2Turn)" to "rotate(90)",
+                "skewX(0.125turn)" to "skewX(45)",
+                "skewY(0.125turn)" to "skewY(45)",
+                "rotate(100grad)" to "rotate(90)",
+                "rotate(-1e2GRAD)" to "rotate(-90)",
+                "skewX(50grad)" to "skewX(45)",
+                "skewY(50grad)" to "skewY(45)",
+                "translate(10px,20) rotate(0.5turn)" to "translate(10,20) rotate(180)",
+            )
+        for (form in accepted) {
+            val expected = parseSvgTransform(form.value).let(::assertNotNull)
+            assertAffineEquals(expected, parseSvgTransform(form.key))
+        }
+    }
+
+    @Test
+    fun `an angle too large to hold in degrees invalidates`() {
+        assertNotNull(parseSvgTransform("rotate(1e35turn)"))
+        assertNull(parseSvgTransform("rotate(1e38turn)"))
+        assertNull(parseSvgTransform("rotate(-1e38turn, 10, 20)"))
+        assertNull(parseSvgTransform("skewX(1e38rad)"))
     }
 
     private fun assertAffineEquals(

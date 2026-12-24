@@ -28,7 +28,6 @@
     <ID>CyclomaticComplexMethod:NodeRewriters.kt:internal fun SvgNode.withTransform: SvgNode</ID>
     <ID>CyclomaticComplexMethod:NodeRewriters.kt:internal fun SvgStylable.withStyle: SvgStylable</ID>
     <ID>CyclomaticComplexMethod:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
-    <ID>CyclomaticComplexMethod:PathDataParser.kt:PathScanner$fun readNumber: Float?</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt:internal fun parseSvgPathData: PathDataParse</ID>
     <ID>CyclomaticComplexMethod:PatternProjection.kt:private fun projectTileImage: ImageLike?</ID>
     <ID>CyclomaticComplexMethod:ProjectGeometry.kt:BasicShapesProjectGeometry$private fun projectNode: Renderable?</ID>

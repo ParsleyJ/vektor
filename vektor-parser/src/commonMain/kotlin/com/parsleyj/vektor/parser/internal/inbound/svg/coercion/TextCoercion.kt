@@ -215,7 +215,7 @@ internal fun parseSvgBaselineShift(raw: String): BaselineShift? {
 
         else -> {
             if (lower.endsWith(PERCENT_SUFFIX)) {
-                val num = lower.dropLast(1).toFloatOrNull() ?: return null
+                val num = parseSvgFloat(lower.dropLast(1)) ?: return null
                 BaselineShift.Percentage(num / PERCENT_SCALE)
             } else {
                 val length = parseSvgLength(trimmed) ?: return null
