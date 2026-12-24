@@ -79,6 +79,9 @@ any artifact publishing happen separately.
 - The content of a `<pattern>` tile is now drawn like the rest of the document. Text,
   `clip-path`, `mask`, `filter`, markers, `paint-order`, `mix-blend-mode`, `display`,
   `visibility` and `transform-origin` in a tile were silently ignored before.
+- Pattern content now inherits `fill`, `font-size`, `color` and the other inherited
+  properties from the groups around it, inside and outside the `<pattern>`. Before, it
+  started from the initial values, so a shape in `<g fill="red">` was black.
 - Pattern content now has the right size under a `patternTransform` that scales or skews.
   Before, it was too small for its tile or cut off. The content of a tile larger than
   8192 pixels per side is no longer cut off either.

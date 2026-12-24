@@ -49,6 +49,25 @@ class PatternTileContentTest {
             assertEquals(Color.Blue, pixels[10, 10])
             assertEquals(Color.Blue, pixels[TILE + 40, 40])
         }
+
+    @Test
+    fun aTileChildInheritsFromTheGroupsAroundIt() =
+        runTest {
+            val pixels = render(tile = """<g fill="#f00"><rect width="60" height="60"/></g>""")
+            assertEquals(Color.Red, pixels[10, 10])
+        }
+
+    @Test
+    fun aTileChildInheritsFromTheElementsAroundThePattern() =
+        runTest {
+            val pattern =
+                """<pattern id="p" width="60" height="60" patternUnits="userSpaceOnUse">
+                <rect width="60" height="30"/><rect y="30" width="60" height="30" fill="currentColor"/></pattern>"""
+            val user = """<g fill="#f00" color="#f00"><rect width="120" height="60" fill="url(#p)"/></g>"""
+            val pixels = draw("""<g fill="#00f" color="#0f0">$pattern</g>$user""")
+            assertEquals(Color.Blue, pixels[10, 10])
+            assertEquals(Color.Green, pixels[10, 40])
+        }
 }
 
 private const val TILE = 60
@@ -72,15 +91,16 @@ private fun inkColumns(
 private suspend fun render(
     definitions: String = "",
     tile: String,
-): PixelMap {
+): PixelMap =
+    draw(
+        """$definitions
+        <pattern id="p" width="$TILE" height="$TILE" patternUnits="userSpaceOnUse">$tile</pattern>
+        <rect width="120" height="60" fill="url(#p)"/>""",
+    )
+
+private suspend fun draw(content: String): PixelMap {
     awaitSkiaRuntime()
-    val doc =
-        VektorParser
-            .parse(
-                """<svg viewBox="0 0 120 60">$definitions
-                   <pattern id="p" width="$TILE" height="$TILE" patternUnits="userSpaceOnUse">$tile</pattern>
-                   <rect width="120" height="60" fill="url(#p)"/></svg>""",
-            ).doc
+    val doc = VektorParser.parse("""<svg viewBox="0 0 120 60">$content</svg>""").doc
     val tree = VektorRasterizer.prepareSvgUnloaded(doc).canvasTree(Affine.identity())
     val bitmap = ImageBitmap(2 * TILE, TILE)
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(2f * TILE, TILE.toFloat())) {
