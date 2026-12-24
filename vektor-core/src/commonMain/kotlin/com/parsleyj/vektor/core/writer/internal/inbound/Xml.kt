@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.writer.internal.inbound
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.internal.domain.issueValue
+import com.parsleyj.vektor.core.model.NodeId
 
 /** A named attribute in the writer's ordered XML output. */
 internal data class XmlAttribute(
@@ -25,8 +26,14 @@ internal sealed interface XmlNode {
     ) : XmlNode
 }
 
-/** Collects the writer's issues (ADR-0027 §1). */
-internal class WriteScope {
+/**
+ * Collects the writer's issues (ADR-0027 §1).
+ *
+ * @property useTargets the elements a `<use>` names.
+ */
+internal class WriteScope(
+    internal val useTargets: Set<NodeId>,
+) {
     private val issues: MutableList<SvgIssue> = mutableListOf()
 
     internal fun issuesSnapshot(): List<SvgIssue> = issues.toList()

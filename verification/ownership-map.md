@@ -32,7 +32,7 @@ Total corrections: 14 (C-01 to C-14). The ones that matter most:
 | C-11 | A2 | The platform decoder is tried before SVG sniffing; nested parse errors are swallowed by `catch (_: Exception)`; every nested document fills a document-cache LRU slot |
 | C-12 | K1 | `RenderKoin` binds the public `VektorParser.Default` and `VektorPipeline.Default`, so the core projection cache is shared with render through an instance, not a Koin lookup |
 | C-13 | §1.5 | `verification/consumers` is a composite build that substitutes five library modules. Konsist scans `jvm-kotlin`, `replay` and `perf`, not `jvm-java`, which has no Kotlin source |
-| C-14 | §4 | `WriteScope.issues` (`writer/internal/inbound/Xml.kt:29`) was missing |
+| C-14 | §4 | `WriteScope.issues` (`writer/internal/inbound/Xml.kt:37`) was missing |
 
 ## 1. Module edges
 
@@ -176,7 +176,7 @@ The replay and performance harnesses import only public symbols (`spliceSlots`, 
 
 | Package | Files | Description | Surface |
 | --- | --- | --- | --- |
-| `com.parsleyj.vektor.core` | 5 | `VektorPipeline`, `loadAssets`/`AssetResolver`/`ImageDecoder`/`ImageRef`, issues, `writeSvg` (`SvgWriter.kt:34`), a11y accessors (`A11y.kt:18,32`) | Public API |
+| `com.parsleyj.vektor.core` | 5 | `VektorPipeline`, `loadAssets`/`AssetResolver`/`ImageDecoder`/`ImageRef`, issues, `writeSvg` (`SvgWriter.kt:44`), a11y accessors (`A11y.kt:18,32`) | Public API |
 | `core.internal.di` | 1 | `CoreKoin` and its modules | Internal container |
 | `core.internal.domain` | 8 | `LoadAssets`, the `AssetSource` and `ImageCodec` ports, `FlowAbort` with its platform actuals, `SvgVocabulary` constants | Internal |
 | `core.internal.outbound` | 1 | Adapters from `AssetResolver` and `ImageDecoder` to the ports | Internal |
@@ -192,7 +192,7 @@ The replay and performance harnesses import only public symbols (`spliceSlots`, 
 | `core.projection.internal.domain` | 27 | `ExpandUses`, projection walk, per-concern projections, `FilterGraphBuilder`, `ProjectionCache`, defs epoch, culling, hit tests per shape, `ToCanvas` | Internal |
 | `core.style` | 23 | `Style`, property value types, `ResolvedStyle` | Public API |
 | `core.style.internal.domain` | 3 | `CascadeStyle`, presentation-property table and accumulator, style defaults | Internal |
-| `core.writer.internal.inbound` | 11 | SVG serialization | Internal |
+| `core.writer.internal.inbound` | 13 | SVG serialization | Internal |
 
 ### Other modules
 
@@ -247,7 +247,7 @@ Row IDs (D, P, J, S, A, R, C, K, plus W, F, E for the added rows) are referenced
 | P3 | Issues accumulate in emission order; lenient returns partial, strict throws on first error | `ParseContext`, `SvgParser.finalize` (145-156) | `VektorParser.parse`, `rasterizeSvg` | Issue list | n/a | `ParseTest`, `UnsupportedFeaturesTest` | Public: `ParseResult.issues`, `unsupportedFeatures` | Delegate back to `SvgParser.finalize` | |
 | P4 | CSS is resolved at parse time; `CssPolicy.None` disables it; no selector survives into the document | `matchAndMerge` (`CssCascade.kt:234`), `applyCssCascade` (`SvgParser.kt:185`), applied by `applyCascadeUpdates` (`parser/internal/domain/CascadeApplication.kt:41`) | `SvgParser.parse` | Scratch folders | n/a | `CssCascadeStagesTest`, `CssStyleBlockParseTest`, `CssAttributeOperatorSelectorTest` | Public: `CssPolicy` | Delegate back to `matchAndMerge` | |
 | P5 | `<switch>` and conditional attributes are resolved after cascade, before document construction | `applyConditionalProcessing` (`parser/internal/domain/ConditionalProcessing.kt:62`) | `SvgParser.parse` (128) | None | n/a | `ConditionalEvaluatorTest`, `ConditionalPruneTest` | None public | Delegate back to `applyConditionalProcessing` | |
-| W1 | Serialization is a pure function of the document; dropped constructs are reported, not thrown | `writeSvg` (`core/SvgWriter.kt:34`), `WriteScope` (`writer/internal/inbound/Xml.kt:28`) | public callers, replay harness | `WriteScope.issues` per call | n/a | `SvgWriterTest`, `SvgWriterCorpusRoundTripTest`, `SvgWriterWellFormedTest` (all in vektor-parser tests) | Public: `writeSvg`, `SvgWriteResult` | Delegate back to `writeSvg` | Added row: area 3 names `SvgWriter`; the draft had no row |
+| W1 | Serialization is a pure function of the document; dropped constructs are reported, not thrown | `writeSvg` (`core/SvgWriter.kt:44`), `WriteScope` (`writer/internal/inbound/Xml.kt:34`) | public callers, replay harness | `WriteScope.issues` per call | n/a | `SvgWriterTest`, `SvgWriterProjectionTest`, `SvgWriterCorpusRoundTripTest`, `SvgWriterWellFormedTest` (all in vektor-parser tests) | Public: `writeSvg`, `SvgWriteResult` | Delegate back to `writeSvg` | Added row: area 3 names `SvgWriter`; the draft had no row |
 
 ### 3.3 Projection pipeline and caches
 
@@ -337,7 +337,7 @@ Every production field-level `var`, mutable collection, lock or cache outside a 
 | `ClipLifter` (`projection/SlotSplice.kt:397`) | `unliftable` (400) | set | scratch | Per splice |
 | `PaintWalk` (`projection/SlotSplice.kt:543`) | 547-551 | maps + list | scratch | Per splice |
 | `StyleAccumulator` (`style/internal/domain/PresentationProps.kt:683`) | 51 vars (684-734) | vars | scratch | Per merge / fold |
-| `WriteScope` (`writer/internal/inbound/Xml.kt:28`) | `issues` (29) | list | scratch | Per `writeSvg` (C-14) |
+| `WriteScope` (`writer/internal/inbound/Xml.kt:34`) | `issues` (37) | list | scratch | Per `writeSvg` (C-14) |
 
 ### vektor-build, vektor-parser
 

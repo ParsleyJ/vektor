@@ -191,3 +191,42 @@ rendering it. No requirement changes status, and the tests carry no
   synthetic viewport clip is not written, and the parser re-mints it on
   re-parse. Those ids embed the clip rect's `NodeId`, so they are unique
   per process and differ between parses.
+
+## Amendment — 2026-12-24
+
+SVG 1.1 colours have no alpha, and many tools read `#rrggbbaa` as black or as
+nothing. This changes the colour rule of section 3 and the promise of section 5.
+
+**Subset.** Section 2 also covers a nested `<svg>` (ADR-0028) and the `overflow`
+property.
+
+**Colours.** The alpha of a `fill`, `stroke` or `stop-color` goes to
+`fill-opacity`, `stroke-opacity` or `stop-opacity`, multiplied by the opacity
+that is in effect there. The colour is written as `#rrggbb`, or as `rgb(r, g, b)`
+when a channel is not a whole byte. The first two properties are inherited apart
+from the colour. So an element below a changed one gets an opacity of its own when
+it sets its own colour or opacity. The old forms (`#rrggbbaa` and `rgba(…)`) stay
+where the picture could change:
+
+- on `color`, which has no opacity property;
+- on the fallback after `url(#id)`, because the opacity would dim the paint
+  server too;
+- on a `<use>`, and on an element around a `<use>` or around the element it names,
+  because the copied content can combine the colour with another opacity;
+- in a document with a `<use>`, on an element around a `context-fill` or
+  `context-stroke`, because that paint becomes the inherited colour when the
+  `<use>` sets none;
+- inside an element that a `<use>` names, on a colour without its own opacity
+  property, when an element of the last two points sets that property. The
+  inherited opacity then differs from copy to copy.
+
+**Round trip.** Reading a written file gives a document that draws the same
+picture, not always an equal one: a colour can have lost its alpha to an opacity
+property, and a nested `<svg>` can have a `<g>` around it (ADR-0028). Writing that
+document gives the same text again. The tests compare the projected drawing, and
+the structure where neither change applies.
+
+**Edits after a re-read.** The same edit can then give another result. A new colour
+on a shape replaces the old colour and its alpha in the original document. In the
+document read back it keeps the opacity property, so it is drawn translucent.
+ADR-0028 gives the effect of the `<g>` around a nested `<svg>`.

@@ -40,11 +40,13 @@ private const val NESTED_SVG_CLIP_PREFIX = "__vektor-nested-svg-viewport-"
 
 /**
  * A lowered nested `<svg>` ([g] carrying [viewport]) written back as
- * `<svg>` (ADR-0028 §1): the outer transform as `transform` with
- * `x = y = 0`, the synthetic viewport clip group skipped, and the inner
- * fit group's children written directly. Returns null after a warning
- * when [g] no longer has the shape the parser builds, so the caller writes
- * it as `<g>`.
+ * `<svg>` (ADR-0028 §1 and amendment): the synthetic viewport clip group skipped, and
+ * the inner fit group's children written directly. A translation becomes
+ * `x` and `y`. Any other transform goes on a `<g>` around the `<svg>`,
+ * because SVG 1.1 has no `transform` there; it stays on an `<svg>` that a
+ * `<use>` names, whose copy would leave the `<g>` behind. Returns null
+ * after a warning when [g] no longer has the shape the parser builds, so
+ * the caller writes it as `<g>`.
  */
 internal fun nestedSvgElement(
     g: SvgG,
@@ -56,22 +58,47 @@ internal fun nestedSvgElement(
         scope.unsupported(SVG_ELEMENT, g.id, "no longer matches its nested <svg> lowering; written as <g>")
         return null
     }
-    return element(
-        SVG_ELEMENT,
-        g,
-        scope,
-        buildList {
-            if (viewport.sizeAuthored) {
-                attr("width", num(viewport.size.width))
-                attr("height", num(viewport.size.height))
-            }
-            attr("viewBox", viewport.viewBox?.let(::viewBox))
-            attr("preserveAspectRatio", preserveAspectRatio(viewport.preserveAspectRatio))
-        },
-        g.style,
-        children(inner.children, scope),
-    )
+    val placement = g.transform
+    val isTranslation = placement.a == 1f && placement.b == 0f && placement.c == 0f && placement.d == 1f
+    val keepsTransform = !isTranslation && g.nodeId in scope.useTargets
+    val svg =
+        element(
+            SVG_ELEMENT,
+            if (keepsTransform) {
+                g
+            } else {
+                g.copy(transform = Affine.identity())
+            },
+            scope,
+            buildList {
+                if (isTranslation) {
+                    attr("x", offset(placement.e))
+                    attr("y", offset(placement.f))
+                }
+                if (viewport.sizeAuthored) {
+                    attr("width", num(viewport.size.width))
+                    attr("height", num(viewport.size.height))
+                }
+                attr("viewBox", viewport.viewBox?.let(::viewBox))
+                attr("preserveAspectRatio", preserveAspectRatio(viewport.preserveAspectRatio))
+            },
+            g.style,
+            children(inner.children, scope),
+        )
+    return if (isTranslation || keepsTransform) {
+        svg
+    } else {
+        XmlNode.Element(GROUP_ELEMENT, listOf(XmlAttribute("transform", matrix(placement))), listOf(svg))
+    }
 }
+
+/** [v] as a coordinate, or null for the default 0, which is then omitted. */
+private fun offset(v: Float): String? =
+    if (v == 0f) {
+        null
+    } else {
+        num(v)
+    }
 
 /** The inner fit group of [g], or null when [g]'s shape does not match [viewport]. */
 private fun nestedSvgContent(

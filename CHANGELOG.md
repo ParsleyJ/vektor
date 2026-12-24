@@ -67,6 +67,14 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- `writeSvg` writes the position of a nested `<svg>` as `x` and `y`, or on a `<g>` around it, because
+  SVG 1.1 viewers ignore `transform` on a nested `<svg>`. When the written file is read back,
+  `bringToFront`, slots above or below that `<svg>` and `Attributes.Transform` work inside the `<g>`.
+- `writeSvg` writes a translucent fill, stroke or gradient stop as an opaque colour with `fill-opacity`,
+  `stroke-opacity` or `stop-opacity`, because many tools cannot read `#rrggbbaa`. The old form stays
+  where the opacity property would change the drawing, for example on some elements around a `<use>`.
+  When the written file is read back, a new colour set on such a shape keeps that opacity.
+- `writeSvg` writes an opaque colour that is not made of whole bytes as `rgb(...)` instead of `rgba(...)`.
 - SVG issue messages and strict parse errors now cut long values from the file at 60
   characters and leave out the encoded data of a data URI, such as the bytes of an image.
   Text in a data URI that is not encoded (SVG or CSS source), or that follows a scheme
