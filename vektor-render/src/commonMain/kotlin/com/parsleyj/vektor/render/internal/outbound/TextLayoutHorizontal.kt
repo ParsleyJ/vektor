@@ -1,7 +1,5 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
@@ -26,8 +24,7 @@ import com.parsleyj.vektor.core.style.TextAnchor
  * @property penX pen x at the run's start, BEFORE the chunk's
  *   [TextChunk.anchorShift] is added (anchoring is folded once at draw).
  * @property penY pen y, which is the SVG BASELINE (not the glyph
- *   top-left) — a draw step gets the top-left as
- *   `penY − [TextLayoutResult.firstBaseline]`.
+ *   top-left).
  * @property scaleX horizontal glyph scale from a
  *   `lengthAdjust="spacingAndGlyphs"` group: the draw step
  *   scales the run about its pen point `(penX + anchorShift, penY)` and
@@ -35,11 +32,14 @@ import com.parsleyj.vektor.core.style.TextAnchor
  */
 internal data class PlacedRun(
     val run: ResolvedTextRun,
-    val layout: TextLayoutResult,
+    val line: MeasuredLine,
     val penX: Float,
     val penY: Float,
     val scaleX: Float = 1f,
-)
+) {
+    /** Scaled run width, excluding any extra gap before the next run. */
+    internal val advance: Float = line.advance * scaleX
+}
 
 /**
  * One anchor chunk: its placed runs and the resolved x-shift to apply
@@ -70,7 +70,7 @@ internal data class TextLayout(
  * `text-anchor` (START 0, MIDDLE −w/2, END −w) — note this reads the
  * run's own [ResolvedTextStyle.textAnchor], NOT [TextLike.textAnchor].
  * SVG's `y` is the BASELINE, so each placed run keeps its baseline
- * [PlacedRun.penY]; the draw step subtracts [TextLayoutResult.firstBaseline].
+ * [PlacedRun.penY], and the draw step puts the painted baseline there.
  *
  * Measurement passes an explicit `Density(1f)` ([MEASURE_DENSITY]) —
  * SVG user units are the drawing units; any device scale arrives
@@ -78,7 +78,7 @@ internal data class TextLayout(
  */
 internal fun layoutText(
     node: TextLike,
-    measurer: TextMeasurer,
+    measurer: LineMeasurer,
     fontResolver: FontResolver? = null,
 ): TextLayout {
     val measured =
@@ -88,9 +88,7 @@ internal fun layoutText(
                 measurer.measure(
                     text = run.style.toComposeAnnotatedString(run.content),
                     style = run.style.toComposeTextStyle(fontResolver),
-                    softWrap = false,
-                    density = MEASURE_DENSITY,
-                    layoutDirection = directionToLayout(run.style.direction),
+                    direction = run.style.direction,
                 ),
             )
         }
@@ -98,15 +96,15 @@ internal fun layoutText(
     return PenAccumulator(node.anchor)
         .also { accumulator ->
             measured.forEachIndexed { i, m ->
-                accumulator.place(m.run, m.layout, adjustments[i])
+                accumulator.place(m.run, m.line, adjustments[i])
             }
         }.finish()
 }
 
-/** One run with its pre-measured Compose layout, paired once in [layoutText]. */
+/** One run with its measured text, paired once in [layoutText]. */
 private data class MeasuredRun(
     val run: ResolvedTextRun,
-    val layout: TextLayoutResult,
+    val line: MeasuredLine,
 )
 
 /**
@@ -176,9 +174,7 @@ private fun resolveLengthAdjustments(
     measured.forEachIndexed { i, m ->
         m.run.x?.let { penX = it }
         penX += m.run.dx
-        val width =
-            m.layout.size.width
-                .toFloat()
+        val width = m.line.advance
         val group = m.run.lengthGroup
         if (group != null && group in node.lengthGroups.indices) {
             val extent = extents[group] ?: GroupExtent(startX = penX).also { extents[group] = it }
@@ -251,12 +247,12 @@ private class PenAccumulator(
      * [RunAdjustment.extraAdvance] appends the spacing share.
      *
      * @param run the resolved text run to place.
-     * @param layout the pre-measured Compose layout result for [run].
+     * @param line the measured text of [run].
      * @param adjustment the run's pre-resolved `textLength` correction.
      */
     fun place(
         run: ResolvedTextRun,
-        layout: TextLayoutResult,
+        line: MeasuredLine,
         adjustment: RunAdjustment,
     ) {
         val startsChunk = chunks.isEmpty() || run.x != null
@@ -267,9 +263,10 @@ private class PenAccumulator(
         if (startsChunk) {
             chunks += mutableListOf<PlacedRun>()
         }
-        val baselineOffset = baselineOffsetFor(run.style, layout)
-        chunks.last() += PlacedRun(run, layout, penX, penY - run.baselineShift + baselineOffset, adjustment.scaleX)
-        penX += layout.size.width.toFloat() * adjustment.scaleX + adjustment.extraAdvance
+        val baselineOffset = baselineOffsetFor(run.style, line)
+        val placed = PlacedRun(run, line, penX, penY - run.baselineShift + baselineOffset, adjustment.scaleX)
+        chunks.last() += placed
+        penX += placed.advance + adjustment.extraAdvance
     }
 
     /**
@@ -289,12 +286,7 @@ private class PenAccumulator(
             chunks.map { chunk ->
                 val first = chunk.first()
                 val last = chunk.last()
-                val width =
-                    (
-                        last.penX +
-                            last.layout.size.width
-                                .toFloat() * last.scaleX
-                    ) - first.penX
+                val width = last.penX + last.advance - first.penX
                 val direction = first.run.style.direction
                 val anchorShift =
                     when (direction) {
@@ -329,21 +321,21 @@ private class PenAccumulator(
  * horizontal writing = offset `0`, the earlier behaviour).
  *
  * Compose exposes no font baseline table, so the named baselines are
- * DOCUMENTED APPROXIMATIONS from the measured layout box:
- * ascent = [TextLayoutResult.firstBaseline], descent = height − ascent;
+ * DOCUMENTED APPROXIMATIONS from the measured line's
+ * [MeasuredLine.ascent] and [MeasuredLine.descent];
  * `hanging` ≈ 80% of ascent above alphabetic, `mathematical` ≈ 50% of
  * ascent, `middle` ≈ half the x-height with x-height ≈ half the font size,
- * `central` = the layout-box centre, the edge baselines = the layout-box
+ * `central` = the line's centre, the edge baselines = the line's
  * edges. `ideographic` approximates the em-box bottom by normalizing the
  * descent to the font size; a zero-height box gives zero offset. Floors in
  * `expected.toml` are pinned at what these achieve.
  */
 private fun baselineOffsetFor(
     style: ResolvedTextStyle,
-    layout: TextLayoutResult,
+    line: MeasuredLine,
 ): Float {
-    val ascent = layout.firstBaseline
-    val descent = layout.size.height.toFloat() - ascent
+    val ascent = line.ascent
+    val descent = line.descent
     return when (style.alignmentBaseline) {
         AlignmentBaseline.BASELINE -> dominantBaselineOffset(style.dominantBaseline, style.fontSize, ascent, descent)
         AlignmentBaseline.ALPHABETIC -> 0f

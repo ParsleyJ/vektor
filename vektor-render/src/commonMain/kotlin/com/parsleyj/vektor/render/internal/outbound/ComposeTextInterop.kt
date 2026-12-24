@@ -5,6 +5,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
@@ -31,8 +32,9 @@ import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
  * unit == 1 sp), so the spacing is absorbed into the whole-run advance
  * without a per-glyph loop.
  *
- * **Gotcha — trailing spacing:** Compose appends the spacing after EVERY
- * glyph, including the LAST one in the run. The measured run width is
+ * **Gotcha — trailing spacing:** EVERY glyph gets the spacing, including
+ * the LAST one in the run. It stands after the glyph; for some fonts Skia
+ * puts half of it before the glyph instead. The measured run width is
  * therefore wider than the actual ink by one `letterSpacing` unit.
  * This shifts MIDDLE/END-anchored chunks and inflates the core text
  * bounding-box estimate; the `filter-bbox` fixture is skipped for this
@@ -48,6 +50,9 @@ internal fun ResolvedTextStyle.toComposeTextStyle(fontResolver: FontResolver? = 
         fontFamily = matchFontFamily(fontFamily, weight, style, fontResolver).family,
         textDecoration = toComposeTextDecoration(textDecoration),
         letterSpacing = letterSpacing.sp,
+        platformStyle = platformTextStyle,
+        // Android fits every glyph's advance to whole pixels otherwise, and a pixel is a user unit here.
+        textMotion = TextMotion.Animated,
         // best-effort: CMP exposes no per-run bidi override
         textDirection = directionToTextDirection(direction),
     )

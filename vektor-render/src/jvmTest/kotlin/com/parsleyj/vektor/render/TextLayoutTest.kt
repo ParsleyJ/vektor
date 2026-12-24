@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import androidx.compose.ui.text.MultiParagraph
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
@@ -10,6 +11,8 @@ import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.TextDecoration
+import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
 import com.parsleyj.vektor.render.internal.outbound.layoutText
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.collections.immutable.persistentListOf
@@ -18,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import androidx.compose.ui.text.style.TextDecoration as ComposeTextDecoration
 
 /**
  * Pure unit pins for the extracted [layoutText] — the
@@ -51,12 +55,7 @@ class TextLayoutTest {
         assertEquals(1, chunk.runs.size, "the chunk holds the one run")
         assertClose(0f, chunk.anchorShift, message = "START anchorShift is 0")
         assertClose(10f, chunk.runs.single().penX, message = "penX starts at the anchor x")
-        assertTrue(
-            chunk.runs
-                .single()
-                .layout.size.width > 0,
-            "the run was measured to a positive width",
-        )
+        assertTrue(chunk.runs.single().advance > 0f, "the run was measured to a positive width")
     }
 
     /** @covers SVG11.10.9.1.01, SVG11.10.9.1.03 */
@@ -151,17 +150,48 @@ class TextLayoutTest {
         // run 2 pen = anchor + run1.width + dx; strictly right of run 1.
         assertTrue(runs[1].penX > runs[0].penX, "the pen advances; got ${runs[0].penX} then ${runs[1].penX}")
         assertClose(
-            runs[0].penX +
-                runs[0]
-                    .layout.size.width
-                    .toFloat() + 5f,
+            runs[0].penX + runs[0].advance + 5f,
             runs[1].penX,
             message = "run 2 pen = run1 origin + run1 width + dx",
         )
     }
 
     @Test
-    fun `the draw baseline is penY minus firstBaseline and sits above the SVG y for a normal font`() {
+    fun `a line break after a run does not take back its advance`() {
+        val runs =
+            layoutText(textNode(10f, 40f, run("Hxg"), run("Hxg\n"), run("a")), measurer())
+                .chunks
+                .single()
+                .runs
+
+        assertClose(runs[0].advance, runs[1].advance, message = "the break adds no width and removes none")
+        assertClose(runs[1].penX + runs[1].advance, runs[2].penX, message = "the next run starts after the text")
+    }
+
+    @Test
+    fun `equal texts keep their own underline`() {
+        val underlined =
+            run("Hxg", style = style().copy(textDecoration = TextDecoration(underline = true, overline = false, lineThrough = false)))
+        val runs = layoutText(textNode(10f, 40f, underlined, run("Hxg")), measurer()).chunks.single().runs
+
+        assertEquals(
+            listOf(ComposeTextDecoration.Underline, ComposeTextDecoration.None),
+            runs.map { it.line.layout.layoutInput.style.textDecoration },
+        )
+    }
+
+    @Test
+    fun `eight texts in one style keep their layouts from draw to draw`() {
+        assertLayoutsKept(List(8) { run("Text $it") })
+    }
+
+    @Test
+    fun `eight texts in eight styles keep their layouts from draw to draw`() {
+        assertLayoutsKept(List(8) { run("Text $it", style = style(fontSize = 20f + it)) })
+    }
+
+    @Test
+    fun `penY is the baseline and the line starts above it`() {
         val node = textNode(10f, 40f, run("Hxg"))
 
         val placed =
@@ -172,9 +202,7 @@ class TextLayoutTest {
                 .single()
 
         assertClose(40f, placed.penY, message = "penY is the SVG baseline y")
-        assertTrue(placed.layout.firstBaseline > 0f, "the measured first baseline is positive")
-        val drawY = placed.penY - placed.layout.firstBaseline
-        assertTrue(drawY < node.anchor.y, "the run's top-left draws above the baseline; drawY=$drawY anchorY=${node.anchor.y}")
+        assertTrue(placed.line.ascent > 0f, "the measured ascent is positive")
     }
 
     @Test
@@ -194,6 +222,26 @@ class TextLayoutTest {
     }
 
     /** Asserts [actual] is within [epsilon] of [expected]; render module cannot import core testutil. */
+    private fun assertLayoutsKept(texts: List<ResolvedTextRun>) {
+        val first = drawnParagraphs(texts)
+        val second = drawnParagraphs(texts)
+        val laidOutAgain = texts.indices.filter { first[it] !== second[it] }
+        assertTrue(laidOutAgain.isEmpty(), "texts laid out again at the second draw: $laidOutAgain")
+    }
+
+    /** What a draw of [texts], each an element of its own, takes from the shared measurer. */
+    private fun drawnParagraphs(texts: List<ResolvedTextRun>): List<MultiParagraph> {
+        val measurer = measurer()
+        return texts.map { text ->
+            layoutText(textNode(10f, 40f, text), measurer)
+                .chunks
+                .single()
+                .runs
+                .single()
+                .line.layout.multiParagraph
+        }
+    }
+
     private fun assertClose(
         expected: Float,
         actual: Float,
@@ -249,5 +297,5 @@ class TextLayoutTest {
             opacity = opacity,
         )
 
-    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
+    private fun measurer() = LineMeasurer(platformTextMeasurer().let(::assertNotNull))
 }

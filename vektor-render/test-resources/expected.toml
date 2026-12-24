@@ -1617,9 +1617,9 @@
 
 # --- text/dominant-baseline + text/alignment-baseline (TXT-9 #195) ---
 # Probe sweep 2026-07-02 (T2 wave). Named baselines approximated from the
-# measured layout box in TextLayout.baselineOffsetFor (no font baseline
-# table on Compose): hanging ≈ 0.8·ascent, mathematical ≈ 0.5·ascent,
-# middle ≈ fontSize/4, central = box centre, edges = box edges.
+# ascent and descent of the measured line in baselineOffsetFor (no font
+# baseline table on Compose): hanging ≈ 0.8·ascent, mathematical ≈ 0.5·ascent,
+# middle ≈ fontSize/4, central = (ascent − descent)/2, edges = ascent and descent.
 # Tier-2 rich text_heavy form, same floor policy as above.
 "text/dominant-baseline/alignment-baseline-and-baseline-shift-on-tspans.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.21
 "text/dominant-baseline/alignment-baseline=baseline-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.59

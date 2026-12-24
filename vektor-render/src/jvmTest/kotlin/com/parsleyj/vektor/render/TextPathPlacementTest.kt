@@ -11,6 +11,7 @@ import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
 import com.parsleyj.vektor.render.internal.outbound.placeGlyphsOnPath
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.collections.immutable.persistentListOf
@@ -160,5 +161,5 @@ class TextPathPlacementTest {
         )
     }
 
-    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
+    private fun measurer() = LineMeasurer(platformTextMeasurer().let(::assertNotNull))
 }

@@ -1,8 +1,6 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
@@ -25,16 +23,15 @@ private const val PERCENT_SCALE: Float = 100f
 /**
  * One glyph placed along a `<textPath>`'s referenced path: where to draw it
  * (in SVG pen space, pre-CTM), how far to rotate it so its baseline is tangent
- * to the path, and the pre-measured Compose layout the draw step uses directly.
+ * to the path, and its measured text, which the draw step uses directly.
  *
  * Produced by [placeGlyphsOnPath] for a run carrying a
  * [ResolvedTextRun.textPath], distinct from the straight-baseline [PlacedRun]:
  * a path-laid run breaks into per-glyph placements because each glyph rides a
  * different point and tangent along the curve. The draw step rotates the glyph
- * by [angleRad] about [point] and offsets it vertically by
- * `layout.firstBaseline`.
+ * by [angleRad] about [point] and puts its baseline there.
  *
- * Carrying [layout] here avoids a redundant re-measure in the draw step:
+ * Carrying [line] here avoids a redundant re-measure in the draw step:
  * [placeGlyphsOnPath] already measured every glyph to determine its advance
  * and baseline; the draw step consumes the same result rather than calling
  * `measure` a second time per glyph.
@@ -43,16 +40,14 @@ private const val PERCENT_SCALE: Float = 100f
  * @property angleRad the path tangent angle at [point], radians, for the
  *   per-glyph rotation that keeps the baseline tangent to the curve.
  * @property glyph the single glyph (grapheme) to draw at [point].
- * @property layout the pre-measured Compose layout for [glyph]; [layout.size.width]
- *   is the horizontal advance used to centre the glyph on its mid-advance path
- *   point, and [layout.firstBaseline] is the vertical offset that puts the
- *   baseline on the path arc.
+ * @property line the measured text of [glyph]; its advance centres the glyph on
+ *   its mid-advance path point.
  */
 internal data class PathPlacedGlyph(
     val point: Point,
     val angleRad: Float,
     val glyph: String,
-    val layout: TextLayoutResult,
+    val line: MeasuredLine,
 )
 
 /**
@@ -74,7 +69,7 @@ internal data class PathPlacedGlyph(
 internal fun placeGlyphsOnPath(
     run: ResolvedTextRun,
     placement: TextPathPlacement,
-    measurer: TextMeasurer,
+    measurer: LineMeasurer,
     fontResolver: FontResolver? = null,
 ): List<PathPlacedGlyph> {
     val total = placement.path.length()
@@ -99,15 +94,7 @@ internal fun placeGlyphsOnPath(
 
     // Measure the full run width to compute the text-anchor shift once.
     val style = run.style.toComposeTextStyle(fontResolver)
-    val fullLayout =
-        measurer.measure(
-            text = run.style.toComposeAnnotatedString(run.content),
-            style = style,
-            softWrap = false,
-            density = MEASURE_DENSITY,
-            layoutDirection = directionToLayout(run.style.direction),
-        )
-    val runWidth = fullLayout.size.width.toFloat()
+    val runWidth = measurer.measure(run.style.toComposeAnnotatedString(run.content), style, run.style.direction).advance
     val anchorShift =
         when (run.style.textAnchor) {
             TextAnchor.START -> 0f
@@ -119,15 +106,8 @@ internal fun placeGlyphsOnPath(
     val walker = GlyphWalker(rawOffset + anchorShift)
     for (i in run.content.indices) {
         val glyph = run.content[i].toString()
-        val glyphLayout =
-            measurer.measure(
-                text = AnnotatedString(glyph),
-                style = style,
-                softWrap = false,
-                density = MEASURE_DENSITY,
-                layoutDirection = directionToLayout(run.style.direction),
-            )
-        val adv = glyphLayout.size.width.toFloat()
+        val line = measurer.measure(AnnotatedString(glyph), style, run.style.direction)
+        val adv = line.advance
         val cursorMid = walker.cursor + adv / 2f
         if (cursorMid >= 0f && cursorMid <= total) {
             val t = cursorMid / total
@@ -140,7 +120,7 @@ internal fun placeGlyphsOnPath(
                     point = worldPoint,
                     angleRad = angleRad,
                     glyph = glyph,
-                    layout = glyphLayout,
+                    line = line,
                 ),
             )
         }

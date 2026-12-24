@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.TextUnit
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
@@ -15,17 +14,25 @@ import com.parsleyj.vektor.core.style.TextAnchor
 /**
  * One glyph placed in a VERTICAL text column: its column
  * centre [x], the pen [y] at the glyph's block-start edge, the glyph
- * text with its pre-measured layout, whether it draws [upright]
+ * text with its measured line, whether it draws [upright]
  * (CJK-class) or rotated 90° clockwise (Latin-class), and the run it
  * came from (fill/visibility at draw time).
  */
 internal data class VerticalPlacedGlyph(
     val run: ResolvedTextRun,
-    val layout: TextLayoutResult,
+    val line: MeasuredLine,
     val x: Float,
     val y: Float,
     val upright: Boolean,
-)
+) {
+    /** How far the pen moves down the column: one em for an upright glyph, else its width. */
+    internal val advance: Float =
+        if (upright) {
+            run.style.fontSize
+        } else {
+            line.advance
+        }
+}
 
 /**
  * One vertical anchor chunk: its glyphs and the y-shift resolved from
@@ -55,23 +62,28 @@ internal data class VerticalTextChunk(
  */
 internal fun layoutVerticalText(
     node: TextLike,
-    measurer: TextMeasurer,
+    measurer: LineMeasurer,
     fontResolver: FontResolver? = null,
 ): List<VerticalTextChunk> {
     val accumulator = VerticalPenAccumulator(node.anchor)
     for (run in node.runs) {
         accumulator.startRun(run)
         for (ch in run.content) {
-            val glyph = ch.toString()
-            val layout =
+            val upright = isUprightInVerticalText(ch)
+            val style = run.style.toComposeTextStyle(fontResolver)
+            val line =
                 measurer.measure(
-                    text = run.style.toComposeAnnotatedString(glyph),
-                    style = run.style.toComposeTextStyle(fontResolver),
-                    softWrap = false,
-                    density = MEASURE_DENSITY,
-                    layoutDirection = directionToLayout(run.style.direction),
+                    text = run.style.toComposeAnnotatedString(ch.toString()),
+                    style =
+                        if (upright) {
+                            // The spacing would run across the column and push the letter off it.
+                            style.copy(letterSpacing = TextUnit.Unspecified)
+                        } else {
+                            style
+                        },
+                    direction = run.style.direction,
                 )
-            accumulator.place(run, glyph, layout)
+            accumulator.place(run, line, upright)
         }
     }
     return accumulator.finish()
@@ -101,23 +113,18 @@ private class VerticalPenAccumulator(
         }
     }
 
-    /** Stack one measured [glyph]: upright CJK advances 1 em, rotated Latin by its width. */
+    /** Stack one measured glyph: [upright] CJK advances 1 em, rotated Latin by its width. */
     fun place(
         run: ResolvedTextRun,
-        glyph: String,
-        layout: TextLayoutResult,
+        line: MeasuredLine,
+        upright: Boolean,
     ) {
         if (chunks.isEmpty()) {
             chunks += mutableListOf<VerticalPlacedGlyph>()
         }
-        val upright = isUprightInVerticalText(glyph[0])
-        chunks.last() += VerticalPlacedGlyph(run, layout, penX, penY, upright)
-        penY +=
-            if (upright) {
-                run.style.fontSize
-            } else {
-                layout.size.width.toFloat()
-            }
+        val placed = VerticalPlacedGlyph(run, line, penX, penY, upright)
+        chunks.last() += placed
+        penY += placed.advance
     }
 
     /** Fold each chunk's block-axis anchor shift and return the layout. */
@@ -125,14 +132,7 @@ private class VerticalPenAccumulator(
         chunks.filter { it.isNotEmpty() }.map { chunk ->
             val first = chunk.first()
             val last = chunk.last()
-            val lastAdvance =
-                if (last.upright) {
-                    last.run.style.fontSize
-                } else {
-                    last.layout.size.width
-                        .toFloat()
-                }
-            val height = (last.y + lastAdvance) - first.y
+            val height = last.y + last.advance - first.y
             val anchorShift =
                 when (first.run.style.textAnchor) {
                     TextAnchor.START -> 0f

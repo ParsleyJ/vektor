@@ -14,6 +14,13 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.render.PreparedSvg
 
 /**
+ * How many text layouts the measurer of one image keeps from draw to draw, as many as the measurer
+ * that draws without a composition. The renderer lays out an empty text for each text style besides
+ * the texts themselves, so the 8 that Compose keeps unless told otherwise are too few for 8 texts.
+ */
+internal const val KEPT_TEXT_LAYOUTS: Int = 16
+
+/**
  * The inputs of the last completed [VektorRasterizer.prepareSvg], so a relaunch caused only by
  * the font key turning on can skip a load that already used the same inputs.
  * The font resolver counts only while the last load depended on it.
