@@ -432,13 +432,13 @@ internal class DocumentChangeTest {
     @Test
     fun `a resolver that times out ends the load like a picture that does not resolve`() =
         runComposeUiTest {
-            assertLoadEnds(href = "pic:slow") { withTimeout(0) { awaitCancellation() } }
+            assertLoadEnds(href = "pic:slow", reason = "Timed out immediately") { withTimeout(0) { awaitCancellation() } }
         }
 
     @Test
     fun `a resolver that throws its own cancellation ends the load like a picture that does not resolve`() =
         runComposeUiTest {
-            assertLoadEnds(href = "pic:refused") { throw CancellationException("refused") }
+            assertLoadEnds(href = "pic:refused", reason = "refused") { throw CancellationException("refused") }
         }
 
     @Test
@@ -508,12 +508,13 @@ internal class DocumentChangeTest {
 }
 
 /**
- * Loads the picture [href] with [resolve], which gives up by itself, beside a slot on a wrong id
- * and a slot on a hidden element: the load ends, and each of the three problems is reported once.
+ * Loads the picture [href] with [resolve], which gives up by itself for [reason], beside a slot on
+ * a wrong id and a slot on a hidden element: the load ends, and each problem is reported once.
  */
 @OptIn(ExperimentalTestApi::class)
 private suspend fun ComposeUiTest.assertLoadEnds(
     href: String,
+    reason: String,
     resolve: suspend () -> ByteArray?,
 ) {
     val gate = CompletableDeferred<Unit>()
@@ -538,6 +539,7 @@ private suspend fun ComposeUiTest.assertLoadEnds(
     assertEquals(
         listOf(
             WRONG_ID_WARNING,
+            "image href '$href' did not resolve ($reason); leaving unresolved",
             "image not loaded; reserving bounds and painting nothing",
             "slot 'h' names element id 'hidden', which is not in the painted tree; it places nothing",
         ),

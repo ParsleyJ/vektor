@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.compose.internal.inbound
 
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -29,23 +29,10 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
-
-/** Reference of the picture in [NESTED_SVG_FRAME]; only [PictureLoad.decodeSvg] resolves it. */
-private const val NESTED_SVG_HREF: String = "vektor-compose:nested-svg"
-
-/** A document of one image, whose preparation decodes a nested SVG picture. */
-private const val NESTED_SVG_FRAME: String =
-    """<svg xmlns="http://www.w3.org/2000/svg"><image href="$NESTED_SVG_HREF" width="1" height="1"/></svg>"""
 
 /** What the resolver of [withPictures] answers for every reference: its decoder needs no bytes. */
 private val NO_BYTES: ByteArray = ByteArray(0)
@@ -62,16 +49,19 @@ private val LOADING_PICTURE: DecodedImage = DecodedImage(width = 0, height = 0, 
 /**
  * The resolver and decoder of one [loadAssets] call. It decodes the pictures that
  * [VektorRasterizer.prepareSvg] decodes, nested SVG included, and keeps them in [byHref], so the
- * next document can show the ones it shares before its own load ends.
+ * next document can show the ones it shares before its own load ends. [onIssue] gets the warnings
+ * for images inside a nested SVG.
  *
  * **Gotcha:** [decode] pairs a picture with the last resolved reference, because [loadAssets]
  * decodes each payload before it reads the next.
  */
 internal class PictureLoad(
     private val assetResolver: AssetResolver,
-    private val fontResolver: FontResolver?,
+    fontResolver: FontResolver?,
+    onIssue: (SvgIssue) -> Unit,
 ) : AssetResolver,
     ImageDecoder {
+    private val svgDecoder: ImageDecoder = VektorRasterizer.imageDecoder(assetResolver, onIssue, fontResolver)
     private val decoded: MutableMap<String, DecodedImage> = mutableMapOf()
     private var lastHref: String = ""
 
@@ -79,7 +69,7 @@ internal class PictureLoad(
     internal val byHref: Map<String, DecodedImage>
         get() = decoded
 
-    /** True once a nested SVG was rasterized: its text is drawn with the font resolver. */
+    /** True once a nested SVG was rasterized, or failed to: its text is drawn with the font resolver. */
     internal var dependsOnFontResolver: Boolean = false
         private set
 
@@ -95,17 +85,12 @@ internal class PictureLoad(
     }
 
     private suspend fun decodeSvg(bytes: ByteArray): DecodedImage? {
-        val resolver =
-            AssetResolver { href ->
-                if (href == NESTED_SVG_HREF) {
-                    bytes
-                } else {
-                    assetResolver.resolve(href)
-                }
-            }
-        val frame = VektorRasterizer.prepareSvg(VektorParser.parse(NESTED_SVG_FRAME).doc, resolver, fontResolver = fontResolver)
-        dependsOnFontResolver = dependsOnFontResolver || frame.dependsOnFontResolver
-        return firstPicture(frame.tree)
+        val dependedBefore = dependsOnFontResolver
+        // Set before the drawing, which a throwing font resolver can end.
+        dependsOnFontResolver = true
+        val picture = svgDecoder.decode(bytes)
+        dependsOnFontResolver = dependedBefore || picture != null
+        return picture
     }
 }
 
@@ -157,30 +142,4 @@ internal fun pictureOf(node: SvgNode): ImageRef? =
         -> {
             null
         }
-    }
-
-private fun firstPicture(nodes: List<Renderable>): DecodedImage? =
-    nodes.firstNotNullOfOrNull { node ->
-        when (node) {
-            is ImageLike -> {
-                decodedImage(node.source)
-            }
-
-            is Container -> {
-                firstPicture(node.children)
-            }
-
-            is PathLike,
-            is TextLike,
-            is SlotMarker,
-            -> {
-                null
-            }
-        }
-    }
-
-private fun decodedImage(source: ImageRef): DecodedImage? =
-    when (source) {
-        is ImageRef.Resolved -> DecodedImage(source.width, source.height, source.key, source.hasIntrinsicSize)
-        is ImageRef.Unresolved -> null
     }

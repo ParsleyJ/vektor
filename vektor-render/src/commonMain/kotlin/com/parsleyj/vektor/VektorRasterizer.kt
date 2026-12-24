@@ -473,6 +473,22 @@ public open class VektorRasterizer internal constructor(
     }
 
     /**
+     * The decoder that [prepareSvg] loads pictures with: raster images through
+     * [DefaultImageDecoder], and SVG pictures drawn off-screen, for a caller that runs
+     * [loadAssets] itself. It throws when an SVG picture cannot be drawn, and [loadAssets]
+     * then says why in its warning.
+     *
+     * @param resolver supplies the images inside an SVG picture.
+     * @param onIssue receives a warning for each image inside an SVG picture whose loading threw.
+     * @param fontResolver supplies blocking fonts by name to the text inside an SVG picture.
+     */
+    public fun imageDecoder(
+        resolver: AssetResolver,
+        onIssue: (SvgIssue) -> Unit = {},
+        fontResolver: FontResolver? = null,
+    ): ImageDecoder = svgAwareDecoder(this, DefaultImageDecoder, resolver, fontResolver, onIssue)
+
+    /**
      * Synchronous projection of [document] as it is, without an asset load:
      * unresolved `<image>` nodes reserve their bounds and paint nothing. The Compose
      * surfaces draw a new document with it at once, before its asset load completes.

@@ -245,6 +245,9 @@ any artifact publishing happen separately.
 
 ### Added — core capabilities
 
+- **`VektorRasterizer.imageDecoder(resolver, onIssue, fontResolver)`** — the decoder
+  `prepareSvg` loads pictures with, SVG pictures included, for callers that run
+  `loadAssets` themselves.
 - **Hit testing** — `hitTest` and `hitTestAll` on a projected `List<Renderable>` map a
   document point to the topmost node under it, or to every node under it, topmost first
   (ADR-0032). Clips gate hits; the viewport does not.

@@ -34,6 +34,8 @@ public class com/parsleyj/vektor/VektorRasterizer {
 	public static final field Default Lcom/parsleyj/vektor/VektorRasterizer$Default;
 	public final fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;Lcom/parsleyj/vektor/render/SlotPainter;F)V
 	public static synthetic fun draw$default (Lcom/parsleyj/vektor/VektorRasterizer;Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;Lcom/parsleyj/vektor/render/SlotPainter;FILjava/lang/Object;)V
+	public final fun imageDecoder (Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;)Lcom/parsleyj/vektor/core/ImageDecoder;
+	public static synthetic fun imageDecoder$default (Lcom/parsleyj/vektor/VektorRasterizer;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/ImageDecoder;
 	public final fun prepareSvg (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun prepareSvg$default (Lcom/parsleyj/vektor/VektorRasterizer;Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun prepareSvgUnloaded (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;)Lcom/parsleyj/vektor/render/PreparedSvg;

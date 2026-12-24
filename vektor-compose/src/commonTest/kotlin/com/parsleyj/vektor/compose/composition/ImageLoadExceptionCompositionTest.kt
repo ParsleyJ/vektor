@@ -22,7 +22,6 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 /**
@@ -66,10 +65,14 @@ class ImageLoadExceptionCompositionTest {
         }
 
     @Test
-    fun `an SVG picture whose own drawing throws is left out`() =
+    fun `a failed picture inside an SVG picture gives one warning`() =
         runComposeUiTest {
             val document = VektorParser.parse(PICTURE_AND_RECT).doc
-            val resolver = AssetResolver { BROKEN_SVG.encodeToByteArray() }
+            val resolver =
+                AssetResolver { href ->
+                    check(href == "logo.png") { "offline" }
+                    SVG_WITH_PICTURE.encodeToByteArray()
+                }
             val issues = mutableListOf<SvgIssue>()
             setContent {
                 Box(Modifier.testTag("canvas")) {
@@ -77,9 +80,11 @@ class ImageLoadExceptionCompositionTest {
                 }
             }
             waitForIdle()
-            assertDrawn(picture = null)
-            val warning = issues.map { it.message }.single { "did not decode" in it }
-            assertContains(warning, "image href 'logo.png' resolved but did not decode (")
+            assertDrawn(picture = Color.Red)
+            assertEquals(
+                listOf("image href 'inner.png' did not resolve (offline); leaving unresolved"),
+                issues.map { it.message },
+            )
         }
 
     @Test
@@ -143,10 +148,10 @@ private const val PICTURE_AND_RECT =
         """<image href="logo.png" width="32" height="64" preserveAspectRatio="none"/>""" +
         """<rect x="32" width="32" height="64" fill="lime"/></svg>"""
 
-/** The backend rejects a blur this large with an exception. */
-private const val BROKEN_SVG =
+/** Red all over, beneath a picture of its own. */
+private const val SVG_WITH_PICTURE =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="8" height="8">""" +
-        """<filter id="f"><feGaussianBlur stdDeviation="1e39"/></filter><rect width="8" height="8" filter="url(#f)"/></svg>"""
+        """<rect width="8" height="8" fill="red"/><image href="inner.png" width="8" height="8"/></svg>"""
 
 /** Red all over; its text makes the font resolver run. */
 private const val SVG_WITH_TEXT =
