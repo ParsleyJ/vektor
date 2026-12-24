@@ -300,12 +300,15 @@ internal class InheritingCascadeStyle : CascadeStyle {
                     ?.let { node.copy(stops = it) } ?: node
             }
 
-            // A pattern is not stylable and its tile is not cascaded
-            // (ruling B pass-through; currentColor-at-definition parity for
-            // tile content is deferred). TODO: if tile-content
-            // currentColor parity is ever needed, cascade the tile here.
+            // A pattern has no style of its own here. Its tile inherits from the
+            // elements around the pattern, not from the one it paints.
             is SvgPattern -> {
-                node
+                val tile = node.tile.map { child -> cascadeNode(child, inherited) }
+                if (tile.indices.all { tile[it] === node.tile[it] }) {
+                    node
+                } else {
+                    node.copy(tile = tile.toPersistentList())
+                }
             }
 
             // <solidColor> and <view> are definitional and not
