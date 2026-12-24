@@ -40,16 +40,23 @@ public data class SourceLoc(
  * failures) have no source text to point at and carry `source = null`.
  *
  * @property severity how serious the issue is.
- * @property message human-readable description. The library cuts a long value from
- *   the file at 60 characters and leaves out the encoded data of a data URI. Text in a
+ * @property message human-readable description, for people: its wording may change between
+ *   releases, so do not parse it. The library cuts a long value from the
+ *   file at 60 characters and leaves out the encoded data of a data URI. Text in a
  *   data URI that is not encoded (SVG or CSS source), or that follows a scheme written
  *   with CSS escapes, can still show in pieces of up to 60 characters.
  * @property source source location for parse-time issues, or `null` for runtime issues.
+ * @property unsupportedFeature stable name of the SVG feature this issue reports as not
+ *   supported, such as `element:foreignObject`, or `null`. Code may store and compare it
+ *   across releases. The parser sets it when it skips an element it does not support; an
+ *   unknown filter primitive or an unknown child of a text element is reported without it,
+ *   and so is everything the later stages report.
  */
 public data class SvgIssue(
     val severity: Severity,
     val message: String,
     val source: SourceLoc?,
+    val unsupportedFeature: String? = null,
 )
 
 /**

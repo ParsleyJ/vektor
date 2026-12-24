@@ -2,9 +2,6 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.SvgIssue
 
-private const val UNKNOWN_ELEMENT_PREFIX = "skipping unsupported element <"
-private const val ELEMENT_FEATURE_PREFIX = "element:"
-
 /**
  * Probes a parsed asset against VeKTor's supported scope, answering
  * "which SVG features in this document are not yet supported?"
@@ -14,22 +11,25 @@ private const val ELEMENT_FEATURE_PREFIX = "element:"
  * because scope-gap issues are recorded on the parse result; `vektor-core`
  * cannot depend on `vektor-parser`.
  *
- * Returns a de-duplicated [Set] of stable `category:name` feature strings
- * for every scope-gap issue found. An empty set means every feature in the
- * document is within VeKTor's supported subset.
+ * Returns the distinct [SvgIssue.unsupportedFeature] names of [ParseResult.issues],
+ * in the order of the issues: stable `category:name` strings. The message text plays
+ * no part. An empty set means that no element was skipped as unsupported in the places
+ * where the field is set. It does not promise that everything is drawn, see below.
  *
  * ### Stable feature vocabulary
  * - `"element:<tag>"` — an unsupported or unknown SVG element by tag name
- *   (e.g. `"element:switch"`, `"element:foreignObject"`). A tag name longer than
- *   60 characters is abbreviated here too, because its issue message is.
+ *   (e.g. `"element:foreignObject"`). A tag name longer than
+ *   60 characters is abbreviated, as it is in the issue message.
  *
  * These strings are a **stable API surface** — consumers may compare, store,
  * or allowlist them across releases.
  *
  * ### What is excluded
- * Recovery warnings (unclosed tags, unknown style properties, bad attribute
- * values) and fatal errors are **not** included — those are malformed-input
- * or author-error signals, not scope gaps. An empty set does **not** mean
+ * Recovery warnings (unclosed tags, bad attribute values) and fatal errors are
+ * **not** included — those are malformed-input or author-error signals, not scope
+ * gaps. Unknown filter primitives, unknown children of text elements, unknown CSS
+ * filter functions and unknown style properties are reported as issues, but have no
+ * feature name and are not included either. An empty set does **not** mean
  * "no issues at all"; call [ParseResult.issues] directly for the full list.
  *
  * ### Usage
@@ -41,28 +41,4 @@ private const val ELEMENT_FEATURE_PREFIX = "element:"
  * }
  * ```
  */
-public fun ParseResult.unsupportedFeatures(): Set<String> = issues.mapNotNullTo(mutableSetOf(), ::featureOf)
-
-/**
- * Classifies a single [SvgIssue] as a scope-gap feature identifier, or
- * returns `null` if the issue is not a scope-gap (e.g. it is a bad-value
- * warning or a fatal error).
- */
-private fun featureOf(issue: SvgIssue): String? {
-    val msg = issue.message
-    return when {
-        msg.startsWith(UNKNOWN_ELEMENT_PREFIX) -> {
-            val tag =
-                msg
-                    .substringAfter('<')
-                    .substringBefore('>')
-                    .substringBefore(' ')
-                    .trim()
-            "$ELEMENT_FEATURE_PREFIX$tag"
-        }
-
-        else -> {
-            null
-        }
-    }
-}
+public fun ParseResult.unsupportedFeatures(): Set<String> = issues.mapNotNullTo(mutableSetOf()) { it.unsupportedFeature }

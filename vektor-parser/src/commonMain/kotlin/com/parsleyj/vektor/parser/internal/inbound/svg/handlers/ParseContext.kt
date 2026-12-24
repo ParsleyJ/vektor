@@ -27,6 +27,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementMatchKey
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.isInherit
+import com.parsleyj.vektor.parser.internal.inbound.svg.elementFeature
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueFragment
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
@@ -294,13 +295,24 @@ internal class ParseContext(
 
     // --- issue sink ---
 
-    /** Append a parse [SvgIssue] to the sink at [source]. */
+    /** Append a parse [SvgIssue] to the sink at [source]; name the [unsupportedFeature] when it reports one. */
     internal fun recordIssue(
         severity: Severity,
         message: String,
         source: SourceLoc?,
+        unsupportedFeature: String? = null,
     ) {
-        issues.add(SvgIssue(severity, message, source))
+        issues.add(SvgIssue(severity, message, source, unsupportedFeature))
+    }
+
+    /** Record that the current START event is a child that [parentName] does not take, and that it is skipped. */
+    internal fun recordUnsupportedChild(parentName: String) {
+        recordIssue(
+            Severity.Info,
+            "skipping unsupported element <${pull.name.issueName()}> inside <$parentName>",
+            source = currentLoc(),
+            unsupportedFeature = pull.name.elementFeature(),
+        )
     }
 
     /** Immutable view of the accumulated issues, for `SvgParser.finalize`. */
@@ -709,6 +721,7 @@ internal class ParseContext(
             Severity.Info,
             "skipping unsupported element <${name.issueName()}>",
             source = currentLoc(),
+            unsupportedFeature = name.elementFeature(),
         )
         return when (unknown) {
             UnknownPolicy.Drop -> {

@@ -47,6 +47,11 @@ internal fun String.issueName(): String =
         "${cut()} ($length $LENGTH_UNIT)"
     }
 
+private const val ELEMENT_FEATURE_PREFIX = "element:"
+
+/** The stable feature name of an unsupported element of this name. A long name is cut here too. */
+internal fun String.elementFeature(): String = ELEMENT_FEATURE_PREFIX + cut()
+
 private const val AFTER_DATA_URI = "(text after a data URI)"
 
 /** Whether a data URI can start in this style text: a plain search, because it runs over every good style too. */

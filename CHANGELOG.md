@@ -64,6 +64,11 @@ any artifact publishing happen separately.
 - **Content bounds moved to `VektorPipeline`** — replace `document.intrinsicBounds()`
   with `VektorPipeline.intrinsicBounds(document)` or call it on an injected pipeline
   to measure that pipeline's projection (ADR-0030).
+- **`SvgIssue` gained `unsupportedFeature`** — its constructor and `copy` take a new last
+  parameter, `null` by default, there is a fourth destructuring component, and `equals`
+  compares it. Kotlin code that creates issues still compiles; Java callers have to pass
+  the new argument, and code compiled against the old constructor or `copy` has to be
+  compiled again.
 
 ### Fixed
 
@@ -140,6 +145,9 @@ any artifact publishing happen separately.
 - **Lenient runtime** — unresolved `<use>`/paint references and undecodable images
   degrade gracefully and are reported through an observable issue sink instead of
   throwing.
+- **`SvgIssue.unsupportedFeature`** — the stable name of the feature an issue reports as not
+  supported, such as `element:foreignObject`, or `null`. `unsupportedFeatures()` reads it
+  instead of the message, whose wording may change between releases.
 
 ### Added — SVG features
 

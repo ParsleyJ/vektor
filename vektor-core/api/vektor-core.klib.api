@@ -4936,7 +4936,7 @@ final class com.parsleyj.vektor.core/SourceLoc { // com.parsleyj.vektor.core/Sou
 }
 
 final class com.parsleyj.vektor.core/SvgIssue { // com.parsleyj.vektor.core/SvgIssue|null[0]
-    constructor <init>(com.parsleyj.vektor.core/Severity, kotlin/String, com.parsleyj.vektor.core/SourceLoc?) // com.parsleyj.vektor.core/SvgIssue.<init>|<init>(com.parsleyj.vektor.core.Severity;kotlin.String;com.parsleyj.vektor.core.SourceLoc?){}[0]
+    constructor <init>(com.parsleyj.vektor.core/Severity, kotlin/String, com.parsleyj.vektor.core/SourceLoc?, kotlin/String? = ...) // com.parsleyj.vektor.core/SvgIssue.<init>|<init>(com.parsleyj.vektor.core.Severity;kotlin.String;com.parsleyj.vektor.core.SourceLoc?;kotlin.String?){}[0]
 
     final val message // com.parsleyj.vektor.core/SvgIssue.message|{}message[0]
         final fun <get-message>(): kotlin/String // com.parsleyj.vektor.core/SvgIssue.message.<get-message>|<get-message>(){}[0]
@@ -4944,11 +4944,14 @@ final class com.parsleyj.vektor.core/SvgIssue { // com.parsleyj.vektor.core/SvgI
         final fun <get-severity>(): com.parsleyj.vektor.core/Severity // com.parsleyj.vektor.core/SvgIssue.severity.<get-severity>|<get-severity>(){}[0]
     final val source // com.parsleyj.vektor.core/SvgIssue.source|{}source[0]
         final fun <get-source>(): com.parsleyj.vektor.core/SourceLoc? // com.parsleyj.vektor.core/SvgIssue.source.<get-source>|<get-source>(){}[0]
+    final val unsupportedFeature // com.parsleyj.vektor.core/SvgIssue.unsupportedFeature|{}unsupportedFeature[0]
+        final fun <get-unsupportedFeature>(): kotlin/String? // com.parsleyj.vektor.core/SvgIssue.unsupportedFeature.<get-unsupportedFeature>|<get-unsupportedFeature>(){}[0]
 
     final fun component1(): com.parsleyj.vektor.core/Severity // com.parsleyj.vektor.core/SvgIssue.component1|component1(){}[0]
     final fun component2(): kotlin/String // com.parsleyj.vektor.core/SvgIssue.component2|component2(){}[0]
     final fun component3(): com.parsleyj.vektor.core/SourceLoc? // com.parsleyj.vektor.core/SvgIssue.component3|component3(){}[0]
-    final fun copy(com.parsleyj.vektor.core/Severity = ..., kotlin/String = ..., com.parsleyj.vektor.core/SourceLoc? = ...): com.parsleyj.vektor.core/SvgIssue // com.parsleyj.vektor.core/SvgIssue.copy|copy(com.parsleyj.vektor.core.Severity;kotlin.String;com.parsleyj.vektor.core.SourceLoc?){}[0]
+    final fun component4(): kotlin/String? // com.parsleyj.vektor.core/SvgIssue.component4|component4(){}[0]
+    final fun copy(com.parsleyj.vektor.core/Severity = ..., kotlin/String = ..., com.parsleyj.vektor.core/SourceLoc? = ..., kotlin/String? = ...): com.parsleyj.vektor.core/SvgIssue // com.parsleyj.vektor.core/SvgIssue.copy|copy(com.parsleyj.vektor.core.Severity;kotlin.String;com.parsleyj.vektor.core.SourceLoc?;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core/SvgIssue.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core/SvgIssue.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.parsleyj.vektor.core/SvgIssue.toString|toString(){}[0]
