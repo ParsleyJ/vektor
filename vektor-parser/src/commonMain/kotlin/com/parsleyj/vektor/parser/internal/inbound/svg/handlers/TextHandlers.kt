@@ -101,34 +101,7 @@ private fun parseTextRuns(
             }
 
             XmlEvent.START -> {
-                when (ctx.pull.name) {
-                    TSPAN_ELEMENT -> {
-                        runs += parseTspan(ctx)
-                    }
-
-                    ANCHOR_ELEMENT -> {
-                        runs += parseInlineAnchor(ctx)
-                    }
-
-                    TREF_ELEMENT -> {
-                        runs += parseTref(ctx)
-                    }
-
-                    TEXT_PATH_ELEMENT -> {
-                        runs += parseTextPath(ctx)
-                    }
-
-                    else -> {
-                        ctx.recordIssue(
-                            Severity.Info,
-                            "skipping <${ctx.pull.name.issueName()}> inside <$parentName>",
-                            source = ctx.currentLoc(),
-                        )
-                        if (!ctx.pull.selfClose) {
-                            ctx.skipToMatchingEnd(ctx.pull.name)
-                        }
-                    }
-                }
+                runs += ctx.readChildElement { parseChildRun(ctx, parentName) }
             }
 
             XmlEvent.END -> {
@@ -147,6 +120,41 @@ private fun parseTextRuns(
     )
     return runs
 }
+
+/** The run of the child element whose START is current; empty for one that is no text run. */
+private fun parseChildRun(
+    ctx: ParseContext,
+    parentName: String,
+): List<SvgTextRun> =
+    when (ctx.pull.name) {
+        TSPAN_ELEMENT -> {
+            listOf(parseTspan(ctx))
+        }
+
+        ANCHOR_ELEMENT -> {
+            listOf(parseInlineAnchor(ctx))
+        }
+
+        TREF_ELEMENT -> {
+            listOf(parseTref(ctx))
+        }
+
+        TEXT_PATH_ELEMENT -> {
+            listOf(parseTextPath(ctx))
+        }
+
+        else -> {
+            ctx.recordIssue(
+                Severity.Info,
+                "skipping <${ctx.pull.name.issueName()}> inside <$parentName>",
+                source = ctx.currentLoc(),
+            )
+            if (!ctx.pull.selfClose) {
+                ctx.skipToMatchingEnd(ctx.pull.name)
+            }
+            emptyList()
+        }
+    }
 
 private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
     val xs = ctx.readAttr("x", ::parseSvgNumberList) ?: emptyList()

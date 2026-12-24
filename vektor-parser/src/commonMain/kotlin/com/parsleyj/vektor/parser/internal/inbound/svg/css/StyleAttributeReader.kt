@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.CSS_URL_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ClipRefParse
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.INHERIT_KEYWORD
@@ -51,9 +52,8 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgVectorEf
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgVisibility
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgWordSpacing
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgWritingMode
-import com.parsleyj.vektor.parser.internal.inbound.svg.holdsDataUri
-import com.parsleyj.vektor.parser.internal.inbound.svg.issueFragment
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
+import com.parsleyj.vektor.parser.internal.inbound.svg.unreadableReason
 
 /**
  * Reads an element's style surface — the presentation attributes plus
@@ -61,9 +61,9 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
  *
  * Every stylable property is described ONCE in [styleHandlers]; both
  * surfaces iterate that single table (presentation attributes first,
- * then `style=""` overriding them per the CSS cascade). `inherit`
- * unsets a property; an otherwise-unparseable value is ignored (unset)
- * with a warning, per spec.
+ * then `style=""` overriding them per the CSS cascade). A keyword that
+ * [clearsProperty] unsets a property; a value that cannot be read is reported
+ * and changes nothing, so the value of a weaker declaration or attribute stays.
  *
  * Decoupled from the pull-parser: [attribute] looks up a raw attribute
  * value by name and [warn] records a parse Warning at the parser's
@@ -77,9 +77,8 @@ internal class StyleAttributeReader(
     /**
      * Every stylable presentation property, described ONCE for both the
      * presentation-attribute and the `style=""` surfaces — the single
-     * source of truth that [read], [readPresentationOnly], and the CSS
-     * cascade's [applyCssDeclarationsTo] iterate. Adding a property is
-     * one new entry here.
+     * source of truth that [readPresentationOnly] and the
+     * [DeclarationFolder] share. Adding a property is one new entry here.
      */
     private val styleHandlers: List<StyleDeclHandler> =
         listOf(
@@ -95,7 +94,7 @@ internal class StyleAttributeReader(
             styleProp("stroke-opacity", { s, v -> s.copy(strokeOpacity = v) }, ::parseSvgOpacity),
             styleProp("opacity", { s, v -> s.copy(opacity = v) }, ::parseSvgOpacity),
             styleProp("fill-rule", { s, v -> s.copy(fillRule = v) }, ::parseSvgFillRule),
-            // `none`/`url(...)` are not valid <color> values (they warn-unset);
+            // `none`/`url(...)` are not valid <color> values (they warn);
             // `currentColor` is valid.
             styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
             clipPathProp("clip-path") { s, v -> s.copy(clipPath = v) },
@@ -144,7 +143,12 @@ internal class StyleAttributeReader(
             styleProp("direction", { s, v -> s.copy(direction = v) }, ::parseSvgDirection),
             styleProp("writing-mode", { s, v -> s.copy(writingMode = v) }, ::parseSvgWritingMode),
             styleProp("dominant-baseline", { s, v -> s.copy(dominantBaseline = v) }, ::parseSvgDominantBaseline),
-            styleProp("alignment-baseline", { s, v -> s.copy(alignmentBaseline = v) }, ::parseSvgAlignmentBaseline),
+            styleProp(
+                "alignment-baseline",
+                { s, v -> s.copy(alignmentBaseline = v) },
+                ::parseSvgAlignmentBaseline,
+                clearingKeyword = AUTO_KEYWORD,
+            ),
             styleProp("unicode-bidi", { s, v -> s.copy(unicodeBidi = v) }, ::parseSvgUnicodeBidi),
             styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
@@ -171,27 +175,30 @@ internal class StyleAttributeReader(
         styleHandlers.associateBy { it.cssName }
 
     /**
-     * Read the full presentation-attribute surface of the current
-     * element into a [Style], then fold in the `style=""` declarations,
-     * which **override** matching presentation attributes (CSS: a
-     * `style` attribute outranks a presentation attribute).
+     * Fold the `style=""` [declarations] of the current element onto the
+     * [presentation] style, which they **override** (CSS: a `style`
+     * attribute outranks a presentation attribute), and report those that
+     * have no effect. [tag] is as in [DeclarationFolder].
      */
-    internal fun read(): Style {
-        val style = readPresentationOnly()
-        val styleRaw = attribute("style") ?: return style
-        return applyCssDeclarationsTo(
-            style,
-            parseStyleDeclarations(stripStyleAttributeComments(styleRaw)),
-            this,
-            warn,
-        )
+    internal fun readInlineOnto(
+        presentation: Style,
+        declarations: List<StyleDeclaration>,
+        tag: String?,
+    ): Style {
+        if (declarations.isEmpty()) {
+            return presentation
+        }
+        val folder = DeclarationFolder(presentation, tag, this)
+        for (declaration in declarations) {
+            folder.fold(declaration, warn)
+        }
+        return folder.result().style
     }
 
     /**
      * Read only the presentation-attribute surface of the current element
-     * into a [Style] — no `style=""` folding. Exposes the two style
-     * surfaces independently, for callers that need them separately
-     * (presentation attributes and `style=""` have distinct cascade priority).
+     * into a [Style] — no `style=""` folding. The two style surfaces are
+     * read separately because they have distinct cascade priority.
      */
     internal fun readPresentationOnly(): Style {
         var style = Style()
@@ -199,15 +206,15 @@ internal class StyleAttributeReader(
             // CSS-only properties (mix-blend-mode, isolation) have no
             // presentation-attribute form: a bare `mix-blend-mode="..."`
             // attribute must NOT set them. Skip them here; they remain in the
-            // by-name lookup so the `style=""` path and the CSS cascade still
-            // apply them.
+            // by-name lookup so the [DeclarationFolder] still applies them.
             if (handler.cssOnly) {
                 continue
             }
             val raw = attribute(handler.cssName) ?: continue
-            // An attribute is never a piece that a splitter cut out of a longer text.
-            val followsDataUri = false
-            style = handler.apply(style, raw, followsDataUri) { "${handler.cssName}=\"${raw.issueValue()}\"" }
+            style =
+                handler.apply(style, raw) { detail ->
+                    warn("could not parse ${handler.cssName}=\"${raw.issueValue()}\"; treating as unset${unreadableReason(raw, detail)}")
+                }
         }
         return style
     }
@@ -222,23 +229,22 @@ internal class StyleAttributeReader(
      */
     internal fun readInlineDeclarations(): List<StyleDeclaration> {
         val styleRaw = attribute("style") ?: return emptyList()
-        return parseStyleDeclarations(stripStyleAttributeComments(styleRaw))
+        return parseStyleDeclarations(styleRaw)
     }
 
-    // Package-internal accessor for the CSS cascade (applyCssDeclarationsTo).
+    // Package-internal accessor for the DeclarationFolder.
     internal fun lookupStyleHandler(cssName: String): StyleDeclHandler? = styleHandlersByName[cssName]
 
     /**
      * Folds one declared value for a single presentation property onto a
-     * [Style]. [described] builds the bounded, human-readable form used in
-     * warnings (`fill="red"` for a presentation attribute, `fill: red` for a
-     * style declaration), so one handler serves both surfaces. With
-     * [followsDataUri] set (see [StyleDeclaration]) no piece of the value may
-     * be quoted either.
+     * [Style]. When the value cannot be read, the handler returns the style
+     * as it was and calls `unreadable` with what more it knows about the
+     * reason, or with `null`; the caller words the warning, so one handler
+     * serves presentation attributes and declarations.
      *
-     * Package-internal (not private) so that the package-level
-     * [applyCssDeclarationsTo] can invoke handlers retrieved via
-     * [lookupStyleHandler] without going through a wrapper lambda.
+     * Package-internal (not private) so that the [DeclarationFolder] can
+     * invoke handlers retrieved via [lookupStyleHandler] without going
+     * through a wrapper lambda.
      */
     internal class StyleDeclHandler(
         internal val cssName: String,
@@ -252,28 +258,31 @@ internal class StyleAttributeReader(
          * them normally. Defaults to `false` (a normal presentation property).
          */
         internal val cssOnly: Boolean = false,
-        internal val apply: (acc: Style, value: String, followsDataUri: Boolean, described: () -> String) -> Style,
+        internal val apply: (acc: Style, value: String, unreadable: (detail: String?) -> Unit) -> Style,
     )
 
     /**
      * A handler whose value parses with [parse] and writes through [set].
-     * `inherit` and an unparseable value both unset the property (the
-     * cascade then resolves it to the parent's); only the latter warns.
+     * What [clearsProperty] names, and the property's own [clearingKeyword],
+     * unset the property.
      */
     private fun <T> styleProp(
         cssName: String,
         set: (Style, T?) -> Style,
         parse: (String) -> T?,
         cssOnly: Boolean = false,
-    ) = StyleDeclHandler(cssName, cssOnly) { acc, value, _, described ->
-        if (isInherit(value)) {
+        clearingKeyword: String? = null,
+    ) = StyleDeclHandler(cssName, cssOnly) { acc, value, unreadable ->
+        if (clearsProperty(value) || (clearingKeyword != null && value.trim() == clearingKeyword)) {
             set(acc, null)
         } else {
             val parsed = parse(value)
             if (parsed == null) {
-                warnUnparseable(described)
+                unreadable(null)
+                acc
+            } else {
+                set(acc, parsed)
             }
-            set(acc, parsed)
         }
     }
 
@@ -285,22 +294,23 @@ internal class StyleAttributeReader(
     private fun paintProp(
         cssName: String,
         set: (Style, Paint?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, _, described ->
-        if (isInherit(value)) {
+    ) = StyleDeclHandler(cssName) { acc, value, unreadable ->
+        if (clearsProperty(value)) {
             set(acc, null)
         } else {
-            val result = parseSvgPaint(value)
-            if (result.paint == null) {
-                warnUnparseable(described)
+            val paint = parseSvgPaint(value).paint
+            if (paint == null) {
+                unreadable(null)
+                acc
+            } else {
+                set(acc, paint)
             }
-            set(acc, result.paint)
         }
     }
 
     /**
      * Shared handler for generic `url(#ref)` properties: `url(#id)` keeps
-     * the bare id, `none`/`inherit` unset without warning, anything else
-     * warns and unsets.
+     * the bare id, `none` and what [clearsProperty] unset, anything else is unreadable.
      *
      * NOTE: neither `clip-path` nor `filter` uses this handler anymore.
      * `clip-path` widened to [com.parsleyj.vektor.core.style.ClipPathValue]
@@ -311,8 +321,8 @@ internal class StyleAttributeReader(
     private fun urlRefProp(
         cssName: String,
         set: (Style, String?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, _, described ->
-        if (isInherit(value)) {
+    ) = StyleDeclHandler(cssName) { acc, value, unreadable ->
+        if (clearsProperty(value)) {
             set(acc, null)
         } else {
             when (val parsed = parseSvgClipRef(value)) {
@@ -325,8 +335,8 @@ internal class StyleAttributeReader(
                 }
 
                 ClipRefParse.Invalid -> {
-                    warnUnparseable(described)
-                    set(acc, null)
+                    unreadable(null)
+                    acc
                 }
             }
         }
@@ -337,8 +347,7 @@ internal class StyleAttributeReader(
      * value fanned out to all three of `marker-start`, `marker-mid`, and
      * `marker-end`. Reuses the shared `url(#ref)` grammar via [parseSvgClipRef]
      * (like [urlRefProp]): `url(#id)` sets all three to the bare id;
-     * `none`/`inherit` unset all three (no warning for `none`); anything else
-     * warns and unsets all three.
+     * `none` and what [clearsProperty] unset all three; anything else is unreadable.
      *
      * The CSS marker shorthand has no per-vertex form — it always writes the
      * same value to the three longhands. A subsequent `marker-start`/`-mid`/
@@ -346,8 +355,8 @@ internal class StyleAttributeReader(
      * normal last-wins cascade (the longhands are registered after this handler).
      */
     private fun markerShorthandProp(cssName: String) =
-        StyleDeclHandler(cssName) { acc, value, _, described ->
-            if (isInherit(value)) {
+        StyleDeclHandler(cssName) { acc, value, unreadable ->
+            if (clearsProperty(value)) {
                 acc.copy(markerStart = null, markerMid = null, markerEnd = null)
             } else {
                 when (val parsed = parseSvgClipRef(value)) {
@@ -360,8 +369,8 @@ internal class StyleAttributeReader(
                     }
 
                     ClipRefParse.Invalid -> {
-                        warnUnparseable(described)
-                        acc.copy(markerStart = null, markerMid = null, markerEnd = null)
+                        unreadable(null)
+                        acc
                     }
                 }
             }
@@ -372,28 +381,29 @@ internal class StyleAttributeReader(
      * so it produces a
      * [com.parsleyj.vektor.core.style.ClipPathValue]:
      * - `url(#id)` → [com.parsleyj.vektor.core.style.ClipPathValue.Ref];
-     * - `none`/`inherit` → unset (null), no warning;
+     * - `none` and what [clearsProperty] → unset (null);
      * - a CSS `<basic-shape>` function (`circle(`/`ellipse(`/`inset(`/
      *   `polygon(`/`path(`) → [parseSvgBasicShapeClip], which parses the
      *   function body and optional `<geometry-box>` keyword into a
-     *   [com.parsleyj.vektor.core.style.ClipPathValue.Shape]; warns and
-     *   leaves the property unset on any parse failure;
-     * - anything else → warn and unset.
+     *   [com.parsleyj.vektor.core.style.ClipPathValue.Shape];
+     * - anything else → unreadable.
      *
      * `filter` deliberately does NOT use this handler — see [filterProp].
      */
     private fun clipPathProp(
         cssName: String,
         set: (Style, ClipPathValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, _, described ->
-        if (isInherit(value)) {
+    ) = StyleDeclHandler(cssName) { acc, value, unreadable ->
+        if (clearsProperty(value)) {
             set(acc, null)
         } else if (isBasicShapeClip(value)) {
             val parsed = parseSvgBasicShapeClip(value)
             if (parsed == null) {
-                warnUnparseable(described)
+                unreadable(null)
+                acc
+            } else {
+                set(acc, parsed)
             }
-            set(acc, parsed)
         } else {
             when (val parsed = parseSvgClipRef(value)) {
                 is ClipRefParse.Ref -> {
@@ -405,8 +415,8 @@ internal class StyleAttributeReader(
                 }
 
                 ClipRefParse.Invalid -> {
-                    warnUnparseable(described)
-                    set(acc, null)
+                    unreadable(null)
+                    acc
                 }
             }
         }
@@ -418,9 +428,9 @@ internal class StyleAttributeReader(
      * - `url(#id)` → [com.parsleyj.vektor.core.style.MaskValue.Ref];
      * - `none` → [com.parsleyj.vektor.core.style.MaskValue.None] (the
      *   EXPLICIT none keyword — distinct from unset, it defeats a value
-     *   that would otherwise cascade in; no warning);
-     * - `inherit` → unset (`null`), no warning;
-     * - anything else → warn and unset.
+     *   that would otherwise cascade in);
+     * - what [clearsProperty] → unset (`null`);
+     * - anything else → unreadable.
      *
      * Reuses the shared `url(#ref)` grammar via [parseSvgClipRef]. The CSS
      * `mask` shorthand (image layers, position, etc.) is NOT currently
@@ -429,8 +439,8 @@ internal class StyleAttributeReader(
     private fun maskProp(
         cssName: String,
         set: (Style, MaskValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, _, described ->
-        if (isInherit(value)) {
+    ) = StyleDeclHandler(cssName) { acc, value, unreadable ->
+        if (clearsProperty(value)) {
             set(acc, null)
         } else {
             when (val parsed = parseSvgClipRef(value)) {
@@ -443,8 +453,8 @@ internal class StyleAttributeReader(
                 }
 
                 ClipRefParse.Invalid -> {
-                    warnUnparseable(described)
-                    set(acc, null)
+                    unreadable(null)
+                    acc
                 }
             }
         }
@@ -454,14 +464,13 @@ internal class StyleAttributeReader(
      * The `filter` property handler. Produces a
      * [com.parsleyj.vektor.core.style.FilterValue]:
      *
-     * - `inherit` / `none` → unset (`null`), no warning.
+     * - `none` and what [clearsProperty] → unset (`null`).
      * - Value starting with `url(` → [com.parsleyj.vektor.core.style.FilterValue.Ref]
-     *   carrying the bare fragment id (via [parseSvgClipRef]); an unresolvable
-     *   `url()` warns and unsets.
+     *   carrying the bare fragment id (via [parseSvgClipRef]).
      * - Anything else → treated as a CSS `<filter-function-list>` and passed to
      *   [parseCssFilterFunctions]; a successful parse wraps the resulting primitive
      *   list as [com.parsleyj.vektor.core.style.FilterValue.Inline]; a failed parse
-     *   warns and unsets.
+     *   says which function could not be read.
      *
      * **Gotcha — url-prefix dispatch:** only the leading `url(` token determines
      * the branch. A value that starts with `url(` is always treated as a `Ref`,
@@ -471,8 +480,8 @@ internal class StyleAttributeReader(
     private fun filterProp(
         cssName: String,
         set: (Style, FilterValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, followsDataUri, described ->
-        if (isInherit(value)) {
+    ) = StyleDeclHandler(cssName) { acc, value, unreadable ->
+        if (clearsProperty(value)) {
             set(acc, null)
         } else if (value.trim().startsWith(CSS_URL_PREFIX)) {
             when (val parsed = parseSvgClipRef(value)) {
@@ -485,72 +494,37 @@ internal class StyleAttributeReader(
                 }
 
                 ClipRefParse.Invalid -> {
-                    warnUnparseable(described)
-                    set(acc, null)
+                    unreadable(null)
+                    acc
                 }
             }
         } else if (value.trim() == NONE_KEYWORD) {
             set(acc, null)
         } else {
-            val primitives =
-                parseCssFilterFunctions(value) { message ->
-                    // [message] quotes a function name or an argument, which can be a piece of a data URI's payload.
-                    if (followsDataUri || value.holdsDataUri()) {
-                        warn("unreadable CSS filter function in or after a data URI; ignoring whole filter")
-                    } else {
-                        warn(message)
-                    }
-                }
+            var detail: String? = null
+            val primitives = parseCssFilterFunctions(value) { detail = it }
             if (primitives == null) {
-                warnUnparseable(described)
-                set(acc, null)
+                unreadable(detail)
+                acc
             } else {
                 set(acc, FilterValue.Inline(primitives))
             }
         }
     }
-
-    private fun warnUnparseable(described: () -> String) {
-        warn("could not parse ${described()}; treating as unset")
-    }
 }
 
-/** The `inherit` keyword unsets a property (case-sensitive, lowercase per SVG). */
-internal fun isInherit(raw: String): Boolean = raw.trim() == INHERIT_KEYWORD
+/** The keywords besides `inherit` that CSS has for every property. */
+private const val RESET_KEYWORD_NAMES = "initial unset revert revert-layer"
+private val RESET_KEYWORDS = RESET_KEYWORD_NAMES.split(' ')
 
 /**
- * Fold [decls] onto [base], coercing each value through the [reader]'s
- * handler table. Emits [warn] for any unknown property name; the
- * accumulated style is left unchanged for that declaration. Last duplicate
- * declaration wins.
+ * Whether [raw] is a keyword that unsets any property: `inherit` (lowercase only, per SVG), or `initial`,
+ * `unset`, `revert` or `revert-layer` in any case.
  *
- * The single coercion funnel shared by the `style=""` attribute path and
- * the CSS cascade — guaranteeing parity: a CSS property value is coerced
- * exactly as the same value in a `style=""` attribute.
- *
- * @param base the starting [Style] to fold declarations on top of.
- * @param decls the ordered declarations to apply.
- * @param reader the [StyleAttributeReader] whose handler table is used.
- * @param warn called for each unknown property name.
+ * What is unset takes the value of the parent if the property is inherited, else the initial value. So
+ * `initial` on an inherited property takes the parent's value, where CSS asks for the initial one.
  */
-internal fun applyCssDeclarationsTo(
-    base: Style,
-    decls: List<StyleDeclaration>,
-    reader: StyleAttributeReader,
-    warn: (message: String) -> Unit,
-): Style {
-    var acc = base
-    for (decl in decls) {
-        val handler = reader.lookupStyleHandler(decl.property)
-        acc =
-            if (handler != null) {
-                handler.apply(acc, decl.value, decl.followsDataUri) {
-                    "${decl.property}: ${issueFragment(decl.value, decl.followsDataUri)}"
-                }
-            } else {
-                warn("unknown style property '${issueFragment(decl.property, decl.followsDataUri)}'; skipped")
-                acc
-            }
-    }
-    return acc
+internal fun clearsProperty(raw: String): Boolean {
+    val keyword = raw.trim()
+    return keyword == INHERIT_KEYWORD || RESET_KEYWORDS.any { keyword.equals(it, ignoreCase = true) }
 }

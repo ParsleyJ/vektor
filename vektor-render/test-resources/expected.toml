@@ -1009,7 +1009,7 @@
 "structure/svg/proportional-viewBox.svg" = 98
 "structure/svg/viewBox-not-at-zero-pos.svg" = 98
 "structure/svg/rect-inside-a-non-SVG-element.svg" = 98
-"structure/svg/funcIRI-parsing.svg" = 98
+"structure/svg/funcIRI-parsing.svg" = "skip"  # 31.17 - "UB" placeholder reference; the gradient behind url(  #lg1   ) is drawn
 "structure/svg/not-UTF-8-encoding.svg" = 98
 # live 92.55: xmlns:x prefixed duplicates render; minor divergence.
 "structure/svg/mixed-namespaces.svg" = 90
@@ -1026,7 +1026,7 @@
 "structure/svg/xmlns-validation.svg" = "skip"  # 31.09 - xmlns URI validation not modeled
 "structure/svg/invalid-id-attribute-1.svg" = "skip"  # 31.09 - id syntax validation not modeled
 "structure/svg/invalid-id-attribute-2.svg" = "skip"  # 31.09 - id syntax validation not modeled
-"structure/svg/funcIRI-with-quotes.svg" = "skip"  # 31.12 - quoted url('#id') robustness not modeled
+"structure/svg/funcIRI-with-quotes.svg" = 98  # live 99.68 - quoted url('#id')
 "structure/svg/funcIRI-with-invalid-characters.svg" = "skip"  # 31.17 - funcIRI error recovery not modeled
 #
 # Root-svg sizing semantics: the harness rasterizes at the expected

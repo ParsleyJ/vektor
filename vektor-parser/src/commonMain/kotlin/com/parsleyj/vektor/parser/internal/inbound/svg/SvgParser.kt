@@ -29,7 +29,6 @@ import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
 import com.parsleyj.vektor.parser.internal.domain.applyDataAttributes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_LANGUAGE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.SVG_ELEMENT
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CascadeResult
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CssRule
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementContext
@@ -74,7 +73,7 @@ internal class SvgParser(
     // `systemLanguage` at conditional-processing prune time.
     systemLanguages: List<String> = listOf(DEFAULT_SYSTEM_LANGUAGE),
 ) {
-    private val ctx = ParseContext(xml, strict, unknown, css, systemLanguages)
+    private var ctx = ParseContext(xml, strict, unknown, css, systemLanguages)
 
     /**
      * Run the parse pipeline. Five stages, in fixed order:
@@ -82,7 +81,10 @@ internal class SvgParser(
      * 1. **Scan** ([advanceToFirstStart]) — XML pull to the first start
      *    tag, which must be the root `<svg>`.
      * 2. **Tree build** ([parseSvg]) — recursive-descent build of the raw
-     *    node tree via the `elementHandlers` dispatch table. Two things
+     *    node tree via the `elementHandlers` dispatch table. An element that
+     *    is no node of the tree (a gradient stop, a filter primitive, a text
+     *    run) takes its style sheet rules here, so when a sheet comes after
+     *    one, the stage runs a second time with all rules known. Two things
      *    happen invisibly inside this stage: nested `<svg>` elements are
      *    lowered to viewport groups (ADR-0019), and the CSS match keys /
      *    pending conditional attributes that stages 3–4 consume are
@@ -108,11 +110,11 @@ internal class SvgParser(
             )
             return finalize(SvgDocument.placeholder())
         }
-        // The root's data-* must be read while its START is current, i.e. before parseSvg.
-        val rootData = ctx.readDataAttributes()
-        val parsedRoot = parseSvg(ctx)
-        if (rootData.isNotEmpty()) {
-            ctx.recordDataAttrs(parsedRoot.nodeId, rootData)
+        var parsedRoot = buildTree()
+        if (ctx.missedRules()) {
+            ctx = ctx.withAllRules()
+            advanceToFirstStart()
+            parsedRoot = buildTree()
         }
         val root = applyDataAttributes(ctx.dataAttrs, parsedRoot)
         val styled =
@@ -142,6 +144,17 @@ internal class SvgParser(
         }
     }
 
+    /** Read the root element, whose START is current, and everything in it. */
+    private fun buildTree(): SvgSvg {
+        // The root's data-* must be read while its START is current, i.e. before parseSvg.
+        val rootData = ctx.readDataAttributes()
+        val root = ctx.readElement { parseSvg(ctx) }
+        if (rootData.isNotEmpty()) {
+            ctx.recordDataAttrs(root.nodeId, rootData)
+        }
+        return root
+    }
+
     private fun finalize(doc: SvgDocument): ParseResult {
         if (ctx.strict) {
             val firstError = ctx.firstError()
@@ -167,11 +180,10 @@ internal class SvgParser(
  * For each matched stylable node the [CascadeResult] from [matchAndMerge]
  * is applied via [SvgDocument.set], which preserves all [NodeId]s:
  * - [CascadeResult.style] → [Attributes.Style] (when changed from existing).
- * - [CascadeResult.transform] → [Attributes.Transform] (when a CSS
- *   `transform` declaration was present and parses successfully).
+ * - [CascadeResult.transform] → [Attributes.Transform] (when a readable CSS
+ *   `transform` declaration was present).
  * - [CascadeResult.geometry] → per-shape geometry lenses via [applyCascadeUpdates]
- *   (the cascade already coerced each declaration to a typed [GeometryUpdate];
- *   each non-applicable property is silently ignored).
+ *   (the cascade already coerced each declaration to a typed [GeometryUpdate]).
  *
  * Walks the tree with structural context (ancestor stack + preceding-sibling
  * tracking) so that complex selectors (`>`, `+`, descendant, `:first-child`,
@@ -272,7 +284,8 @@ private fun collectCascadeUpdates(
         }
 
         // Non-stylable nodes (a11y, filter, gradients, pattern, solidColor, view)
-        // carry no style surface and are never matched against author CSS rules.
+        // have no Style for rules to change. Gradients, solidColor and filter
+        // primitives took theirs while they were read.
         is SvgFilter,
         is SvgGradient,
         is SvgPattern,
@@ -308,7 +321,7 @@ private fun collectStylableUpdates(
 ): ElementMatchKey? {
     val key = matchKeys[node.nodeId] ?: return null
     val context = ElementContext(key = key, ancestors = ancestors, precedingSibling = precedingSibling)
-    val result = matchAndMerge(rules = rules, context = context, reader = reader, warn = warn)
+    val result = matchAndMerge(rules = rules, context = context, reader = reader, warn = warn) ?: return key
 
     // Style change (CoW: only add update when actually different).
     if (result.style != node.style) {
@@ -316,13 +329,9 @@ private fun collectStylableUpdates(
     }
 
     // Transform change via CSS `transform:` declaration.
-    val transformValue = result.transform
-    if (transformValue != null) {
-        val parsed = parseSvgTransform(transformValue)
-        if (parsed != null && parsed != node.transform) {
-            out.add(NodeCascadeUpdate.TransformChange(node.nodeId, parsed))
-        }
-        // Malformed transform value → silently ignore (spec-specified behaviour).
+    val transform = result.transform
+    if (transform != null && transform != node.transform) {
+        out.add(NodeCascadeUpdate.TransformChange(node.nodeId, transform))
     }
 
     // Geometry changes.

@@ -24,21 +24,32 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPathData
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CssRule
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementMatchKey
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.OpenElements
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
-import com.parsleyj.vektor.parser.internal.inbound.svg.css.isInherit
-import com.parsleyj.vektor.parser.internal.inbound.svg.issueFragment
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.cascadedDeclarations
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.clearsProperty
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.matchAndMerge
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.warnUnreadable
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
 import com.parsleyj.vektor.parser.internal.inbound.svg.readDataAttributes
+import com.parsleyj.vektor.parser.internal.inbound.svg.xml.SourceMap
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
-import com.parsleyj.vektor.parser.internal.inbound.svg.xml.sourceLocFor
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.sqrt
+
+/**
+ * How many levels of nesting are read, the root `<svg>` being the first; what
+ * lies deeper is skipped. Reading, projecting, drawing and writing all recurse
+ * over the tree, and with all effects on every level drawing takes more than
+ * half of a 1 MB stack at this depth.
+ */
+internal const val MAX_NESTING_LEVELS: Int = 256
 
 /**
  * The viewport reference axis for percentage coordinate resolution
@@ -111,9 +122,12 @@ internal class ParseContext(
     // languages against which `systemLanguage` conditionals are matched at
     // prune time.
     internal val systemLanguages: List<String> = listOf(DEFAULT_SYSTEM_LANGUAGE),
+    // The rules of every style sheet, when an earlier reading of the same file collected them.
+    private val allRules: List<CssRule>? = null,
 ) {
     internal val pull: XmlPull = XmlPull(xml)
     private val issues: MutableList<SvgIssue> = mutableListOf()
+    private val sourceMap = SourceMap(xml)
 
     /**
      * The parse-time viewport stack: innermost last. Seeded by
@@ -121,6 +135,10 @@ internal class ParseContext(
      * See [currentViewport]/[pushViewport]/[popViewport]/[readCoordAttr].
      */
     private val viewportStack = ArrayDeque<Size>()
+
+    /** Levels of the built tree that are open at the cursor, the root `<svg>` included. */
+    private var openLevels = 1
+    private var isDepthReported = false
     internal val styleReader: StyleAttributeReader =
         StyleAttributeReader(pull::attribute) { message ->
             recordIssue(Severity.Warning, message, currentLoc())
@@ -134,6 +152,10 @@ internal class ParseContext(
 
     private val capturedCssRules: MutableList<CssRule> = mutableListOf()
     private val capturedMatchKeys: MutableMap<NodeId, ElementMatchKey> = mutableMapOf()
+    private val openElements = OpenElements()
+
+    /** The fewest rules that were known when an element that is no node of the tree took its own. */
+    private var fewestRulesUsed = Int.MAX_VALUE
 
     /**
      * Rules captured from all inline `<style>` blocks in source order.
@@ -203,6 +225,15 @@ internal class ParseContext(
     ) {
         capturedDataAttrs[nodeId] = attributes
     }
+
+    /**
+     * Whether a style sheet follows an element that is no node of the tree and so took its rules without
+     * those of that sheet. The file must then be read again, [with all rules][withAllRules].
+     */
+    internal fun missedRules(): Boolean = allRules == null && fewestRulesUsed < capturedCssRules.size
+
+    /** A context to read the same file again, in which the rules collected here are known from the start. */
+    internal fun withAllRules(): ParseContext = ParseContext(xml, strict, unknown, css, systemLanguages, cssRules)
 
     /** The next [CssRule.sourceOrder] to assign, without advancing the counter. */
     internal fun peekCssSourceOrder(): Int = cssSourceOrder
@@ -308,7 +339,7 @@ internal class ParseContext(
     // --- cursor-derived helpers ---
 
     /** Source location of the current cursor event. */
-    internal fun currentLoc(): SourceLoc = sourceLocFor(xml, pull.eventOffset)
+    internal fun currentLoc(): SourceLoc = sourceMap.locationOf(pull.eventOffset)
 
     /** Human-readable description of the current cursor event, for issue messages. */
     internal fun describeCurrent(): String =
@@ -348,12 +379,63 @@ internal class ParseContext(
 
     // --- attribute readers ---
 
-    /** Read this element's presentation + `style=""` surface into a [Style]. */
-    internal fun readStyleAttrs(): Style = styleReader.read()
+    /**
+     * Read the [Style] of a text run, the only stylable element that is no node of the tree: its
+     * presentation attributes, its `style=""` and the rules that match it.
+     */
+    internal fun readStyleAttrs(): Style {
+        val presentation = styleReader.readPresentationOnly()
+        val declarations = styleReader.readInlineDeclarations()
+        val style = styleReader.readInlineOnto(presentation, declarations, tag = null)
+        val rules = rulesToTake()
+        if (rules.isEmpty()) {
+            return style
+        }
+        val key = openElements.current.copy(presentationStyle = presentation, inlineDeclarations = declarations)
+        val warn: (String) -> Unit = { message -> recordIssue(Severity.Warning, message, currentLoc()) }
+        return matchAndMerge(rules, openElements.contextOf(key), styleReader, warn)?.style ?: style
+    }
+
+    /**
+     * Read the declarations that apply to the current element, weakest first: of the rules that match it and
+     * of its `style=""`. For the elements that are no nodes of the tree and have no [Style] either, such as
+     * a gradient stop: they take their few properties with [readProperty].
+     */
+    internal fun readDeclarations(): List<StyleDeclaration> {
+        val declarations = styleReader.readInlineDeclarations()
+        val rules = rulesToTake()
+        if (rules.isEmpty()) {
+            return declarations
+        }
+        val key = openElements.current.copy(inlineDeclarations = declarations)
+        return cascadedDeclarations(rules, openElements.contextOf(key)).map { it.declaration }
+    }
+
+    /**
+     * Read the property [name] of an element without a [Style]: from its presentation attribute, then from
+     * the [declarations] that [readDeclarations] gave, the last readable one of which wins. A keyword that
+     * [clearsProperty] unsets it. A value that cannot be read is reported and changes nothing.
+     */
+    internal fun <T> readProperty(
+        name: String,
+        declarations: List<StyleDeclaration>,
+        parse: (String) -> T?,
+    ): T? {
+        var value = readAttr(name, parse)
+        for (declaration in declarations.filter { it.property == name }) {
+            val read = parse(declaration.value)
+            if (read != null || clearsProperty(declaration.value)) {
+                value = read
+            } else {
+                warnUnreadable(declaration, detail = null) { message -> recordIssue(Severity.Warning, message, currentLoc()) }
+            }
+        }
+        return value
+    }
 
     /**
      * Read a presentation attribute by [name], apply [parse], and warn on failure.
-     * Returns `null` when the attribute is absent, when the value is `inherit`, or
+     * Returns `null` when the attribute is absent, when the value [clearsProperty], or
      * when [parse] returns `null` (the last case records a `Warning` with the
      * canonical phrasing `could not parse $name="$raw"; treating as unset`, [raw] bounded by [issueValue]).
      *
@@ -363,9 +445,9 @@ internal class ParseContext(
      * all route through here. Callers keep their own `?: DEFAULT` fallback; the
      * funnel never substitutes a default itself.
      *
-     * Gotcha: `inherit` short-circuits BEFORE [parse] and unsets WITHOUT a warning;
-     * only a genuine parse failure warns. Style-declaration values are a separate
-     * funnel ([coerceDecl]); `transform` ([readTransformAttr]) and the valid-prefix
+     * Gotcha: a keyword that [clearsProperty] short-circuits BEFORE [parse] and unsets WITHOUT a warning;
+     * only a genuine parse failure warns. A property that declarations can set too
+     * goes through [readProperty]; `transform` ([readTransformAttr]) and the valid-prefix
      * readers ([readPathDataAttr]) deliberately do not use this contract.
      */
     internal fun <T> readAttr(
@@ -373,35 +455,13 @@ internal class ParseContext(
         parse: (String) -> T?,
     ): T? {
         val raw = pull.attribute(name) ?: return null
-        if (isInherit(raw)) {
+        if (clearsProperty(raw)) {
             return null
         }
         return parse(raw) ?: run {
             recordIssue(
                 Severity.Warning,
                 "could not parse $name=\"${raw.issueValue()}\"; treating as unset",
-                source = currentLoc(),
-            )
-            null
-        }
-    }
-
-    /**
-     * Apply [parse] to the value of the CSS style declaration [decl], and warn
-     * on failure. Returns `null` on `inherit` or when [parse] returns `null`
-     * (warning recorded in the last case).
-     */
-    internal fun <T> coerceDecl(
-        decl: StyleDeclaration,
-        parse: (String) -> T?,
-    ): T? {
-        if (isInherit(decl.value)) {
-            return null
-        }
-        return parse(decl.value) ?: run {
-            recordIssue(
-                Severity.Warning,
-                "could not parse ${decl.property}: ${issueFragment(decl.value, decl.followsDataUri)}; treating as unset",
                 source = currentLoc(),
             )
             null
@@ -474,11 +534,19 @@ internal class ParseContext(
      * [CssPolicy.Inline], the split presentation / inline style and the
      * `class` tokens into the returned [StylableAttrs]; the handler hands it
      * to [record] once the element's [NodeId] is known (after the [Build]
-     * call).
+     * call). Both style surfaces are read, and reported on, once: here.
      */
     internal fun readCommonStylable(): StylableAttrs {
         val id = readIdAttr()
-        val style = readStyleAttrs()
+        val presentation = styleReader.readPresentationOnly()
+        val declarations = styleReader.readInlineDeclarations()
+        val tag =
+            if (css == CssPolicy.Inline) {
+                pull.name
+            } else {
+                null
+            }
+        val style = styleReader.readInlineOnto(presentation, declarations, tag)
         val transform = readTransformAttr()
         // Conditional-processing attrs are always captured (not CSS-gated).
         val conditional = readConditionalAttrs()
@@ -486,10 +554,10 @@ internal class ParseContext(
             if (css == CssPolicy.Inline) {
                 MatchInfo(
                     svgId = id,
-                    classes = readClassAttr(),
-                    rawAttributes = readRawAttributes(),
-                    presentationStyle = styleReader.readPresentationOnly(),
-                    inlineDeclarations = styleReader.readInlineDeclarations(),
+                    classes = openElements.current.classes,
+                    rawAttributes = openElements.current.rawAttributes,
+                    presentationStyle = presentation,
+                    inlineDeclarations = declarations,
                 )
             } else {
                 null
@@ -627,6 +695,69 @@ internal class ParseContext(
     // --- the recursion driver + dispatch ---
 
     /**
+     * Read the child element whose START is current with [read] — or, when it
+     * lies deeper than [MAX_NESTING_LEVELS], skip it with everything in it.
+     *
+     * Every reader that descends from an element into its children goes through
+     * here, so none of them can overflow the stack on a deeply nested file.
+     */
+    internal fun <T> readChildElement(read: () -> List<T>): List<T> {
+        if (openLevels >= MAX_NESTING_LEVELS) {
+            reportTooDeep()
+            if (!pull.selfClose) {
+                skipToMatchingEnd(pull.name)
+            }
+            return emptyList()
+        }
+        return descend(levels = 1) { readElement(read) }
+    }
+
+    /**
+     * Run [read], which reads the element whose START is current and what it contains, with that element
+     * known to the selectors that are matched meanwhile: as the ancestor of what it contains and as the
+     * preceding sibling of the next element.
+     */
+    internal fun <T> readElement(read: () -> T): T {
+        if (css == CssPolicy.None) {
+            return read()
+        }
+        val element =
+            ElementMatchKey(
+                tag = pull.name,
+                svgId = readIdAttr(),
+                classes = readClassAttr(),
+                rawAttributes = readRawAttributes(),
+                presentationStyle = Style(),
+                inlineDeclarations = emptyList(),
+            )
+        return openElements.inside(element, read)
+    }
+
+    /** Run [read] with [levels] more levels of the built tree open around the cursor. */
+    internal fun <T> descend(
+        levels: Int,
+        read: () -> T,
+    ): T {
+        openLevels += levels
+        val result = read()
+        openLevels -= levels
+        return result
+    }
+
+    /** Record that content below [MAX_NESTING_LEVELS] was skipped, once per document. */
+    internal fun reportTooDeep() {
+        if (isDepthReported) {
+            return
+        }
+        isDepthReported = true
+        recordIssue(
+            Severity.Error,
+            "nested more than $MAX_NESTING_LEVELS levels deep; everything below that level is skipped",
+            source = currentLoc(),
+        )
+    }
+
+    /**
      * The shared container pattern: read the common id/style/transform of
      * the current START, then (unless self-closing) recurse into [name]'s
      * children, and hand both to [build]. Collapses the five container
@@ -663,7 +794,7 @@ internal class ParseContext(
         while (pull.next() != XmlEvent.EOF) {
             when (pull.event) {
                 XmlEvent.START -> {
-                    out.addAll(parseStartTag())
+                    out.addAll(readChildElement(::parseStartTag))
                 }
 
                 XmlEvent.END -> {
@@ -747,6 +878,12 @@ internal class ParseContext(
             nodes.forEach { recordDataAttrs(it.nodeId, data) }
         }
         return nodes
+    }
+
+    /** The rules known now, for an element that takes them while it is read. */
+    private fun rulesToTake(): List<CssRule> {
+        fewestRulesUsed = minOf(fewestRulesUsed, capturedCssRules.size)
+        return allRules ?: capturedCssRules
     }
 }
 

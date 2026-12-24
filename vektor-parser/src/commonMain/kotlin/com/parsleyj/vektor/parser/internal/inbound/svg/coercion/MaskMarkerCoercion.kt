@@ -38,7 +38,7 @@ internal fun parseSvgMaskContentUnits(raw: String): MaskContentUnits? =
 /**
  * Parse the `mask-type` property keyword. Case-sensitive per the SVG
  * enumeration. Returns `null` on anything else; the caller warns and
- * leaves the property unset (resolving to [MaskType.LUMINANCE]).
+ * ignores the value.
  */
 internal fun parseSvgMaskType(raw: String): MaskType? =
     when (raw.trim()) {

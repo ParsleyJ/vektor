@@ -127,25 +127,6 @@ internal data class Specificity(
 }
 
 /**
- * A single declaration recovered from a `<style>` rule body: a [property]
- * name, its [value] string, and whether it carried `!important`.
- *
- * Mirrors [StyleDeclaration] (the `style=""` shape) but adds the [important]
- * flag, which only author `<style>` rules can express.
- *
- * @property property the longhand CSS property name, trimmed.
- * @property value the declaration value, trimmed (without any `!important`).
- * @property important `true` when the declaration was marked `!important`.
- * @property followsDataUri as in [StyleDeclaration.followsDataUri].
- */
-internal data class CssDeclaration(
-    val property: String,
-    val value: String,
-    val important: Boolean,
-    val followsDataUri: Boolean,
-)
-
-/**
  * One author CSS rule: a [selector], its [declarations], and the
  * [sourceOrder] tie-breaker (later rules win at equal specificity).
  *
@@ -157,7 +138,7 @@ internal data class CssDeclaration(
  */
 internal data class CssRule(
     val selector: CssSelector,
-    val declarations: List<CssDeclaration>,
+    val declarations: List<StyleDeclaration>,
     val sourceOrder: Int,
 )
 
@@ -168,8 +149,7 @@ internal data class CssRule(
  * Carries both the element's matchable identity ([tag]/[svgId]/[classes]/
  * [rawAttributes]) and the two style surfaces that out-rank author rules in
  * the cascade: the already-resolved [presentationStyle] (presentation
- * attributes) and the [inlineDeclarations] from its `style=""` attribute
- * (which beat all author rules regardless of specificity).
+ * attributes) and the [inlineDeclarations] from its `style=""` attribute.
  *
  * @property tag the element's tag name (e.g. `rect`).
  * @property svgId the element's `id` attribute, or `null` when absent.
@@ -180,7 +160,8 @@ internal data class CssRule(
  * @property presentationStyle the style already resolved from presentation
  *   attributes — the base the author cascade merges on top of.
  * @property inlineDeclarations the element's own `style=""` declarations,
- *   which win over every author rule in the cascade.
+ *   each of which wins over those of every author rule that are not more
+ *   [important][StyleDeclaration.important].
  */
 internal data class ElementMatchKey(
     val tag: String,

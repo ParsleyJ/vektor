@@ -66,6 +66,12 @@ class FilterProjectionTest {
         assertIs<PathLike>(kids.single())
     }
 
+    @Test
+    fun `turbulence octaves past the ones that change the picture are capped`() {
+        val authored = listOf(-1, 3, 20, 64, 1_000_000)
+        assertEquals(listOf(0, 3, 20, 20, 20), authored.map(::loweredOctaves))
+    }
+
     // ---- definitional skip ---------------------------------------------------
 
     @Test
@@ -238,6 +244,28 @@ class FilterProjectionTest {
     }
 
     // ---- filter does not inherit --------------------------------------------
+
+    /** The octave count that reaches the renderer for a `<feTurbulence>` of [octaves]. */
+    private fun loweredOctaves(octaves: Int): Int {
+        val turbulence =
+            FilterPrimitive.Turbulence(
+                baseFrequencyX = 0.05f,
+                baseFrequencyY = 0.05f,
+                numOctaves = octaves,
+                seed = 0f,
+                stitchTiles = false,
+                fractalNoise = false,
+            )
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    filter(id = "f", primitives = persistentListOf(turbulence))
+                    circle(cx = 5f, cy = 5f, r = 3f, style = Style(filter = FilterValue.Ref("f")))
+                }
+            }
+        val graph = assertIs<Container>(children(doc).single()).effect.let(::assertNotNull)
+        return assertIs<RenderEffectSpec.Turbulence>(graph.nodes.single().op).numOctaves
+    }
 
     /** Project [doc] and return the single root [Container]'s direct children. */
     private fun children(doc: SvgDocument): List<Renderable> {

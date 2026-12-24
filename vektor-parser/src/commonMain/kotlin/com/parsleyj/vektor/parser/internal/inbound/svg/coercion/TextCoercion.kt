@@ -285,8 +285,8 @@ internal fun parseSvgAlignmentBaseline(raw: String): AlignmentBaseline? =
  *
  * Grammar: `ltr | rtl`, case-insensitive — `ltr` → [Direction.LTR], `rtl` →
  * [Direction.RTL]. Blank, `inherit`, or any unrecognised keyword → `null`
- * (caller leaves the property unset so it inherits from the cascade; the
- * resolved boundary defaults to [Direction.LTR]).
+ * (caller handles `inherit` before, and warns and ignores the value otherwise;
+ * the resolved boundary defaults to [Direction.LTR]).
  *
  * @return the parsed [Direction], or `null` on blank/`inherit`/unrecognised input.
  */
@@ -303,9 +303,10 @@ internal fun parseSvgDirection(raw: String): Direction? =
  * Grammar (supported subset, case-insensitive): `normal | embed | bidi-override` map
  * to [UnicodeBidi.NORMAL]/[UnicodeBidi.EMBED]/[UnicodeBidi.BIDI_OVERRIDE]. The
  * deferred keywords `isolate`, `isolate-override`, and `plaintext` parse to
- * `null` (treated as unset — isolation is deferred; see [UnicodeBidi]).
- * Blank, `inherit`, or any unrecognised keyword → `null` (caller leaves the
- * property unset so the resolved boundary defaults to [UnicodeBidi.NORMAL]).
+ * `null` (treated as unrecognised — isolation is deferred; see [UnicodeBidi]).
+ * Blank, `inherit`, or any unrecognised keyword → `null` (caller handles
+ * `inherit` before, and warns and ignores the value otherwise; the resolved
+ * boundary defaults to [UnicodeBidi.NORMAL]).
  *
  * @return the parsed [UnicodeBidi], or `null` on blank/deferred/`inherit`/unrecognised input.
  */

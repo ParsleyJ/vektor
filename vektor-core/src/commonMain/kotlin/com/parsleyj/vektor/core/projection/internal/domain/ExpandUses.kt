@@ -46,7 +46,6 @@ import com.parsleyj.vektor.core.model.internal.domain.withStyle
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.internal.domain.StyleAccumulator
 import com.parsleyj.vektor.core.style.internal.domain.StyleProp
@@ -65,6 +64,12 @@ private const val USE_VIEWPORT_CLIP_PREFIX: String = "__vektor-use-viewport-"
 /** How many ids a use cycle message lists before the last one; the ids between them become an ellipsis. */
 private const val CYCLE_HEAD: Int = 2
 private const val ELLIPSIS: String = "…"
+
+/** The level of the root's children. */
+private const val TOP_LEVEL: Int = 2
+
+/** A reference's content lies under its wrapper group and the copy of its target. */
+private const val LEVELS_TO_CONTENT: Int = 2
 
 /**
  * Pipeline stage 1: rewrite the document so every `<use>` reference
@@ -117,7 +122,12 @@ internal fun interface ExpandUses {
  * - unresolved href → Warning, node dropped;
  * - reference cycle → Error at the repeating edge, node dropped;
  * - non-renderable target (clipPath, defs, a11y nodes) → Warning,
- *   node dropped.
+ *   node dropped;
+ * - more elements than the limit of this document ([Expansion.admits]) → one
+ *   Error, this reference and all later ones dropped, what was expanded
+ *   before stays;
+ * - a tree deeper than [MAX_EXPANDED_LEVELS] → one Error, every reference
+ *   that would reach deeper dropped, the others expanded.
  */
 internal class InliningExpandUses : ExpandUses {
     override fun invoke(
@@ -125,7 +135,7 @@ internal class InliningExpandUses : ExpandUses {
         onIssue: IssueSink,
     ): SvgDocument {
         val newChildren =
-            expandChildren(doc.root.children, doc, onIssue, emptySet())
+            expandChildren(doc.root.children, Expansion(doc, onIssue), emptySet(), TOP_LEVEL)
                 ?: return doc
         return SvgDocument.fromRoot(doc.root.copy(children = newChildren))
     }
@@ -140,17 +150,19 @@ internal class InliningExpandUses : ExpandUses {
      * containers (a use referencing its own ancestor is the indirect
      * recursion the spec calls out — pinned by the resvg
      * structure/use/indirect-recursive fixtures).
+     *
+     * [level] is how deep the [children] will lie in the expanded tree.
      */
     private fun expandChildren(
         children: ImmutableList<SvgNode>,
-        doc: SvgDocument,
-        onIssue: IssueSink,
+        expansion: Expansion,
         stack: Set<String>,
+        level: Int,
     ): PersistentList<SvgNode>? {
         var changed = false
         val out =
             children.mapNotNull { child ->
-                val expanded = expandNode(child, doc, onIssue, stack)
+                val expanded = expandNode(child, expansion, stack, level)
                 if (expanded !== child) {
                     changed = true
                 }
@@ -166,17 +178,17 @@ internal class InliningExpandUses : ExpandUses {
     /** Rewrite [node]'s subtree; `null` means "drop the node". */
     private fun expandNode(
         node: SvgNode,
-        doc: SvgDocument,
-        onIssue: IssueSink,
+        expansion: Expansion,
         stack: Set<String>,
+        level: Int,
     ): SvgNode? =
         when (node) {
             is SvgUse -> {
-                expandUse(node, doc, onIssue, stack)
+                expandUse(node, expansion, stack, level)
             }
 
             is SvgContainer -> {
-                expandInto(node, doc, onIssue, stack) { node.withChildren(it) }
+                expandInto(node, expansion, stack, level) { node.withChildren(it) }
             }
 
             is SvgGraphic,
@@ -201,7 +213,7 @@ internal class InliningExpandUses : ExpandUses {
                 // tile changed (structural-sharing contract).
                 val tileStack = node.id?.let { stack + it } ?: stack
                 val expandedTile =
-                    expandChildren(node.tile, doc, onIssue, tileStack)
+                    expandChildren(node.tile, expansion, tileStack, level + 1)
                         ?: return node
                 node.copy(tile = expandedTile)
             }
@@ -210,25 +222,38 @@ internal class InliningExpandUses : ExpandUses {
     /** Recurse into a container, adding its id to the ancestor set. */
     private inline fun expandInto(
         node: SvgContainer,
-        doc: SvgDocument,
-        onIssue: IssueSink,
+        expansion: Expansion,
         stack: Set<String>,
+        level: Int,
         rebuild: (PersistentList<SvgNode>) -> SvgContainer,
     ): SvgContainer {
         val childStack = node.id?.let { stack + it } ?: stack
-        return expandChildren(node.children, doc, onIssue, childStack)?.let(rebuild) ?: node
+        return expandChildren(node.children, expansion, childStack, level + 1)?.let(rebuild) ?: node
     }
 
     /** Resolve and inline one `<use>`; `null` means "drop the node". */
     private fun expandUse(
         use: SvgUse,
-        doc: SvgDocument,
-        onIssue: IssueSink,
+        expansion: Expansion,
         stack: Set<String>,
+        level: Int,
     ): SvgNode? {
+        if (expansion.isExhausted) {
+            return null
+        }
         val refId = use.href
+        val target =
+            if (refId in stack) {
+                null
+            } else {
+                expansion.doc.nodeById(refId)
+            }
+        val box = viewportBox(use, expansion.doc)
+        if (!expansion.admits(replacementExtent(target, box), level)) {
+            return null
+        }
         if (refId in stack) {
-            onIssue.report(
+            expansion.onIssue.report(
                 SvgIssue(
                     Severity.Error,
                     "use cycle: ${quotedChain(stack).joinToString(" -> ")} -> ${refId.issueValue()}; dropping the repeating <use>",
@@ -237,13 +262,12 @@ internal class InliningExpandUses : ExpandUses {
             )
             return null
         }
-        val target =
-            doc.nodeById(refId) ?: run {
-                onIssue.report(
-                    SvgIssue(Severity.Warning, "unresolved use href '#${refId.issueValue()}'; node dropped", source = null),
-                )
-                return null
-            }
+        if (target == null) {
+            expansion.onIssue.report(
+                SvgIssue(Severity.Warning, "unresolved use href '#${refId.issueValue()}'; node dropped", source = null),
+            )
+            return null
+        }
         val nextStack = stack + refId
         // The x/y translate is APPENDED to the use's own transform
         // (SVG2: rendered as a <g> with translate(x,y) added to the
@@ -256,7 +280,7 @@ internal class InliningExpandUses : ExpandUses {
 
             is SvgG -> {
                 val expanded =
-                    expandChildren(target.children, doc, onIssue, nextStack)
+                    expandChildren(target.children, expansion, nextStack, level + LEVELS_TO_CONTENT)
                         ?.let { target.copy(children = it) } ?: target
                 // Context paints in the shadow tree defer to the use element's
                 // paints; an unset use paint lowers the sentinel to
@@ -270,10 +294,9 @@ internal class InliningExpandUses : ExpandUses {
 
             is SvgSymbol -> {
                 val expandedChildren =
-                    expandChildren(target.children, doc, onIssue, nextStack) ?: target.children
+                    expandChildren(target.children, expansion, nextStack, level + LEVELS_TO_CONTENT) ?: target.children
                 // The symbol's own `transform` is IGNORED (SVG 1.1
                 // semantics; resvg structure/symbol/with-transform).
-                val box = viewportBox(target, use, doc)
                 val fit = box?.let { viewBoxFor(target, it) } ?: Affine.identity()
                 val inner =
                     SvgG(
@@ -298,15 +321,16 @@ internal class InliningExpandUses : ExpandUses {
                 // reference so projection needs no special case; a clip-path
                 // already on the use chains through the synthetic
                 // definition's own style.
-                if (box != null && target.style.overflow != Overflow.VISIBLE) {
+                val clipBox = viewportClip(target, box)
+                if (clipBox != null) {
                     val clipId = "$USE_VIEWPORT_CLIP_PREFIX${use.nodeId}"
                     val clipRect =
                         SvgRect(
                             nodeId = NodeId.mint(),
                             x = 0f,
                             y = 0f,
-                            width = box.width,
-                            height = box.height,
+                            width = clipBox.width,
+                            height = clipBox.height,
                         )
                     val clipNode =
                         SvgClipPath(
@@ -329,7 +353,7 @@ internal class InliningExpandUses : ExpandUses {
             }
 
             is SvgUse -> {
-                when (val expanded = expandUse(target, doc, onIssue, nextStack)) {
+                when (val expanded = expandUse(target, expansion, nextStack, level + 1)) {
                     // The inner use was dropped (cycle / unresolved): this
                     // use's content is empty — drop it too.
                     null -> {
@@ -382,7 +406,7 @@ internal class InliningExpandUses : ExpandUses {
             is SvgSolidColor,
             is SvgView,
             -> {
-                onIssue.report(
+                expansion.onIssue.report(
                     SvgIssue(
                         Severity.Warning,
                         "use href '#${refId.issueValue()}' targets a non-renderable element; node dropped",
@@ -522,7 +546,6 @@ internal class InliningExpandUses : ExpandUses {
      * `100%` default). `null` when no size is derivable at all.
      */
     private fun viewportBox(
-        symbol: SvgSymbol,
         use: SvgUse,
         doc: SvgDocument,
     ): Size? {
