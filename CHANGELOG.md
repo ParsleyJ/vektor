@@ -69,8 +69,9 @@ any artifact publishing happen separately.
 
 - SVG issue messages and strict parse errors now cut long values from the file at 60
   characters and leave out the encoded data of a data URI, such as the bytes of an image.
-  Text in a data URI that is not encoded (SVG or CSS source), or that follows a scheme
-  written with CSS escapes, can still show in pieces of up to 60 characters. The names in
+  Text in a data URI can still show in pieces of up to 60 characters when its scheme is
+  written with CSS escapes, when it closes a CSS comment that starts before it, or when it
+  comes after a quote or parenthesis that ends the URI early. The names in
   `unsupportedFeatures()` and in the error for an unknown page are cut in the same way.
 - Files that nest elements without bound, or whose `<use>` references multiply, no longer
   end the process with a stack overflow or out-of-memory error. The parser reads 256
@@ -81,6 +82,35 @@ any artifact publishing happen separately.
   reports one Error issue, so a file that is nested too deep throws with `strict = true`.
   Markers, patterns, masks, clip paths, `<tref>` and `feImage` references that multiply
   have no limit yet. Embedded SVG pictures have no common one: each gets its own.
+- A CSS declaration whose value cannot be read is ignored, as CSS says, instead of removing
+  the value set before it by an attribute, a rule, or an earlier declaration. This holds for
+  every property, `transform` and geometry included, and for `style` attributes and `<style>`
+  rules alike. The issue now ends in `ignoring the declaration`. An unreadable attribute
+  still counts as not set.
+- `initial`, `unset`, `revert` and `revert-layer` clear a property as `inherit` does, in upper
+  or lower case and without an issue, and so does `alignment-baseline: auto`. An inherited
+  property then takes the value of its parent, also after `initial`, where CSS asks for the
+  initial value.
+- A line break or tab in an attribute value counts as a space, as XML says. A character
+  reference such as `&#10;` still gives a line break.
+- `!important` is supported in `style` attributes and `<style>` rules. It used to make the
+  value unreadable. Written documents carry the winning value without the mark.
+- Quotes, brackets, comments, upper-case property names, and a missing closing quote or
+  brace no longer break the declarations and rules around them. A `;`, `:` or brace inside a
+  quoted string, brackets or `url(...)` belongs to the value.
+- `@import`, `@charset`, `@namespace`, and other at-rules without a block no longer swallow the
+  rule after them, and a style sheet that ends inside a block no longer fails the parse. A
+  sheet in a CDATA section is read when `<!--` and `-->` are around it. Outside CDATA they
+  are an XML comment, and the sheet is skipped.
+- `url("#a")`, `url('#a')` and `url( #a )` work for paints, clip paths, masks, markers and
+  filters.
+- `<style>` rules reach gradient stops, the `color` of a gradient, `<solidColor>`, `<tspan>`,
+  `<textPath>`, and the colours of `feFlood`, `feDropShadow`, `feDiffuseLighting` and
+  `feSpecularLighting`.
+- An inline `transform` is no longer reported as an unknown property, and a value that cannot
+  be read gives one issue instead of two.
+- Selectors with many steps, files with many warnings, and long `filter` values without a
+  function no longer take time that grows out of proportion to their size.
 - A `feTurbulence` with a very high `numOctaves` draws the picture that 20 octaves give,
   instead of failing or losing parts of it.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on

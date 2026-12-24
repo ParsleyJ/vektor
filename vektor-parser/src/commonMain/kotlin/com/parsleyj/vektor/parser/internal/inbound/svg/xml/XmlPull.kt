@@ -177,7 +177,7 @@ internal class XmlPull(
             // XML: the first declaration binds. Not yet bound while its own
             // value decodes, so a self-reference stays literal.
             if (name !in entities) {
-                entities[name] = decodeEntities(raw)
+                entities[name] = decodeEntities(withLineFeeds(raw), inAttribute = false)
             }
         }
         pos = subset.end
@@ -232,14 +232,14 @@ internal class XmlPull(
                     if (pos < src.length) {
                         pos++
                     }
-                    attrList += XmlAttr(n, decodeEntities(raw))
+                    attrList += XmlAttr(n, decodeEntities(spacesForBreaks(withLineFeeds(raw)), inAttribute = true))
                 } else {
                     // Unquoted — read to next whitespace, '/' or '>'.
                     val vStart = pos
                     while (pos < src.length && !src[pos].isWhitespace() && src[pos] != '>' && src[pos] != '/') {
                         pos++
                     }
-                    attrList += XmlAttr(n, decodeEntities(src.substring(vStart, pos)))
+                    attrList += XmlAttr(n, decodeEntities(src.substring(vStart, pos), inAttribute = true))
                 }
             } else {
                 attrList += XmlAttr(n, "")
@@ -247,7 +247,11 @@ internal class XmlPull(
         }
     }
 
-    private fun decodeEntities(s: String): String {
+    /** Decode the references in [s]. The text of a declared entity gets [spacesForBreaks] when it is used [inAttribute]. */
+    private fun decodeEntities(
+        s: String,
+        inAttribute: Boolean,
+    ): String {
         if ('&' !in s) {
             return s
         }
@@ -267,7 +271,13 @@ internal class XmlPull(
                 if (declared != null) {
                     expansionBudget -= declared.length
                 }
-                val replacement = NAMED_ENTITIES[ent] ?: declared ?: decodeCharRef(ent)
+                val text =
+                    if (inAttribute) {
+                        declared?.let(::spacesForBreaks)
+                    } else {
+                        declared
+                    }
+                val replacement = NAMED_ENTITIES[ent] ?: text ?: decodeCharRef(ent)
                 if (replacement != null) {
                     out.append(replacement)
                     i = semi + 1
@@ -397,12 +407,40 @@ internal class XmlPull(
                     pos = end
                     t
                 }
-            text = decodeEntities(raw)
+            text = decodeEntities(raw, inAttribute = false)
             event = XmlEvent.TEXT
             return event
         }
     }
 }
+
+/** [raw] text of the file with one line feed for each CR LF (XML 1.0, section 2.11); [raw] itself when it holds none. */
+private fun withLineFeeds(raw: String): String =
+    if ('\r' in raw) {
+        raw.replace("\r\n", "\n")
+    } else {
+        raw
+    }
+
+/**
+ * [text] of an attribute value with a space for each line break and tab in it (XML 1.0, section 3.3.3); [text]
+ * itself when it holds none. A line break or tab written as a character reference is no concern of this: it stays.
+ */
+internal fun spacesForBreaks(text: String): String =
+    if (text.none { it < ' ' }) {
+        text
+    } else {
+        buildString(text.length) {
+            for (c in text) {
+                append(
+                    when (c) {
+                        '\n', '\r', '\t' -> ' '
+                        else -> c
+                    },
+                )
+            }
+        }
+    }
 
 /** Longest entity / char-ref name considered; anything longer stays literal. */
 private const val MAX_REFERENCE_NAME_LENGTH: Int = 256

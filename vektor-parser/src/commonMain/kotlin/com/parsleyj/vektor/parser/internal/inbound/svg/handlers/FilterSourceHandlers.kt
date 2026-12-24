@@ -11,6 +11,8 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumberLi
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPreserveAspectRatio
 
+private const val FLOOD_COLOR_PROPERTY = "flood-color"
+private const val FLOOD_OPACITY_PROPERTY = "flood-opacity"
 private const val STITCH_TILES_KEYWORD = "stitch"
 private const val FRACTAL_NOISE_KEYWORD = "fractalNoise"
 
@@ -30,8 +32,9 @@ internal fun parseFeDropShadow(ctx: ParseContext): FilterPrimitive.DropShadow {
     val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 2f
     val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 2f
     val stdDeviation = ctx.readAttr("stdDeviation", ::parseSvgFloat) ?: 2f
-    val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
-    val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
+    val declarations = ctx.readDeclarations()
+    val floodColor = resolveFloodColor(ctx.readProperty(FLOOD_COLOR_PROPERTY, declarations, ::parseSvgColor))
+    val floodOpacity = ctx.readProperty(FLOOD_OPACITY_PROPERTY, declarations, ::parseSvgOpacity) ?: 1f
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     return FilterPrimitive.DropShadow(
@@ -73,8 +76,9 @@ private fun resolveFloodColor(color: Color?): Color.Resolved =
 internal fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
-    val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
-    val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
+    val declarations = ctx.readDeclarations()
+    val floodColor = resolveFloodColor(ctx.readProperty(FLOOD_COLOR_PROPERTY, declarations, ::parseSvgColor))
+    val floodOpacity = ctx.readProperty(FLOOD_OPACITY_PROPERTY, declarations, ::parseSvgOpacity) ?: 1f
     return FilterPrimitive.Flood(
         floodColor = floodColor,
         floodOpacity = floodOpacity,

@@ -30,7 +30,7 @@ internal fun parseSvgClipPathUnits(raw: String): ClipPathUnits? =
  * [Ref] carries the bare id from `url(#id)`; [None] is the explicit
  * `none` keyword (valid, no warning — same stored value as unset);
  * [Invalid] is anything not matched by the above — the caller warns and
- * leaves the property unset.
+ * ignores the value.
  */
 internal sealed interface ClipRefParse {
     public data class Ref(
@@ -43,23 +43,21 @@ internal sealed interface ClipRefParse {
 }
 
 /**
- * Parse a `clip-path` property value: `url(#id)` or `none`. Reuses the
- * paint URL grammar's strictness: no whitespace inside `url(…)`, only
- * `#`-prefixed fragments. Trailing content after `url(...)` is
- * invalid (clip-path has no fallback form).
+ * Parse a `clip-path` property value: `url(#id)` as [parseUrlReference] reads
+ * it, or `none`. Trailing content after `url(...)` is invalid (clip-path has no
+ * fallback form).
  */
 internal fun parseSvgClipRef(raw: String): ClipRefParse {
     val trimmed = raw.trim()
     if (trimmed.equals(NONE_KEYWORD, ignoreCase = true)) {
         return ClipRefParse.None
     }
-    val match = URL_PATTERN.matchEntire(trimmed) ?: return ClipRefParse.Invalid
-    val ref = match.groups[URL_REFERENCE_GROUP]?.value ?: return ClipRefParse.Invalid
-    val trailing = match.groups[URL_TRAILING_GROUP]?.value ?: ""
-    if (!ref.startsWith(FRAGMENT_PREFIX) || trailing.isNotBlank()) {
-        return ClipRefParse.Invalid
+    val reference = parseUrlReference(trimmed)
+    return if (reference == null || reference.trailing.isNotBlank()) {
+        ClipRefParse.Invalid
+    } else {
+        ClipRefParse.Ref(reference.id)
     }
-    return ClipRefParse.Ref(ref.substring(1))
 }
 
 private const val RECT_FUNCTION_PREFIX = "rect("
@@ -69,7 +67,7 @@ private const val CLIP_LEFT_EDGE_INDEX = 3
 /**
  * Parse the deprecated `clip` property value (`auto` or
  * `rect(top, right, bottom, left)`) into a [ClipValue], or `null` on a
- * parse failure so the caller can warn and leave the property unset.
+ * parse failure so the caller can warn and ignore the value.
  *
  * The `rect(...)` body accepts comma- or whitespace-separated edges, each
  * of which is `auto` or an SVG `<length>`.

@@ -22,17 +22,17 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPatternU
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgSpreadMethod
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
-import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
-import com.parsleyj.vektor.parser.internal.inbound.svg.css.parseStyleDeclarations
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
 
 private const val STOP_ELEMENT = "stop"
+private const val COLOR_PROPERTY = "color"
 private const val STOP_COLOR_PROPERTY = "stop-color"
 private const val STOP_OPACITY_PROPERTY = "stop-opacity"
 private const val SOLID_COLOR_PROPERTY = "solid-color"
 private const val SOLID_OPACITY_PROPERTY = "solid-opacity"
+private val OPAQUE_BLACK = Color.Resolved(0f, 0f, 0f, 1f)
 
 // Paint-server handlers (split from ElementHandlers.kt): the definitional
 // elements resolved through `url(#id)` — `<linearGradient>`, `<radialGradient>`
@@ -177,7 +177,7 @@ private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs =
         href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX),
         // Feeds stop-color="currentColor" resolution at the
         // definition site (the cascade rewrites the sentinel).
-        color = ctx.readAttr("color", ::parseSvgColor),
+        color = ctx.readProperty(COLOR_PROPERTY, ctx.readDeclarations(), ::parseSvgColor),
         conditional = ctx.readConditionalAttrs(),
     )
 
@@ -194,23 +194,18 @@ private fun parseGradientStops(
     while (ctx.pull.next() != XmlEvent.EOF) {
         when (ctx.pull.event) {
             XmlEvent.START -> {
-                when (ctx.pull.name) {
-                    STOP_ELEMENT -> {
+                ctx.readElement {
+                    if (ctx.pull.name == STOP_ELEMENT) {
                         stops += parseStop(ctx, floor = stops.lastOrNull()?.offset ?: 0f)
-                        if (!ctx.pull.selfClose) {
-                            ctx.skipToMatchingEnd(STOP_ELEMENT)
-                        }
-                    }
-
-                    else -> {
+                    } else {
                         ctx.recordIssue(
                             Severity.Info,
                             "skipping unsupported element <${ctx.pull.name.issueName()}> inside <$parentName>",
                             source = ctx.currentLoc(),
                         )
-                        if (!ctx.pull.selfClose) {
-                            ctx.skipToMatchingEnd(ctx.pull.name)
-                        }
+                    }
+                    if (!ctx.pull.selfClose) {
+                        ctx.skipToMatchingEnd(ctx.pull.name)
                     }
                 }
             }
@@ -237,83 +232,38 @@ private fun parseGradientStops(
 }
 
 /**
- * One `<stop>`: offset (number or %), plus stop-color/stop-opacity read from both
- * the presentation attributes and `style=""` and merged via [StopStyleAccumulator]
- * (style wins, but only when it parses). The offset is clamped to `0..1` then
- * raised to [floor], keeping a gradient's stop offsets non-decreasing.
+ * One `<stop>`: offset (number or %), plus stop-color and stop-opacity. The
+ * offset is clamped to `0..1` then raised to [floor], keeping a gradient's stop
+ * offsets non-decreasing. A `currentColor` is the stop's own `color` when it has
+ * one, else that of the gradient.
+ *
+ * Gotcha: unknown properties in the `style=""` of a `<stop>`, or in a rule for
+ * it, are silently ignored, while a [StyleAttributeReader] warns about them.
  */
 private fun parseStop(
     ctx: ParseContext,
     floor: Float,
 ): SvgStop {
     val offset = ctx.readAttr("offset", ::parseSvgOpacity) ?: 0f
-    val style =
-        StopStyleAccumulator(
-            color = ctx.readAttr(STOP_COLOR_PROPERTY, ::parseSvgColor),
-            opacity = ctx.readAttr(STOP_OPACITY_PROPERTY, ::parseSvgOpacity),
-        )
-    ctx.pull.attribute("style")?.let { styleRaw ->
-        for (decl in parseStyleDeclarations(styleRaw)) {
-            style.applyDeclaration(ctx, decl)
+    val declarations = ctx.readDeclarations()
+    val color =
+        when (val stopColor = ctx.readProperty(STOP_COLOR_PROPERTY, declarations, ::parseSvgColor)) {
+            null -> OPAQUE_BLACK
+            is Color.Resolved -> stopColor
+            Color.CurrentColor -> ctx.readProperty(COLOR_PROPERTY, declarations, ::parseSvgColor) ?: stopColor
         }
-    }
     return SvgStop(
         offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
-        stopColor = style.resolvedColor(),
-        stopOpacity = style.resolvedOpacity(),
+        stopColor = color,
+        stopOpacity = ctx.readProperty(STOP_OPACITY_PROPERTY, declarations, ::parseSvgOpacity) ?: 1f,
     )
 }
 
 /**
- * Folds a single `<stop>`'s style across both surfaces, preserving CSS cascade:
- * seeds from the `stop-color`/`stop-opacity` presentation attributes, then lets
- * `style=""` declarations override on top — but only when they parse, so a
- * malformed `style` value keeps the prior (presentation) value rather than
- * clobbering it.
- *
- * Gotcha: unknown style properties on a `<stop>` are silently ignored (no
- * warning). This deliberately diverges from [StyleAttributeReader], which warns
- * on unknown properties — a `<stop>` must NOT, so the asymmetry is load-bearing.
- * Do not "unify" this by routing stops through [StyleAttributeReader]: that would
- * start emitting unknown-property warnings and change the per-stop issue count.
- *
- * Per the house rule (no closure over mutable `var`s), the two folded fields are
- * private members and the per-declaration mutation is confined to this class.
- */
-private class StopStyleAccumulator(
-    private var color: Color?,
-    private var opacity: Float?,
-) {
-    /** Fold one `style=""` declaration; non-stop properties are ignored. */
-    fun applyDeclaration(
-        ctx: ParseContext,
-        decl: StyleDeclaration,
-    ) {
-        when (decl.property) {
-            STOP_COLOR_PROPERTY -> color = ctx.coerceDecl(decl, ::parseSvgColor) ?: color
-            STOP_OPACITY_PROPERTY -> opacity = ctx.coerceDecl(decl, ::parseSvgOpacity) ?: opacity
-            else -> Unit
-        }
-    }
-
-    /** Resolved stop color, defaulting to opaque black when unset. */
-    fun resolvedColor(): Color = color ?: Color.Resolved(0f, 0f, 0f, 1f)
-
-    /** Resolved stop opacity, defaulting to fully opaque when unset. */
-    fun resolvedOpacity(): Float = opacity ?: 1f
-}
-
-/**
  * Parse `<solidColor>`. Definitional paint server
- * resolved by id via `fill="url(#id)"` / `stroke="url(#id)"`. Mirrors
- * [parseStop]: `solid-color` / `solid-opacity` are read both as
- * presentation attributes and from a `style=""` declaration block.
- *
- * Reads `solid-color` (via [parseSvgColor]) and `solid-opacity` (via
- * [parseSvgOpacity]) from both the presentation attributes and the
- * `style=""` declaration block using a [SolidColorStyleAccumulator] —
- * mirroring [parseStop]'s [StopStyleAccumulator]. Defaults: opaque black /
- * 1f (SVG Tiny 1.2 §11.14.1 initial values).
+ * resolved by id via `fill="url(#id)"` / `stroke="url(#id)"`. `solid-color` and
+ * `solid-opacity` are read like the properties of a `<stop>`: see [parseStop].
+ * Defaults: opaque black / 1f (SVG Tiny 1.2 §11.14.1 initial values).
  *
  * [name] is the element name the dispatch table matched on, used to skip to
  * the matching end tag without re-spelling the literal here.
@@ -323,56 +273,15 @@ internal fun parseSolidColor(
     name: String,
 ): SvgSolidColor {
     val id = ctx.readIdAttr()
-    val acc =
-        SolidColorStyleAccumulator(
-            color = ctx.readAttr(SOLID_COLOR_PROPERTY, ::parseSvgColor),
-            opacity = ctx.readAttr(SOLID_OPACITY_PROPERTY, ::parseSvgOpacity),
-        )
-    ctx.pull.attribute("style")?.let { styleRaw ->
-        for (decl in parseStyleDeclarations(styleRaw)) {
-            acc.applyDeclaration(ctx, decl)
-        }
-    }
+    val declarations = ctx.readDeclarations()
+    val color = ctx.readProperty(SOLID_COLOR_PROPERTY, declarations, ::parseSvgColor)
+    val opacity = ctx.readProperty(SOLID_OPACITY_PROPERTY, declarations, ::parseSvgOpacity)
     if (!ctx.pull.selfClose) {
         ctx.skipToMatchingEnd(name)
     }
     return Build.solidColor(
         id = id,
-        solidColor = acc.resolvedColor(),
-        solidOpacity = acc.resolvedOpacity(),
+        solidColor = color ?: OPAQUE_BLACK,
+        solidOpacity = opacity ?: 1f,
     )
-}
-
-/**
- * Folds a single `<solidColor>`'s style across both surfaces, preserving CSS
- * cascade: seeds from the `solid-color`/`solid-opacity` presentation attributes,
- * then lets `style=""` declarations override on top — but only when they parse,
- * so a malformed `style` value keeps the prior (presentation) value rather than
- * clobbering it. Mirrors [StopStyleAccumulator].
- *
- * Gotcha: unknown style properties on a `<solidColor>` are silently ignored (no
- * warning), following the same asymmetry as [StopStyleAccumulator] vs
- * [StyleAttributeReader]. Do not route through [StyleAttributeReader].
- */
-private class SolidColorStyleAccumulator(
-    private var color: Color?,
-    private var opacity: Float?,
-) {
-    /** Fold one `style=""` declaration; non-solidColor properties are ignored. */
-    fun applyDeclaration(
-        ctx: ParseContext,
-        decl: StyleDeclaration,
-    ) {
-        when (decl.property) {
-            SOLID_COLOR_PROPERTY -> color = ctx.coerceDecl(decl, ::parseSvgColor) ?: color
-            SOLID_OPACITY_PROPERTY -> opacity = ctx.coerceDecl(decl, ::parseSvgOpacity) ?: opacity
-            else -> Unit
-        }
-    }
-
-    /** Resolved solid color, defaulting to opaque black when unset. */
-    fun resolvedColor(): Color = color ?: Color.Resolved(0f, 0f, 0f, 1f)
-
-    /** Resolved solid opacity, defaulting to fully opaque when unset. */
-    fun resolvedOpacity(): Float = opacity ?: 1f
 }

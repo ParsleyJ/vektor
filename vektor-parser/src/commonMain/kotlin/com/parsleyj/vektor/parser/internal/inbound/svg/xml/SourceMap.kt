@@ -3,27 +3,34 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.xml
 import com.parsleyj.vektor.core.SourceLoc
 
 /**
- * Convert a byte offset into the input XML into a 1-indexed
- * [SourceLoc] by counting newlines from the start of the source.
- *
- * O(pos) per call — adequate while issue emission is rare. A later
- * phase can swap in a precomputed line-start index if it becomes a
- * hot path.
+ * Finds the line and the column of a position in [text]. The lines are looked up once, for the first
+ * position: a text without issues costs nothing, and one with many is not read again for each.
  */
-internal fun sourceLocFor(
-    xml: String,
-    pos: Int,
-): SourceLoc {
-    val end = pos.coerceAtMost(xml.length)
-    var line = 1
-    var column = 1
-    for (i in 0 until end) {
-        if (xml[i] == '\n') {
-            line++
-            column = 1
-        } else {
-            column++
+internal class SourceMap(
+    private val text: CharSequence,
+) {
+    /** Where each line starts. */
+    private val lineStarts: List<Int> by lazy(LazyThreadSafetyMode.NONE) {
+        buildList {
+            add(0)
+            for (index in text.indices) {
+                if (text[index] == '\n') {
+                    add(index + 1)
+                }
+            }
         }
     }
-    return SourceLoc(line, column)
+
+    /** The 1-indexed line and column of [pos], which is clamped to the text. A line ends after its `\n`. */
+    internal fun locationOf(pos: Int): SourceLoc {
+        val index = pos.coerceIn(0, text.length)
+        val found = lineStarts.binarySearch(index)
+        val line =
+            if (found < 0) {
+                -found - 2
+            } else {
+                found
+            }
+        return SourceLoc(line = line + 1, column = index - lineStarts[line] + 1)
+    }
 }

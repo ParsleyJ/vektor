@@ -119,8 +119,7 @@ class CssCascadeStagesTest {
 
     // --------------------------------------------------------------------------
     // S0-T4: Inline style="/*c*/fill:green/*c*/" resolves to green.
-    //   stripStyleAttributeComments runs before the inline style parser sees
-    //   the declaration, so the comments do not reach the colour coercion.
+    //   The comments do not reach the colour coercion.
     // --------------------------------------------------------------------------
 
     @Test
@@ -344,14 +343,12 @@ class CssCascadeStagesTest {
         }
 
     // --------------------------------------------------------------------------
-    // S2-T11d: coercion now happens once, in the cascade — but only on the
-    //   declaration that WON. An unparseable winner must still shadow an earlier
-    //   valid one (last-write-wins on the raw value), leaving the attribute value
-    //   in place, and must not report an issue.
+    // S2-T11d: a geometry value that cannot be read is ignored and reported
+    //   once; the earlier valid declaration stays.
     // --------------------------------------------------------------------------
 
     @Test
-    fun `unparseable geometry value shadows an earlier valid one and is dropped`() =
+    fun `unparseable geometry value leaves an earlier valid one in place`() =
         runTest {
             val result =
                 VektorParser.parse(
@@ -361,8 +358,9 @@ class CssCascadeStagesTest {
                     css = CssPolicy.Inline,
                 )
             val rect = firstRect(result)
-            assertEquals(10f, rect.width, "the losing width:40 must not resurface")
+            assertEquals(40f, rect.width)
             assertEquals(20f, rect.height)
+            assertEquals(listOf("could not parse width: banana; ignoring the declaration"), result.issues.map { it.message })
         }
 
     // ==========================================================================

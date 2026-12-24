@@ -145,7 +145,7 @@ private fun parseFilterPrimitives(
     while (ctx.pull.next() != XmlEvent.EOF) {
         when (ctx.pull.event) {
             XmlEvent.START -> {
-                appendFilterPrimitive(ctx, parentName, primitives)
+                ctx.readElement { appendFilterPrimitive(ctx, parentName, primitives) }
             }
 
             XmlEvent.END -> {

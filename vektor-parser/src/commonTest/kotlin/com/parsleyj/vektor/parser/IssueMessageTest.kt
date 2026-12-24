@@ -146,9 +146,9 @@ class IssueMessageTest {
             assertEquals(
                 listOf(
                     "unknown style property 'colour'; skipped",
-                    "could not parse stroke: nope; treating as unset",
-                    "could not parse fill: url(data:image/png (18 characters); treating as unset",
-                    "could not parse stroke-width: (text after a data URI); treating as unset",
+                    "could not parse stroke: nope; ignoring the declaration",
+                    "could not parse fill: url(data:image/png (34 characters); ignoring the declaration",
+                    "could not parse stroke-width: thick; ignoring the declaration",
                 ),
                 VektorParser
                     .parse("""<svg><rect style="$style"/></svg>""")

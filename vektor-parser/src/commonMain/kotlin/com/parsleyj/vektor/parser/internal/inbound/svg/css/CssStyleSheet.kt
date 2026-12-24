@@ -1,11 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-import com.parsleyj.vektor.parser.internal.inbound.svg.dataUriStart
-import com.parsleyj.vektor.parser.internal.inbound.svg.endsInDataUri
-
 private const val MEDIA_AT_RULE = "@media"
-private const val BLOCK_COMMENT_END = "*/"
-private const val IMPORTANT_SUFFIX = "!important"
 private const val CHILD_COMBINATOR = ">"
 private const val ADJACENT_SIBLING_COMBINATOR = "+"
 private const val UNIVERSAL_SELECTOR = "*"
@@ -17,30 +12,24 @@ private const val UNIVERSAL_SELECTOR = "*"
 /**
  * Parse the text of an inline `<style>` block into its [CssRule]s.
  *
- * Tokenizer contract:
- * - Strip CSS block comments before any other processing.
- * - Split into `selectorList { declBlock }` rules on brace pairs.
- * - `@media screen { … }` and `@media all { … }` rules are processed
- *   (VeKTor renders to a screen-like surface); `@media print { … }` and any
- *   unknown at-rule are dropped without parsing.
- * - Other at-rules (`@keyframes`, etc.) are dropped gracefully (the rule is
- *   skipped, no exception).
+ * - Comments, and the `<!--` and `-->` around a sheet, are skipped.
+ * - `@media print { … }` is dropped; the rules in every other at-rule block are
+ *   read like those outside it (VeKTor renders to a screen-like surface). An
+ *   at-rule without a block, such as `@import`, ends at its `;` and is dropped.
  * - Comma-separated selector lists are expanded into one [CssRule] per
- *   compound selector so that each rule has a single [CssSelector].
+ *   selector so that each rule has a single [CssSelector].
  * - Complex selectors (descendant, child, adjacent-sibling combinators) are
  *   parsed into [CssSelector.Complex]; see [parseCssSelector].
- * - Declarations are split on `;` and `:`, with `!important` stripped per
- *   declaration and carried in [CssDeclaration.important].
- * - Malformed rules (bad selector, missing brace, etc.) are silently
- *   skipped — no exception is thrown.
- * - [sourceOrder] is assigned to each expanded rule starting at [startOrder],
- *   incrementing once per emitted rule (not per comma-part).
+ * - Declarations are split as in a `style=""` attribute: see
+ *   [CssScanner.readDeclarations].
+ * - A rule with a bad selector is silently skipped — no exception is thrown.
+ *   The end of the sheet closes the blocks that are still open.
+ * - [sourceOrder][CssRule.sourceOrder] is assigned to each expanded rule
+ *   starting at [startOrder], incrementing once per emitted rule.
  *
  * @param text the raw text content of one `<style>` block.
  * @param startOrder the first [CssRule.sourceOrder] to assign; subsequent
  *   rules get [startOrder]+1, [startOrder]+2, etc.
- * @param startsInDataUri whether an earlier rule's braces cut a data URI open, so that
- *   [text] can be a piece of its payload; see [CssDeclaration.followsDataUri].
  * @param levelsLeft how many levels of nested at-rule blocks are read; a
  *   deeper block is skipped.
  * @param onTooDeep called for each block skipped for its depth.
@@ -48,79 +37,79 @@ private const val UNIVERSAL_SELECTOR = "*"
 internal fun parseStyleSheet(
     text: String,
     startOrder: Int,
-    startsInDataUri: Boolean = false,
     levelsLeft: Int,
     onTooDeep: () -> Unit,
-): List<CssRule> {
-    if (levelsLeft < 0) {
-        onTooDeep()
-        return emptyList()
-    }
-    val stripped = stripCssComments(text)
-    val rules = mutableListOf<CssRule>()
-    var order = startOrder
-    var dataUriCut = startsInDataUri
-    var pos = 0
-    while (pos < stripped.length) {
-        val openBrace = stripped.indexOf('{', pos)
-        if (openBrace < 0) {
-            break
-        }
-        val selectorText = stripped.substring(pos, openBrace).trim()
-        pos = openBrace + 1
-        if (selectorText.startsWith('@')) {
-            // Nested at-rule: find the matching closing brace, counting depth.
-            val mediaBody = extractBraceBody(stripped, pos)
-            pos = mediaBody.second
-            if (resolveMediaType(selectorText) != MediaType.Print) {
-                // Screen or All: recursively parse the inner rule set.
-                val innerRules = parseStyleSheet(mediaBody.first, order, dataUriCut, levelsLeft - 1, onTooDeep)
-                rules.addAll(innerRules)
-                order += innerRules.size
-            }
-            // Print or unknown: drop the block.
-            continue
-        }
-        val closeBrace = stripped.indexOf('}', pos)
-        if (closeBrace < 0) {
-            break
-        }
-        val declBlock = stripped.substring(pos, closeBrace)
-        pos = closeBrace + 1
-        val declarations = parseCssDeclarations(declBlock, dataUriCut)
-        dataUriCut = dataUriCut or declBlock.endsInDataUri()
-        // Expand comma-separated selector list
-        val selectorParts = selectorText.split(',')
-        for (selectorPart in selectorParts) {
-            val selector = parseCssSelector(selectorPart) ?: continue
-            rules.add(CssRule(selector, declarations, order++))
-        }
-    }
-    return rules
-}
+): List<CssRule> = StyleSheetReader(text, startOrder, onTooDeep).read(levelsLeft)
 
-/**
- * Extract the body of a brace-delimited block starting at [pos] (which must
- * point to the character AFTER the opening `{`). Returns the body string and
- * the position after the matching closing `}`.
- *
- * Tracks nested brace depth so inner `{ … }` blocks are consumed correctly
- * (e.g. `@media screen { rect { fill:red } }`).
- */
-private fun extractBraceBody(
+/** Reads the rules of one style sheet, for [parseStyleSheet]. */
+private class StyleSheetReader(
     text: String,
-    pos: Int,
-): Pair<String, Int> {
-    var depth = 1
-    var i = pos
-    while (i < text.length && depth > 0) {
-        when (text[i]) {
-            '{' -> depth++
-            '}' -> depth--
-        }
-        i++
+    private val startOrder: Int,
+    private val onTooDeep: () -> Unit,
+) {
+    private val scanner = CssScanner(text)
+    private val rules = mutableListOf<CssRule>()
+
+    fun read(levelsLeft: Int): List<CssRule> {
+        readRules(end = "", levelsLeft)
+        return rules
     }
-    return Pair(text.substring(pos, i - 1), i)
+
+    /** Read rules up to the end of the sheet, or up to and with the closing brace that is the [end] of their block. */
+    private fun readRules(
+        end: String,
+        levelsLeft: Int,
+    ) {
+        while (scanner.skipBlanks()) {
+            val isAtRule = scanner.peek() == '@'
+            val preludeEnd =
+                if (isAtRule) {
+                    "{;$end"
+                } else {
+                    "{$end"
+                }
+            val prelude = scanner.readUntil(preludeEnd)
+            when (scanner.readDelimiter()) {
+                '{' -> {
+                    if (isAtRule) {
+                        readAtRuleBlock(prelude, levelsLeft)
+                    } else {
+                        addRules(prelude, scanner.readDeclarations(isBlock = true))
+                    }
+                }
+
+                '}' -> {
+                    return
+                }
+            }
+        }
+    }
+
+    private fun readAtRuleBlock(
+        prelude: String,
+        levelsLeft: Int,
+    ) {
+        val isPrint = resolveMediaType(prelude) == MediaType.Print
+        if (!isPrint && levelsLeft > 0) {
+            readRules(end = BLOCK_END, levelsLeft - 1)
+            return
+        }
+        if (!isPrint) {
+            onTooDeep()
+        }
+        scanner.skipUntil(BLOCK_END)
+        scanner.readDelimiter()
+    }
+
+    private fun addRules(
+        selectors: String,
+        declarations: List<StyleDeclaration>,
+    ) {
+        for (selectorPart in selectors.split(',')) {
+            val selector = parseCssSelector(selectorPart) ?: continue
+            rules += CssRule(selector, declarations, startOrder + rules.size)
+        }
+    }
 }
 
 /**
@@ -142,83 +131,6 @@ private fun resolveMediaType(atRule: String): MediaType {
         // "all", blank, and any unrecognised keyword all apply (forward-compat).
         else -> MediaType.All
     }
-}
-
-/**
- * Strip CSS block comments (the `slash-star … star-slash` form) from a raw
- * `style=""` attribute body before its declarations are split, so an inline
- * `style` can carry comments exactly like a `<style>` rule body does.
- *
- * Applies the same comment-removal logic as the `<style>` block path, so
- * both surfaces handle comments identically.
- *
- * @param raw the raw `style` attribute value.
- * @return [raw] with every CSS block comment removed.
- */
-internal fun stripStyleAttributeComments(raw: String): String = stripCssComments(raw)
-
-/**
- * Remove CSS block comments from [text]. Nested comments are not valid CSS
- * and are handled by treating the first comment-end sequence after each
- * comment-start as the end — standard CSS behaviour.
- */
-private fun stripCssComments(text: String): String {
-    val sb = StringBuilder()
-    var i = 0
-    while (i < text.length) {
-        if (i + 1 < text.length && text[i] == '/' && text[i + 1] == '*') {
-            val end = text.indexOf(BLOCK_COMMENT_END, i + 2)
-            i =
-                if (end < 0) {
-                    text.length
-                } else {
-                    end + 2
-                }
-        } else {
-            sb.append(text[i])
-            i++
-        }
-    }
-    return sb.toString()
-}
-
-/**
- * Parse the declaration block body (the text between `{` and `}`) into
- * [CssDeclaration]s. Each `property: value` pair may carry `!important`
- * at the end of the value; a declaration without `:` is dropped.
- */
-private fun parseCssDeclarations(
-    block: String,
-    startsInDataUri: Boolean,
-): List<CssDeclaration> {
-    val result = mutableListOf<CssDeclaration>()
-    val dataUriStart = block.dataUriStart()
-    var chunkStart = 0
-    for (chunk in block.split(';')) {
-        val followsDataUri = startsInDataUri || chunkStart > dataUriStart
-        chunkStart += chunk.length + 1
-        val colonIdx = chunk.indexOf(':')
-        if (colonIdx < 0) {
-            continue
-        }
-        val property = chunk.substring(0, colonIdx).trim()
-        if (property.isEmpty()) {
-            continue
-        }
-        val rawValue = chunk.substring(colonIdx + 1).trim()
-        val important = rawValue.endsWith(IMPORTANT_SUFFIX)
-        val value =
-            if (important) {
-                rawValue.dropLast(IMPORTANT_SUFFIX.length).trim()
-            } else {
-                rawValue
-            }
-        if (value.isEmpty() && !important) {
-            continue
-        }
-        result.add(CssDeclaration(property, value, important, followsDataUri))
-    }
-    return result
 }
 
 /**

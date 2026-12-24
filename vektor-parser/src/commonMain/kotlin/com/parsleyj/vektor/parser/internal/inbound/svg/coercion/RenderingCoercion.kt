@@ -141,7 +141,7 @@ internal fun parseSvgShapeRendering(raw: String): ShapeRendering? {
  * saturation | color | luminosity` (the four hyphenated keywords lower to
  * [BlendMode.ColorDodge]/[BlendMode.ColorBurn]/[BlendMode.HardLight]/
  * [BlendMode.SoftLight]). Blank, `inherit`, or any unrecognised keyword → `null`
- * (caller leaves the property unset so the initial [BlendMode.Normal] applies).
+ * (caller handles `inherit` before, and warns and ignores the value otherwise).
  *
  * @return the parsed [BlendMode], or `null` on blank/`inherit`/unrecognised input.
  */
@@ -180,8 +180,8 @@ internal fun parseSvgMixBlendMode(raw: String): BlendMode? {
  *
  * Intended grammar: `auto | isolate`, case-insensitive — `auto` →
  * [Isolation.AUTO], `isolate` → [Isolation.ISOLATE]. Blank, `inherit`, or any
- * unrecognised keyword → `null` (caller leaves the property unset so the initial
- * [Isolation.AUTO] applies).
+ * unrecognised keyword → `null` (caller handles `inherit` before, and warns and
+ * ignores the value otherwise).
  *
  * @return the parsed [Isolation], or `null` on blank/`inherit`/unrecognised input.
  */

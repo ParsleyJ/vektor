@@ -52,25 +52,6 @@ private const val AFTER_DATA_URI = "(text after a data URI)"
 /** Whether a data URI can start in this style text: a plain search, because it runs over every good style too. */
 internal fun String.holdsDataUri(): Boolean = contains(DATA_SCHEME, ignoreCase = true)
 
-/**
- * Where the first data URI of this style text starts, or its length when there is none. A splitter that
- * cuts at `;` can leave payload in every piece that starts after this index.
- */
-internal fun String.dataUriStart(): Int {
-    val start = indexOf(DATA_SCHEME, ignoreCase = true)
-    return if (start < 0) {
-        length
-    } else {
-        start
-    }
-}
-
-/**
- * Whether this declaration block of a style sheet ends inside a data URI: a brace in it means that
- * its closing one was found in a value, such as an embedded SVG.
- */
-internal fun String.endsInDataUri(): Boolean = '{' in this && holdsDataUri()
-
 /** [issueValue] of a [piece] of a style text, or nothing of it when it [followsDataUri] and so can be payload. */
 internal fun issueFragment(
     piece: String,
@@ -80,4 +61,15 @@ internal fun issueFragment(
         AFTER_DATA_URI
     } else {
         piece.issueValue()
+    }
+
+/** The [detail] about an unreadable [value] as the end of a message; nothing when it can quote a data URI's payload. */
+internal fun unreadableReason(
+    value: String,
+    detail: String?,
+): String =
+    if (detail == null || value.holdsDataUri()) {
+        ""
+    } else {
+        " ($detail)"
     }

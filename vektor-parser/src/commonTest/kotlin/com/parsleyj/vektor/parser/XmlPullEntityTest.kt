@@ -2,9 +2,11 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
+import com.parsleyj.vektor.parser.internal.inbound.svg.xml.spacesForBreaks
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -108,5 +110,42 @@ class XmlPullEntityTest {
         assertEquals("&$longName;", p.attribute("b"))
         assertEquals("AA", p.attribute("c"))
         assertEquals("A", p.attribute("d"))
+    }
+
+    @Test
+    fun `a line break or tab in an attribute value is a space and a character reference is not`() {
+        val src = "<svg a=\"1\n2\r\n3\r4\t5\" b='\r\n\r\n' c='&#10;&#xD;&#9;&#13;&#10;'>\r\n<g/></svg>"
+        val p = XmlPull(src)
+        assertEquals(XmlEvent.START, p.next())
+        assertEquals("1 2 3 4 5", p.attribute("a"))
+        assertEquals("  ", p.attribute("b"))
+        assertEquals("\n\r\t\r\n", p.attribute("c"))
+        assertEquals(XmlEvent.TEXT, p.next())
+        assertEquals("\r\n", p.text)
+        p.next()
+        assertEquals(src.indexOf("<g/>"), p.eventOffset)
+    }
+
+    @Test
+    fun `a line break from a declared entity is a space in an attribute only`() {
+        // The entities d, a and da are those of the example in XML 1.0, section 3.3.3.
+        val p =
+            XmlPull(
+                """<!DOCTYPE svg [<!ENTITY d "&#xD;"><!ENTITY a "&#xA;"><!ENTITY da "&#xD;&#xA;">""" +
+                    "<!ENTITY lines \"1\r\n2\n3\t4\">]>" +
+                    """<svg a="&d;&d;A&a;&#x20;&a;B&da;" b="&lines;">&lines;</svg>""",
+            )
+        assertEquals(XmlEvent.START, p.next())
+        assertEquals("  A   B  ", p.attribute("a"))
+        assertEquals("1 2 3 4", p.attribute("b"))
+        assertEquals(XmlEvent.TEXT, p.next())
+        assertEquals("1\n2\n3\t4", p.text)
+    }
+
+    @Test
+    fun `an attribute value without line breaks is not copied`() {
+        val path = "M1,2 ".repeat(1_000)
+        assertSame(path, spacesForBreaks(path))
+        assertEquals("\u0001 M ", spacesForBreaks("\u0001\nM\t"), "other control characters stay")
     }
 }

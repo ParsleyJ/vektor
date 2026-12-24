@@ -10,6 +10,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 
 internal const val DIFFUSE_LIGHTING_ELEMENT: String = "feDiffuseLighting"
 internal const val SPECULAR_LIGHTING_ELEMENT: String = "feSpecularLighting"
+private const val LIGHTING_COLOR_PROPERTY = "lighting-color"
 
 // Lighting filter-primitive handlers (split from ElementHandlers.kt):
 // the `<feDiffuseLighting>` / `<feSpecularLighting>` pair and the light-source
@@ -34,7 +35,7 @@ internal fun parseFeLighting(
     val specularConstant = ctx.readAttr("specularConstant", ::parseSvgFloat) ?: 1f
     val specularExponent = ctx.readAttr("specularExponent", ::parseSvgFloat) ?: 1f
     val lightingColor =
-        when (val c = ctx.readAttr("lighting-color", ::parseSvgColor)) {
+        when (val c = ctx.readProperty(LIGHTING_COLOR_PROPERTY, ctx.readDeclarations(), ::parseSvgColor)) {
             is Color.Resolved -> c
 
             // currentColor resolves to the `color` property, whose initial is

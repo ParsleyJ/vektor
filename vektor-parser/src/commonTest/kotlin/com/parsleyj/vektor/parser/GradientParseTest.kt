@@ -332,9 +332,9 @@ class GradientParseTest {
                 "a failed style coercion must keep the presentation red, not reset to default black",
             )
             assertEquals(
-                listOf("could not parse stop-color: nonsense; treating as unset"),
+                listOf("could not parse stop-color: nonsense; ignoring the declaration"),
                 result.issues.filter { it.severity == Severity.Warning }.map { it.message },
-                "exactly one canonical coerceDecl warning expected; got ${result.issues}",
+                "exactly one canonical declaration warning expected; got ${result.issues}",
             )
         }
 
@@ -354,9 +354,9 @@ class GradientParseTest {
                 "a failed style coercion must keep the presentation 0.5, not reset to default 1",
             )
             assertEquals(
-                listOf("could not parse stop-opacity: bananas; treating as unset"),
+                listOf("could not parse stop-opacity: bananas; ignoring the declaration"),
                 result.issues.filter { it.severity == Severity.Warning }.map { it.message },
-                "exactly one canonical coerceDecl warning expected; got ${result.issues}",
+                "exactly one canonical declaration warning expected; got ${result.issues}",
             )
         }
 
