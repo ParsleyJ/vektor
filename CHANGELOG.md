@@ -61,6 +61,14 @@ any artifact publishing happen separately.
   `VektorPipeline.renderTree(document, ...)` and `VektorPipeline.toCanvas(tree, fit)`
   (the `companion object Default`) instead; the other parameters are unchanged
   (#272, ADR-0030).
+- **An exception from an `AssetResolver` or `ImageDecoder` no longer comes out of the
+  call** — `loadAssets`, `rasterize` and its variants, `prepareSvg`, `Vektor` and
+  `rememberSvgPainter` leave that picture out, draw the rest and report a warning
+  that says why. A failed `fetch` in the browser, a timeout or cancellation inside the
+  resolver or decoder, and an SVG picture whose own drawing throws count too; only
+  cancelling the caller ends the load, and an `Error` still comes out. `rasterize` does
+  not remember such a drawing, so the next call tries again. Code that relied on the
+  exception must read the warnings (`onIssue` or `RasterizeResult.issues`).
 - **Content bounds moved to `VektorPipeline`** — replace `document.intrinsicBounds()`
   with `VektorPipeline.intrinsicBounds(document)` or call it on an injected pipeline
   to measure that pipeline's projection (ADR-0030).
@@ -105,6 +113,9 @@ any artifact publishing happen separately.
 
 ### Added — core capabilities
 
+- **`VektorRasterizer.imageDecoder(resolver, onIssue, fontResolver)`** — the decoder
+  `prepareSvg` loads pictures with, SVG pictures included, for callers that run
+  `loadAssets` themselves.
 - **Hit testing** — `hitTest` and `hitTestAll` on a projected `List<Renderable>` map a
   document point to the topmost node under it, or to every node under it, topmost first
   (ADR-0032). Clips gate hits; the viewport does not.

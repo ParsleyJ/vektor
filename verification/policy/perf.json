@@ -12,145 +12,160 @@
     "-Djava.awt.headless=true"
   ],
   "rationale": {
-    "runs": "12 process pairs (24 JVMs) in ABBA order, about 5 minutes on the reference host. With 8 pairs, seven workloads exceeded a 0.05 spread bound and one reached 0.116; 12 pairs kept every workload under 0.09. Must be a multiple of 4 so each half of the run is ABBA-balanced.",
+    "runs": "12 process pairs (24 JVMs) in ABBA order, about 5 minutes on the reference host. With 8 pairs, seven workloads exceeded a 0.05 spread bound and one reached 0.116; 12 pairs kept every workload under 0.11. Must be a multiple of 4 so each half of the run is ABBA-balanced.",
     "samples": "100 warm-up and 100 measured samples per workload per process, each sample 1 to 10 ms of ops, so JIT warm-up is well past and per-process medians are stable. The remaining spread is between processes, which only more processes reduce.",
     "alpha": "Exact one-sided rank-sum test on per-process medians (and bytes/op). 18 workloads x 2 metrics = 36 tests; 0.001 each keeps the family-wise false-alarm rate under 3.6% before the repeatability gate. With 12 vs 12 the smallest attainable p is 3.7e-7, so a consistent slowdown of any size can reach significance; no percentage tolerance applies. The gate compares per-process medians and bytes/op only; tail latency within a process (p95NsPerOp) is not gated.",
-    "maxRelativeIqr": "Above the largest spread seen in any pilot (0.116 with 8 pairs, 0.085 and 0.054 with 12) with margin; one baseline-vs-candidate run reached 0.109 on raster/synthetic-100. A side noisier than this cannot rule out a slowdown of that order, so the verdict is UNSTABLE."
+    "maxRelativeIqr": "Above the largest spread seen in any pilot (0.116 with 8 pairs, 0.085, 0.054 and 0.108 with 12) with margin; one baseline-vs-candidate run reached 0.109 on raster/synthetic-100. A side noisier than this cannot rule out a slowdown of that order, so the verdict is UNSTABLE."
   },
   "pilot": {
-    "baseline": "5217aff3e9d7 vs itself, same compiled classes, 12 pairs, 235 s of timed runs (rerun after dropping project/to-canvas-100)",
-    "host": "Darwin arm64, 18 cores, OpenJDK 21.0.11, shared machine (load average about 3)",
-    "verdict": "PASS for all 16 workloads",
-    "notMeasured": "project/paint-servers and raster/paint-servers were added after this pilot, so it has no spread for them",
+    "baseline": "4b9327d7622b vs itself, same compiled classes, 12 pairs, 277 s of timed runs",
+    "host": "Darwin arm64, 18 cores, OpenJDK 21.0.11, otherwise idle machine (load average 2 to 4)",
+    "verdict": "PASS for all 18 workloads",
     "columns": "medianUs = warm median per op; spread = relative IQR of per-process medians (first side, second side); ratio = paired median ratio",
     "workloads": {
       "parse/synthetic-100": {
-        "medianUs": 246.5,
+        "medianUs": 235.9,
         "spread": [
-          0.011,
-          0.012
+          0.01,
+          0.013
         ],
-        "ratio": 0.995
+        "ratio": 1.007
       },
       "build/dsl-100": {
         "medianUs": 14.4,
         "spread": [
           0.014,
-          0.024
+          0.014
         ],
-        "ratio": 1.012
+        "ratio": 1.011
       },
       "project/render-tree-100": {
-        "medianUs": 92.6,
+        "medianUs": 91.5,
         "spread": [
-          0.031,
-          0.012
+          0.026,
+          0.027
         ],
-        "ratio": 0.989
+        "ratio": 1.0
       },
       "draw/synthetic-100": {
-        "medianUs": 276.9,
+        "medianUs": 278.3,
         "spread": [
-          0.012,
-          0.008
+          0.009,
+          0.011
         ],
-        "ratio": 0.996
+        "ratio": 0.994
       },
       "raster/synthetic-100": {
-        "medianUs": 403.5,
+        "medianUs": 410.6,
         "spread": [
-          0.025,
-          0.021
+          0.108,
+          0.059
         ],
-        "ratio": 1.008
+        "ratio": 0.987
       },
       "raster/nested-images": {
-        "medianUs": 1689.5,
+        "medianUs": 1656.4,
         "spread": [
-          0.034,
-          0.031
+          0.026,
+          0.013
         ],
-        "ratio": 0.998
+        "ratio": 1.001
       },
       "raster/text-labels": {
-        "medianUs": 181.3,
+        "medianUs": 182.0,
         "spread": [
-          0.047,
-          0.051
-        ],
-        "ratio": 1.004
-      },
-      "raster/text-free-control": {
-        "medianUs": 56.0,
-        "spread": [
-          0.054,
-          0.045
-        ],
-        "ratio": 0.99
-      },
-      "splice/none/wide-w8-d2": {
-        "medianUs": 10.8,
-        "spread": [
-          0.006,
-          0.006
-        ],
-        "ratio": 0.999
-      },
-      "splice/one-path/wide-w8-d2": {
-        "medianUs": 12.5,
-        "spread": [
-          0.011,
-          0.004
-        ],
-        "ratio": 1.002
-      },
-      "splice/one-group/wide-w8-d2": {
-        "medianUs": 17.4,
-        "spread": [
-          0.033,
-          0.009
-        ],
-        "ratio": 0.997
-      },
-      "splice/disjoint-groups/wide-w8-d2": {
-        "medianUs": 33.7,
-        "spread": [
-          0.05,
-          0.007
-        ],
-        "ratio": 0.998
-      },
-      "splice/none/deep-w2-d7": {
-        "medianUs": 19.4,
-        "spread": [
-          0.014,
-          0.01
+          0.058,
+          0.067
         ],
         "ratio": 0.995
       },
-      "splice/one-path/deep-w2-d7": {
-        "medianUs": 20.7,
+      "raster/text-free-control": {
+        "medianUs": 55.4,
         "spread": [
-          0.016,
+          0.034,
+          0.036
+        ],
+        "ratio": 0.994
+      },
+      "splice/none/wide-w8-d2": {
+        "medianUs": 11.2,
+        "spread": [
+          0.014,
           0.011
         ],
-        "ratio": 0.99
-      },
-      "splice/one-group/deep-w2-d7": {
-        "medianUs": 26.6,
-        "spread": [
-          0.046,
-          0.005
-        ],
         "ratio": 1.001
       },
-      "splice/disjoint-groups/deep-w2-d7": {
-        "medianUs": 27.3,
+      "splice/one-path/wide-w8-d2": {
+        "medianUs": 12.8,
         "spread": [
-          0.041,
+          0.006,
           0.009
         ],
+        "ratio": 0.999
+      },
+      "splice/one-group/wide-w8-d2": {
+        "medianUs": 17.9,
+        "spread": [
+          0.026,
+          0.007
+        ],
+        "ratio": 1.006
+      },
+      "splice/disjoint-groups/wide-w8-d2": {
+        "medianUs": 34.8,
+        "spread": [
+          0.04,
+          0.01
+        ],
+        "ratio": 1.009
+      },
+      "splice/none/deep-w2-d7": {
+        "medianUs": 20.0,
+        "spread": [
+          0.004,
+          0.006
+        ],
+        "ratio": 1.0
+      },
+      "splice/one-path/deep-w2-d7": {
+        "medianUs": 21.2,
+        "spread": [
+          0.007,
+          0.009
+        ],
+        "ratio": 1.0
+      },
+      "splice/one-group/deep-w2-d7": {
+        "medianUs": 28.9,
+        "spread": [
+          0.049,
+          0.007
+        ],
+        "ratio": 1.003
+      },
+      "splice/disjoint-groups/deep-w2-d7": {
+        "medianUs": 29.2,
+        "spread": [
+          0.046,
+          0.006
+        ],
+        "ratio": 1.005
+      },
+      "project/paint-servers": {
+        "medianUs": 57.5,
+        "spread": [
+          0.02,
+          0.031
+        ],
         "ratio": 1.001
+      },
+      "raster/paint-servers": {
+        "medianUs": 2769.9,
+        "spread": [
+          0.063,
+          0.048
+        ],
+        "ratio": 1.005
       }
     }
   },

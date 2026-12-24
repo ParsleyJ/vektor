@@ -119,6 +119,9 @@ declarations in `Slot.kt`, and in the final gate's list, until their own decisio
 
 Neither publishes a frame or reads a hit, so frame publication and hit routing still share one package.
 
+*Note (2026-12-24):* decided. Both are now `private` in `Vektor.kt`, `SlotHost` receives the scope as a
+parameter, and the JVM dump lists `ComposableSingletons$VektorKt` instead of `ComposableSingletons$SlotKt`.
+
 ## Frame ownership
 
 - **Producer.** `SlotHostState.update` (`SlotHost.kt:95`), called inside `SlotHost`'s measure block
@@ -348,4 +351,9 @@ moved with the other overlay colours, and the default of the public `FlashConfig
   `FlashConfig` constructor, which reads `FlashHighlightColor` through a renamed getter, and the two `Vektor`
   overloads, which read `DefaultAssetResolver` through its getter and carry 15 more such strings. All 34
   `$stable` fields are equal, and there is still one `LocalVektorInstrumentation`.
-- No timing was measured in S3. The layout microbenchmark of D4 lands separately.
+- Timing, measured later on an otherwise idle machine: five alternating runs of `verification/edit-bench.sh`
+  after S1 and after S3. Medians after S3 against S1: `compose-memo-hit` x1.000, `compose-geometry-move`
+  x0.932, `compose-resplice` x1.015. The eight projection rows lie between x0.957 and x1.017. For every row
+  the ranges of the five runs overlap, so the moves show no effect on layout time.
+- `verification/perf.sh`, main at `4b9327d7` against `e90abb61`, the merge of P5.1 and S5a: PASS for all 18
+  workloads, 12 process pairs. Time ratios lie between 0.987 and 1.026, allocation ratios between 0.954 and 1.003.

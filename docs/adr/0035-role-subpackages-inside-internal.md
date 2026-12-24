@@ -59,6 +59,11 @@ without one.
    `outbound` never import `di`; main code imports `org.koin.*` only from
    `di`. A port that wiring fills (a use case, a factory) reaches an adapter
    through its constructor, never through a lookup in `di`.
+   *Note (2026-12-24):* "core model types" reads as core's public surface. Besides
+   `core.model`, `core.style`, `core.geometry` and `core.paint`, domain code uses
+   `SvgIssue`, `Severity`, `IssueSink`, `ImageRef` and `DecodedImage` from `core`,
+   `Renderable` with its kinds, specs and tree functions from `core.projection`,
+   and types and functions of `core.path`.
 3. **Use cases** are `internal` classes with a single `operator fun invoke`,
    stateless, constructor-injected and bound in the module's Koin declaration
    (ADR-0030). Their names use the ADR-0029 stage verbs (`LoadAssets`,
@@ -78,6 +83,8 @@ without one.
 
 - Roles are adopted incrementally as code is moved. Unmoved `internal` code
   directly under `<area>.internal` is legal until it is moved.
+  *Note (2026-12-24):* all of it has moved. `FinalGateTest` in the default Konsist
+  test now rejects `internal` code of a library module outside the role packages.
 - Konsist checks the dependency direction by package name, for every
   `.internal.domain`, `.internal.inbound`, `.internal.outbound` or
   `.internal.di` package and its subpackages: `di` may import anything;

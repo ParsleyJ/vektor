@@ -41,7 +41,7 @@ class NestedSvgModuleGraphTest {
                     NESTED.encodeToByteArray(),
                     emptySet(),
                     parser,
-                    nestedSvgRasterizer(rasterizer, secondPlatform, second, null),
+                    nestedSvgRasterizer(rasterizer, secondPlatform, second, null) {},
                 ),
             )
 
@@ -53,7 +53,12 @@ class NestedSvgModuleGraphTest {
             assertEquals(listOf("second"), secondPlatform.payloads)
 
             assertNotNull(
-                firstResolve(NESTED.encodeToByteArray(), emptySet(), parser, nestedSvgRasterizer(rasterizer, firstPlatform, first, null)),
+                firstResolve(
+                    NESTED.encodeToByteArray(),
+                    emptySet(),
+                    parser,
+                    nestedSvgRasterizer(rasterizer, firstPlatform, first, null) {},
+                ),
             )
 
             assertEquals(listOf("file:a.png"), first.hrefs)

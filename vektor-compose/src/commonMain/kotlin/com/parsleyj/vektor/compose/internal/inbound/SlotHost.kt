@@ -20,7 +20,6 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
-import com.parsleyj.vektor.compose.DefaultVektorSlotScope
 import com.parsleyj.vektor.compose.SlotClipping
 import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
@@ -139,8 +138,8 @@ internal class SlotHostState {
 }
 
 /**
- * Lays out the slots [slots] declares and the tap boxes [taps] emits over a [canvasTree] fitted
- * by [fit].
+ * Lays out the slots [slots] declares on [slotScope] and the tap boxes [taps] emits over a
+ * [canvasTree] fitted by [fit].
  *
  * Measure splices the declared slots into [canvasTree] through [viewState]'s slot state, then
  * measures each slot's box at its on-screen pixel size under the view transform. Placement
@@ -168,6 +167,7 @@ internal fun SlotHost(
     reporter: SlotIssueReporter,
     isLoaded: Boolean,
     tapTargets: Set<NodeId>,
+    slotScope: VektorSlotScope,
     taps: @Composable () -> Unit,
     slots: @Composable VektorSlotScope.() -> Unit,
 ) {
@@ -181,7 +181,7 @@ internal fun SlotHost(
         content = {
             // A `Vektor` in a slot has a document of its own, made for its own slots.
             CompositionLocalProvider(LocalIsDocumentCurrent provides true) {
-                DefaultVektorSlotScope.slots()
+                slotScope.slots()
             }
             taps()
         },

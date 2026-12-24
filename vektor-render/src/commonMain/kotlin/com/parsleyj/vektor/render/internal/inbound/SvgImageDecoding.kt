@@ -5,6 +5,7 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
 import kotlin.concurrent.Volatile
@@ -27,6 +28,9 @@ import kotlin.concurrent.Volatile
  * chain; [ResolveNestedSvg] refuses repeats and over-deep chains. The inner
  * rasterize re-enters through a new decoder carrying the grown set.
  *
+ * [onIssue] gets the warning for each image inside a nested SVG whose
+ * loading threw; the nested document's other issues are dropped.
+ *
  * SVGZ (gzip) payloads are not decoded — no cross-platform inflater is
  * available in this tier (documented limitation; the fixtures stay
  * explicit skips).
@@ -35,14 +39,15 @@ internal class SvgAwareImageDecoder(
     private val rasterizer: VektorRasterizer,
     private val platform: ImageDecoder,
     private val resolver: AssetResolver,
-    private val fontResolver: FontResolver?,
     private val resolveNestedSvg: ResolveNestedSvg,
     private val rasterizerFactory: NestedSvgRasterizerFactory,
+    private val onIssue: (SvgIssue) -> Unit,
+    private val fontResolver: FontResolver? = null,
     private val seen: Set<Int> = emptySet(),
 ) : ImageDecoder {
     /**
-     * True once this decoder has rasterized an SVG payload: the loaded tree
-     * then holds bitmaps that depend on [fontResolver].
+     * True once this decoder has rasterized an SVG payload, or tried to: the
+     * loaded tree then depends on [fontResolver].
      */
     @Volatile
     internal var decodedSvg: Boolean = false
@@ -56,13 +61,12 @@ internal class SvgAwareImageDecoder(
 
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
         platform.decode(bytes)?.let { return it }
-        val decoded = resolveNestedSvg(bytes, seen, rasterizer.nestedParser, rasterizerPort()) ?: return null
-        decodedSvg = true
-        return decoded
+        // Set before the drawing, which a throwing font resolver can end.
+        return resolveNestedSvg(bytes, seen, rasterizer.nestedParser, rasterizerPort(), onRasterize = { decodedSvg = true })
     }
 
     private fun rasterizerPort(): NestedSvgRasterizer {
-        val built = nestedRasterizer ?: rasterizerFactory.create(rasterizer, platform, resolver, fontResolver)
+        val built = nestedRasterizer ?: rasterizerFactory.create(rasterizer, platform, resolver, fontResolver, onIssue)
         nestedRasterizer = built
         return built
     }
@@ -75,13 +79,14 @@ internal class SvgAwareImageDecoder(
 internal fun interface NestedSvgRasterizerFactory {
     /**
      * A new rasterizer port over [rasterizer]: nested assets resolve through
-     * [resolver], text through [fontResolver], and nested images decode over
-     * [platform].
+     * [resolver], text through [fontResolver], nested images decode over
+     * [platform], and images whose loading threw are reported to [onIssue].
      */
     public fun create(
         rasterizer: VektorRasterizer,
         platform: ImageDecoder,
         resolver: AssetResolver,
         fontResolver: FontResolver?,
+        onIssue: (SvgIssue) -> Unit,
     ): NestedSvgRasterizer
 }

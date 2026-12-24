@@ -9,8 +9,6 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.forEachNode
-import com.parsleyj.vektor.render.AndroidEffectPlan
-import com.parsleyj.vektor.render.planAndroidEffect
 
 // SVG element names used when reporting filter primitives dropped by the Android backend.
 private const val FE_TURBULENCE: String = "feTurbulence"

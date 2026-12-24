@@ -15,9 +15,6 @@ import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.render.PreparedSvg
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 
 /**
  * What to draw for one document: the projection of [source], which is the document with its
@@ -131,15 +128,8 @@ internal fun producePreparedSvg(
         if (lastLoad.value?.sameInputs(document, assetResolver, fontResolver) == true) {
             return@LaunchedEffect
         }
-        val pictures = PictureLoad(assetResolver, fontResolver)
-        val loaded =
-            try {
-                loadAssets(document, pictures, pictures, onIssue)
-            } catch (_: CancellationException) {
-                // Unless this load was cancelled, the resolver gave up by itself (a timeout, say): no picture arrives.
-                currentCoroutineContext().ensureActive()
-                document
-            }
+        val pictures = PictureLoad(assetResolver, fontResolver, onIssue)
+        val loaded = loadAssets(document, pictures, pictures, onIssue)
         val result = finishLoad(state.value, loaded, onIssue, instrumentation)
         state.value = result
         lastLoad.value = LoadStamp(document, assetResolver, fontResolver, pictures, result)

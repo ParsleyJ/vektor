@@ -18,19 +18,19 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.AndroidEffectPlan
-import com.parsleyj.vektor.render.ShadowGeometry
+import com.parsleyj.vektor.render.internal.domain.AndroidEffectPlan
 import com.parsleyj.vektor.render.internal.domain.CHANNEL_MAX
 import com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
+import com.parsleyj.vektor.render.internal.domain.ShadowGeometry
 import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
 import com.parsleyj.vektor.render.internal.domain.deviceIsotropic
 import com.parsleyj.vektor.render.internal.domain.deviceX
 import com.parsleyj.vektor.render.internal.domain.deviceY
 import com.parsleyj.vektor.render.internal.domain.effectLayerGeometry
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
+import com.parsleyj.vektor.render.internal.domain.planAndroidEffect
 import com.parsleyj.vektor.render.internal.domain.triageEffect
-import com.parsleyj.vektor.render.planAndroidEffect
 import kotlin.math.roundToInt
 
 /** Name given to the offscreen [android.graphics.RenderNode] of an effect layer. */

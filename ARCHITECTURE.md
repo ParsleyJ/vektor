@@ -78,7 +78,8 @@ Entry: `suspend fun parse(...)` of class `VektorParser` (called as
 `ParseResult(doc, issues)`.
 
 Internals live in `com.parsleyj.vektor.parser.internal.inbound.svg` (one inbound
-adapter, ADR-0035) and its subpackages `xml`, `css`, `handlers` and `coercion`:
+adapter, ADR-0035) and its subpackages `xml`, `css`, `handlers` and `coercion`; the
+passes over the parsed model are in `com.parsleyj.vektor.parser.internal.domain`:
 
 - `SvgParser.kt` (root) — pull-parser loop and dispatch.
 - `handlers/ElementHandlers.kt` — the element-dispatch *table* only (`ElementHandler`,
@@ -98,7 +99,7 @@ adapter, ADR-0035) and its subpackages `xml`, `css`, `handlers` and `coercion`:
   time**: winning declarations merge into each node's `Style` / `transform` /
   geometry, and *no selectors survive into the model*.
 - Conditional processing (`<switch>`, `requiredFeatures`, `systemLanguage`) also
-  prunes at parse time (ADR-0012).
+  prunes at parse time (ADR-0012; `ConditionalProcessing.kt` in the domain package).
 - `handlers/ParseContext.kt` — the parser's mutable state (viewport stack, issue list,
   CSS rules, conditional attrs) threaded through every handler.
 
@@ -118,7 +119,8 @@ construction goes through `Build` (see the friend-path seam below). Each node
 type exposes typed attribute **lenses** (`SvgCircle.R`, `SvgRect.Width`, …) used
 by the pure edit API (`doc.set/get/append/remove/replace` in `vektor-build`'s
 `SvgEdits.kt`, plus `doc.move` and its reorder wrappers in `SvgReorder.kt`,
-backed by `internal` copy kernels in `SvgDocument.kt`).
+backed by the `internal` copy kernels in `model/internal/domain/`:
+`DocumentAttributeEdits.kt` and `DocumentEdits.kt`).
 
 ### 3. [Projection](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/)
 
@@ -199,8 +201,10 @@ cache and reports dropped effects on a hit. `rasterize` and `prepareSvg(...)`
 share `ProjectDocument`, which calls `renderTree` on the loaded (or, for
 `prepareSvgUnloaded`, unloaded) document, stores the tree on a `rasterize`
 miss and reports dropped effects.
-Assets load in between through the public `loadAssets`. `prepareSvg` wraps the
-result in `render/PreparedSvg.kt` for reuse.
+Assets load in between through the public `loadAssets`. A resolver or decoder
+that throws leaves its image out with a warning. `rasterize` then stores no
+tree, so the next call loads again; `LoadFailures` in `render/internal/outbound`
+tells it so. `prepareSvg` wraps the result in `render/PreparedSvg.kt` for reuse.
 
 Drawing: `VektorRasterizer.draw` → the injected `TreeRenderer`
 (`render/internal/outbound/ComposeCanvasRenderer.kt`) walks the
