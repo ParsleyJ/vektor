@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
@@ -18,8 +19,8 @@ private const val DEFAULT_CONVOLVE_ORDER = 3
  * Reads `order`, `kernelMatrix`, `divisor`, `bias`, `targetX`/`targetY`,
  * `edgeMode`, and `preserveAlpha`. Any in-error condition (order ≤ 0,
  * `kernelMatrix` length ≠ `orderX × orderY`, explicit `divisor=0`, or
- * `targetX`/`targetY` out of range) sets `inError=true` on the returned node;
- * parsing continues so all fields are populated with best-effort defaults.
+ * `targetX`/`targetY` out of range) sets `inError=true` on the returned node and
+ * warns once; parsing continues so all fields are populated with best-effort defaults.
  * The renderer then renders the element as transparent (SVG §15.18 in-error
  * semantics — not a pass-through). See [FilterPrimitive.ConvolveMatrix.inError].
  */
@@ -47,15 +48,22 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
     }
 
     // --- divisor ---
-    val divisorAttr = ctx.pull.attribute("divisor")
-    val divisor = resolveConvolveDivisor(divisorAttr, kernel) { inError = true }
+    val divisor = resolveConvolveDivisor(ctx.readAttr("divisor", ::parseSvgFloat), kernel) { inError = true }
 
     // --- bias ---
-    val bias = ctx.pull.attribute("bias")?.let(::parseSvgFloat) ?: 0f
+    val bias = ctx.readAttr("bias", ::parseSvgFloat) ?: 0f
 
     // --- targetX / targetY ---
     val targetX = resolveConvolveTarget(ctx.pull.attribute("targetX"), order.x) { inError = true }
     val targetY = resolveConvolveTarget(ctx.pull.attribute("targetY"), order.y) { inError = true }
+
+    if (inError) {
+        ctx.recordIssue(
+            Severity.Warning,
+            "invalid order, kernelMatrix, divisor, targetX or targetY in <feConvolveMatrix>; the filtered element will not render",
+            source = ctx.currentLoc(),
+        )
+    }
 
     // --- edgeMode ---
     val edgeMode =
@@ -179,26 +187,21 @@ private fun parseConvolveKernel(
 /**
  * Resolve the `divisor` attribute per SVG §15.18.
  *
- * - Attr present, parses to 0: calls [onError] (sets `inError`) and returns 1f.
- * - Attr present, parses to non-zero float: returns it.
- * - Attr present but unparseable: treated as absent (falls through to default).
- * - Attr absent: default = `kernel.sum()` if non-zero, else 1f.
+ * - [authored] is 0: calls [onError] (sets `inError`) and returns 1f.
+ * - [authored] is any other number: returns it.
+ * - `null` (absent or unparseable): default = `kernel.sum()` if non-zero, else 1f.
  */
 private fun resolveConvolveDivisor(
-    raw: String?,
+    authored: Float?,
     kernel: List<Float>,
     onError: () -> Unit,
 ): Float {
-    if (raw != null) {
-        val parsed = parseSvgFloat(raw)
-        if (parsed != null) {
-            if (parsed == 0f) {
-                onError()
-                return 1f
-            }
-            return parsed
+    if (authored != null) {
+        if (authored == 0f) {
+            onError()
+            return 1f
         }
-        // Present but unparseable — treat as absent and fall through.
+        return authored
     }
     val sum = kernel.sum()
     return if (sum == 0f) {
@@ -225,7 +228,7 @@ private fun resolveConvolveTarget(
     if (raw == null) {
         return default
     }
-    val parsed = raw.toIntOrNull()
+    val parsed = raw.trim().toIntOrNull()
     return if (parsed == null || parsed < 0 || parsed >= order) {
         onError()
         default

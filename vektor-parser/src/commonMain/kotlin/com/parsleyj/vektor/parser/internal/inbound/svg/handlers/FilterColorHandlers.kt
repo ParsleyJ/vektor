@@ -4,12 +4,15 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.TransferFunction
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFirstNumber
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 private const val COLOR_MATRIX_COEFFICIENT_COUNT = 20
+private const val TABLE_VALUES_ATTRIBUTE = "tableValues"
 
 // Colour-channel filter-primitive handlers (split from
 // ElementHandlers.kt): the `fe*` primitives that rewrite pixels channel by
@@ -51,7 +54,8 @@ private val identity20: ImmutableList<Float> =
  * `matrix` lacuna (SVG spec §15.10), then parse `values` as 20 floats; a
  * non-20-length or non-numeric `values` yields the identity matrix. For
  * `saturate` the missing-`values` default is 1f (identity); for
- * `hueRotate` it is 0°. `luminanceToAlpha` ignores `values` entirely.
+ * `hueRotate` it is 0°. Unreadable `values` warn and take the same defaults.
+ * `luminanceToAlpha` ignores `values` entirely.
  *
  * **Gotcha:** an unrecognised `type` keyword (e.g. a future SVG value) is
  * silently treated as `matrix`, NOT as an error and NOT an issue is
@@ -59,35 +63,34 @@ private val identity20: ImmutableList<Float> =
  */
 internal fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix {
     val typeAttr = ctx.pull.attribute("type")?.trim()
-    val tokens = tokenizeValues(ctx.pull.attribute("values"))
     val colorMatrixType =
         when (typeAttr) {
-            null, "matrix" -> parseColorMatrixTypeMatrix(tokens)
+            null, "matrix" -> parseColorMatrixTypeMatrix(ctx)
 
-            "saturate" -> ColorMatrixType.Saturate(tokens.firstOrNull()?.toFloatOrNull() ?: 1f)
+            "saturate" -> ColorMatrixType.Saturate(ctx.readAttr("values", ::parseSvgFirstNumber) ?: 1f)
 
-            "hueRotate" -> ColorMatrixType.HueRotate(tokens.firstOrNull()?.toFloatOrNull() ?: 0f)
+            "hueRotate" -> ColorMatrixType.HueRotate(ctx.readAttr("values", ::parseSvgFirstNumber) ?: 0f)
 
             "luminanceToAlpha" -> ColorMatrixType.LuminanceToAlpha
 
             // Unknown type attr: SVG spec §15.10 says the lacuna value is "matrix",
             // so fall back to parsing values as a 20-float matrix (identity if absent/malformed).
-            else -> parseColorMatrixTypeMatrix(tokens)
+            else -> parseColorMatrixTypeMatrix(ctx)
         }
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     return FilterPrimitive.ColorMatrix(colorMatrixType, subregion = subregion, input = io.input, result = io.result)
 }
 
-private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Matrix {
-    if (tokens.size != COLOR_MATRIX_COEFFICIENT_COUNT) {
-        return ColorMatrixType.Matrix(identity20)
+private fun parseColorMatrixTypeMatrix(ctx: ParseContext): ColorMatrixType.Matrix =
+    ColorMatrixType.Matrix(ctx.readAttr("values", ::parseColorMatrixValues) ?: identity20)
+
+private fun parseColorMatrixValues(raw: String): ImmutableList<Float>? {
+    val floats = tokenizeValues(raw).map(::parseSvgFloat)
+    if (floats.size != COLOR_MATRIX_COEFFICIENT_COUNT || null in floats) {
+        return null
     }
-    val floats = tokens.map { it.toFloatOrNull() }
-    if (floats.any { it == null }) {
-        return ColorMatrixType.Matrix(identity20)
-    }
-    return ColorMatrixType.Matrix(floats.filterNotNull().toPersistentList())
+    return floats.filterNotNull().toPersistentList()
 }
 
 /**
@@ -105,6 +108,7 @@ private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Ma
  * - `gamma`: `amplitude=1`, `exponent=1`, `offset=0`.
  * - `table` / `discrete`: a non-numeric or empty `tableValues` attribute
  *   produces an empty list, which [lutFor] resolves to identity.
+ * - An unreadable number warns and takes the default above.
  * - Unknown `type` keyword → [TransferFunction.Identity] (SVG §15.11 lacuna).
  */
 internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer {
@@ -224,16 +228,16 @@ private fun parseTransferFunction(ctx: ParseContext): TransferFunction {
 
         "linear" -> {
             TransferFunction.Linear(
-                slope = ctx.pull.attribute("slope")?.toFloatOrNull() ?: 1f,
-                intercept = ctx.pull.attribute("intercept")?.toFloatOrNull() ?: 0f,
+                slope = ctx.readAttr("slope", ::parseSvgFloat) ?: 1f,
+                intercept = ctx.readAttr("intercept", ::parseSvgFloat) ?: 0f,
             )
         }
 
         "gamma" -> {
             TransferFunction.Gamma(
-                amplitude = ctx.pull.attribute("amplitude")?.toFloatOrNull() ?: 1f,
-                exponent = ctx.pull.attribute("exponent")?.toFloatOrNull() ?: 1f,
-                offset = ctx.pull.attribute("offset")?.toFloatOrNull() ?: 0f,
+                amplitude = ctx.readAttr("amplitude", ::parseSvgFloat) ?: 1f,
+                exponent = ctx.readAttr("exponent", ::parseSvgFloat) ?: 1f,
+                offset = ctx.readAttr("offset", ::parseSvgFloat) ?: 0f,
             )
         }
 
@@ -246,10 +250,8 @@ private fun parseTransferFunction(ctx: ParseContext): TransferFunction {
 /**
  * Read the `tableValues` attribute from the current `feFunc*` element and
  * tokenize it into a [kotlinx.collections.immutable.PersistentList] of floats.
- * Tokens that fail [String.toFloatOrNull] are dropped; an absent attribute or
- * a fully-invalid string produces an empty list.
+ * Tokens that fail [parseSvgFloat] are dropped with a warning; an absent attribute
+ * or a fully-invalid string produces an empty list.
  */
-private fun parseFeFuncTableValues(ctx: ParseContext): ImmutableList<Float> {
-    val raw = ctx.pull.attribute("tableValues") ?: return persistentListOf()
-    return tokenizeValues(raw).mapNotNull { it.toFloatOrNull() }.toPersistentList()
-}
+private fun parseFeFuncTableValues(ctx: ParseContext): ImmutableList<Float> =
+    readNumberList(ctx, TABLE_VALUES_ATTRIBUTE) { raw -> tokenizeValues(raw).mapNotNull(::parseSvgFloat) }.toPersistentList()

@@ -78,6 +78,13 @@ class FeComponentTransferProjectionTest {
         assertEquals(255, lut[255], "lut[255] for gamma(2,1,0.5) must clamp to 255")
     }
 
+    /** 0·C^-1 is 0 at every C, also at C=0 where C^-1 is infinite: only the offset is left. */
+    @Test
+    fun `gamma amplitude zero with a negative exponent leaves the offset`() {
+        val lut = resolveTableR(TransferFunction.Gamma(amplitude = 0f, exponent = -1f, offset = 0.2f))
+        assertEquals(List(256) { 51 }, lut)
+    }
+
     // ---- T4: Table [1, 1, 0, 0] piecewise-linear inversion -----------------
 
     /**

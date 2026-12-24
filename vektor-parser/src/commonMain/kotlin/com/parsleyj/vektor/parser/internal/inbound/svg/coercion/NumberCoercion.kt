@@ -21,7 +21,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.CharCursor
 // All tiers require one complete, finite SVG number after removing any unit.
 // Paths, transforms and points use the same SvgNumberScanner directly to split
 // packed numbers. Each grammar decides what follows a number and how to recover.
-// CSS filter functions and core's CSS colors have separate component readers.
+// Core's CSS colors have their own component reader.
 
 /** The number grammar shared by attributes and packed coordinate lists. */
 internal open class SvgNumberScanner(
@@ -99,7 +99,7 @@ internal open class SvgNumberScanner(
 
 // A Float on JS keeps double precision, so `1e39` is finite and `1e-60` is not 0
 // there. Judge the 32-bit value instead; other numbers keep the digits as written.
-private fun finiteOrNull(value: Float?): Float? {
+internal fun finiteOrNull(value: Float?): Float? {
     if (value == null) {
         return null
     }
@@ -145,13 +145,13 @@ internal val WHITESPACE_RUN: Regex = Regex(WHITESPACE_PATTERN)
 internal const val PERCENT_SCALE: Float = 100f
 internal const val PERCENT_SUFFIX: String = "%"
 internal const val DEGREES_PER_HALF_TURN: Float = 180f
-internal const val DEGREES_PER_TURN: Float = 360f
-internal const val DEGREES_PER_GRAD: Float = 0.9f
+private const val DEGREES_PER_TURN: Float = 360f
+private const val DEGREES_PER_GRAD: Float = 0.9f
 private const val DOUBLE_DEGREES_PER_HALF_TURN = 180.0
-internal const val ANGLE_UNIT_DEG: String = "deg"
-internal const val ANGLE_UNIT_RAD: String = "rad"
-internal const val ANGLE_UNIT_GRAD: String = "grad"
-internal const val ANGLE_UNIT_TURN: String = "turn"
+private const val ANGLE_UNIT_DEG: String = "deg"
+private const val ANGLE_UNIT_RAD: String = "rad"
+private const val ANGLE_UNIT_GRAD: String = "grad"
+private const val ANGLE_UNIT_TURN: String = "turn"
 private const val PX_SUFFIX = "px"
 
 /**
@@ -305,7 +305,7 @@ internal fun parseSvgLength(raw: String): Length? {
 internal fun parseSvgFirstNumber(raw: String): Float? =
     raw
         .trim()
-        .split(' ', ',', '\t', '\n')
+        .split(' ', ',', '\t', '\n', '\r')
         .firstOrNull { it.isNotEmpty() }
         ?.let(::parseSvgFloat)
 
@@ -318,7 +318,7 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
  */
 internal fun parseSvgNumberList(raw: String): List<Float> {
     val out = mutableListOf<Float>()
-    for (token in raw.trim().split(' ', ',', '\t', '\n')) {
+    for (token in raw.trim().split(' ', ',', '\t', '\n', '\r')) {
         if (token.isEmpty()) {
             continue
         }

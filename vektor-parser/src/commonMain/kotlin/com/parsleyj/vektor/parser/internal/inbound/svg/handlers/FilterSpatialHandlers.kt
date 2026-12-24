@@ -2,6 +2,8 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.MorphologyOperator
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFirstNumber
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 
 // Spatial filter-primitive handlers (split from ElementHandlers.kt):
@@ -17,13 +19,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 internal fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur {
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
-    val rawStdDev = ctx.pull.attribute("stdDeviation")
-    val stdDeviation =
-        rawStdDev
-            ?.trim()
-            ?.split(filterValueSeparators)
-            ?.firstOrNull()
-            ?.let(::parseSvgFloat) ?: 0f
+    val stdDeviation = ctx.readAttr("stdDeviation", ::parseSvgFirstNumber) ?: 0f
     return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation, subregion = subregion, input = io.input, result = io.result)
 }
 
@@ -63,7 +59,7 @@ internal fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
             "dilate" -> MorphologyOperator.Dilate
             else -> MorphologyOperator.Erode
         }
-    val radius = parseMorphologyRadius(ctx.pull.attribute("radius"))
+    val radius = ctx.readAttr("radius", ::parseMorphologyRadius) ?: Pair(0f, 0f)
     val rx = radius.first
     val ry = radius.second
     return FilterPrimitive.Morphology(
@@ -79,35 +75,30 @@ internal fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
 /**
  * Tokenise the `radius` attribute of `<feMorphology>` into a `(radiusX, radiusY)` pair.
  *
- * - Absent, empty, or first-token-unparseable → `(0, 0)` (§15.21 lacuna).
+ * - Empty, or any token unparseable → `null` (the caller's §15.21 lacuna `(0, 0)`).
  * - 1 valid token `r` → `(r, r)` (symmetric kernel).
  * - 2 valid tokens `rx ry` → `(rx, ry)` (anisotropic kernel).
- * - 3+ tokens → `(0, 0)` (SVG §15.21 "in-error" rule: disables the effect).
+ * - 3+ tokens → `null` (SVG §15.21 "in-error" rule: disables the effect).
  *
  * **Gotcha:** negative values are preserved raw; the caller's render guard
  * (not this parser) enforces the §15.21 disable rule for ≤ 0 radii.
  */
-private fun parseMorphologyRadius(raw: String?): Pair<Float, Float> {
-    val tokens =
-        raw
-            ?.trim()
-            ?.ifEmpty { null }
-            ?.split(filterValueSeparators)
-            ?: return Pair(0f, 0f)
+private fun parseMorphologyRadius(raw: String): Pair<Float, Float>? {
+    val tokens = raw.trim().split(LIST_SEPARATORS)
     return when (tokens.size) {
         1 -> {
-            val r = parseSvgFloat(tokens[0]) ?: return Pair(0f, 0f)
+            val r = parseSvgFloat(tokens[0]) ?: return null
             Pair(r, r)
         }
 
         2 -> {
-            val rx = parseSvgFloat(tokens[0]) ?: return Pair(0f, 0f)
-            val ry = parseSvgFloat(tokens[1]) ?: return Pair(0f, 0f)
+            val rx = parseSvgFloat(tokens[0]) ?: return null
+            val ry = parseSvgFloat(tokens[1]) ?: return null
             Pair(rx, ry)
         }
 
         else -> {
-            Pair(0f, 0f)
+            null
         }
     }
 }

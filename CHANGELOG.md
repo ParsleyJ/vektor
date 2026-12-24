@@ -74,13 +74,25 @@ any artifact publishing happen separately.
   the whole transform invalid with a warning, like any other missing number.
 - `NaN`, `Infinity`, numbers too large to hold (`1e999`) and forms that are not SVG
   numbers (`1f`, `1d`, hexadecimal) in coordinates, lengths, angles, opacities, `viewBox`,
-  `points`, dash lists, transforms and path data are now treated like any other unreadable
-  value. One such coordinate used to make the whole group around it disappear without a
-  warning. Not covered yet: `values` of `feColorMatrix`, the numbers of `feFuncR`, `feFuncG`,
-  `feFuncB` and `feFuncA` (such as `tableValues` and `slope`), and the numbers and angles in
-  CSS filter functions and in colours.
+  `points`, dash lists, transforms, path data, filter primitives, CSS filter functions and
+  colours are now treated like any other unreadable value. One such coordinate used to make
+  the whole group around it disappear without a warning, and one such number in a filter
+  (`brightness(NaN)`, `<feFuncR slope="NaN">`) used to end drawing with an exception.
+- Every number that a filter primitive reads now gives a warning when it is unreadable.
+  Before, `feColorMatrix`, `feFuncR`, `feFuncG`, `feFuncB`, `feFuncA`, `feGaussianBlur`,
+  `feMorphology`, `feTurbulence` and `feConvolveMatrix` used their defaults in silence. An
+  `feConvolveMatrix` whose errors keep the element from rendering warns too. Numbers that
+  are not read, such as the second one of `stdDeviation`, still give no warning.
+- Number lists in filter primitives (`values`, `tableValues`, `radius`, `order` and
+  `kernelMatrix`) are now read when only a tab or a line break separates two numbers, and
+  `targetX` and `targetY` with blanks around the number.
+- Units in CSS `hue-rotate()` are now read in any case, such as `90DEG`.
 - A length whose unit makes it too large to hold, such as `font-size="1e38in"`, is now
-  unreadable too. That font size used to end drawing with an exception.
+  unreadable too. That font size used to end drawing with an exception. The same goes for a
+  percentage of the viewport in a coordinate or in the geometry of a nested `<svg>`, such as
+  `x="3e38%"`, which used to make the group around it disappear without a warning.
+- A very large hue rotation, such as `hue-rotate(3e38deg)`, and a gamma transfer function
+  with `amplitude="0"` and a negative `exponent` no longer end drawing with an exception.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid

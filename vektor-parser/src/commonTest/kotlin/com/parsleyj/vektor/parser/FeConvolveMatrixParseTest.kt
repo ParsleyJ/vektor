@@ -63,6 +63,33 @@ class FeConvolveMatrixParseTest {
             assertFalse(c.inError, "a valid 4×2 kernel must not be in-error")
         }
 
+    @Test
+    fun `blanks around order and target are not an error`() =
+        runTest {
+            val c =
+                parseSingleConvolve(
+                    """<svg><filter id="f">
+                    <feConvolveMatrix order=" 2 " kernelMatrix="1 0 0 1" targetX=" 0" targetY="0 "/>
+                </filter></svg>""",
+                )
+            assertEquals(2, c.orderX)
+            assertEquals(0, c.targetX)
+            assertEquals(0, c.targetY)
+            assertFalse(c.inError)
+        }
+
+    @Test
+    fun `decimal order or target is an error`() =
+        runTest {
+            for (attributes in listOf("""order="2.0"""", """order="2" targetX="1.0"""", """order="2" targetY=" 1.0"""")) {
+                val c =
+                    parseSingleConvolve(
+                        """<svg><filter id="f"><feConvolveMatrix $attributes kernelMatrix="1 0 0 1"/></filter></svg>""",
+                    )
+                assertTrue(c.inError, attributes)
+            }
+        }
+
     /**
      * When `order` is absent the SVG spec §15.18 lacuna is `3`, so both
      * orderX and orderY default to 3. A 9-value kernelMatrix is required.
