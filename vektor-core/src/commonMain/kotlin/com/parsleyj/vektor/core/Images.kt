@@ -79,7 +79,16 @@ public sealed interface ImageRef {
  * [chain].
  */
 public fun interface AssetResolver {
-    /** Resolve [href] to encoded bytes, or `null` if this resolver doesn't handle it. */
+    /**
+     * Resolve [href] to encoded bytes, or `null` if this resolver doesn't
+     * handle it (a [chain]ed resolver is then asked).
+     *
+     * Throwing means that the image could not be loaded: it stays
+     * [ImageRef.Unresolved], one warning says why, and the load goes on
+     * with the next image. That includes a timeout or a cancellation inside
+     * the resolver; only cancelling the caller ends the load. An [Error]
+     * passes through to the caller.
+     */
     public suspend fun resolve(href: String): ByteArray?
 }
 
@@ -191,7 +200,12 @@ public class DataUriAssetResolver : AssetResolver {
  * implementations live in `:vektor-render` (`DefaultImageDecoder`).
  */
 public interface ImageDecoder {
-    /** Decode encoded image [bytes] into a [DecodedImage], or `null` if undecodable. */
+    /**
+     * Decode encoded image [bytes] into a [DecodedImage], or `null` if undecodable.
+     *
+     * Throwing means that the image could not be loaded, on the same terms as
+     * in [AssetResolver.resolve].
+     */
     public suspend fun decode(bytes: ByteArray): DecodedImage?
 }
 
@@ -218,11 +232,12 @@ public data class DecodedImage(
  * **Behaviour**
  * - Each unresolved href is passed to [resolver]; the resulting bytes
  *   are passed to [decoder].
- * - On any failure (resolver returns `null`, decoder returns `null`, or
- *   the href is a nested-SVG data URI — see Gotchas), the node stays
- *   [ImageRef.Unresolved] and a [Severity.Warning] [SvgIssue] is
- *   emitted via [onIssue].
- * - The function never throws for asset-resolution problems.
+ * - On any failure (resolver or decoder returns `null` or throws, or the
+ *   href is a nested-SVG data URI — see Gotchas), the node stays
+ *   [ImageRef.Unresolved] and a [Severity.Warning] [SvgIssue] is emitted
+ *   via [onIssue]; after an exception it says why.
+ * - The function never throws for asset-resolution problems. A cancelled
+ *   caller ends cancelled, and an [Error] passes through.
  * - A document with nothing to resolve is returned reference-equal
  *   (structural-sharing contract).
  *

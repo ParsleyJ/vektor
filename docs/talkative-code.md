@@ -177,7 +177,15 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   the nested SVG parse in `VektorNestedSvgParser.parse` may translate parser
   exceptions to `NestedParse.Unparseable` (an unresolved image); the parser
   has no single documented exception for this boundary. Invalid UTF-8 is
-  handled separately as `CharacterCodingException`. Empty catches still fail.
+  handled separately as `CharacterCodingException`. In
+  `core/internal/domain/LoadImage.kt`, only the catch directly around
+  `readBytes(source, href)` and `codec.decode(bytes)` in `loadImage` may turn a
+  failure into an unresolved image: behind both is application code that can
+  throw anything, and a browser error is not even an `Exception`. The catch before it
+  rethrows a Kotlin `Error`. Because this catch also takes a `CancellationException`,
+  its first statement must be `currentCoroutineContext().ensureActive()`: a cancelled
+  caller ends cancelled, whatever was thrown. The `try` must not report a warning
+  itself, or a failing callback would count as a failed image. Empty catches still fail.
    Apart from the JVM parity inspection above, there are no K-14 boundary
    exceptions. K-16 has no boundary exceptions. The only K-17 boundary is the JVM
    benchmark's monotonic-clock adapter, `SystemMonotonicClock.nanos` in

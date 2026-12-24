@@ -98,6 +98,8 @@ private class SvgPainter(
  *   honoured for start/end-relative alignments.
  * @param assetResolver maps `<image>` hrefs to encoded bytes. The default
  *   handles `data:` URIs only; chain a custom resolver for files/network.
+ *   When it throws, that image is left out and a warning to [onIssue] says why;
+ *   it is asked again once [document] or the resolver changes.
  * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via

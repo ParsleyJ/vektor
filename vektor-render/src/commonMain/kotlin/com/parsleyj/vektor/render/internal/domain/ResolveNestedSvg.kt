@@ -36,13 +36,14 @@ internal class ResolveNestedSvg {
     /**
      * Decode [bytes] as a nested SVG image, with [seen] holding the hashes of
      * the payloads decoding up the chain: the markup parses through [parser]
-     * and rasterizes through [rasterizer].
+     * and rasterizes through [rasterizer], right after a call of [onRasterize].
      */
     public suspend inline operator fun invoke(
         bytes: ByteArray,
         seen: Set<Int>,
         parser: NestedSvgParser,
         rasterizer: NestedSvgRasterizer,
+        onRasterize: () -> Unit = {},
     ): DecodedImage? {
         val text = svgTextOrNull(bytes) ?: return null
         val hash = bytes.contentHashCode()
@@ -58,6 +59,7 @@ internal class ResolveNestedSvg {
         if (intrinsic.width <= 0f || intrinsic.height <= 0f) {
             return null
         }
+        onRasterize()
         val key =
             rasterizer.rasterize(
                 doc,

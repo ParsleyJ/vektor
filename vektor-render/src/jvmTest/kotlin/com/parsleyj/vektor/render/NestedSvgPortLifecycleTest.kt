@@ -31,7 +31,7 @@ class NestedSvgPortLifecycleTest {
             }
         val rasterizer = VektorRasterizer.Default
         val parser = rasterizer.nestedParser
-        val decoder = svgAwareDecoder(rasterizer, RasterOnly, resolver, fontResolver = null, seen = emptySet())
+        val decoder = svgAwareDecoder(rasterizer, RasterOnly, resolver, fontResolver = null, onIssue = {})
 
         runBlocking {
             assertSame(RasterOnly.image, decoder.decode(RasterOnly.bytes))

@@ -201,8 +201,10 @@ cache and reports dropped effects on a hit. `rasterize` and `prepareSvg(...)`
 share `ProjectDocument`, which calls `renderTree` on the loaded (or, for
 `prepareSvgUnloaded`, unloaded) document, stores the tree on a `rasterize`
 miss and reports dropped effects.
-Assets load in between through the public `loadAssets`. `prepareSvg` wraps the
-result in `render/PreparedSvg.kt` for reuse.
+Assets load in between through the public `loadAssets`. A resolver or decoder
+that throws leaves its image out with a warning. `rasterize` then stores no
+tree, so the next call loads again; `LoadFailures` in `render/internal/outbound`
+tells it so. `prepareSvg` wraps the result in `render/PreparedSvg.kt` for reuse.
 
 Drawing: `VektorRasterizer.draw` → the injected `TreeRenderer`
 (`render/internal/outbound/ComposeCanvasRenderer.kt`) walks the

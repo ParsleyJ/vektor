@@ -10,6 +10,13 @@ import com.parsleyj.vektor.core.chain
 Vektor(doc, assetResolver = DataUriAssetResolver().chain(MyHttpResolver()))
 ```
 
+A resolver returns `null` for an href it does not handle, so that the next one in the
+chain can try, and may throw when a load fails. Either way VeKTor leaves the picture
+out, draws the rest and reports a warning through `onIssue`; after an exception the
+warning says why. A timeout inside the resolver is such a failure too, and so is an
+exception from an `ImageDecoder` or while drawing an SVG picture. Only cancelling the
+caller ends the load.
+
 Complete, runnable `AssetResolver` recipes per platform:
 
 - [Android (Coil)](recipes/asset-loading-android-coil.md)
