@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser.internal.domain
 
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.append
 import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -30,7 +31,13 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.move
+import com.parsleyj.vektor.parentOf
 import com.parsleyj.vektor.remove
+import kotlinx.collections.immutable.persistentListOf
+
+/** Up to this many rejected nodes, indexing the document for each costs less than moving their kept siblings twice. */
+internal const val MAX_SINGLE_REMOVALS: Int = 16
 
 /**
  * Prune the parsed SVG tree so that conditional-processing constraints are
@@ -65,40 +72,61 @@ internal fun applyConditionalProcessing(
     systemLanguages: List<String>,
     root: SvgSvg,
 ): SvgSvg {
-    // Root evaluation: if the root svg's own conditional attrs fail, produce
-    // an empty document (blank canvas). Matches the resvg oracle for on-svg.svg.
-    // SvgSvg.copy() is internal to its module, so we use the same remove-via-doc
-    // mechanism as the regular prune path: collect all direct-child ids and remove them.
-    val rootCp = conditionalAttrs[root.nodeId]
-    if (!evaluateConditional(rootCp, systemLanguages)) {
-        if (root.children.isEmpty()) {
-            return root
-        }
-        var emptyDoc = Build.document(root)
-        for (child in root.children) {
-            emptyDoc = emptyDoc.remove(child.nodeId)
-        }
-        return emptyDoc.root
+    val rejected = mutableSetOf<NodeId>()
+    if (evaluateConditional(conditionalAttrs[root.nodeId], systemLanguages)) {
+        collectOutsideSwitchRemovals(
+            container = root,
+            conditionalAttrs = conditionalAttrs,
+            switchGroups = switchGroups,
+            systemLanguages = systemLanguages,
+            out = rejected,
+        )
+    } else {
+        // A failing root is a blank canvas. Matches the resvg oracle for on-svg.svg.
+        root.children.mapTo(rejected) { it.nodeId }
     }
+    return when {
+        rejected.isEmpty() -> root
+        rejected.size <= MAX_SINGLE_REMOVALS -> rejected.fold(Build.document(root)) { doc, id -> doc.remove(id) }.root
+        else -> withoutRejected(root, rejected)
+    }
+}
 
-    val toRemove = mutableListOf<NodeId>()
-    // Walk the root's children — the root itself has already been tested above.
-    collectOutsideSwitchRemovals(
-        container = root,
-        conditionalAttrs = conditionalAttrs,
-        switchGroups = switchGroups,
-        systemLanguages = systemLanguages,
-        out = toRemove,
-    )
-    if (toRemove.isEmpty()) {
-        return root
+/**
+ * [root] without the nodes in [rejected] and their subtrees.
+ *
+ * `remove` indexes the whole document again, so calling it for each node would cost the square of
+ * their number; `move` costs the siblings after the node, the node's depth and the size of what it
+ * moves. So each container that loses a child is emptied from its end back to the first rejected
+ * one. The rejected children go to a bin, the kept ones wait on a shelf and return in order, and
+ * one `remove` drops the bin.
+ */
+private fun withoutRejected(
+    root: SvgSvg,
+    rejected: Set<NodeId>,
+): SvgSvg {
+    val shelf = Build.g(children = persistentListOf())
+    val bin = Build.g(children = persistentListOf(shelf))
+    val original = Build.document(root)
+    var doc = original.append(root.nodeId, bin)
+    var binSize = bin.children.size
+    for (container in rejected.mapNotNull { original.parentOf(it) }.distinctBy { it.nodeId }) {
+        val firstRejected = container.children.indexOfFirst { it.nodeId in rejected }
+        val tail = container.children.drop(firstRejected).map { it.nodeId }
+        var shelfSize = 0
+        for (nodeId in tail.asReversed()) {
+            doc =
+                if (nodeId in rejected) {
+                    doc.move(nodeId, bin.nodeId, binSize++)
+                } else {
+                    doc.move(nodeId, shelf.nodeId, shelfSize++)
+                }
+        }
+        tail.filter { it !in rejected }.forEachIndexed { offset, nodeId ->
+            doc = doc.move(nodeId, container.nodeId, firstRejected + offset)
+        }
     }
-
-    var doc = Build.document(root)
-    for (nodeId in toRemove) {
-        doc = doc.remove(nodeId)
-    }
-    return doc.root
+    return doc.remove(bin.nodeId).root
 }
 
 /**
@@ -112,7 +140,7 @@ private fun collectSwitchChildRemovals(
     conditionalAttrs: Map<NodeId, ConditionalProcessing>,
     switchGroups: Set<NodeId>,
     systemLanguages: List<String>,
-    out: MutableList<NodeId>,
+    out: MutableSet<NodeId>,
 ) {
     var winnerFound = false
     for (child in container.children) {
@@ -152,7 +180,7 @@ private fun collectOutsideSwitchRemovals(
     conditionalAttrs: Map<NodeId, ConditionalProcessing>,
     switchGroups: Set<NodeId>,
     systemLanguages: List<String>,
-    out: MutableList<NodeId>,
+    out: MutableSet<NodeId>,
 ) {
     for (child in container.children) {
         if (isConditionallyImmune(child)) {
@@ -229,7 +257,7 @@ private fun recurseIfContainer(
     conditionalAttrs: Map<NodeId, ConditionalProcessing>,
     switchGroups: Set<NodeId>,
     systemLanguages: List<String>,
-    out: MutableList<NodeId>,
+    out: MutableSet<NodeId>,
 ) {
     when (node) {
         is SvgContainer -> {
@@ -278,7 +306,7 @@ private fun recurseIfContainer(
  * - `systemLanguage`: `null` (absent) → passes. Non-null → passes when ANY tag in
  *   the list prefix-matches ANY configured language via BCP-47 primary-subtag
  *   comparison: tag `t` matches config entry `c` iff (case-insensitive)
- *   `t == c` OR `t.startsWith(c + "-")`. An empty list passes vacuously.
+ *   `t == c` OR `t.startsWith(c + "-")`. An empty list names no language and fails.
  * - A `null` [cp], or a `cp` whose every field is `null`, always passes.
  * - All three conditions are ANDed — every present condition must pass.
  */
@@ -322,7 +350,7 @@ private fun evaluateRequiredFeatures(requiredFeatures: List<String>?): Boolean {
  * Evaluate the `systemLanguage` attribute against [systemLanguages]: absent
  * (`null`) passes; passes when ANY tag in [systemLanguage] matches ANY entry
  * in [systemLanguages] by BCP-47 primary-subtag prefix comparison. An empty
- * [systemLanguage] list passes vacuously.
+ * [systemLanguage] list names no language and fails.
  */
 private fun evaluateSystemLanguage(
     systemLanguage: List<String>?,

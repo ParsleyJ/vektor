@@ -186,11 +186,6 @@ private fun isParserNameArgument(
         return true
     }
     if (file in attributeFiles) {
-        if (file == "handlers/ParseContext" && receiver == null && callee == "readConditionalTokens" &&
-            argument.isArgument(call, "name", 0)
-        ) {
-            return true
-        }
         if (receiver == "ctx" && callee in attributeReaders && argument.isArgument(call, "name", 0)) {
             return true
         }

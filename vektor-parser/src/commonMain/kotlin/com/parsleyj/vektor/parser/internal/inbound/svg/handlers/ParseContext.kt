@@ -27,6 +27,9 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementMatchKey
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.isInherit
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueFragment
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
 import com.parsleyj.vektor.parser.internal.inbound.svg.readDataAttributes
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
@@ -267,18 +270,14 @@ internal class ParseContext(
      * present, or `null` when ALL three are absent (so the caller can skip the
      * record and keep [conditionalAttrs] sparse).
      *
-     * Each attribute is tokenised on whitespace; an absent attribute stays
-     * `null` (always passes), distinct from a present-but-empty list.
-     *
-     * Tokenisation uses whitespace splitting, which covers the SVG 1.1 §5.8.1
-     * grammar for all three attributes (`requiredFeatures` is space-separated;
-     * `requiredExtensions`/`systemLanguage` accept space or comma — whitespace
-     * split handles the common cases in practice; the oracle suite passes).
+     * `requiredFeatures` and `requiredExtensions` are whitespace-separated lists,
+     * `systemLanguage` is a comma-separated one (SVG 1.1 §5.8.3-5.8.5). An absent
+     * attribute stays `null` (always passes), distinct from a present-but-empty list.
      */
     internal fun readConditionalAttrs(): ConditionalProcessing? {
-        val requiredFeatures = readConditionalTokens("requiredFeatures")
-        val requiredExtensions = readConditionalTokens("requiredExtensions")
-        val systemLanguage = readConditionalTokens("systemLanguage")
+        val requiredFeatures = pull.attribute("requiredFeatures")?.split(WHITESPACE_RUN)?.toTokens()
+        val requiredExtensions = pull.attribute("requiredExtensions")?.split(WHITESPACE_RUN)?.toTokens()
+        val systemLanguage = pull.attribute("systemLanguage")?.split(',')?.toTokens()
         if (requiredFeatures == null && requiredExtensions == null && systemLanguage == null) {
             return null
         }
@@ -314,8 +313,8 @@ internal class ParseContext(
     /** Human-readable description of the current cursor event, for issue messages. */
     internal fun describeCurrent(): String =
         when (pull.event) {
-            XmlEvent.START -> "<${pull.name}>"
-            XmlEvent.END -> "</${pull.name}>"
+            XmlEvent.START -> "<${pull.name.issueName()}>"
+            XmlEvent.END -> "</${pull.name.issueName()}>"
             XmlEvent.TEXT -> "text"
             XmlEvent.EOF -> "end of input"
         }
@@ -356,7 +355,7 @@ internal class ParseContext(
      * Read a presentation attribute by [name], apply [parse], and warn on failure.
      * Returns `null` when the attribute is absent, when the value is `inherit`, or
      * when [parse] returns `null` (the last case records a `Warning` with the
-     * canonical phrasing `could not parse $name="$raw"; treating as unset`).
+     * canonical phrasing `could not parse $name="$raw"; treating as unset`, [raw] bounded by [issueValue]).
      *
      * This is the single funnel for every NON-style attribute read — geometry/float,
      * length, viewBox, preserveAspectRatio, clipPathUnits, gradientTransform,
@@ -380,7 +379,7 @@ internal class ParseContext(
         return parse(raw) ?: run {
             recordIssue(
                 Severity.Warning,
-                "could not parse $name=\"$raw\"; treating as unset",
+                "could not parse $name=\"${raw.issueValue()}\"; treating as unset",
                 source = currentLoc(),
             )
             null
@@ -388,22 +387,21 @@ internal class ParseContext(
     }
 
     /**
-     * Coerce a CSS style-declaration [value] for [name], apply [parse], and warn
+     * Apply [parse] to the value of the CSS style declaration [decl], and warn
      * on failure. Returns `null` on `inherit` or when [parse] returns `null`
      * (warning recorded in the last case).
      */
     internal fun <T> coerceDecl(
-        name: String,
-        value: String,
+        decl: StyleDeclaration,
         parse: (String) -> T?,
     ): T? {
-        if (isInherit(value)) {
+        if (isInherit(decl.value)) {
             return null
         }
-        return parse(value) ?: run {
+        return parse(decl.value) ?: run {
             recordIssue(
                 Severity.Warning,
-                "could not parse $name: $value; treating as unset",
+                "could not parse ${decl.property}: ${issueFragment(decl.value, decl.followsDataUri)}; treating as unset",
                 source = currentLoc(),
             )
             null
@@ -421,7 +419,7 @@ internal class ParseContext(
         return parseSvgTransform(raw) ?: run {
             recordIssue(
                 Severity.Warning,
-                "could not parse transform=\"$raw\"; ignoring the attribute",
+                "could not parse transform=\"${raw.issueValue()}\"; ignoring the attribute",
                 source = currentLoc(),
             )
             Affine.identity()
@@ -605,9 +603,8 @@ internal class ParseContext(
      * evaluates `Float` arithmetic in double precision, so a percentage-
      * resolved value can differ in the digits themselves). `ParseResult.issues`
      * is a public contract, so its message text must not vary by target.
-     * Quoting raw author text is also what every other parser diagnostic does
-     * ([readAttr], [coerceDecl], [readTransformAttr]) — this is the one that
-     * used to differ.
+     * Like every other parser diagnostic, it quotes that text in bounded form
+     * ([issueValue]).
      *
      * Gotcha: [name] must be the attribute [value] was read from, still on the
      * current element. If it has no text to quote the warning is still recorded,
@@ -618,7 +615,7 @@ internal class ParseContext(
         value: Float,
     ) {
         if (value < 0f) {
-            val quoted = pull.attribute(name)?.let { """$name="$it"""" } ?: name
+            val quoted = pull.attribute(name)?.let { """$name="${it.issueValue()}"""" } ?: name
             recordIssue(
                 Severity.Warning,
                 "negative $quoted; element will not render",
@@ -675,7 +672,7 @@ internal class ParseContext(
                     }
                     recordIssue(
                         Severity.Warning,
-                        "unexpected </${pull.name}> inside <$parentName>",
+                        "unexpected </${pull.name.issueName()}> inside <${parentName.issueName()}>",
                         source = currentLoc(),
                     )
                     return out
@@ -690,7 +687,7 @@ internal class ParseContext(
         }
         recordIssue(
             Severity.Warning,
-            "reached end of input without closing <$parentName>",
+            "reached end of input without closing <${parentName.issueName()}>",
             source = currentLoc(),
         )
         return out
@@ -706,7 +703,7 @@ internal class ParseContext(
         val isSelfClose = pull.selfClose
         recordIssue(
             Severity.Info,
-            "skipping unsupported element <$name>",
+            "skipping unsupported element <${name.issueName()}>",
             source = currentLoc(),
         )
         return when (unknown) {
@@ -751,20 +748,10 @@ internal class ParseContext(
         }
         return nodes
     }
-
-    /**
-     * Tokenise a single conditional-processing attribute [name] on whitespace,
-     * dropping empty tokens. Returns `null` when the attribute is absent (the
-     * "always passes" state), or a (possibly empty) [PersistentList] otherwise.
-     */
-    private fun readConditionalTokens(name: String): PersistentList<String>? {
-        val raw = pull.attribute(name) ?: return null
-        return raw
-            .split(WHITESPACE_RUN)
-            .filter { it.isNotEmpty() }
-            .toPersistentList()
-    }
 }
+
+/** The parts of a list attribute, trimmed and without the empty ones. */
+private fun List<String>.toTokens(): PersistentList<String> = map { it.trim() }.filter { it.isNotEmpty() }.toPersistentList()
 
 /**
  * Build an [ElementMatchKey] from a [MatchInfo] snapshot and the

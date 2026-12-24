@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -425,7 +426,7 @@ private fun resolvePaintServer(
     // nothing. The [visited] set is the recursion bound (finite #ids).
     if (refId in visited) {
         onIssue.report(
-            SvgIssue(Severity.Warning, "cyclic paint reference url(#$refId); painting nothing", null),
+            SvgIssue(Severity.Warning, "cyclic paint reference url(#${refId.issueValue()}); painting nothing", null),
         )
         return ResolvedPaint.None
     }
@@ -445,7 +446,7 @@ private fun resolvePaintServer(
 
             null -> {
                 onIssue.report(
-                    SvgIssue(Severity.Warning, "unresolved paint reference url(#$refId); painting nothing", null),
+                    SvgIssue(Severity.Warning, "unresolved paint reference url(#${refId.issueValue()}); painting nothing", null),
                 )
                 return ResolvedPaint.None
             }
@@ -527,7 +528,7 @@ private fun resolvePaintServer(
         onIssue.report(
             SvgIssue(
                 Severity.Warning,
-                "url(#$refId) has a non-invertible gradient transform; painting nothing",
+                "url(#${refId.issueValue()}) has a non-invertible gradient transform; painting nothing",
                 null,
             ),
         )
@@ -582,7 +583,7 @@ private fun unsupportedPaintTarget(
     onIssue.report(
         SvgIssue(
             Severity.Warning,
-            "url(#$refId) does not reference a supported paint server; painting nothing",
+            "url(#${refId.issueValue()}) does not reference a supported paint server; painting nothing",
             null,
         ),
     )

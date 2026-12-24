@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
@@ -60,6 +61,10 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 private const val USE_VIEWPORT_CLIP_PREFIX: String = "__vektor-use-viewport-"
+
+/** How many ids a use cycle message lists before the last one; the ids between them become an ellipsis. */
+private const val CYCLE_HEAD: Int = 2
+private const val ELLIPSIS: String = "…"
 
 /**
  * Pipeline stage 1: rewrite the document so every `<use>` reference
@@ -226,7 +231,7 @@ internal class InliningExpandUses : ExpandUses {
             onIssue.report(
                 SvgIssue(
                     Severity.Error,
-                    "use cycle: ${stack.joinToString(" -> ")} -> $refId; dropping the repeating <use>",
+                    "use cycle: ${quotedChain(stack).joinToString(" -> ")} -> ${refId.issueValue()}; dropping the repeating <use>",
                     source = null,
                 ),
             )
@@ -235,7 +240,7 @@ internal class InliningExpandUses : ExpandUses {
         val target =
             doc.nodeById(refId) ?: run {
                 onIssue.report(
-                    SvgIssue(Severity.Warning, "unresolved use href '#$refId'; node dropped", source = null),
+                    SvgIssue(Severity.Warning, "unresolved use href '#${refId.issueValue()}'; node dropped", source = null),
                 )
                 return null
             }
@@ -380,7 +385,7 @@ internal class InliningExpandUses : ExpandUses {
                 onIssue.report(
                     SvgIssue(
                         Severity.Warning,
-                        "use href '#$refId' targets a non-renderable element; node dropped",
+                        "use href '#${refId.issueValue()}' targets a non-renderable element; node dropped",
                         source = null,
                     ),
                 )
@@ -543,6 +548,16 @@ internal class InliningExpandUses : ExpandUses {
      * [MarkerProjection] can share the same logic without duplication.
      */
     private fun reident(node: SvgNode): SvgNode = reidentNode(node)
+}
+
+/** The ids of a use cycle as its message quotes them, each one bounded, and of a long chain only its ends. */
+private fun quotedChain(ids: Set<String>): List<String> {
+    val quoted = ids.map { it.issueValue() }
+    return if (quoted.size <= CYCLE_HEAD + 1) {
+        quoted
+    } else {
+        quoted.take(CYCLE_HEAD) + ELLIPSIS + quoted.last()
+    }
 }
 
 /**

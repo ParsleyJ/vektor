@@ -19,6 +19,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SUFFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -157,7 +158,7 @@ private fun desugarFilterFunction(
         }
 
         else -> {
-            warn("unknown CSS filter function '$name'; ignoring whole filter")
+            warn("unknown CSS filter function '${name.issueValue()}'; ignoring whole filter")
             null
         }
     }
@@ -186,7 +187,7 @@ private fun desugarBlur(
             val firstToken = trimmed.split(WHITESPACE_RUN).first()
             val resolved = resolveLengthToUserUnits(firstToken)
             if (resolved == null) {
-                warn("blur(): cannot parse length '$firstToken'")
+                warn("blur(): cannot parse length '${firstToken.issueValue()}'")
                 return null
             }
             resolved.coerceAtLeast(0f)
@@ -250,7 +251,7 @@ private fun desugarHueRotate(
             0f
         } else {
             parseCssAngle(trimmed) ?: run {
-                warn("hue-rotate(): cannot parse angle '$trimmed'")
+                warn("hue-rotate(): cannot parse angle '${trimmed.issueValue()}'")
                 return null
             }
         }
@@ -343,7 +344,7 @@ private fun desugarDropShadow(
     // Split on commas or whitespace, preserving all tokens.
     val tokens = args.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
     if (tokens.size < 2) {
-        warn("drop-shadow(): need at least dx and dy; got '$args'")
+        warn("drop-shadow(): need at least dx and dy; got '${args.issueValue()}'")
         return null
     }
 
@@ -352,24 +353,24 @@ private fun desugarDropShadow(
     val lengths = tokens.filter { Color.parse(it) == null }
 
     if (lengths.size < 2) {
-        warn("drop-shadow(): need at least dx and dy; got '$args'")
+        warn("drop-shadow(): need at least dx and dy; got '${args.issueValue()}'")
         return null
     }
 
     val dx =
         resolveLengthToUserUnits(lengths[0]) ?: run {
-            warn("drop-shadow(): cannot parse dx '${lengths[0]}'")
+            warn("drop-shadow(): cannot parse dx '${lengths[0].issueValue()}'")
             return null
         }
     val dy =
         resolveLengthToUserUnits(lengths[1]) ?: run {
-            warn("drop-shadow(): cannot parse dy '${lengths[1]}'")
+            warn("drop-shadow(): cannot parse dy '${lengths[1].issueValue()}'")
             return null
         }
     val blur =
         if (lengths.size >= DROP_SHADOW_LENGTHS_WITH_BLUR) {
             resolveLengthToUserUnits(lengths[2]) ?: run {
-                warn("drop-shadow(): cannot parse blur '${lengths[2]}'")
+                warn("drop-shadow(): cannot parse blur '${lengths[2].issueValue()}'")
                 return null
             }
         } else {
@@ -483,7 +484,7 @@ private fun parseOptionalAmount(
     }
     val value = parseAmount(trimmed)
     if (value == null) {
-        warn("$context(): cannot parse amount '$trimmed'")
+        warn("$context(): cannot parse amount '${trimmed.issueValue()}'")
         return null
     }
     return value

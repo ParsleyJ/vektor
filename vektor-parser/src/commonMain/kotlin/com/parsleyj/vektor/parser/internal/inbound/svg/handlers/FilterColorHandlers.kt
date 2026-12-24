@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.TransferFunction
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -163,7 +164,7 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
                     else -> {
                         ctx.recordIssue(
                             Severity.Info,
-                            "skipping unsupported element <$childName> inside <feComponentTransfer>",
+                            "skipping unsupported element <${childName.issueName()}> inside <feComponentTransfer>",
                             source = ctx.currentLoc(),
                         )
                         if (!ctx.pull.selfClose) {

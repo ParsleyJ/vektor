@@ -3,6 +3,7 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.css
 import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParser
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumber
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPaint
+import com.parsleyj.vektor.parser.internal.inbound.svg.dataUriStart
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
 
 /**
@@ -12,10 +13,15 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
  * Carries no opinion about whether [property] is a known name or [value] is
  * well-formed; both are passed directly to the per-property coercion
  * functions (e.g. [parseSvgPaint], [parseSvgNumber]).
+ *
+ * [followsDataUri] is `true` when a data URI starts in an earlier declaration of the
+ * same text. The splitter also cuts at a `;` inside the URI, so this declaration can
+ * be a piece of its payload, and no warning may quote it.
  */
 internal data class StyleDeclaration(
     val property: String,
     val value: String,
+    val followsDataUri: Boolean,
 )
 
 /**
@@ -42,9 +48,13 @@ internal data class StyleDeclaration(
  * @return the declarations in source order; empty when [raw] is blank.
  */
 internal fun parseStyleDeclarations(raw: String): List<StyleDeclaration> {
+    val dataUriStart = raw.dataUriStart()
+    var chunkStart = 0
     return raw
         .split(';')
         .mapNotNull { chunk ->
+            val followsDataUri = chunkStart > dataUriStart
+            chunkStart += chunk.length + 1
             val colonIndex = chunk.indexOf(':')
             if (colonIndex < 0) {
                 return@mapNotNull null
@@ -54,6 +64,6 @@ internal fun parseStyleDeclarations(raw: String): List<StyleDeclaration> {
             if (name.isEmpty()) {
                 return@mapNotNull null
             }
-            StyleDeclaration(name, value)
+            StyleDeclaration(name, value, followsDataUri)
         }
 }

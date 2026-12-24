@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.FilterInputSpec
@@ -196,7 +197,7 @@ private fun resolveInput(
                 onIssue.report(
                     SvgIssue(
                         Severity.Warning,
-                        "in=\"$name\" does not match any earlier result; falling back to the default input",
+                        "in=\"${name.issueValue()}\" does not match any earlier result; falling back to the default input",
                         null,
                     ),
                 )

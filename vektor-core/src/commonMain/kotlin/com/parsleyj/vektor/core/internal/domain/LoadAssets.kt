@@ -143,7 +143,7 @@ private suspend inline fun resolveImages(
         val href = entry.href
         val decoded =
             loadImage(href, source, codec) { problem ->
-                onIssue(SvgIssue(Severity.Warning, "image href '$href' $problem; leaving unresolved", null))
+                onIssue(SvgIssue(Severity.Warning, "image href '${href.issueValue()}' $problem; leaving unresolved", null))
             } ?: continue
         out =
             out.setAttrInternal(
@@ -230,7 +230,7 @@ private suspend fun resolveFeImagePrimitives(
             val href = primitive.href
             val decoded =
                 loadImage(href, source, codec) { problem ->
-                    onIssue(SvgIssue(Severity.Warning, "feImage href '$href' $problem; primitive disabled", null))
+                    onIssue(SvgIssue(Severity.Warning, "feImage href '${href.issueValue()}' $problem; primitive disabled", null))
                 } ?: return@map primitive
             changed = true
             primitive.copy(image = ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
@@ -345,7 +345,7 @@ private suspend fun resolveTileImage(
         }
     val decoded =
         loadImage(href, source, codec) { problem ->
-            onIssue(SvgIssue(Severity.Warning, "image href '$href' $problem; leaving unresolved", null))
+            onIssue(SvgIssue(Severity.Warning, "image href '${href.issueValue()}' $problem; leaving unresolved", null))
         } ?: return node
     return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize))
 }

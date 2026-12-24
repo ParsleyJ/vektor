@@ -93,6 +93,11 @@ any artifact publishing happen separately.
   text of the standard puts it inside the bounding box. Before, it acted there:
   `translate(5,0)` moved the tiles by five box widths, and a rotation skewed them in a box
   that is not square. `ResolvedPaint.Pattern.transform` holds the new order.
+- SVG issue messages and strict parse errors now cut long values from the file at 60
+  characters and leave out the encoded data of a data URI, such as the bytes of an image.
+  Text in a data URI that is not encoded (SVG or CSS source), or that follows a scheme
+  written with CSS escapes, can still show in pieces of up to 60 characters. The names in
+  `unsupportedFeatures()` and in the error for an unknown page are cut in the same way.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid
@@ -130,6 +135,11 @@ any artifact publishing happen separately.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
   - Editing the path of a `<textPath>`, the text a `<tref>` refers to or the element an `<feImage>` refers to now redraws what uses it.
   - Every edit of a clip path, mask, paint server, filter or marker now redraws what uses it. Some moves and resizes, such as a clip from (0, 0) to (2, 2), kept the old drawing.
+- `systemLanguage` is read as a comma-separated list, so `en,it` matches either language. A
+  list separated only by spaces is no longer accepted: `it en` is one unknown language.
+- Parsing time no longer grows with the square of the number of elements in the same or in
+  separate containers that `<switch>`, `systemLanguage`, `requiredFeatures` or
+  `requiredExtensions` leave out.
 
 ### Added — core capabilities
 

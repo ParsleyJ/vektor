@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
+import com.parsleyj.vektor.parser.internal.inbound.svg.dataUriStart
+import com.parsleyj.vektor.parser.internal.inbound.svg.endsInDataUri
+
 private const val MEDIA_AT_RULE = "@media"
 private const val BLOCK_COMMENT_END = "*/"
 private const val IMPORTANT_SUFFIX = "!important"
@@ -36,14 +39,18 @@ private const val UNIVERSAL_SELECTOR = "*"
  * @param text the raw text content of one `<style>` block.
  * @param startOrder the first [CssRule.sourceOrder] to assign; subsequent
  *   rules get [startOrder]+1, [startOrder]+2, etc.
+ * @param startsInDataUri whether an earlier rule's braces cut a data URI open, so that
+ *   [text] can be a piece of its payload; see [CssDeclaration.followsDataUri].
  */
 internal fun parseStyleSheet(
     text: String,
     startOrder: Int,
+    startsInDataUri: Boolean = false,
 ): List<CssRule> {
     val stripped = stripCssComments(text)
     val rules = mutableListOf<CssRule>()
     var order = startOrder
+    var dataUriCut = startsInDataUri
     var pos = 0
     while (pos < stripped.length) {
         val openBrace = stripped.indexOf('{', pos)
@@ -58,7 +65,7 @@ internal fun parseStyleSheet(
             pos = mediaBody.second
             if (resolveMediaType(selectorText) != MediaType.Print) {
                 // Screen or All: recursively parse the inner rule set.
-                val innerRules = parseStyleSheet(mediaBody.first, order)
+                val innerRules = parseStyleSheet(mediaBody.first, order, dataUriCut)
                 rules.addAll(innerRules)
                 order += innerRules.size
             }
@@ -71,7 +78,8 @@ internal fun parseStyleSheet(
         }
         val declBlock = stripped.substring(pos, closeBrace)
         pos = closeBrace + 1
-        val declarations = parseCssDeclarations(declBlock)
+        val declarations = parseCssDeclarations(declBlock, dataUriCut)
+        dataUriCut = dataUriCut or declBlock.endsInDataUri()
         // Expand comma-separated selector list
         val selectorParts = selectorText.split(',')
         for (selectorPart in selectorParts) {
@@ -174,9 +182,16 @@ private fun stripCssComments(text: String): String {
  * [CssDeclaration]s. Each `property: value` pair may carry `!important`
  * at the end of the value; a declaration without `:` is dropped.
  */
-private fun parseCssDeclarations(block: String): List<CssDeclaration> {
+private fun parseCssDeclarations(
+    block: String,
+    startsInDataUri: Boolean,
+): List<CssDeclaration> {
     val result = mutableListOf<CssDeclaration>()
+    val dataUriStart = block.dataUriStart()
+    var chunkStart = 0
     for (chunk in block.split(';')) {
+        val followsDataUri = startsInDataUri || chunkStart > dataUriStart
+        chunkStart += chunk.length + 1
         val colonIdx = chunk.indexOf(':')
         if (colonIdx < 0) {
             continue
@@ -196,7 +211,7 @@ private fun parseCssDeclarations(block: String): List<CssDeclaration> {
         if (value.isEmpty() && !important) {
             continue
         }
-        result.add(CssDeclaration(property, value, important))
+        result.add(CssDeclaration(property, value, important, followsDataUri))
     }
     return result
 }

@@ -24,6 +24,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransfor
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.parseStyleDeclarations
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
 
@@ -204,7 +205,7 @@ private fun parseGradientStops(
                     else -> {
                         ctx.recordIssue(
                             Severity.Info,
-                            "skipping unsupported element <${ctx.pull.name}> inside <$parentName>",
+                            "skipping unsupported element <${ctx.pull.name.issueName()}> inside <$parentName>",
                             source = ctx.currentLoc(),
                         )
                         if (!ctx.pull.selfClose) {
@@ -289,8 +290,8 @@ private class StopStyleAccumulator(
         decl: StyleDeclaration,
     ) {
         when (decl.property) {
-            STOP_COLOR_PROPERTY -> color = ctx.coerceDecl(STOP_COLOR_PROPERTY, decl.value, ::parseSvgColor) ?: color
-            STOP_OPACITY_PROPERTY -> opacity = ctx.coerceDecl(STOP_OPACITY_PROPERTY, decl.value, ::parseSvgOpacity) ?: opacity
+            STOP_COLOR_PROPERTY -> color = ctx.coerceDecl(decl, ::parseSvgColor) ?: color
+            STOP_OPACITY_PROPERTY -> opacity = ctx.coerceDecl(decl, ::parseSvgOpacity) ?: opacity
             else -> Unit
         }
     }
@@ -363,8 +364,8 @@ private class SolidColorStyleAccumulator(
         decl: StyleDeclaration,
     ) {
         when (decl.property) {
-            SOLID_COLOR_PROPERTY -> color = ctx.coerceDecl(SOLID_COLOR_PROPERTY, decl.value, ::parseSvgColor) ?: color
-            SOLID_OPACITY_PROPERTY -> opacity = ctx.coerceDecl(SOLID_OPACITY_PROPERTY, decl.value, ::parseSvgOpacity) ?: opacity
+            SOLID_COLOR_PROPERTY -> color = ctx.coerceDecl(decl, ::parseSvgColor) ?: color
+            SOLID_OPACITY_PROPERTY -> opacity = ctx.coerceDecl(decl, ::parseSvgOpacity) ?: opacity
             else -> Unit
         }
     }

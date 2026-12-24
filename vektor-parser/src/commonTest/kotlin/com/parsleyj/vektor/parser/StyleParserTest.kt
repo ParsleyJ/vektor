@@ -41,22 +41,22 @@ class StyleParserTest {
     fun `two declarations are returned in source order with trimmed names and values`() {
         val decls = parseStyleDeclarations("fill: red; stroke: blue")
         assertEquals(2, decls.size)
-        assertEquals(StyleDeclaration("fill", "red"), decls[0])
-        assertEquals(StyleDeclaration("stroke", "blue"), decls[1])
+        assertEquals(StyleDeclaration("fill", "red", followsDataUri = false), decls[0])
+        assertEquals(StyleDeclaration("stroke", "blue", followsDataUri = false), decls[1])
     }
 
     @Test
     fun `trailing semicolon produces no extra empty declaration`() {
         val decls = parseStyleDeclarations("fill: red;")
         assertEquals(1, decls.size)
-        assertEquals(StyleDeclaration("fill", "red"), decls[0])
+        assertEquals(StyleDeclaration("fill", "red", followsDataUri = false), decls[0])
     }
 
     @Test
     fun `consecutive semicolons produce no empty declarations`() {
         val decls = parseStyleDeclarations("color:red;;;")
         assertEquals(1, decls.size)
-        assertEquals(StyleDeclaration("color", "red"), decls[0])
+        assertEquals(StyleDeclaration("color", "red", followsDataUri = false), decls[0])
     }
 
     @Test
@@ -77,7 +77,7 @@ class StyleParserTest {
         // the second ':' inside the url() is part of the value.
         val decls = parseStyleDeclarations("background: url(a:b)")
         assertEquals(1, decls.size)
-        assertEquals(StyleDeclaration("background", "url(a:b)"), decls[0])
+        assertEquals(StyleDeclaration("background", "url(a:b)", followsDataUri = false), decls[0])
     }
 
     @Test
@@ -85,8 +85,8 @@ class StyleParserTest {
         // A declaration with no ':' is malformed — drop it.
         val decls = parseStyleDeclarations("fill: red; garbage; stroke: blue")
         assertEquals(2, decls.size)
-        assertEquals(StyleDeclaration("fill", "red"), decls[0])
-        assertEquals(StyleDeclaration("stroke", "blue"), decls[1])
+        assertEquals(StyleDeclaration("fill", "red", followsDataUri = false), decls[0])
+        assertEquals(StyleDeclaration("stroke", "blue", followsDataUri = false), decls[1])
     }
 
     @Test
@@ -94,15 +94,15 @@ class StyleParserTest {
         // Last-one-wins is the consumer's responsibility; this function returns all.
         val decls = parseStyleDeclarations("fill: red; fill: blue")
         assertEquals(2, decls.size)
-        assertEquals(StyleDeclaration("fill", "red"), decls[0])
-        assertEquals(StyleDeclaration("fill", "blue"), decls[1])
+        assertEquals(StyleDeclaration("fill", "red", followsDataUri = false), decls[0])
+        assertEquals(StyleDeclaration("fill", "blue", followsDataUri = false), decls[1])
     }
 
     @Test
     fun `surrounding whitespace on name and value is trimmed`() {
         val decls = parseStyleDeclarations("  fill  :  red  ")
         assertEquals(1, decls.size)
-        assertEquals(StyleDeclaration("fill", "red"), decls[0])
+        assertEquals(StyleDeclaration("fill", "red", followsDataUri = false), decls[0])
     }
 
     // =========================================================================

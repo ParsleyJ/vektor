@@ -1,18 +1,32 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.parentOf
+import com.parsleyj.vektor.parser.internal.domain.MAX_SINGLE_REMOVALS
+import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+
+private const val MANY_FAILING = 8_000
+private const val SOME_FAILING = 100
+private const val FEW_FAILING = MAX_SINGLE_REMOVALS + 1
 
 /**
  * `<switch>` conditional processing — pruning outside `<switch>` and its
@@ -28,6 +42,36 @@ import kotlin.test.assertTrue
  * scenario; the shared parse helper lives in ConditionalTestSupport.kt.
  */
 class ConditionalPruneTest {
+    /** @covers SVG11.5.8.06 */
+    @Test
+    fun `thousands of failing siblings leave an empty drawing`() =
+        runTest {
+            val failing = """<rect width="1" height="1" systemLanguage="xx"/>""".repeat(MANY_FAILING)
+            val result = parseWith("<svg>$failing</svg>")
+            assertTrue(result.issues.isEmpty())
+            assertTrue(
+                result.doc.root.children
+                    .isEmpty(),
+            )
+        }
+
+    /**
+     * Indexing a document reads the children of the kept group, and so does `move` when it collects the
+     * SVG ids in the group it moves: neither may happen more often when more nodes are removed.
+     */
+    @Test
+    fun `the number of failing siblings does not change how often the tree is indexed`() {
+        assertEquals(readsOfKeptGroup(failing = FEW_FAILING), readsOfKeptGroup(failing = SOME_FAILING))
+    }
+
+    /** A removed element that a `<use>` references is gone like any other. */
+    @Test
+    fun `kept elements stay in document order around removed ones`() = assertKeptInOrder(failingInGroup = 1)
+
+    /** More removed elements than [MAX_SINGLE_REMOVALS] take the other way through the pruning. */
+    @Test
+    fun `kept elements stay in order around many removed ones`() = assertKeptInOrder(failingInGroup = FEW_FAILING)
+
     // -------------------------------------------------------------------------
     // §4 — Outside-switch prune
     // -------------------------------------------------------------------------
@@ -245,4 +289,56 @@ class ConditionalPruneTest {
                     "GREEN-AT-SCAFFOLD: regression guard for the deferral contract.",
             )
         }
+}
+
+private fun assertKeptInOrder(failingInGroup: Int) =
+    runTest {
+        val failing = """<rect systemLanguage="xx"/>""".repeat(failingInGroup)
+        val doc =
+            parseWith(
+                """<svg><rect id="a"/><rect id="gone" systemLanguage="xx"/>""" +
+                    """<g id="b">$failing<rect id="b1"/><g systemLanguage="xx"><rect/></g>""" +
+                    """<g id="b2"><rect id="b21"/><rect systemLanguage="xx"/></g><rect id="b3"/></g>""" +
+                    """<rect systemLanguage="xx"/><use id="c" href="#gone"/>""" +
+                    """<switch id="d"><rect systemLanguage="xx"/><rect id="d1"/><rect/></switch></svg>""",
+            ).doc
+        assertEquals(listOf("a", "b", "c", "d"), doc.siblingIdsOf("a"))
+        assertEquals(listOf("b1", "b2", "b3"), doc.siblingIdsOf("b1"))
+        assertEquals(listOf("b21"), doc.siblingIdsOf("b21"))
+        assertEquals(listOf("d1"), doc.siblingIdsOf("d1"))
+    }
+
+private fun readsOfKeptGroup(failing: Int): Int {
+    val probe = CountingChildren()
+    val rejected = List(failing) { Build.rect(0f, 0f, 1f, 1f) }
+    val children = rejected + Build.g(children = probe)
+    val conditions = ConditionalProcessing(null, null, persistentListOf("xx"))
+    val result =
+        applyConditionalProcessing(
+            conditionalAttrs = rejected.associate { it.nodeId to conditions },
+            switchGroups = emptySet(),
+            systemLanguages = listOf("en"),
+            root = Build.svg(viewBox = null, children = children.toPersistentList()),
+        )
+    assertEquals<List<SvgNode>>(children.drop(failing), result.children)
+    return probe.reads
+}
+
+private class CountingChildren(
+    private val children: ImmutableList<SvgNode> = persistentListOf(Build.rect(0f, 0f, 1f, 1f)),
+) : ImmutableList<SvgNode> by children {
+    var reads: Int = 0
+        private set
+
+    override fun iterator(): Iterator<SvgNode> {
+        reads++
+        return children.iterator()
+    }
+}
+
+/** The ids of all children of the parent of [svgId], itself included. */
+private fun SvgDocument.siblingIdsOf(svgId: String): List<String?> {
+    val node = getElementById(svgId).let(::assertNotNull)
+    val parent = parentOf(node.nodeId).let(::assertNotNull)
+    return parent.children.map { it.id }
 }
