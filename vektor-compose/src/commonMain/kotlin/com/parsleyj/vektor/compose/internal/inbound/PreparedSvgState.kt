@@ -23,7 +23,6 @@ import com.parsleyj.vektor.render.PreparedSvg
  */
 internal const val KEPT_TEXT_LAYOUTS: Int = 16
 
-
 /**
  * What to draw for one document: the projection of [source], which is the document with its
  * pictures or, until [isLoaded], with a stand-in for each picture that is still loading.

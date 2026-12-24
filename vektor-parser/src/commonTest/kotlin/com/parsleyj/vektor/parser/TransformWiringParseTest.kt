@@ -171,7 +171,14 @@ class TransformWiringParseTest {
             val rule = """<style>circle{transform: translate(10em)}</style><circle r="1"/>"""
             for (shape in listOf(inline, rule)) {
                 val result = VektorParser.parse("<svg>$shape</svg>")
-                assertEquals(Affine.identity(), assertIs<SvgCircle>(result.doc.root.children.last()).transform, shape)
+                assertEquals(
+                    Affine.identity(),
+                    assertIs<SvgCircle>(
+                        result.doc.root.children
+                            .last(),
+                    ).transform,
+                    shape,
+                )
                 assertEquals(
                     listOf("could not parse transform: translate(10em); ignoring the declaration"),
                     result.issues.map { it.message },
