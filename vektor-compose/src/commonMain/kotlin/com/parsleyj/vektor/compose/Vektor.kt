@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -32,6 +33,7 @@ import com.parsleyj.vektor.compose.internal.domain.viewZoom
 import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
 import com.parsleyj.vektor.compose.internal.inbound.FlashRect
 import com.parsleyj.vektor.compose.internal.inbound.LinkOverlayBox
+import com.parsleyj.vektor.compose.internal.inbound.LocalIsDocumentCurrent
 import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
 import com.parsleyj.vektor.compose.internal.inbound.NANOS_PER_MILLI
 import com.parsleyj.vektor.compose.internal.inbound.SlotHost
@@ -552,6 +554,12 @@ public fun Vektor(
  * All layout, scaling, asset-resolution, and slot parameters have the same
  * semantics as [Vektor] (document overload).
  *
+ * Slots that change together with [svg] follow at once, while the drawing changes when the new
+ * text is parsed. To change both in the same frame, parse with [VektorParser.parse] and pass the
+ * document and its slots to the document overload together. Slot problems are reported only
+ * while the drawing is that of the current [svg], so none is reported while the text changes on
+ * every frame.
+ *
  * [onPointerEvent] and [onLinkActivate] run on Compose's UI thread. Parse issues
  * reach [onIssue] from a [LaunchedEffect]; render issues follow the document
  * overload's threading rules. This overload retains the immutable [SvgDocument].
@@ -629,39 +637,58 @@ public fun Vektor(
     // Memoize parse on the string AND the parse-shaping params. parse is
     // suspend, so run it in a produceState keyed on (svg, strict, unknown).
     // Initial value null => render nothing until the first parse completes.
-    val parsed by produceState<ParseResult?>(null, svg, strict, unknown) {
-        value = VektorParser.parse(svg, strict = strict, unknown = unknown)
+    // The value keeps the previous parse until the new one completes.
+    val parsed by produceState<ParsedText?>(null, svg, strict, unknown) {
+        value = ParsedText(svg, strict, unknown, VektorParser.parse(svg, strict = strict, unknown = unknown))
     }
-    val result = parsed
-    when (result) {
+    val shown = parsed
+    when (shown) {
         null -> {
             Box(modifier) {}
         }
 
         else -> {
+            val result = shown.result
             // Replay parse issues into the live onIssue exactly once per parse
             // result, NOT every recomposition. LaunchedEffect keyed on the
             // ParseResult identity (which is memoized on svg/strict/unknown).
             LaunchedEffect(result) {
                 result.issues.forEach { currentOnIssue(it) }
             }
-            Vektor(
-                document = result.doc,
-                modifier = modifier,
-                contentScale = contentScale,
-                alignment = alignment,
-                contentDescription = contentDescription,
-                assetResolver = assetResolver,
-                fontResolver = fontResolver,
-                onIssue = currentOnIssue,
-                viewState = viewState,
-                inputTargets = inputTargets,
-                onInputTarget = onInputTarget,
-                debug = debug,
-                onLinkActivate = onLinkActivate,
-                onPointerEvent = onPointerEvent,
-                slots = slots,
-            )
+            // While the previous text is on screen, the slots may already be those of the new one.
+            CompositionLocalProvider(LocalIsDocumentCurrent provides shown.isParseOf(svg, strict, unknown)) {
+                Vektor(
+                    document = result.doc,
+                    modifier = modifier,
+                    contentScale = contentScale,
+                    alignment = alignment,
+                    contentDescription = contentDescription,
+                    assetResolver = assetResolver,
+                    fontResolver = fontResolver,
+                    onIssue = currentOnIssue,
+                    viewState = viewState,
+                    inputTargets = inputTargets,
+                    onInputTarget = onInputTarget,
+                    debug = debug,
+                    onLinkActivate = onLinkActivate,
+                    onPointerEvent = onPointerEvent,
+                    slots = slots,
+                )
+            }
         }
     }
+}
+
+/** The [result] of parsing [svg] with [strict] and [unknown]. */
+private class ParsedText(
+    private val svg: String,
+    private val strict: Boolean,
+    private val unknown: UnknownPolicy,
+    val result: ParseResult,
+) {
+    fun isParseOf(
+        svg: String,
+        strict: Boolean,
+        unknown: UnknownPolicy,
+    ): Boolean = this.svg == svg && this.strict == strict && this.unknown == unknown
 }

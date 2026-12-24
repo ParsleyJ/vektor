@@ -94,6 +94,9 @@ any artifact publishing happen separately.
 - The slots of `Vektor(document, …)` stay on their elements when the document changes. The
   warning for a slot whose element is not in the painted tree now comes when the pictures of
   the document are loaded.
+- `Vektor(svg, …)` no longer warns about a slot that does not fit the previous drawing while a
+  new text is being parsed. A slot that does not fit the new text either warns when that text
+  is drawn, unless it has warned before.
 - Re-projection after an edit no longer reuses stale output for an unchanged element.
   This happened under an ancestor whose `transform` changed, or after the root `viewBox` changed.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.

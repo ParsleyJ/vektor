@@ -2,7 +2,10 @@ package com.parsleyj.vektor.compose.internal.inbound
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -59,6 +62,13 @@ private const val MIN_SLOT_PX = 1
 
 /** Degrees in a half turn, used to convert degrees to radians. */
 private const val HALF_TURN_DEGREES: Float = 180f
+
+/**
+ * `false` while a `Vektor` with SVG text shows the previous text, which its slots may no longer
+ * be made for: the [SlotHost] of that `Vektor` reports nothing until the current text is on
+ * screen. It is `true` again for the slots' content.
+ */
+internal val LocalIsDocumentCurrent: ProvidableCompositionLocal<Boolean> = compositionLocalOf { true }
 
 /**
  * One splice of the declared slots into the canvas tree: what the template draw reads.
@@ -146,7 +156,8 @@ internal class SlotHostState {
  * through.
  *
  * Until [isLoaded], [canvasTree] lacks the pictures still loading, and an image without a size of
- * its own is not in it at all, so [reporter] holds back a missing anchor.
+ * its own is not in it at all, so [reporter] holds back a missing anchor. Until
+ * [LocalIsDocumentCurrent], nothing is reported.
  */
 @Composable
 internal fun SlotHost(
@@ -162,12 +173,16 @@ internal fun SlotHost(
 ) {
     val state = viewState.slotHost
     val instrumentation = LocalVektorInstrumentation.current
+    val isDocumentCurrent = LocalIsDocumentCurrent.current
     DisposableEffect(state) {
         onDispose { state.declared = emptyMap() }
     }
     Layout(
         content = {
-            DefaultVektorSlotScope.slots()
+            // A `Vektor` in a slot has a document of its own, made for its own slots.
+            CompositionLocalProvider(LocalIsDocumentCurrent provides true) {
+                DefaultVektorSlotScope.slots()
+            }
             taps()
         },
         modifier = Modifier.fillMaxSize(),
@@ -191,7 +206,9 @@ internal fun SlotHost(
         state.hitShapes.retain(declared.mapTo(HashSet()) { entry -> entry.markerId })
         val placed = measureSlots(measurables, entries, frame, viewState.viewTransform * fit, state.hitShapes)
         val tapBoxes = measureTaps(measurables, frame)
-        reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer }, isLoaded)
+        if (isDocumentCurrent) {
+            reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer }, isLoaded)
+        }
         layout(constraints.minWidth, constraints.minHeight) {
             for (slot in placed) {
                 slot.layout.applyTo(slot.layer)
