@@ -4,6 +4,8 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.page
+import com.parsleyj.vektor.core.model.pages
 import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.set
 import kotlinx.coroutines.test.runTest
@@ -21,12 +23,15 @@ private data class RoundTrip(
     val reparsed: SvgDocument,
 )
 
-/** Parse [xml], write it, and parse the output again. */
+/** Parse [xml], write it, and parse the output again. The drawing and the text of a second write must be the same. */
 private suspend fun roundTrip(xml: String): RoundTrip {
     val first = VektorParser.parse(xml).doc
     val written = writeSvg(first)
     assertEquals(emptyList(), written.issues, "unexpected writer issues")
-    return RoundTrip(first, written.svg, VektorParser.parse(written.svg).doc)
+    val second = VektorParser.parse(written.svg).doc
+    assertEquals(first.drawing(), second.drawing(), written.svg)
+    assertEquals(written, writeSvg(second))
+    return RoundTrip(first, written.svg, second)
 }
 
 private val TEMPLATE =
@@ -38,7 +43,7 @@ private val TEMPLATE =
       <defs>
         <linearGradient id="grad" x1="0%" x2="100%" gradientTransform="rotate(45)" spreadMethod="reflect">
           <stop offset="0" stop-color="red"/>
-          <stop offset="1" stop-color="rgba(0, 0, 255, 0.5)" stop-opacity="0.25"/>
+          <stop offset="1" stop-color="blue" stop-opacity="0.25"/>
         </linearGradient>
         <radialGradient id="rad" xlink:href="#grad" cx="50%" r="40%" gradientUnits="userSpaceOnUse"/>
         <clipPath id="clip" clipPathUnits="objectBoundingBox"><rect x="0" y="0" width="1" height="1"/></clipPath>
@@ -71,13 +76,6 @@ class SvgWriterTest {
         }
 
     @Test
-    fun `writing twice gives the same text`() =
-        runTest {
-            val result = roundTrip(TEMPLATE)
-            assertEquals(result.written, writeSvg(result.reparsed).svg)
-        }
-
-    @Test
     fun `data attributes are written in document order`() =
         runTest {
             val written = roundTrip("""<svg><rect id="r" data-z="1" data-a="2" data-m="3"/></svg>""").written
@@ -102,6 +100,171 @@ class SvgWriterTest {
                     """<svg><g id="layer" transform="translate(10 20)" style="fill: #ff0000; stroke-width: 2"/></svg>""",
                 ).written
             assertTrue("""<g id="layer" transform="matrix(1 0 0 1 10 20)" fill="#ff0000" stroke-width="2"/>""" in written, written)
+        }
+
+    @Test
+    fun `nested translations use nonzero coordinates and preserve implicit size`() =
+        runTest {
+            val result =
+                roundTrip(
+                    """<svg viewBox="0 0 100 80">
+                        <svg x="5" y="-3" width="50" height="40" viewBox="0 0 10 10">
+                            <svg x="4" transform="translate(-4 2)" overflow="visible"><circle r="1"/></svg>
+                        </svg>
+                    </svg>""",
+                )
+            assertTrue(
+                """<svg x="5" y="-3" width="50" height="40" viewBox="0 0 10 10"><svg y="2" overflow="visible">""" in result.written,
+                result.written,
+            )
+            assertFalse("transform=" in result.written, result.written)
+            assertEquals(result.original.structure(), result.reparsed.structure())
+        }
+
+    @Test
+    fun `only the matrix moves outside a transformed page or mask viewport`() =
+        runTest {
+            val result =
+                roundTrip(
+                    """<svg viewBox="0 0 100 80">
+                        <mask id="m"><svg width="10" height="10" transform="scale(3)"><rect width="4" height="4"/></svg></mask>
+                        <clipPath id="c"><circle r="10"/></clipPath>
+                        <svg id="p" x="5" width="20" height="10" transform="scale(2)" overflow="visible"
+                             clip-path="url(#c)" mask="url(#m)" data-page="front" data-note="a">
+                            <rect width="1" height="2"/>
+                        </svg>
+                    </svg>""",
+                )
+            val page =
+                """<g transform="matrix(2 0 0 2 10 0)"><svg id="p" width="20" height="10" """ +
+                    """clip-path="url(#c)" mask="url(#m)" overflow="visible" data-page="front" data-note="a">"""
+            assertTrue(page in result.written, result.written)
+            assertTrue("""<mask id="m"><g transform="matrix(3 0 0 3 0 0)"><svg width="10" height="10">""" in result.written, result.written)
+            assertEquals(
+                "p",
+                result.reparsed.pages
+                    .single()
+                    .id,
+            )
+            assertEquals(
+                result.original
+                    .page("front")
+                    .root.viewBox,
+                result.reparsed
+                    .page("front")
+                    .root.viewBox,
+            )
+        }
+
+    @Test
+    fun `alpha multiplies inherited fill opacity and local stroke opacity independently`() =
+        runTest {
+            val result =
+                roundTrip(
+                    """<svg fill-opacity="0.5" stroke-opacity="0.75">
+                        <g><rect width="1" height="1" fill="#ff000033" stroke="rgba(0,255,0,0.5)" stroke-opacity="0.25"/></g>
+                    </svg>""",
+                )
+            val paint = """fill="#ff0000" stroke="#00ff00" fill-opacity="0.1" stroke-opacity="0.125""""
+            assertTrue(paint in result.written, result.written)
+        }
+
+    @Test
+    fun `alpha taken from a group colour reaches the children through the opacity they need`() =
+        runTest {
+            val result =
+                roundTrip(
+                    """<svg><g fill="rgba(255, 0, 0, 0.5)" fill-opacity="0.5">
+                        <circle id="both" r="1"/>
+                        <circle id="colour" r="1" fill="rgba(0, 0, 255, 0.25)"/>
+                        <circle id="opaque" r="1" fill="lime"/>
+                        <circle id="opacity" r="1" fill-opacity="0.25"/>
+                        <text>a<tspan fill="blue">b</tspan></text>
+                    </g></svg>""",
+                )
+            val group =
+                """<g fill="#ff0000" fill-opacity="0.25"><circle id="both" cx="0" cy="0" r="1"/>""" +
+                    """<circle id="colour" cx="0" cy="0" r="1" fill="#0000ff" fill-opacity="0.125"/>""" +
+                    """<circle id="opaque" cx="0" cy="0" r="1" fill="#00ff00" fill-opacity="0.5"/>""" +
+                    """<circle id="opacity" cx="0" cy="0" r="1" fill-opacity="0.125"/>""" +
+                    """<text>a<tspan fill="#0000ff" fill-opacity="0.5">b</tspan></text></g>"""
+            assertTrue(group in result.written, result.written)
+        }
+
+    @Test
+    fun `a colour keeps its alpha where an opacity property would change the drawing`() =
+        runTest {
+            val result =
+                roundTrip(
+                    """<svg><defs><g id="used">
+                            <circle id="inherits" r="1" fill="#ff000080"/>
+                            <circle id="own" r="1" fill="rgba(255, 0, 0, 0.5)" fill-opacity="1"/>
+                        </g>
+                        <g id="context" fill="#ff000080" fill-opacity="1"><circle r="1" fill="context-fill" fill-opacity="0.5"/></g></defs>
+                        <use href="#context"/>
+                        <g id="around" fill="#ff000080">
+                            <use id="copy" href="#used" x="0" y="0" stroke="#ff000080" fill-opacity="0.5"/>
+                        </g>
+                        <circle id="fallback" r="1" fill="url(#none) #ff000080"/>
+                        <circle id="current" r="1" fill="currentColor" color="#ff000080"/>
+                        <circle id="fraction" r="1" fill="currentColor" color="rgba(50%, 0%, 0%, 0.5)"/>
+                    </svg>""",
+                )
+            for (element in listOf(
+                """<circle id="inherits" cx="0" cy="0" r="1" fill="#ff000080"/>""",
+                """<circle id="own" cx="0" cy="0" r="1" fill="#ff0000" fill-opacity="0.5"/>""",
+                """<g id="context" fill="#ff000080" fill-opacity="1">""",
+                """<g id="around" fill="#ff000080">""",
+                """<use id="copy" xlink:href="#used" x="0" y="0" stroke="#ff000080" fill-opacity="0.5"/>""",
+                """<circle id="fallback" cx="0" cy="0" r="1" fill="url(#none) #ff000080"/>""",
+                """<circle id="current" cx="0" cy="0" r="1" fill="currentColor" color="#ff000080"/>""",
+                """<circle id="fraction" cx="0" cy="0" r="1" fill="currentColor" color="rgba(127.5, 0, 0, 0.5)"/>""",
+            )) {
+                assertTrue(element in result.written, "$element\n${result.written}")
+            }
+        }
+
+    @Test
+    fun `a colour with fractional channels is written without alpha`() =
+        runTest {
+            val result =
+                roundTrip(
+                    """<svg><linearGradient id="g"><stop offset="0" stop-color="rgba(50%, 0%, 0%, 0.5)" stop-opacity="0.5"/></linearGradient>
+                        <circle r="1" fill="rgb(50%, 0%, 100%)" stroke="rgba(50%, 0%, 0%, 0.5)"/>
+                    </svg>""",
+                )
+            val circle = """r="1" fill="rgb(127.5, 0, 255)" stroke="rgb(127.5, 0, 0)" stroke-opacity="0.5"/>"""
+            assertTrue(circle in result.written, result.written)
+            assertTrue("""stop-color="rgb(127.5, 0, 0)" stop-opacity="0.25"""" in result.written, result.written)
+        }
+
+    @Test
+    fun `a transformed nested svg keeps its transform when a use names it`() =
+        runTest {
+            val result =
+                roundTrip(
+                    """<svg viewBox="0 0 100 80"><svg id="a" width="9" height="9" transform="scale(2)"><circle r="1"/></svg>
+                        <svg id="b" x="3" width="9" height="9"><circle r="1"/></svg><use href="#a" x="20"/><use href="#b" x="40"/>
+                    </svg>""",
+                )
+            assertTrue("""<svg id="a" width="9" height="9" transform="matrix(2 0 0 2 0 0)">""" in result.written, result.written)
+            assertTrue("""<svg id="b" x="3" width="9" height="9">""" in result.written, result.written)
+            assertEquals(result.original.structure(), result.reparsed.structure())
+        }
+
+    @Test
+    fun `gradient stops combine alpha with stop opacity and keep currentColor deferred`() =
+        runTest {
+            val result =
+                roundTrip(
+                    """<svg><radialGradient id="g" color="#11223344">
+                        <stop offset="0" stop-color="#00ff0033" stop-opacity="0.5"/>
+                        <stop offset="1" stop-color="currentColor"/>
+                    </radialGradient></svg>""",
+                )
+            assertTrue("""stop-color="#00ff00" stop-opacity="0.1"""" in result.written, result.written)
+            assertTrue("""color="#11223344"""" in result.written, result.written)
+            assertTrue("""stop-color="currentColor" stop-opacity="1"""" in result.written, result.written)
         }
 
     @Test

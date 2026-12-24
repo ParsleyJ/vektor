@@ -47,6 +47,7 @@ submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 | You changed… | Extend | Will catch regressions |
 |---|---|---|
 | Attribute coercion / element parsing | `vektor-parser` unit tests | parser tests; resvg suite if the feature is rendered |
+| SVG writer | `SvgWriterTest` (markup) and `SvgWriterProjectionTest` (drawing) in `vektor-parser` | the same two, and `SvgWriterCorpusRoundTripTest` over the resvg suite |
 | Model types, edit lenses, `Build` DSL | `vektor-core` (+ `vektor-build`) unit tests | core tests; every suite downstream |
 | Style cascade / inheritance | [Style unit tests](../vektor-core/src/commonTest/kotlin/com/parsleyj/vektor/core/style/) | `CascadeStyleTest` + resvg suite |
 | Projection (geometry, paint, text, clip/mask/filter) | [Projection unit tests](../vektor-core/src/commonTest/kotlin/com/parsleyj/vektor/core/projection/) + a pixel proof | resvg suite + corpora — most fixture floors live here |

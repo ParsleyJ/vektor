@@ -130,3 +130,27 @@ root <svg viewBox="0 0 w h" width=w height=h>   (root style, inherited props onl
   should keep the returned document.
 - Hit-testing and slot markers on a page document report the page's own
   coordinates.
+
+## Amendment — 2026-12-24
+
+SVG 1.1 has no `transform` on a nested `<svg>`, and its viewers ignore it. This
+changes the write-back of section 1. A translation is written as `x` and `y`, each
+left out when it is 0. For any other transform the writer puts
+`<g transform="matrix(…)">` around the `<svg>`. Only the transform goes on that
+`<g>`: `id`, style, `data-*` and size stay on the `<svg>`, and page lookup finds it
+through the group.
+
+One case keeps `transform` on the `<svg>`: when a `<use>` names it and the transform
+is not a translation. The `<use>` copies the `<svg>` without the `<g>` around it, so
+the copy would lose the transform.
+
+In a document read back, that `<g>` is the parent of the `<svg>`. So
+`bringToFront` and the slot placements `Above` and `Below` act inside the `<g>` and
+in its coordinates, and `Attributes.Transform` of the `<svg>` no longer holds the
+matrix.
+
+One limit remains. A masked element whose mask has no content is left out, and its
+box does not count in the box of its parent. A `<g>` that draws nothing still counts
+as content. So when a mask holds only a nested `<svg>` that draws nothing (for
+example with `display="none"`) and gets a `<g>`, the masked element stays invisible
+but its box counts after a re-read.

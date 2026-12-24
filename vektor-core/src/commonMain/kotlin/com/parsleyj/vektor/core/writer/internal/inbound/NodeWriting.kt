@@ -275,5 +275,3 @@ private fun groupElement(
         g.style,
         children(g.children, scope),
     )
-
-private const val GROUP_ELEMENT: String = "g"

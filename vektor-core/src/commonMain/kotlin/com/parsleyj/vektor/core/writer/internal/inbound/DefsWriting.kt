@@ -156,12 +156,13 @@ private fun spreadMethod(s: SpreadMethod): String =
 
 private fun stops(g: SvgGradient): List<XmlNode> =
     g.stops.map {
+        val translucent = translucent(it.stopColor)
         XmlNode.Element(
             "stop",
             listOf(
                 XmlAttribute("offset", num(it.offset)),
-                XmlAttribute("stop-color", color(it.stopColor)),
-                XmlAttribute("stop-opacity", num(it.stopOpacity)),
+                XmlAttribute("stop-color", color(translucent?.copy(a = 1f) ?: it.stopColor)),
+                XmlAttribute("stop-opacity", num(it.stopOpacity * (translucent?.a ?: 1f))),
             ),
         )
     }

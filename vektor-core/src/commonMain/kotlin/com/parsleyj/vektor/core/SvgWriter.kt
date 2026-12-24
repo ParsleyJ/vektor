@@ -2,8 +2,10 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.writer.internal.inbound.WriteScope
+import com.parsleyj.vektor.core.writer.internal.inbound.alphaToOpacity
 import com.parsleyj.vektor.core.writer.internal.inbound.rootElement
 import com.parsleyj.vektor.core.writer.internal.inbound.serialize
+import com.parsleyj.vektor.core.writer.internal.inbound.useReach
 
 /**
  * The output of [writeSvg]: the SVG text plus every issue raised while
@@ -22,17 +24,26 @@ public data class SvgWriteResult(
 /**
  * Serialise [doc] back to SVG text (ADR-0027).
  *
- * For the supported subset, parsing the output again yields a document equal
- * to [doc] up to fresh `NodeId`s. Content outside that subset is left out and
- * reported in [SvgWriteResult.issues]; it is never dropped silently. The
- * writer never throws.
+ * For the supported subset, parsing the output again yields a document that
+ * draws the same picture as [doc], and writing that one again gives the same
+ * text. The two documents can differ in form: the alpha of a colour is written
+ * as an opacity property, and a nested `<svg>` that is not only moved gets a
+ * `<g>` around it. Content outside that subset is left out and reported in
+ * [SvgWriteResult.issues]; it is never dropped silently. The writer never
+ * throws.
+ *
+ * The same edit can therefore act differently on the document read back. A new
+ * fill or stroke colour keeps the opacity property that now holds the alpha of
+ * the old one. Reordering, slots placed above or below a nested `<svg>`, and
+ * its transform work inside the `<g>` around it.
  *
  * Output is normalised, not source-preserving: transforms are written as
  * `matrix(...)`, path data as absolute commands, styles as presentation
  * attributes, and `data-*` attributes in document order.
  */
 public fun writeSvg(doc: SvgDocument): SvgWriteResult {
-    val scope = WriteScope()
-    val svg = serialize(rootElement(doc.root, scope), scope)
+    val reach = useReach(doc)
+    val scope = WriteScope(reach.targets)
+    val svg = serialize(rootElement(alphaToOpacity(doc, reach), scope), scope)
     return SvgWriteResult(svg, scope.issuesSnapshot())
 }
