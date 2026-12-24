@@ -1731,9 +1731,12 @@
 # invalid-patternUnits-and-patternContentUnits: 99.99932 → floor 98 (MARGIN 1, ≥ 99 bucket).
 "paint-servers/pattern/invalid-patternUnits-and-patternContentUnits.svg" = 98
 
+# Graduated by fitting the tile content to the size of the transformed tile. Before,
+# the content ignored the scale of patternTransform and was too small for its tile.
+# tiny-pattern-upscaled: 99.78987 → floor 98 (MARGIN 1, ≥ 99 bucket).
+"paint-servers/pattern/tiny-pattern-upscaled.svg" = 98
+
 # Remaining "fail" sentinels: scored < 90 — not yet passing.
-# tiny-pattern-upscaled: 1×1 tile scaled up; scored < 90.
-"paint-servers/pattern/tiny-pattern-upscaled.svg" = "fail"
 # patternUnits=userSpaceOnUse-with-percent: percent units on pattern attributes; scored < 90.
 "paint-servers/pattern/patternUnits=userSpaceOnUse-with-percent.svg" = "fail"
 # overflow=visible: tile content bleeds outside tile bounds; scored < 90.

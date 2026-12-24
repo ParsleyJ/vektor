@@ -64,9 +64,22 @@ any artifact publishing happen separately.
 - **Content bounds moved to `VektorPipeline`** — replace `document.intrinsicBounds()`
   with `VektorPipeline.intrinsicBounds(document)` or call it on an injected pipeline
   to measure that pipeline's projection (ADR-0030).
+- **`ResolvedPaint.Pattern.tile` includes the scale of `patternTransform`** — the
+  matrices of the children now contain it, as they already contained the size of the
+  bounding box for `patternContentUnits="objectBoundingBox"`. An app with its own
+  renderer must no longer apply that scale to the children. The KDoc of `tile` defines
+  the coordinate system.
 
 ### Fixed
 
+- Pattern content now has the right size under a `patternTransform` that scales or skews.
+  Before, it was too small for its tile or cut off. The content of a tile larger than
+  8192 pixels per side is no longer cut off either.
+- On Skiko targets, pattern tiles that do not fall on whole pixels are now smoothed, so
+  lines along the edges of such tiles keep their thickness. The check uses the pattern's
+  own position and transform and the average scale of its ancestors. It does not see the
+  rotation or offset of an ancestor. Under an uneven scale, such as `scale(2,1)` or
+  `preserveAspectRatio="none"`, it can also smooth tiles that do fall on whole pixels.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid
@@ -156,7 +169,7 @@ any artifact publishing happen separately.
 - Accessibility: `<title>`, `<desc>`, `<metadata>` parsed and retained (not drawn).
 - Masking: `<mask>` (luminance + alpha, `maskUnits`/`maskContentUnits`, `mask-type`).
 - Patterns: `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`,
-  `href` inheritance, `viewBox`).
+  `href` inheritance).
 - Markers: `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`,
   `refX`/`refY`, and `overflow` clip.
 - Filters: `<filter>` applying a single primitive — `feGaussianBlur`,

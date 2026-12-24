@@ -1,0 +1,398 @@
+package com.parsleyj.vektor.render
+
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
+import kotlinx.coroutines.test.runTest
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.round
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class PatternTransformTest {
+    /** @covers SVG11.13.3.02, SVG11.13.3.03 */
+    @Test
+    fun transformsMoveTheWholeTileInBothUnitSystems() =
+        runTest {
+            awaitSkiaRuntime()
+            checkTransform("scale(2)", 48, 48)
+            checkTransform("scale(.5)", 12, 12)
+            checkTransform("scale(2,.5)", 48, 12)
+            checkTransform("scale(-1,1)", 24, 24, "scale(-1,1)")
+            val rotation = Affine.rotate(radians(30f))
+            checkColours("rotate(30)", rotation)
+            checkColours("rotate(30) scale(2)", rotation * Affine.scale(2f, 2f))
+            checkColours("skewX(20)", Affine.skewX(radians(20f)))
+        }
+
+    @Test
+    fun fractionalContentUsesTheNonSquareHostOnce() =
+        runTest {
+            awaitSkiaRuntime()
+            val host = """<rect width="64" height="48" fill="url(#p)"/>"""
+            val expected = render(pattern(32, 6), host)
+            val actual =
+                """
+                <pattern id="p" patternUnits="objectBoundingBox" width=".25" height=".25"
+                         patternContentUnits="objectBoundingBox" patternTransform="scale(2,.5)">
+                  ${quadrants(.25f, .25f)}
+                </pattern>
+                """
+            assertPixels(expected, render(actual, host), "fractional content")
+        }
+
+    @Test
+    fun scalingAPatternWithViewBoxMatchesScalingItsGeometry() =
+        runTest {
+            awaitSkiaRuntime()
+            // Compare equivalent transforms with a viewBox present. The parser
+            // currently ignores the pattern's inner viewport in both documents.
+            val expected = pattern(48, 48, """viewBox="0 0 40 40"""")
+            val actual = pattern(24, 24, """viewBox="0 0 20 20" patternTransform="scale(2)"""")
+            assertPixels(render(expected), render(actual), "viewBox")
+        }
+
+    /** @covers SVG11.13.3.11 */
+    @Test
+    fun childlessPatternInheritsTransformDimensionsAndChildren() =
+        runTest {
+            awaitSkiaRuntime()
+            val base = pattern(24, 24, """patternTransform="scale(2,.5)"""", id = "base")
+            val expected = render(pattern(48, 12))
+            assertPixels(expected, render("""$base<pattern id="p" href="#base"/>"""), "one reference")
+            val chain = """<pattern id="p" xlink:href="#middle"/><pattern id="middle" xlink:href="#base"/>"""
+            assertPixels(expected, render(base + chain), "two references")
+        }
+
+    @Test
+    fun nestedPatternScalesInsideTheOuterTile() =
+        runTest {
+            awaitSkiaRuntime()
+            // The slanted edges show the resolution of the inner tile.
+            val inner =
+                """
+                <pattern id="inner" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="scale(2)">
+                  ${quadrants(8f, 8f)}<path d="M1 1L7 3L4 7z"/>
+                </pattern>
+                """
+            val outer =
+                """
+                <pattern id="p" patternUnits="userSpaceOnUse" width="32" height="32" patternTransform="scale(2)">
+                  <rect width="32" height="32" fill="url(#inner)"/>
+                </pattern>
+                """
+            val expected =
+                """
+                <pattern id="p" width="32" height="32" patternUnits="userSpaceOnUse">
+                  ${quadrants(32f, 32f)}<path d="M4 4L28 12L16 28z"/>
+                </pattern>
+                """
+            assertPixels(render(expected, size = 288), render(inner + outer, size = 288), "nested")
+        }
+
+    @Test
+    fun groupZoomAndRasterSizeScaleTheContentsWithTheTile() =
+        runTest {
+            awaitSkiaRuntime()
+            val actual = pattern(24, 24, """patternTransform="scale(.5)"""")
+            val zoomed = """<g transform="scale(3)">$HOST</g>"""
+            assertPixels(render(pattern(36, 36)), render(actual, zoomed), "zoom")
+            assertPixels(render(pattern(12, 12), size = 288), render(actual, size = 288), "raster size")
+            assertPixels(render(pattern(36, 36), size = 288), render(actual, zoomed, 288), "zoom and raster size")
+        }
+
+    @Test
+    fun degenerateTransformsAndSizesPaintNothing() =
+        runTest {
+            awaitSkiaRuntime()
+            val nothing = render("", BLANK_HOST)
+            assertContentEquals(nothing, render(pattern(24, 24, """patternTransform="scale(0)"""")), "scale(0)")
+            assertContentEquals(nothing, render(pattern(24, 24, """patternTransform="scale(1,0)"""")), "scale(1,0)")
+            assertContentEquals(nothing, render(pattern(0, 24)), "width 0")
+            assertContentEquals(nothing, render(pattern(24, 0)), "height 0")
+            assertContentEquals(nothing, render(boxPattern("""patternTransform="scale(0)"""")), "box scale(0)")
+            assertContentEquals(
+                render("", line(8, 48, 88, 48, "none")),
+                render(boxPattern(), line(8, 48, 88, 48, "url(#p)")),
+                "zero-height box",
+            )
+            assertContentEquals(
+                render("", line(48, 8, 48, 88, "none")),
+                render(boxPattern(), line(48, 8, 48, 88, "url(#p)")),
+                "zero-width box",
+            )
+        }
+
+    @Test
+    fun wholePixelTilesDrawExactlyLikePlainShapes() =
+        runTest {
+            awaitSkiaRuntime()
+            checkPlainShapes(tile = 24, x = 0, y = 0, size = 96)
+            checkPlainShapes(tile = 24, x = 5, y = 7, size = 288)
+            // In Float, 54 * (416 / 96) is slightly more than 234.
+            checkPlainShapes(tile = 54, x = 0, y = 0, size = 416)
+        }
+
+    @Test
+    fun linesInBoundingBoxTilesOnWholePixelsKeepTheirWidth() =
+        runTest {
+            awaitSkiaRuntime()
+            checkGrid("""x="0.020833333333333332" y="0.020833333333333332" width="0.125" height="0.125"""")
+        }
+
+    @Test
+    fun linesInTilesTurnedOntoWholePixelsKeepTheirWidth() =
+        runTest {
+            awaitSkiaRuntime()
+            val tile = """x="1" y="1" width="6" height="6" patternUnits="userSpaceOnUse""""
+            for (turn in listOf("rotate(90)", "rotate(180)", "rotate(270)", "scale(-1,1)", "rotate(90) scale(1,-1)")) {
+                checkGrid("""$tile patternTransform="$turn"""", turn)
+            }
+        }
+
+    @Test
+    fun coloursBlendOnlyNextToTheirEdges() =
+        runTest {
+            awaitSkiaRuntime()
+            checkStripes(height = 24f, y = 0f)
+            checkStripes(height = 24f, y = .5f)
+            checkStripes(height = 24.5f, y = 0f)
+            checkStripes(height = 24.5f, y = .3f)
+            // Twice the size limit: one bitmap row covers two device pixels.
+            checkStripes(height = 16384f, y = -8150f)
+        }
+
+    @Test
+    fun aGapInTheTileStaysEmptyAndLeavesNoDarkFringe() =
+        runTest {
+            awaitSkiaRuntime()
+            checkStripes(height = 24f, y = .5f, lowerPixel = 0)
+            checkStripes(height = 24.5f, y = .3f, lowerPixel = 0)
+        }
+
+    @Test
+    fun linesOnTheSeamsOfAFractionalTileKeepTheirThickness() =
+        runTest {
+            awaitSkiaRuntime()
+            // Half of each 2.5 pixel line lies in the tile above the seam, half in the tile below.
+            val tile =
+                """
+                <pattern id="p" width="12" height="12.5" patternUnits="userSpaceOnUse">
+                  <rect width="12" height="1.25"/><rect y="11.25" width="12" height="1.25"/>
+                </pattern>
+                """
+            val pixels = render(tile)
+            for (seam in 1..7) {
+                val centre = seam * 12.5
+                val rows = (centre - 4).toInt()..(centre + 4).toInt()
+                val coverage = rows.map { row -> (pixels[row * 96 + 48] ushr 24) / 255.0 }
+                assertEquals(2.5, coverage.sum(), .1, "thickness at seam $seam")
+                val weighted = rows.zip(coverage).sumOf { it.first.plus(.5) * it.second }
+                assertEquals(centre, weighted / coverage.sum(), .1, "centre at seam $seam")
+            }
+        }
+}
+
+private const val HOST = """<rect width="96" height="96" fill="url(#p)"/>"""
+private const val BLANK_HOST = """<rect width="96" height="96" fill="none"/>"""
+private const val RED = 0xFFFF0000.toInt()
+private const val BLUE = 0xFF0000FF.toInt()
+private const val RGB = 0xFFFFFF
+private val QUADRANTS = listOf(listOf(RED, BLUE), listOf(0xFF00FF00.toInt(), 0xFFFFFF00.toInt()))
+
+private fun boxPattern(attributes: String = ""): String =
+    """<pattern id="p" width=".25" height=".25" patternUnits="objectBoundingBox" $attributes>${quadrants(24f, 24f)}</pattern>"""
+
+private fun line(
+    x1: Int,
+    y1: Int,
+    x2: Int,
+    y2: Int,
+    paint: String,
+): String = """<line x1="$x1" y1="$y1" x2="$x2" y2="$y2" stroke="$paint" stroke-width="16"/>"""
+
+private suspend fun checkPlainShapes(
+    tile: Int,
+    x: Int,
+    y: Int,
+    size: Int,
+) {
+    val steps = -1..96 / tile
+    val shapes =
+        steps.joinToString("") { row ->
+            steps.joinToString("") { column ->
+                val content = quadrants(tile.toFloat(), tile.toFloat())
+                """<g transform="translate(${x + column * tile} ${y + row * tile})">$content</g>"""
+            }
+        }
+    val actual = render(pattern(tile, tile, """x="$x" y="$y""""), size = size)
+    assertPixels(render("", shapes, size), actual, "tile $tile at $x,$y, size $size")
+}
+
+/** Compares a tile with a line on two of its sides against the same lines drawn as shapes. */
+private suspend fun checkGrid(
+    attributes: String,
+    turn: String = "",
+) {
+    val tile = """<pattern id="p" $attributes><rect width="6" height="1"/><rect width="1" height="6"/></pattern>"""
+    val lines =
+        (-60..60 step 6).joinToString("") {
+            """<rect x="${it + 1}" y="-60" width="1" height="120"/><rect x="-60" y="${it + 1}" width="120" height="1"/>"""
+        }
+    val expected = render("", """<g transform="$turn">$lines</g>""", size = 240, viewBox = 48)
+    val actual = render(tile, """<rect width="48" height="48" fill="url(#p)"/>""", size = 240, viewBox = 48)
+    assertTrue(expected.toSet().size == 2, "$turn: the lines are not on whole pixels")
+    assertEquals(0, expected.indices.count { expected[it] != actual[it] }, "$turn: different pixels")
+}
+
+/**
+ * Fills the canvas with a tile whose upper half is red and whose lower half is
+ * [lowerPixel], blue or empty. A pixel whose centre is at least one pixel from
+ * every colour edge must have its pure colour. Next to an edge the two may mix,
+ * without a see-through seam between two colours or a dark fringe beside a gap.
+ */
+private suspend fun checkStripes(
+    height: Float,
+    y: Float,
+    lowerPixel: Int = BLUE,
+) {
+    val stripe = height / 2
+    val content =
+        when (lowerPixel) {
+            BLUE -> """<rect width="12" height="$height" fill="red"/><rect y="$stripe" width="12" height="$stripe" fill="blue"/>"""
+            else -> """<rect width="12" height="$stripe" fill="red"/>"""
+        }
+    val pixels = render("""<pattern id="p" y="$y" width="12" height="$height" patternUnits="userSpaceOnUse">$content</pattern>""")
+    for (row in 0 until 96) {
+        val label = "height $height, y $y, row $row"
+        val pixel = pixels[row * 96 + 48]
+        val position = (row + .5f - y) / stripe
+        if (distanceToWhole(position) * stripe >= 1f) {
+            val pure = listOf(RED, lowerPixel)[floor(position).toInt().mod(2)]
+            assertEquals(pure, pixel, label)
+        } else if (lowerPixel == BLUE) {
+            assertEquals(255, pixel ushr 24, "$label: alpha")
+            assertEquals(255.0, ((pixel shr 16 and 255) + (pixel and 255)).toDouble(), 1.0, "$label: red + blue")
+        } else {
+            assertTrue(pixel == 0 || pixel and RGB == RED and RGB, "$label: dark fringe")
+        }
+    }
+}
+
+private suspend fun checkTransform(
+    transform: String,
+    width: Int,
+    height: Int,
+    placement: String = "",
+) {
+    // Bake scale into the reference geometry. Rotate, skew or reflect an
+    // oversized painted shape around the origin so it still covers the canvas.
+    val host =
+        if (placement.isEmpty()) {
+            HOST
+        } else {
+            """<g transform="$placement"><rect x="-192" y="-192" width="384" height="384" fill="url(#p)"/></g>"""
+        }
+    val expected = render(pattern(width, height), host)
+    val user = pattern(24, 24, """patternTransform="$transform"""")
+    val box =
+        """
+        <pattern id="p" width=".25" height=".25" patternUnits="objectBoundingBox" patternTransform="$transform">
+          ${quadrants(24f, 24f)}
+        </pattern>
+        """
+    assertPixels(expected, render(user), "userSpaceOnUse $transform")
+    assertPixels(expected, render(box), "objectBoundingBox $transform")
+}
+
+/**
+ * Fills the canvas with a 24x24 tile under [transform], given as text and as
+ * [matrix]. Each pixel centre goes back through the matrix into the tile. At one
+ * bitmap pixel or more from every colour edge it must have its pure colour.
+ */
+private suspend fun checkColours(
+    transform: String,
+    matrix: Affine,
+) {
+    val toTile = matrix.inverse()
+    val scaleX = hypot(matrix.a, matrix.b)
+    val scaleY = hypot(matrix.c, matrix.d)
+    val attributes = """patternTransform="$transform""""
+    for (pixels in listOf(render(pattern(24, 24, attributes)), render(boxPattern(attributes)))) {
+        var checked = 0
+        for (index in pixels.indices) {
+            val point = toTile.apply(Point(index % 96 + .5f, index / 96 + .5f))
+            val column = point.x / 12
+            val row = point.y / 12
+            if (distanceToWhole(column) * 12 * scaleX >= 1f && distanceToWhole(row) * 12 * scaleY >= 1f) {
+                val colour = QUADRANTS[floor(row).toInt().mod(2)][floor(column).toInt().mod(2)]
+                assertEquals(colour, pixels[index], "$transform: pixel ${index % 96},${index / 96}")
+                checked++
+            }
+        }
+        assertTrue(checked > pixels.size / 2, "$transform: only $checked pixels checked")
+    }
+}
+
+private fun distanceToWhole(value: Float): Float = abs(value - round(value))
+
+private fun radians(degrees: Float): Float = (degrees * PI / 180).toFloat()
+
+private fun assertPixels(
+    expected: IntArray,
+    actual: IntArray,
+    label: String,
+) {
+    // All four colours reach the tile edges. With pixel-aligned quadrant
+    // boundaries in the bitmap even the edge AA tolerance is zero pixels.
+    assertTrue(expected.toSet().size >= 4, "$label: missing reference colours")
+    assertEquals(expected.size, actual.size, label)
+    assertEquals(0, expected.indices.count { expected[it] != actual[it] }, "$label: different pixels")
+}
+
+private fun pattern(
+    width: Int,
+    height: Int,
+    attributes: String = "",
+    id: String = "p",
+): String =
+    """
+    <pattern id="$id" width="$width" height="$height" patternUnits="userSpaceOnUse" $attributes>
+      ${quadrants(width.toFloat(), height.toFloat())}
+    </pattern>
+    """
+
+private fun quadrants(
+    width: Float,
+    height: Float,
+): String =
+    """
+    <rect width="$width" height="$height" fill="red"/>
+    <rect x="${width / 2}" width="${width / 2}" height="${height / 2}" fill="blue"/>
+    <rect y="${height / 2}" width="${width / 2}" height="${height / 2}" fill="lime"/>
+    <rect x="${width / 2}" y="${height / 2}" width="${width / 2}" height="${height / 2}" fill="yellow"/>
+    """
+
+private suspend fun render(
+    definitions: String,
+    host: String = HOST,
+    size: Int = 96,
+    viewBox: Int = 96,
+): IntArray {
+    val svg =
+        """
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 $viewBox $viewBox">
+          <defs>$definitions</defs>
+          $host
+        </svg>
+        """
+    val bitmap = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(size, size)).bitmap
+    return IntArray(bitmap.width * bitmap.height).also { bitmap.readPixels(it) }
+}

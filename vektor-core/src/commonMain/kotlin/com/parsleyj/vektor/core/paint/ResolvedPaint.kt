@@ -123,8 +123,19 @@ public sealed interface ResolvedPaint {
      * patternTransform); [alpha] is the composed paint opacity applied as a
      * uniform layer alpha (per-paint, same contract as [Gradient.alpha]).
      *
-     * @property tile the recursively-projected tile content.
-     * @property tileRect the tile box the renderer repeats.
+     * **Coordinate system of [tile].** The origin is the top-left corner of
+     * [tileRect]. The x axis runs along the top edge of the tile and the y axis
+     * along its left edge, both measured in the painted shape's user space after
+     * [transform]. With `sx = hypot(transform.a, transform.b)` and
+     * `sy = hypot(transform.c, transform.d)`, one tile is the box from `(0, 0)`
+     * to `(tileRect.width * sx, tileRect.height * sy)`. The matrices of the
+     * children therefore already include the scale of patternTransform. A renderer
+     * places the box with
+     * `transform * translate(tileRect.x, tileRect.y) * scale(1 / sx, 1 / sy)`,
+     * which adds only the offset, rotation, skew and reflection.
+     *
+     * @property tile the recursively-projected content of one tile.
+     * @property tileRect the tile box the renderer repeats, before [transform].
      * @property transform the shader's local matrix (units mapping ∘ patternTransform).
      * @property alpha composed paint opacity applied as a uniform layer alpha.
      */

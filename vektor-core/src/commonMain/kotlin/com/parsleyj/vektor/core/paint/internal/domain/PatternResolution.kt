@@ -7,7 +7,6 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.PatternContentUnits
@@ -19,6 +18,7 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.hypot
 
 /**
  * Resolve a `<pattern>` paint reference into a renderer-ready
@@ -104,8 +104,7 @@ internal fun resolvePattern(
     val tile =
         projectTileChildren(
             tile = merged.tile,
-            contentUnits = contentUnits,
-            hostBounds = bounds,
+            contentCtm = tileContentCtm(contentUnits, bounds, obbCtm, transform),
             doc = doc,
             onIssue = onIssue,
             visited = visited,
@@ -118,6 +117,28 @@ internal fun resolvePattern(
         transform = transform,
         alpha = alpha,
     )
+}
+
+/**
+ * The scale that lays tile content out along the two transformed edges of the
+ * tile. The shader supplies the origin, rotation, shear and reflection.
+ *
+ * [transform] already includes [obbCtm], the bounding-box map of the pattern
+ * units. Its box dimensions are divided out here: user-space content does not
+ * grow with the box, and fractional content is multiplied by them once.
+ */
+private fun tileContentCtm(
+    contentUnits: PatternContentUnits,
+    bounds: Rect,
+    obbCtm: Affine,
+    transform: Affine,
+): Affine {
+    val sx = hypot(transform.a, transform.b) / obbCtm.a
+    val sy = hypot(transform.c, transform.d) / obbCtm.d
+    return when (contentUnits) {
+        PatternContentUnits.USER_SPACE_ON_USE -> Affine.scale(sx, sy)
+        PatternContentUnits.OBJECT_BOUNDING_BOX -> Affine.scale(sx * bounds.width, sy * bounds.height)
+    }
 }
 
 /**

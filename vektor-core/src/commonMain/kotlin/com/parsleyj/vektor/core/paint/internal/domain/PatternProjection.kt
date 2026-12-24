@@ -6,7 +6,6 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.PatternContentUnits
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -55,7 +54,7 @@ import kotlin.math.abs
 
 /**
  * Projects a `<pattern>`'s tile template into [Renderable]s, applying the
- * [contentUnits] coordinate mapping to each result and threading [visited]
+ * [contentCtm] coordinate mapping to each result and threading [visited]
  * so nested pattern fills on tile children resolve under the cycle guard.
  *
  * Nodes that are definitional, degenerate, or non-renderable produce no
@@ -63,37 +62,14 @@ import kotlin.math.abs
  */
 internal fun projectTileChildren(
     tile: List<SvgNode>,
-    contentUnits: PatternContentUnits,
-    hostBounds: Rect,
+    contentCtm: Affine,
     doc: SvgDocument,
     onIssue: IssueSink,
     visited: Set<String>,
 ): List<Renderable> {
-    // patternContentUnits=objectBoundingBox: child coordinates are in OBB
-    // fractions (0..1 spans the bbox width/height).  We scale those fractions
-    // to pixel positions in the offscreen tile bitmap, which is sized as
-    // `tileRect.w × scaleX` × `tileRect.h × scaleY` (where scaleX/scaleY are
-    // the column magnitudes of the OBB transform).  For the default
-    // patternUnits=objectBoundingBox that simplifies to
-    // `scale(bounds.width, bounds.height)`.  The translate component of the
-    // full OBB mapping (`translate(bx,by)*scale(bw,bh)`) is intentionally
-    // OMITTED here: the bitmap is a local tile coordinate system with its
-    // origin at (0,0); the absolute bbox translation is already encoded in
-    // `ResolvedPaint.Pattern.transform` and consumed by the `localMatrix` in
-    // PatternBrush.  Including the translate here causes a double-mapping —
-    // children end up placed at `(bx,by)` in the bitmap instead of `(0,0)`,
-    // which is outside a `tileRect.w × scaleX`-pixel bitmap for typical bbox
-    // positions, clipping all content off-screen.
-    val contentCtm =
-        when (contentUnits) {
-            PatternContentUnits.OBJECT_BOUNDING_BOX -> {
-                Affine.scale(hostBounds.width, hostBounds.height)
-            }
-
-            PatternContentUnits.USER_SPACE_ON_USE -> {
-                Affine.identity()
-            }
-        }
+    // Tile coordinates start at (0,0). For bounding-box units the box origin
+    // is already in ResolvedPaint.Pattern.transform; adding it here would
+    // shift the children a second time and could clip the entire tile.
     val projected = tile.mapNotNull { child -> projectTileChild(child, doc, onIssue, visited) }
     return if (contentCtm == Affine.identity()) {
         projected
