@@ -14,7 +14,7 @@ internal class VektorInstrumentation {
     internal var templateDraws: Int = 0
         private set
 
-    /** Projections of the document: the unloaded seed and each loaded preparation. */
+    /** Projections of the document: the first one, and one for each load that changed its pictures. */
     internal var projections: Int = 0
         private set
 

@@ -454,11 +454,9 @@ public open class VektorRasterizer internal constructor(
     }
 
     /**
-     * Synchronous projection of the **unloaded** [document] (no asset load),
-     * used as the Compose `produceState` initial value so frame 0 draws the
-     * document immediately — unresolved `<image>` nodes reserve their bounds and
-     * paint nothing until the `suspend` [prepareSvg] swaps in the loaded version
-     * once its asset load completes.
+     * Synchronous projection of [document] as it is, without an asset load:
+     * unresolved `<image>` nodes reserve their bounds and paint nothing. The Compose
+     * surfaces draw a new document with it at once, before its asset load completes.
      *
      * @see prepareSvg
      */

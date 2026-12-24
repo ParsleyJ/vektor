@@ -8,6 +8,7 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.compose.internal.inbound.PreparedDocument
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
@@ -17,7 +18,6 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.PreparedSvg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -25,8 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Characterization of document replacement in `producePreparedSvg`: what the
- * prepared value shows when the document key changes while a load is still
+ * Document replacement in `producePreparedSvg`: what the prepared value
+ * shows when the document key changes while a load is still
  * suspended in the asset resolver.
  *
  * Document A holds one `<image>` whose resolver call waits on a gate;
@@ -70,9 +70,7 @@ internal class PreparedSvgReplacementTest {
             waitForIdle()
             document.value = DOCUMENT_A
             waitForIdle()
-            // The previous loaded value stays until the new load assigns; the
-            // unloaded seed of A is not shown again.
-            assertEquals("B", holder.label())
+            assertEquals("A unloaded", holder.label())
 
             resolver.gate.complete(Unit)
             waitUntil { resolver.returned == 1 }
@@ -107,7 +105,7 @@ internal class PreparedSvgReplacementTest {
 
 /** Receives the prepared state from composition so the test can read it. */
 private class StateHolder {
-    var state: State<PreparedSvg>? = null
+    var state: State<PreparedDocument>? = null
 
     fun label(): String = label(requireNotNull(state) { "content not composed" }.value)
 }
@@ -136,18 +134,20 @@ private class GatedResolver(
     }
 }
 
-private fun label(prepared: PreparedSvg): String =
-    when (prepared.viewBox?.width) {
-        A_WIDTH -> "A " + imageState(prepared.tree)
+private fun label(preparation: PreparedDocument): String =
+    when (preparation.prepared.viewBox?.width) {
+        A_WIDTH -> "A " + imageState(preparation)
         B_WIDTH -> "B"
-        else -> "unknown viewBox ${prepared.viewBox}"
+        else -> "unknown viewBox ${preparation.prepared.viewBox}"
     }
 
-private fun imageState(tree: List<Renderable>): String {
-    val image = images(tree).single()
-    return when (image.source) {
+private fun imageState(preparation: PreparedDocument): String {
+    if (!preparation.isLoaded) {
+        return "unloaded"
+    }
+    return when (images(preparation.prepared.tree).single().source) {
         is ImageRef.Resolved -> "loaded"
-        is ImageRef.Unresolved -> "unloaded"
+        is ImageRef.Unresolved -> "unresolved"
     }
 }
 

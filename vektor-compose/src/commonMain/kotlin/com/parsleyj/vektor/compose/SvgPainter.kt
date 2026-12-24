@@ -59,13 +59,14 @@ private class SvgPainter(
  * `Icon`, `Modifier.paint()`, button icon slots, etc. — so VeKTor documents
  * compose with the full Compose ecosystem without wrapping in a custom widget.
  *
- * Prepares and memoizes the document asynchronously through the same
- * load + project + draw seam as `Vektor`: frame 0 draws the document immediately
- * with unresolved images reserving their bounds, then the fully loaded tree swaps
- * in when asset load completes. The returned [Painter] reuses VeKTor's render
- * pipeline with no duplicate draw logic.
+ * Prepares and memoizes the document through the same project + load + draw
+ * seam as `Vektor`: the painter draws a new document at once, with the images
+ * that are still loading reserving their bounds, then the fully loaded tree
+ * swaps in when the asset load completes. An edit keeps the pictures that are
+ * already loaded. The returned [Painter] reuses VeKTor's render pipeline with
+ * no duplicate draw logic.
  *
- * [intrinsicSize][Painter.intrinsicSize] is the document's viewBox extent, or
+ * [intrinsicSize][Painter.intrinsicSize] is the viewBox extent of [document], or
  * [Size.Unspecified] when the document has no viewBox (Compose then sizes the
  * painter entirely from layout constraints). Fit is driven by [contentScale] +
  * [alignment] for parity with `androidx.compose.foundation.Image`, **not** by
@@ -102,7 +103,8 @@ private class SvgPainter(
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via
  *   [androidx.compose.runtime.rememberUpdatedState], so a callback swapped
- *   mid-load still receives that load's issues. Defaults to dropping them.
+ *   mid-load still receives that load's issues. An image that is still loading
+ *   gives no issue. Defaults to dropping them.
  */
 @Composable
 public fun rememberSvgPainter(
@@ -114,16 +116,19 @@ public fun rememberSvgPainter(
     onIssue: (SvgIssue) -> Unit = {},
 ): Painter {
     val currentOnIssue by rememberUpdatedState(onIssue)
-    // Stable wrapper re-reading the state at EMISSION time, so a prepareSvg
+    // Stable wrapper re-reading the state at EMISSION time, so a load
     // suspended across an onIssue swap still reports to the live callback
     // (same contract as [Vektor]).
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
+    val preparation by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
+    val prepared = preparation.prepared
     if (fontResolver != null) {
         LaunchedEffect(document, fontResolver) {
-            reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
+            // Not the bare document, for the same reason as in [Vektor].
+            val tree = VektorRasterizer.prepareSvgUnloaded(preparation.source).tree
+            reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
         }
     }
-    val prepared by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
     val textMeasurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
     return remember(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {

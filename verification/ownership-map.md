@@ -27,7 +27,7 @@ Total corrections: 14 (C-01 to C-14). The ones that matter most:
 | C-06 | J4 | "Never serves a stale culled null" holds only across buckets. `parentCtm` is not a key axis, so after an ancestor transform changes, an unchanged child can hit a null culled under the old CTM. **Resolved** by `8684351a`: the parent CTM and the root viewBox joined the key (J2, J4) |
 | C-07 | J3 | The epoch covers 8 definition kinds, not the 3 the `ProjectionCache` KDoc names (`ProjectionCache.kt:174-178`, doc drift). It is a 32-bit hash, so a collision can under-invalidate |
 | C-08 | R1 | The document cache ignores the caller's `imageDecoder`; a hit skips the asset-load and pipeline issue reports; the viewport key is always `null`; `dependsOnFonts` is always false with a custom decoder |
-| C-09 | C6 | The unloaded seed is shown only on first composition. After a key change the previous loaded document stays until the new load assigns, and a stale load can still assign (Q2). **Resolved** for the stale assignment by `7ed9e393`; the seed still shows only on first composition |
+| C-09 | C6 | The unloaded seed is shown only on first composition. After a key change the previous loaded document stays until the new load assigns, and a stale load can still assign (Q2). **Resolved**: by `7ed9e393` for the stale assignment; the state is now remembered per document, so a new document shows its own projection in the composition that brings it |
 | C-10 | S1 | Mask and filter are kept by same-id wrapper recursion; blend is kept only on path envelopes; image and text envelopes keep only opacity and clip |
 | C-11 | A2 | The platform decoder is tried before SVG sniffing; nested parse errors are swallowed by `catch (_: Exception)`; every nested document fills a document-cache LRU slot |
 | C-12 | K1 | `RenderKoin` binds the public `VektorParser.Default` and `VektorPipeline.Default`, so the core projection cache is shared with render through an instance, not a Koin lookup |
@@ -299,12 +299,12 @@ Row IDs (D, P, J, S, A, R, C, K, plus W, F, E for the added rows) are referenced
 
 | ID | Invariant | Owner | Callers | State | Invalidation | Tests | Allowed symbols | Fallback delegation | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C1 | The splice is reused only when tree identity, fit, request and layers all match | `SlotHostState.update` (`compose/internal/inbound/SlotHost.kt:104-128`) | `SlotHost` (149) | `published`, `declared`, `lastTree`, `lastRequest`, `last` | Any input changes | `SlotRecompositionTest`, `SlotGeometryTest`, `SlotAnimationTest`, `SlotLifecycleTest` | Public: `Vektor` slot overloads (`compose/Vektor.kt:183, 607`). Internal: `SlotHost`, `publishedFrame` (204) | Delegate back to `spliceSlots` on every frame (memo off) | Dispose resets `declared` (161-163) |
+| C1 | The splice is reused only when tree identity, fit, request and layers all match | `SlotHostState.update` (`compose/internal/inbound/SlotHost.kt:104-128`) | `SlotHost` (152) | `published`, `declared`, `lastTree`, `lastRequest`, `last` | Any input changes | `SlotRecompositionTest`, `SlotGeometryTest`, `SlotAnimationTest`, `SlotLifecycleTest` | Public: `Vektor` slot overloads (`compose/Vektor.kt:184, 609`). Internal: `SlotHost`, `publishedFrame` (208) | Delegate back to `spliceSlots` on every frame (memo off) | Dispose resets `declared` (165-167) |
 | C2 | Slot hit shapes are memoized per marker, rebuilt on clip-chain or box change, retained only for declared markers | `SlotHitShapes` (`compose/internal/inbound/SlotInput.kt:65-103`) | `SlotHost` layout | `shapes` | `shapeFor` mismatch (74-97), `retain` (100) | `SlotInputTest`, `SlotClipTest`, `SlotDispatchTest` | Internal only | Delegate back to rebuilding the shape in `shapeFor` each call | |
-| C3 | Slot pose prefers explicit geometry, needs a published frame, maps box space to screen | `slotPose` (`compose/internal/inbound/SlotHost.kt:498`), `slotTransform`/`slotBounds` (`compose/VektorViewState.kt:61, 67`) | view-state queries, layout | None | Frame or fit change | `SlotGeometryTest`, `SlotsReferenceSpreadTest` | Public: `VektorViewState.slotBounds`, `slotTransform`, `rememberVektorViewState` (79) | Delegate back to `slotPose` | Box placement is in the domain (`overlayPlacement`); `slotPose` stays inbound because it reads `SlotEntry` |
+| C3 | Slot pose prefers explicit geometry, needs a published frame, maps box space to screen | `slotPose` (`compose/internal/inbound/SlotHost.kt:504`), `slotTransform`/`slotBounds` (`compose/VektorViewState.kt:61, 67`) | view-state queries, layout | None | Frame or fit change | `SlotGeometryTest`, `SlotsReferenceSpreadTest` | Public: `VektorViewState.slotBounds`, `slotTransform`, `rememberVektorViewState` (79) | Delegate back to `slotPose` | Box placement is in the domain (`overlayPlacement`); `slotPose` stays inbound because it reads `SlotEntry` |
 | C4 | Pointer capture is per pointer id; the child painted on top receives a change first | `PointerCapture` (`compose/internal/domain/PointerCapture.kt:12-75`), `hitZIndex` (`compose/internal/inbound/SlotInput.kt:134`) | `svgPointerInput` (`compose/internal/inbound/SvgPointer.kt:84`), slot and tap boxes | `capturedNodes` | Down/up/cancel | `PointerCaptureTest`, `PointerDispatchTest`, `PointerConsumptionTest`, `SlotInputTest` | Public: `SvgPointerEvent` (`compose/SvgPointer.kt:46`), `SvgPointerKind` (10). Internal: `svgPointerInput`, `hitZIndex` | Delegate back to `PointerCapture` + `hitTest` (J8) | Capture is in the domain; the hit order reads `SlotFrame` and stays inbound |
 | C5 | The issue sink is snapshot-backed, so reading it in composition subscribes | `SvgIssues` (`SvgIssues.kt:44-62`), `rememberSvgIssues` (75) | `Vektor(onIssue = issues::report)` | `backing` | Appends, `clear` | `SvgIssuesTest`, `RememberSvgIssuesTest` | Public: `SvgIssues`, `rememberSvgIssues` | Delegate back to `SvgIssues` | |
-| C6 | The prepared document is a `produceState` seeded with the unloaded projection; the font resolver joins the keys only after a load depended on it | `producePreparedSvg` (`compose/internal/inbound/PreparedSvgState.kt:46-76`) | `compose/Vektor.kt:244`, `compose/SvgPainter.kt:126` | `stamp` (52) | Document, resolver, conditional font key | `RememberSvgPainterTest`, `RememberSvgPainterCompositionTest`, `PreparedSvgTest`, `PreparedSvgReplacementTest`, `PreparedSvgCancellationTest` | Public: `Vektor`, `rememberSvgPainter` (`compose/SvgPainter.kt:108`), `PreparedSvg` (`PreparedSvg.kt:30`). Internal: `producePreparedSvg` | Delegate back to `VektorRasterizer.prepareSvg` / `prepareSvgUnloaded` | **C-09**: `produceState` remembers `initialValue` unkeyed, so the seed shows only on first composition; the seed is still computed on every composition (cost only). After a key change the previous loaded value stays until the new load assigns. **Resolved**: a cancelled load no longer assigns (Q2) |
+| C6 | The prepared document is a state remembered per document: first a projection with the pictures the last load decoded for the same references, then the loaded one; the font resolver joins the keys only after a load depended on it | `producePreparedSvg` (`compose/internal/inbound/PreparedSvgState.kt:112-148`), `PictureLoad` (`compose/internal/inbound/LoadedPictures.kt:70`) | `compose/Vektor.kt:236`, `compose/SvgPainter.kt:123` | `lastLoad` (118), `state` (126) | Document, resolver, conditional font key | `RememberSvgPainterTest`, `RememberSvgPainterCompositionTest`, `PreparedSvgTest`, `PreparedSvgReplacementTest`, `PreparedSvgCancellationTest`, `DocumentChangeTest` | Public: `Vektor`, `rememberSvgPainter` (`compose/SvgPainter.kt:110`), `PreparedSvg` (`PreparedSvg.kt:30`). Internal: `producePreparedSvg` | Delegate back to `loadAssets` / `VektorRasterizer.prepareSvgUnloaded` | **C-09** **Resolved**: a cancelled load no longer assigns (Q2), the state never holds another document, and an unchanged document is not projected again when the caller recomposes |
 
 ### 3.8 DI containers
 
@@ -365,14 +365,14 @@ Every production field-level `var`, mutable collection, lock or cache outside a 
 | Owner (file:line) | Members (file:line) | Category | Lifetime |
 | --- | --- | --- | --- |
 | `SlotHostState` (`compose/internal/inbound/SlotHost.kt:85`) | `published` (87), `declared` (91), `hitShapes` (94), `lastTree` (96), `lastRequest` (97), `last` (98) | held | Per `VektorViewState` / `Vektor` |
-| `SlotIssueReporter` (`compose/internal/inbound/SlotHost.kt:222`) | `reported` (225) | held | Per composition |
+| `SlotIssueReporter` (`compose/internal/inbound/SlotHost.kt:227`) | `reported` (230) | held | Per composition |
 | `SlotHitShapes` (`compose/internal/inbound/SlotInput.kt:65`) | `shapes` (66) | held | Per `SlotHostState` |
 | `SvgIssues` (`SvgIssues.kt:44`) | `backing` (45) | held | `rememberSvgIssues` |
 | `VektorViewState` (`compose/VektorViewState.kt:28`) | `viewTransform` (34), `fit` (37), `slotHost` (40) | held | `rememberVektorViewState` |
 | `PointerCapture` (`compose/internal/domain/PointerCapture.kt:12`) | `capturedNodes` (13) | held | Per pointer-input node |
 | `VektorInstrumentation` (`compose/internal/inbound/VektorInstrumentation.kt:12`) | `templateDraws` (14), `projections` (18), `splices` (22) | held | Per composition-local instance |
-| `producePreparedSvg` (`compose/internal/inbound/PreparedSvgState.kt:52,62`) | `stamp`; the `produceState` value | held | Per call site |
-| `Vektor` (`compose/Vektor.kt:248, 288-290`) | `rememberTextMeasurer()`; `flashStarts`, `prevSnapshot`, `nowNanosState` | held | Per call site |
+| `producePreparedSvg` (`compose/internal/inbound/PreparedSvgState.kt:118,126`) | `lastLoad`, with the pictures it decoded; `state` | held | Per call site; `state` per document |
+| `Vektor` (`compose/Vektor.kt:249, 289-291`) | `rememberTextMeasurer()`; `flashStarts`, `prevSnapshot`, `nowNanosState` | held | Per call site |
 
 ### Samples, test-support, build-ksp
 
@@ -400,9 +400,9 @@ Every production field-level `var`, mutable collection, lock or cache outside a 
 
 ### Q2: `producePreparedSvg` stale assignment
 
-The code: `produceState(initialValue = prepareSvgUnloaded(...), document, assetResolver, fontKey) { ...; val loaded = VektorRasterizer.prepareSvg(...); value = loaded; stamp.value = LoadStamp(...) }` (`compose/internal/inbound/PreparedSvgState.kt:62-75`). From the runtime bytecode, `produceState` is one unkeyed `remember { mutableStateOf(initialValue) }` plus `LaunchedEffect(k1, k2, k3)`, and `ProduceStateScopeImpl.setValue` writes straight to that `MutableState` without checking `isActive`.
+The code at the time: `produceState(initialValue = prepareSvgUnloaded(...), document, assetResolver, fontKey) { ...; val loaded = VektorRasterizer.prepareSvg(...); value = loaded; stamp.value = LoadStamp(...) }` (`compose/internal/inbound/PreparedSvgState.kt:62-75`). From the runtime bytecode, `produceState` is one unkeyed `remember { mutableStateOf(initialValue) }` plus `LaunchedEffect(k1, k2, k3)`, and `ProduceStateScopeImpl.setValue` writes straight to that `MutableState` without checking `isActive`.
 
-**Resolved** by `7ed9e393`: every resolver call in `loadAssets` is followed by a cancellation check, now in `ResolverAssetSource` (`core/internal/outbound/AssetBindings.kt:49`), so a cancelled load throws before `value = loaded` (73). `prepareSvg` takes no decoder from the caller, so the resolver is the only caller code it suspends in. The table and the paragraph after it describe the code before that commit.
+**Resolved** by `7ed9e393`: every resolver call in `loadAssets` is followed by a cancellation check, now in `ResolverAssetSource` (`core/internal/outbound/AssetBindings.kt:49`), so a cancelled load throws before `value = loaded` (73). The load takes no decoder from the caller, so the resolver is the only caller code it suspends in. The table and the paragraph after it describe the code before that commit.
 
 | Case | Can the cancelled load assign? | Why |
 | --- | --- | --- |
@@ -411,11 +411,11 @@ The code: `produceState(initialValue = prepareSvgUnloaded(...), document, assetR
 | Custom resolver/decoder that resumes from a non-cancellable suspension after the cancel (`suspendCoroutine` callback bridge, `withContext(NonCancellable)`) and then returns normally | **Yes** | `prepareSvg` returns; lines 73-74 run unguarded on the shared state |
 
 Effect before the fix: with A → B, if stale A finished after B, A was shown under key B and `stamp` recorded A, until the next key change.
-Separately, deterministically and still so: after a key change, the previous *loaded* document stays visible until the new load assigns. The unloaded seed is not shown again (C-09).
+Separately and deterministically, after a key change the previous *loaded* document stayed visible until the new load assigned. **Resolved** (C-09): the state is remembered per document, so it never holds another one.
 
 **Tests**, both in `vektor-compose/src/commonTest` with `runComposeUiTest`:
 1. `PreparedSvgReplacementTest`: document A waits on a gated resolver, document B has no image. The key goes from A to B, then the gate opens. B stays shown, with a cancellable gate (`CompletableDeferred.await()`) and with a non-cancellable one (`withContext(NonCancellable)`).
-2. The same class covers A → B → A while A's first load waits: A is loaded again (two resolver calls) and is shown once the gate opens; B is shown until then.
+2. The same class covers A → B → A while A's first load waits: A is loaded again (two resolver calls); it is shown without its picture until the gate opens, and with it after.
 3. `PreparedSvgCancellationTest`: records every composition after the switch and asserts that A never appears under key B.
 
 ## 6. Owners per area

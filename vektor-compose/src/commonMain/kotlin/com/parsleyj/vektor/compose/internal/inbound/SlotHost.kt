@@ -144,6 +144,9 @@ internal class SlotHostState {
  * handles a change first and a change it leaves unconsumed reaches the box below. A slot under template clips
  * has the clips' intersection as its hit shape, so a touch in a clipped-away corner falls
  * through.
+ *
+ * Until [isLoaded], [canvasTree] lacks the pictures still loading, and an image without a size of
+ * its own is not in it at all, so [reporter] holds back a missing anchor.
  */
 @Composable
 internal fun SlotHost(
@@ -152,6 +155,7 @@ internal fun SlotHost(
     canvasTree: List<Renderable>,
     fit: Affine,
     reporter: SlotIssueReporter,
+    isLoaded: Boolean,
     tapTargets: Set<NodeId>,
     taps: @Composable () -> Unit,
     slots: @Composable VektorSlotScope.() -> Unit,
@@ -187,7 +191,7 @@ internal fun SlotHost(
         state.hitShapes.retain(declared.mapTo(HashSet()) { entry -> entry.markerId })
         val placed = measureSlots(measurables, entries, frame, viewState.viewTransform * fit, state.hitShapes)
         val tapBoxes = measureTaps(measurables, frame)
-        reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer })
+        reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer }, isLoaded)
         layout(constraints.minWidth, constraints.minHeight) {
             for (slot in placed) {
                 slot.layout.applyTo(slot.layer)
@@ -217,7 +221,8 @@ internal fun publishedFrame(
  * element another slot replaces, a missing geometry on a placement with no default box, a clip
  * that cannot be lifted off an unclipped slot, and a skewed frame (the slot's input and
  * semantics drop the skew). A slot that stops being declared is forgotten, so a problem that
- * returns is reported again.
+ * returns is reported again. A missing anchor is reported only once the pictures of the document
+ * are loaded: it can be an image that is not in the tree until then.
  */
 internal class SlotIssueReporter(
     private val onIssue: (SvgIssue) -> Unit,
@@ -229,6 +234,7 @@ internal class SlotIssueReporter(
         anchors: List<SpliceAnchor?>,
         frame: SlotFrame,
         placedLayers: Set<GraphicsLayer>,
+        isLoaded: Boolean,
     ) {
         val markers = declared.mapTo(HashSet()) { entry -> entry.markerId }
         reported.retainAll { problem -> problem.markerId in markers }
@@ -244,7 +250,7 @@ internal class SlotIssueReporter(
                 )
             } else if (marker in frame.spliced.consumedAnchors) {
                 warnConsumed(index, declared, anchors, frame.spliced.consumedAnchors.getValue(marker))
-            } else if (marker in frame.spliced.missingAnchors) {
+            } else if (isLoaded && marker in frame.spliced.missingAnchors) {
                 warn(
                     SlotProblem(marker, SlotProblemKind.MissingAnchor),
                     SvgIssue(

@@ -263,6 +263,25 @@ dedups by the key above, and calls the §3 walk per distinct key.
   so the unloaded tree has the same runs. Keying on the document, not on
   `prepared`, also stops the unloaded→loaded swap from double-reporting.
 
+#### Amendment — 2026-12-24
+
+The decision above is kept as written. In `Vektor()` and `rememberSvgPainter`
+the report now projects the source of the drawing on screen,
+`prepareSvgUnloaded(preparation.source).tree`: the document with its loaded
+pictures, or with a stand-in for each picture still loading. Steps 10 and 11
+of the checklist change with it.
+
+- **Why the old reason no longer holds.** The state that `producePreparedSvg`
+  returns is remembered per document. It belongs to the document given from
+  its first composition on, and never holds the tree of the previous one.
+- **Why not the bare document.** The projection memo gives the issues of a
+  subtree only when it projects that subtree for the first time. A silent
+  projection of a document with unresolved pictures would take the "image not
+  loaded" issue away from the load that has to report it.
+- **What stays.** The effect is keyed on `(document, fontResolver)` and not on
+  the prepared tree, so a document is reported once per resolver and the
+  unloaded→loaded swap does not repeat it. The projection stays silent.
+
 ### 5 — Plumbing: one defaulted parameter, threaded beside the measurer
 
 Every public entry point gains `fontResolver: FontResolver? = null`. In the
@@ -336,6 +355,24 @@ actually rasterized a nested SVG**, so it is a load key only then:
   document re-loads on every recomposition, so it must be stable (§7).
 - **Diagnostics.** Font misses inside a nested SVG are silent: the inner
   `rasterize`'s issues are dropped, like all its other issues.
+
+#### Amendment — 2026-12-24
+
+The decision above is kept as written, except how Compose holds the prepared
+document. `producePreparedSvg` no longer uses `produceState`: it remembers one
+state per document, whose first value is a projection without the pictures
+still loading, and a `LaunchedEffect` runs the load. Where §5, §7 and Q3 say
+`produceState`, read this load.
+
+- **Why.** The value of `produceState` outlives its keys, so the previous
+  document stayed on screen until the load of the new one ended.
+- **What stays.** The font key rule: `fontResolver` is a key of the load only
+  while the last load rasterized a nested SVG. When that key turns on after the
+  first load, the inputs equal the last load's and the load is skipped, so
+  there is still no double load. Each document still has one font report (§4).
+- **What is new.** An edited document shows the pictures of the last load until
+  its own load ends. When an edit and a new font resolver arrive together, a
+  nested SVG picture therefore keeps the old fonts until then.
 
 ### 6 — Targets
 

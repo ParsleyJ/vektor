@@ -84,6 +84,16 @@ any artifact publishing happen separately.
 - A cancelled asset load stops once its `AssetResolver` returns, even when the
   resolver ignores cancellation. Changing a `Vektor` or `rememberSvgPainter`
   document no longer lets the previous document's late load replace the new one.
+- `Vektor(document, …)` and `rememberSvgPainter` draw a new document at once. The previous
+  drawing no longer stays until the new document's pictures are loaded, and an edit keeps the
+  pictures that are already loaded on screen. The intrinsic size of the painter follows too.
+- `Vektor(document, …)` and `rememberSvgPainter` project an unchanged document once, not on
+  every recomposition of the caller.
+- `Vektor(document, …)` and `rememberSvgPainter` no longer report a picture as not loaded while
+  it is still loading. If the load fails, the issues arrive once, when it ends.
+- The slots of `Vektor(document, …)` stay on their elements when the document changes. The
+  warning for a slot whose element is not in the painted tree now comes when the pictures of
+  the document are loaded.
 - Re-projection after an edit no longer reuses stale output for an unchanged element.
   This happened under an ancestor whose `transform` changed, or after the root `viewBox` changed.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.

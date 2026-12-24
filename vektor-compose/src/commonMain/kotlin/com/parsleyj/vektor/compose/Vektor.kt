@@ -64,19 +64,18 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
 /**
  * Compose entry point — draw [document] into a [Canvas].
  *
- * `<image>` assets resolve asynchronously through the [VektorRasterizer.prepareSvg] seam
- * (load + projection): the document renders immediately (seeded by
- * [VektorRasterizer.prepareSvgUnloaded] so unresolved images reserve their bounds and
- * paint nothing), and a [produceState] keyed on [document] +
- * [assetResolver] swaps in the loaded, prepared
- * document when its asset load completes. Documents without images
- * resolve to the same instance and pay nothing.
+ * The first frame of a [document] shows that document, also when it replaces another one. Its
+ * `<image>` assets resolve asynchronously: an image that is still loading reserves its bounds and
+ * paints nothing, and the loaded pictures appear together when the load ends. Pictures that the
+ * last load decoded are drawn from the first frame when the new document refers to them too and is
+ * an edit of the last one or comes with an equal [assetResolver], so edits do not make them blink.
+ * With a new [assetResolver] and the same [document], the loaded pictures stay on screen until the
+ * new load ends.
  *
- * The prepared value (carrying the projected `Renderable` tree) is
- * memoized on the same keys: recompositions that supply the same
- * [document] instance pay no re-projection
- * cost. When [document] changes identity (e.g. after mutation via the
- * document API), it is re-prepared from the root.
+ * The projected `Renderable` tree is memoized on [document]: recompositions that supply the same
+ * instance pay no re-projection cost, and a load projects again only when it changed a picture.
+ * When [document] changes identity (e.g. after mutation via the document API), it is projected
+ * from the root.
  *
  * The prepared tree holds **viewBox-space** renderables. The viewBox→canvas
  * fit is computed per frame inside the draw lambda by [composeContentFit]
@@ -123,13 +122,15 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
  *   - any other string: used verbatim, overriding the document's title/desc.
  * @param assetResolver maps `<image>` hrefs to encoded bytes. The default
  *   handles `data:` URIs only; chain a custom resolver for files/network.
- *   Pass a remembered/stable instance: the resolver keys the prepared memo,
- *   so an instance created inline in composition re-projects the document on
+ *   Pass a remembered/stable instance: the resolver keys the asset load,
+ *   so an instance created inline in composition loads the pictures again on
  *   every recomposition.
  * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
  *   so a callback swapped mid-load still receives that load's issues.
+ *   An image that is still loading gives no issue. A slot whose element is not in the painted
+ *   tree is reported when the load of [document] ends, any other slot problem at once.
  *   Defaults to dropping them.
  * @param viewState the zoom and pan applied after the content fit, and the geometry queries
  *   (template to screen and back, each slot's screen transform and bounds) that place host
@@ -218,31 +219,31 @@ public fun Vektor(
                 }
             }
         }
-    // produceState is keyed on (document, assetResolver) — NOT onIssue — so a fresh onIssue with those
-    // keys unchanged leaves the IN-FLIGHT prepareSvg reporting to the OLD
+    // The load is keyed on (document, assetResolver) — NOT onIssue — so a fresh onIssue with those
+    // keys unchanged leaves the IN-FLIGHT load reporting to the OLD
     // callback. rememberUpdatedState yields a State whose .value tracks the
-    // latest onIssue WITHOUT re-keying produceState (no extra recomposition,
+    // latest onIssue WITHOUT re-keying the load (no extra recomposition,
     // no asset re-load). Passing currentOnIssue as an ARGUMENT would freeze
-    // the value read at call time — a prepareSvg suspended across an A→B swap
+    // the value read at call time — a load suspended across an A→B swap
     // would still emit to A — so every emitting path below gets liveOnIssue,
     // a stable wrapper that re-reads the state at EMISSION time.
     val currentOnIssue by rememberUpdatedState(onIssue)
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
+    // One seam: project + load. The projection always belongs to `document`: it is made in the
+    // composition that brings the document, without the pictures that are still loading, and
+    // replaced when their load ends. Keyed on what it depends on and nothing else, so a resize
+    // never re-projects.
+    val preparation by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
+    val prepared = preparation.prepared
+    val viewBox = prepared.viewBox
     if (fontResolver != null) {
         LaunchedEffect(document, fontResolver) {
-            reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
+            // Projects the source already on screen: projecting the bare document here would leave the
+            // issues of its unresolved pictures in the projection memo, and the load would not give them.
+            val tree = VektorRasterizer.prepareSvgUnloaded(preparation.source).tree
+            reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
         }
     }
-    // One seam: load + project, async. Seeded with the synchronous projection
-    // of the UNLOADED document so frame 0 draws the document immediately
-    // (unresolved images reserve their bounds), then prepareSvg swaps in the
-    // loaded version when its asset load completes. Keyed on everything the
-    // projection depends on — the document and asset resolver — and nothing
-    // else, so a resize
-    // never re-projects. The font resolver joins the keys only when the last
-    // load rasterized a nested-SVG <image>.
-    val prepared by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
-    val viewBox = prepared.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
     val textMeasurer = rememberTextMeasurer()
@@ -449,6 +450,7 @@ public fun Vektor(
                     canvasTree = canvasTree,
                     fit = fit,
                     reporter = reporter,
+                    isLoaded = preparation.isLoaded,
                     tapTargets = tapTargets,
                     taps = {
                         for (link in links) {
