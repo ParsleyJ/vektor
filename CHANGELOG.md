@@ -67,6 +67,11 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- SVG issue messages and strict parse errors now cut long values from the file at 60
+  characters and leave out the encoded data of a data URI, such as the bytes of an image.
+  Text in a data URI that is not encoded (SVG or CSS source), or that follows a scheme
+  written with CSS escapes, can still show in pieces of up to 60 characters. The names in
+  `unsupportedFeatures()` and in the error for an unknown page are cut in the same way.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid

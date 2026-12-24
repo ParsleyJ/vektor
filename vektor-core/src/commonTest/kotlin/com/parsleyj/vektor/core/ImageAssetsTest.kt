@@ -203,6 +203,25 @@ class ImageAssetsTest {
         }
 
     @Test
+    fun `failed image decodes report the media type and length without the payload`() =
+        runTest {
+            val href = "data:image/png;base64," + "PRIVATE0".repeat(25_000)
+            val failing =
+                object : ImageDecoder {
+                    override suspend fun decode(bytes: ByteArray): DecodedImage? = null
+                }
+            for (doc in listOf(imageDocument(href), patternDocument(href), feImageDocument(href))) {
+                val issues = mutableListOf<SvgIssue>()
+                assertSame(doc, loadAssets(doc, DataUriAssetResolver(), failing) { issues += it })
+                val message = issues.single().message
+                assertTrue(message.length <= 300, "decode warning has ${message.length} characters")
+                assertTrue("PRIVATE" !in message)
+                assertTrue("data:image/png (${href.length} characters)" in message)
+                assertTrue("did not decode" in message)
+            }
+        }
+
+    @Test
     fun `nested svg-in-image flows to the decoder instead of being rejected`() =
         runTest {
             val doc =
@@ -552,14 +571,14 @@ class ImageAssetsTest {
         return failure
     }
 
-    private fun imageDocument(): SvgDocument =
+    private fun imageDocument(href: String = pngDataUri): SvgDocument =
         Build.document {
             svg(viewBox = null) {
-                image(href = pngDataUri, x = 0f, y = 0f, width = 4f, height = 4f)
+                image(href = href, x = 0f, y = 0f, width = 4f, height = 4f)
             }
         }
 
-    private fun patternDocument(): SvgDocument =
+    private fun patternDocument(href: String = pngDataUri): SvgDocument =
         SvgDocument.fromRoot(
             Build.svg(
                 viewBox = null,
@@ -569,7 +588,7 @@ class ImageAssetsTest {
                             id = "pat",
                             tile =
                                 persistentListOf(
-                                    Build.image(href = ImageRef.Unresolved(pngDataUri), x = 0f, y = 0f, width = 10f, height = 10f),
+                                    Build.image(href = ImageRef.Unresolved(href), x = 0f, y = 0f, width = 10f, height = 10f),
                                 ),
                             width = Length(10f, LengthUnit.USER),
                             height = Length(10f, LengthUnit.USER),
@@ -578,7 +597,7 @@ class ImageAssetsTest {
             ),
         )
 
-    private fun feImageDocument(): SvgDocument =
+    private fun feImageDocument(href: String = pngDataUri): SvgDocument =
         Build.document {
             svg(viewBox = null) {
                 filter(
@@ -586,9 +605,9 @@ class ImageAssetsTest {
                     primitives =
                         persistentListOf(
                             FilterPrimitive.Image(
-                                href = pngDataUri,
+                                href = href,
                                 preserveAspectRatio = PreserveAspectRatio.DEFAULT,
-                                image = ImageRef.Unresolved(pngDataUri),
+                                image = ImageRef.Unresolved(href),
                             ),
                         ),
                 )

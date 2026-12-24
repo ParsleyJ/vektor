@@ -51,6 +51,9 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgVectorEf
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgVisibility
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgWordSpacing
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgWritingMode
+import com.parsleyj.vektor.parser.internal.inbound.svg.holdsDataUri
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueFragment
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
 
 /**
  * Reads an element's style surface — the presentation attributes plus
@@ -202,7 +205,9 @@ internal class StyleAttributeReader(
                 continue
             }
             val raw = attribute(handler.cssName) ?: continue
-            style = handler.apply(style, raw, "${handler.cssName}=\"$raw\"")
+            // An attribute is never a piece that a splitter cut out of a longer text.
+            val followsDataUri = false
+            style = handler.apply(style, raw, followsDataUri) { "${handler.cssName}=\"${raw.issueValue()}\"" }
         }
         return style
     }
@@ -225,9 +230,11 @@ internal class StyleAttributeReader(
 
     /**
      * Folds one declared value for a single presentation property onto a
-     * [Style]. [described] is the human-readable form used in warnings
-     * (`fill="red"` for a presentation attribute, `fill: red` for a
-     * style declaration), so one handler serves both surfaces.
+     * [Style]. [described] builds the bounded, human-readable form used in
+     * warnings (`fill="red"` for a presentation attribute, `fill: red` for a
+     * style declaration), so one handler serves both surfaces. With
+     * [followsDataUri] set (see [StyleDeclaration]) no piece of the value may
+     * be quoted either.
      *
      * Package-internal (not private) so that the package-level
      * [applyCssDeclarationsTo] can invoke handlers retrieved via
@@ -245,7 +252,7 @@ internal class StyleAttributeReader(
          * them normally. Defaults to `false` (a normal presentation property).
          */
         internal val cssOnly: Boolean = false,
-        internal val apply: (acc: Style, value: String, described: String) -> Style,
+        internal val apply: (acc: Style, value: String, followsDataUri: Boolean, described: () -> String) -> Style,
     )
 
     /**
@@ -258,7 +265,7 @@ internal class StyleAttributeReader(
         set: (Style, T?) -> Style,
         parse: (String) -> T?,
         cssOnly: Boolean = false,
-    ) = StyleDeclHandler(cssName, cssOnly) { acc, value, described ->
+    ) = StyleDeclHandler(cssName, cssOnly) { acc, value, _, described ->
         if (isInherit(value)) {
             set(acc, null)
         } else {
@@ -278,7 +285,7 @@ internal class StyleAttributeReader(
     private fun paintProp(
         cssName: String,
         set: (Style, Paint?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, described ->
+    ) = StyleDeclHandler(cssName) { acc, value, _, described ->
         if (isInherit(value)) {
             set(acc, null)
         } else {
@@ -304,7 +311,7 @@ internal class StyleAttributeReader(
     private fun urlRefProp(
         cssName: String,
         set: (Style, String?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, described ->
+    ) = StyleDeclHandler(cssName) { acc, value, _, described ->
         if (isInherit(value)) {
             set(acc, null)
         } else {
@@ -339,7 +346,7 @@ internal class StyleAttributeReader(
      * normal last-wins cascade (the longhands are registered after this handler).
      */
     private fun markerShorthandProp(cssName: String) =
-        StyleDeclHandler(cssName) { acc, value, described ->
+        StyleDeclHandler(cssName) { acc, value, _, described ->
             if (isInherit(value)) {
                 acc.copy(markerStart = null, markerMid = null, markerEnd = null)
             } else {
@@ -378,7 +385,7 @@ internal class StyleAttributeReader(
     private fun clipPathProp(
         cssName: String,
         set: (Style, ClipPathValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, described ->
+    ) = StyleDeclHandler(cssName) { acc, value, _, described ->
         if (isInherit(value)) {
             set(acc, null)
         } else if (isBasicShapeClip(value)) {
@@ -422,7 +429,7 @@ internal class StyleAttributeReader(
     private fun maskProp(
         cssName: String,
         set: (Style, MaskValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, described ->
+    ) = StyleDeclHandler(cssName) { acc, value, _, described ->
         if (isInherit(value)) {
             set(acc, null)
         } else {
@@ -464,7 +471,7 @@ internal class StyleAttributeReader(
     private fun filterProp(
         cssName: String,
         set: (Style, FilterValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, described ->
+    ) = StyleDeclHandler(cssName) { acc, value, followsDataUri, described ->
         if (isInherit(value)) {
             set(acc, null)
         } else if (value.trim().startsWith(CSS_URL_PREFIX)) {
@@ -485,7 +492,15 @@ internal class StyleAttributeReader(
         } else if (value.trim() == NONE_KEYWORD) {
             set(acc, null)
         } else {
-            val primitives = parseCssFilterFunctions(value, warn)
+            val primitives =
+                parseCssFilterFunctions(value) { message ->
+                    // [message] quotes a function name or an argument, which can be a piece of a data URI's payload.
+                    if (followsDataUri || value.holdsDataUri()) {
+                        warn("unreadable CSS filter function in or after a data URI; ignoring whole filter")
+                    } else {
+                        warn(message)
+                    }
+                }
             if (primitives == null) {
                 warnUnparseable(described)
                 set(acc, null)
@@ -495,8 +510,8 @@ internal class StyleAttributeReader(
         }
     }
 
-    private fun warnUnparseable(described: String) {
-        warn("could not parse $described; treating as unset")
+    private fun warnUnparseable(described: () -> String) {
+        warn("could not parse ${described()}; treating as unset")
     }
 }
 
@@ -529,9 +544,11 @@ internal fun applyCssDeclarationsTo(
         val handler = reader.lookupStyleHandler(decl.property)
         acc =
             if (handler != null) {
-                handler.apply(acc, decl.value, "${decl.property}: ${decl.value}")
+                handler.apply(acc, decl.value, decl.followsDataUri) {
+                    "${decl.property}: ${issueFragment(decl.value, decl.followsDataUri)}"
+                }
             } else {
-                warn("unknown style property '${decl.property}'; skipped")
+                warn("unknown style property '${issueFragment(decl.property, decl.followsDataUri)}'; skipped")
                 acc
             }
     }

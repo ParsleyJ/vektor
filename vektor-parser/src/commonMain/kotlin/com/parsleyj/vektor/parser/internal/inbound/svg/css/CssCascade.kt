@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueFragment
 
 // CSS cascade (split from CssStyleSheet.kt): specificity, selector
 // matching, and the presentation/author/inline/!important merge fold.
@@ -266,7 +267,7 @@ internal fun matchAndMerge(
                 if (decl.property in NODE_LEVEL_CSS_PROPERTIES) {
                     nodeLevelAcc[decl.property] = decl.value
                 } else {
-                    cascadeFolder.apply(decl.property, decl.value)
+                    cascadeFolder.apply(decl.property, decl.value, decl.followsDataUri)
                 }
             }
         }
@@ -279,7 +280,7 @@ internal fun matchAndMerge(
         if (decl.property in NODE_LEVEL_CSS_PROPERTIES) {
             nodeLevelAcc[decl.property] = decl.value
         } else {
-            inlineFolder.apply(decl.property, decl.value)
+            inlineFolder.apply(decl.property, decl.value, decl.followsDataUri)
         }
     }
     style = inlineFolder.result()
@@ -293,7 +294,7 @@ internal fun matchAndMerge(
                 if (decl.property in NODE_LEVEL_CSS_PROPERTIES) {
                     nodeLevelAcc[decl.property] = decl.value
                 } else {
-                    importantFolder.apply(decl.property, decl.value)
+                    importantFolder.apply(decl.property, decl.value, decl.followsDataUri)
                 }
             }
         }
@@ -320,13 +321,14 @@ private class StyleCascadeFolder(
     fun apply(
         property: String,
         value: String,
+        followsDataUri: Boolean,
     ) {
         val handler = reader.lookupStyleHandler(property)
         acc =
             if (handler != null) {
-                handler.apply(acc, value, "$property: $value")
+                handler.apply(acc, value, followsDataUri) { "$property: ${issueFragment(value, followsDataUri)}" }
             } else {
-                warn("unknown style property '$property'; skipped")
+                warn("unknown style property '${issueFragment(property, followsDataUri)}'; skipped")
                 acc
             }
     }

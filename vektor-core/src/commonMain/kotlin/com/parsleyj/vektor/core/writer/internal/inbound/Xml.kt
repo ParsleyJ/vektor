@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.internal.domain.issueValue
 
 /** A named attribute in the writer's ordered XML output. */
 internal data class XmlAttribute(
@@ -40,7 +41,7 @@ internal class WriteScope {
             if (id == null) {
                 "<$element>"
             } else {
-                "<$element $ID_ATTRIBUTE=\"$id\">"
+                "<$element $ID_ATTRIBUTE=\"${id.issueValue()}\">"
             }
         issues += SvgIssue(Severity.Warning, "writeSvg: $label $what", source = null)
     }
@@ -119,7 +120,7 @@ private fun writable(
 
             else -> null
         }
-    problem?.let { scope.unsupported(element, null, "drops attribute '$name': it $it") }
+    problem?.let { scope.unsupported(element, null, "drops attribute '${name.issueValue()}': it $it") }
     return problem == null
 }
 
@@ -150,7 +151,7 @@ private fun xmlChars(
     }
     val clean = out.toString()
     if (clean != s) {
-        scope.unsupported(element, null, "replaces characters outside XML 1.0 in '$where' with U+FFFD")
+        scope.unsupported(element, null, "replaces characters outside XML 1.0 in '${where.issueValue()}' with U+FFFD")
     }
     return clean
 }

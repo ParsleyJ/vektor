@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
@@ -344,7 +345,7 @@ internal object TextFlattening {
                         onIssue.report(
                             SvgIssue(
                                 Severity.Warning,
-                                "tref cycle detected: '${run.href}' is already being resolved",
+                                "tref cycle detected: '${run.href.issueValue()}' is already being resolved",
                                 null,
                             ),
                         )
@@ -601,7 +602,7 @@ internal object TextFlattening {
                         onIssue.report(
                             SvgIssue(
                                 Severity.Warning,
-                                "tref cycle detected: '${run.href}' is already being resolved",
+                                "tref cycle detected: '${run.href.issueValue()}' is already being resolved",
                                 null,
                             ),
                         )
@@ -694,7 +695,7 @@ internal object TextFlattening {
             onIssue.report(
                 SvgIssue(
                     Severity.Info,
-                    "textPath href '#$href' did not resolve to a <path>; laying child runs on straight baseline",
+                    "textPath href '#${href.issueValue()}' did not resolve to a <path>; laying child runs on straight baseline",
                     null,
                 ),
             )

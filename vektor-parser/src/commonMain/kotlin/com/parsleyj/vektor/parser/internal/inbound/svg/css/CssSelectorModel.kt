@@ -136,11 +136,13 @@ internal data class Specificity(
  * @property property the longhand CSS property name, trimmed.
  * @property value the declaration value, trimmed (without any `!important`).
  * @property important `true` when the declaration was marked `!important`.
+ * @property followsDataUri as in [StyleDeclaration.followsDataUri].
  */
 internal data class CssDeclaration(
     val property: String,
     val value: String,
     val important: Boolean,
+    val followsDataUri: Boolean,
 )
 
 /**

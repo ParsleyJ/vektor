@@ -11,6 +11,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFirstNumber
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumberList
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
 
@@ -120,7 +121,7 @@ private fun parseTextRuns(
                     else -> {
                         ctx.recordIssue(
                             Severity.Info,
-                            "skipping <${ctx.pull.name}> inside <$parentName>",
+                            "skipping <${ctx.pull.name.issueName()}> inside <$parentName>",
                             source = ctx.currentLoc(),
                         )
                         if (!ctx.pull.selfClose) {

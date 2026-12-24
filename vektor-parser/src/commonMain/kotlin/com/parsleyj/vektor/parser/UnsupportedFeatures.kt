@@ -20,7 +20,8 @@ private const val ELEMENT_FEATURE_PREFIX = "element:"
  *
  * ### Stable feature vocabulary
  * - `"element:<tag>"` — an unsupported or unknown SVG element by tag name
- *   (e.g. `"element:switch"`, `"element:foreignObject"`).
+ *   (e.g. `"element:switch"`, `"element:foreignObject"`). A tag name longer than
+ *   60 characters is abbreviated here too, because its issue message is.
  *
  * These strings are a **stable API surface** — consumers may compare, store,
  * or allowlist them across releases.

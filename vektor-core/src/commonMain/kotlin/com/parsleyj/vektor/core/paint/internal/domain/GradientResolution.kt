@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -198,7 +199,7 @@ internal sealed interface GradientTemplate {
                 ctx.onIssue.report(
                     SvgIssue(
                         Severity.Warning,
-                        "radialGradient url(#${ctx.refId}) has a negative radius; painting nothing",
+                        "radialGradient url(#${ctx.refId.issueValue()}) has a negative radius; painting nothing",
                         null,
                     ),
                 )

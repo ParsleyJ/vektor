@@ -40,7 +40,10 @@ public data class SourceLoc(
  * failures) have no source text to point at and carry `source = null`.
  *
  * @property severity how serious the issue is.
- * @property message human-readable description.
+ * @property message human-readable description. The library cuts a long value from
+ *   the file at 60 characters and leaves out the encoded data of a data URI. Text in a
+ *   data URI that is not encoded (SVG or CSS source), or that follows a scheme written
+ *   with CSS escapes, can still show in pieces of up to 60 characters.
  * @property source source location for parse-time issues, or `null` for runtime issues.
  */
 public data class SvgIssue(

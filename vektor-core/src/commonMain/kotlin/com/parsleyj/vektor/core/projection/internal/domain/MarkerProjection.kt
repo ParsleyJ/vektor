@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.MarkerOrient
 import com.parsleyj.vektor.core.model.MarkerUnits
 import com.parsleyj.vektor.core.model.NodeId
@@ -173,7 +174,7 @@ internal object MarkerProjection {
                 onIssue.report(
                     SvgIssue(
                         Severity.Error,
-                        "marker cycle detected: '$markerId' is already on the resolution chain; dropping placement",
+                        "marker cycle detected: '${markerId.issueValue()}' is already on the resolution chain; dropping placement",
                         source = null,
                     ),
                 )
