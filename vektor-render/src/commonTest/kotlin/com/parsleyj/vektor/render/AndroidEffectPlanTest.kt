@@ -2,6 +2,9 @@ package com.parsleyj.vektor.render
 
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.render.internal.domain.AndroidEffectPlan
+import com.parsleyj.vektor.render.internal.domain.ShadowGeometry
+import com.parsleyj.vektor.render.internal.domain.planAndroidEffect
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
