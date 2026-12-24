@@ -243,8 +243,8 @@ later code change restarts items 3 to 9 and the device runs it can affect.
 Taken as recommended: D2, D3, D4, D5, D6, D7, D10 and D11, all A. D5 follows the rule that the oracle
 is re-recorded only at phase boundaries, D10 the rule that a split must first show a violation the checks
 cannot express. D8 is A as well: the browser host is the evidence for Compose on JS, and the Karma failure
-is a recorded exception. D1 was ruled A, and so was D12, on 2026-12-24. Still open: **D9** (before the final
-evidence run).
+is a recorded exception. D1, D9 and D12 were ruled A on
+2026-12-24.
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
