@@ -75,10 +75,10 @@ class SingleIssueTest {
     @Test
     fun `a transform that is not applied gives a true message`() =
         runTest {
-            val units = """<rect style="transform:translate(10px)"/>"""
-            val expected = "could not parse transform: translate(10px); ignoring the declaration"
+            val units = """<rect style="transform:translate(10em)"/>"""
+            val expected = "could not parse transform: translate(10em); ignoring the declaration"
             assertEquals(listOf(expected), issues("<svg>$units</svg>").map { it.message })
-            assertEquals(listOf(expected), issues("<svg><style>rect{transform:translate(10px)}</style><rect/></svg>").map { it.message })
+            assertEquals(listOf(expected), issues("<svg><style>rect{transform:translate(10em)}</style><rect/></svg>").map { it.message })
             assertEquals(
                 listOf("unknown style property 'transform'; skipped"),
                 issues("""<svg><rect style="transform:scale(2)"/></svg>""", CssPolicy.None).map { it.message },

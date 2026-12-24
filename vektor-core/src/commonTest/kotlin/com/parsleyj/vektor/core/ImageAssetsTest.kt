@@ -56,6 +56,9 @@ class ImageAssetsTest {
         "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAF0lEQVR4nGP4z8CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
     private val pngDataUri = "data:image/png;base64,$pngBase64"
 
+    /** How a message names [pngDataUri]. */
+    private val shownDataUri = "data:image/png (${pngDataUri.length} characters)"
+
     // ---- DataUriAssetResolver --------------------------------------------------
 
     private val pg = BasicShapesProjectGeometry()
@@ -598,9 +601,9 @@ class ImageAssetsTest {
         runTest {
             val expected =
                 listOf(
-                    imageDocument() to "image href '$pngDataUri' did not resolve (offline); leaving unresolved",
-                    patternDocument() to "image href '$pngDataUri' did not resolve (offline); leaving unresolved",
-                    feImageDocument() to "feImage href '$pngDataUri' did not resolve (offline); primitive disabled",
+                    imageDocument() to "image href '$shownDataUri' did not resolve (offline); leaving unresolved",
+                    patternDocument() to "image href '$shownDataUri' did not resolve (offline); leaving unresolved",
+                    feImageDocument() to "feImage href '$shownDataUri' did not resolve (offline); primitive disabled",
                 )
             for (case in expected) {
                 val decoder = stubDecoder()
@@ -680,9 +683,9 @@ class ImageAssetsTest {
         runTest {
             val expected =
                 listOf(
-                    imageDocument() to "image href '$pngDataUri' resolved but did not decode (bad data); leaving unresolved",
-                    patternDocument() to "image href '$pngDataUri' resolved but did not decode (bad data); leaving unresolved",
-                    feImageDocument() to "feImage href '$pngDataUri' resolved but did not decode (bad data); primitive disabled",
+                    imageDocument() to "image href '$shownDataUri' resolved but did not decode (bad data); leaving unresolved",
+                    patternDocument() to "image href '$shownDataUri' resolved but did not decode (bad data); leaving unresolved",
+                    feImageDocument() to "feImage href '$shownDataUri' resolved but did not decode (bad data); primitive disabled",
                 )
             for (case in expected) {
                 val issues = mutableListOf<SvgIssue>()

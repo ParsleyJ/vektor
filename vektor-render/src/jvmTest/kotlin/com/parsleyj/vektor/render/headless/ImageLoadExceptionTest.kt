@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.ImageFormat
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -23,7 +24,6 @@ import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.util.Base64
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -162,12 +162,17 @@ class ImageLoadExceptionTest {
     private fun assertBrokenPictureLeftOut(doc: SvgDocument) {
         val resolver = FlakyResolver(failures = 0, picture = BROKEN_SVG.encodeToByteArray())
         repeat(2) {
-            val result = runBlocking { rasterizer.rasterize(doc, SIZE, background = Color.White, assetResolver = resolver) }
+            val result =
+                runBlocking {
+                    rasterizer.rasterize(doc, SIZE, background = Color.White, assetResolver = resolver, fontResolver = BROKEN_FONTS)
+                }
             val pixels = result.bitmap.toPixelMap()
             assertEquals(Color.White, pixels[16, 32], "the picture, on the left")
             assertEquals(Color.Green, pixels[48, 32], "the rest of the drawing, on the right")
-            val warning = result.issues.undecoded().single()
-            assertContains(warning, "image href 'logo.png' resolved but did not decode (")
+            assertEquals(
+                listOf("image href 'logo.png' resolved but did not decode (no font); leaving unresolved"),
+                result.issues.undecoded(),
+            )
         }
         assertEquals(2, resolver.calls, "the incomplete drawing is not remembered")
     }
@@ -205,10 +210,12 @@ private const val PICTURE_AND_RECT =
 private const val RED_PNG =
     "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC"
 
-/** The backend rejects a blur this large with an exception. */
+/** Red all over; its text needs a font from [BROKEN_FONTS], which ends the drawing. */
 private const val BROKEN_SVG =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="8" height="8">""" +
-        """<filter id="f"><feGaussianBlur stdDeviation="1e39"/></filter><rect width="8" height="8" filter="url(#f)"/></svg>"""
+        """<rect width="8" height="8" fill="red"/><text y="8" font-size="2" font-family="Brand">a</text></svg>"""
+
+private val BROKEN_FONTS = FontResolver { _, _, _ -> error("no font") }
 
 /** A document whose only content is [svg] as a full-size picture. */
 private fun svgPicture(svg: String): String {

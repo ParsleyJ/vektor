@@ -34,7 +34,7 @@ class UnreadableDeclarationTest {
                     "filter:" to listOf("blur(2px)", "nope(1)"),
                     "marker" to listOf("url(#m)", "square"),
                     "marker-start" to listOf("url(#m)", "square"),
-                    "transform" to listOf("translate(1 2)", "translate(10px)"),
+                    "transform" to listOf("translate(1 2)", "translate(10em)"),
                     "x" to listOf("3", "calc(1px)"),
                     "rx" to listOf("3", "oops"),
                 )
