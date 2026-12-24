@@ -130,3 +130,17 @@ Other notable mappings: `HardLight` → `ComposeBlendMode.Hardlight` (lowercase
   same group.
 - **`CascadeStyleTest` `assertSame` invariant is preserved.** Neither property
   is seeded in `Style.INITIAL`; unset nodes stay `null` through the cascade.
+
+## Amendment — 2026-12-24
+
+The known limitation above, a filtered group that ignores its `mix-blend-mode`, is
+lifted. When a group has both, `withGroupLayer` draws the filtered result into one more
+layer, which is composited with the group's opacity and blend mode. The effect inside it
+runs at full opacity, so the group's opacity applies once.
+
+- The layer is limited by the clip only, not by the group's box: a filter that paints
+  transparent black reaches beyond that box.
+- A filtered group with `mix-blend-mode: normal` takes the same path as before and gets no
+  layer more.
+- A single shape that has both a `filter` and a `mix-blend-mode` still ignores the blend
+  mode: the projection puts the filter around the shape and leaves the blend mode inside.

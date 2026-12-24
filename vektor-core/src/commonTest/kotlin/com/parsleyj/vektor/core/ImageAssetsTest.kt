@@ -29,6 +29,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -66,6 +67,16 @@ class ImageAssetsTest {
         runTest {
             val bytes = DataUriAssetResolver().resolve("data:image/svg+xml,%3Csvg%3E%20ok").let { checkNotNull(it) }
             assertEquals("<svg> ok", bytes.decodeToString())
+        }
+
+    @Test
+    fun `data uri preserves unicode runs around escapes and handles incomplete endings`() =
+        runTest {
+            val resolver = DataUriAssetResolver()
+            val prefix = "data:image/svg+xml,"
+            assertNull(resolver.resolve("${prefix}abc%4"))
+            assertContentEquals("abc\uD83D".encodeToByteArray(), resolver.resolve("${prefix}abc\uD83D"))
+            assertContentEquals("<svg>😀 é</svg>".encodeToByteArray(), resolver.resolve("$prefix<svg>😀%20é</svg>"))
         }
 
     @Test

@@ -121,6 +121,20 @@ internal class FontMatchingTest {
             assertTrue("Masked" in issues.single().message)
         }
 
+    @Test
+    internal fun `pattern tile content participates in warnings`() =
+        runTest {
+            val tile = """<text font-family="%s">A</text>"""
+            val issues =
+                warnings(
+                    """<pattern id="p" width="1" height="1">${tile.replace("%s", "Tiled")}</pattern>
+            <pattern id="s" width="1" height="1">${tile.replace("%s", "Stroked")}</pattern>
+            <rect width="50" height="50" fill="url(#p)" stroke="url(#s)"/>""",
+                )
+            assertEquals(2, issues.size, issues.toString())
+            assertTrue("Tiled" in issues[0].message && "Stroked" in issues[1].message, issues.toString())
+        }
+
     private suspend fun warnings(body: String): List<SvgIssue> {
         val doc = VektorParser.parse("""<svg viewBox="0 0 50 50">$body</svg>""").doc
         val resolver = fontResolverOf(mapOf("Known" to FontFamily.Monospace, "sans-serif" to FontFamily.Serif))

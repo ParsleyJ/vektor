@@ -29,6 +29,12 @@ class PatternBrushTest {
 private fun nestedBitmapWidth(outer: Rect): Int {
     var nestedScale = 0f
     val recorder = TreeRenderer { _, _, _, _, _, initialAmbientScale -> nestedScale = initialAmbientScale }
-    patternBrush(ResolvedPaint.Pattern(persistentListOf(), outer, Affine.identity(), alpha = 1f), renderScale = 3f, recorder)
+    patternBrush(
+        ResolvedPaint.Pattern(persistentListOf(), outer, Affine.identity(), alpha = 1f),
+        renderScale = 3f,
+        recorder,
+        textMeasurer = null,
+        fontResolver = null,
+    )
     return patternTileGeometry(Rect(0f, 0f, 10f, 10f), Affine.identity(), nestedScale).bitmapWidth
 }

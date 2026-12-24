@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  * The defect this pins (four short-circuits, now removed):
  * 1. `loadAssets` skipped `SvgPattern.tile` → the tile image stayed
  *    [com.parsleyj.vektor.core.ImageRef.Unresolved].
- * 2. `projectTileChild` returned `null` for `SvgImage` → tile was empty.
+ * 2. The tile projection returned `null` for `SvgImage` → tile was empty.
  * 3. The pattern painted nothing → the filled rect stayed background (white).
  *
  * The test asserts that pixels inside the filled rect are NOT all white.

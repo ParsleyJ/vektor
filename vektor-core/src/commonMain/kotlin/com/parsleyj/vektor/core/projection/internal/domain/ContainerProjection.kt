@@ -79,7 +79,7 @@ internal object ContainerProjection {
                 if (svgViewBox == null) {
                     null
                 } else {
-                    resolved.viewportFill?.let { fill -> resolveViewportFill(fill, resolved.viewportFillOpacity, scope) }
+                    resolved.viewportFill?.let { fill -> resolveViewportFill(fill, resolved.viewportFillOpacity, svgViewBox, scope) }
                 },
             viewportRect = svgViewBox,
             mask = layers.mask,
@@ -235,8 +235,7 @@ private fun unionMappedBounds(children: List<Renderable>): Rect =
  * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`
  * container through the paint owner, [PaintProjection.projectPaint].
  *
- * `viewport-fill` is a document-level paint with no element style and no element
- * bbox, so the three arguments the style-driven façades ([PaintProjection.projectFill])
+ * `viewport-fill` is a document-level paint with no element style, so the three arguments the style-driven façades ([PaintProjection.projectFill])
  * would derive are supplied directly here:
  *
  * - `currentColor` = [SvgInitialValues.COLOR] (black). Defensive: the cascade
@@ -244,7 +243,8 @@ private fun unionMappedBounds(children: List<Renderable>): Rect =
  *   to [Paint.Solid] of the element's own cascaded `color` before this function is
  *   called, so the sentinel only survives when the cascade was bypassed (e.g.
  *   `IdentityCascadeStyle`).
- * - `bounds` = a zero-area rect (objectBoundingBox units have no box to map).
+ * - `bounds` = [viewport], the rectangle the paint covers (the box that
+ *   objectBoundingBox units map onto).
  * - `visited` = empty (this is the head of a paint-reference chain).
  *
  * [viewportFillOpacity] rides in as the composed alpha. Returns `null` — no
@@ -256,6 +256,7 @@ private fun unionMappedBounds(children: List<Renderable>): Rect =
 private fun resolveViewportFill(
     fill: Paint,
     viewportFillOpacity: Float,
+    viewport: Rect,
     scope: ProjectionScope,
 ): ResolvedPaint? {
     val resolved =
@@ -263,7 +264,7 @@ private fun resolveViewportFill(
             paint = fill,
             currentColor = SvgInitialValues.COLOR,
             alpha = viewportFillOpacity,
-            bounds = Rect(0f, 0f, 0f, 0f),
+            bounds = viewport,
             references = ReferenceResolution(scope.doc, emptySet(), scope.onIssue),
         )
     return if (resolved == ResolvedPaint.None) {

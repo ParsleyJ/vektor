@@ -36,7 +36,8 @@ import kotlin.test.fail
 
 /**
  * Build a [SvgDocument] containing a `<pattern id="pat">` node (with
- * [tileChildren]) and a probe rect that references it via `fill="url(#pat)"`.
+ * [tileChildren]), the [definitions] its tile refers to, and a probe rect that
+ * references it via `fill="url(#pat)"`.
  * The rect occupies (10, 20, 40, 30) so OBB assertions match the [resolvePat]
  * default [bounds].
  */
@@ -51,6 +52,7 @@ internal fun docWithPattern(
     href: String? = null,
     id: String = "pat",
     tileChildren: List<SvgNode> = emptyList(),
+    definitions: List<SvgNode> = emptyList(),
 ): SvgDocument {
     val pat =
         Build.pattern(
@@ -73,7 +75,7 @@ internal fun docWithPattern(
             height = 30f,
             style = Style(fill = Paint.Ref(id)),
         )
-    return svgDocOf(pat, refRect, viewBox = Rect(0f, 0f, 200f, 100f))
+    return svgDocOf(*definitions.toTypedArray(), pat, refRect, viewBox = Rect(0f, 0f, 200f, 100f))
 }
 
 internal data class PatternResolution(

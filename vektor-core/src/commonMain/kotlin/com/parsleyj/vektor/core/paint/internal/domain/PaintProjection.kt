@@ -59,7 +59,7 @@ import kotlin.math.sqrt
  * Beneath the owner sit the per-server-type lowerings it calls — the gradient
  * `href` chain merge plus linear/radial geometry (`GradientResolution.kt`)
  * and the pattern tile pipeline (`PatternResolution.kt` →
- * [projectTileChildren]). Those are steps of this pipeline, not entry points:
+ * `BasicShapesProjectGeometry.projectTile`). Those are steps of this pipeline, not entry points:
  * reach them through [projectPaint].
  *
  * A stateless collaborator of `BasicShapesProjectGeometry` (the projection-stage
@@ -206,7 +206,7 @@ internal object PaintProjection {
      * site; style-driven callers derive it via [projectColorForCurrentColor],
      * while document-level paints with no element style (root `viewport-fill`)
      * pass [SvgInitialValues.COLOR]. [bounds] is the reference bbox for
-     * objectBoundingBox units (a zero-area rect where there is no element box),
+     * objectBoundingBox units (the viewport rectangle for `viewport-fill`),
      * and [ReferenceResolution.visited] is the paint-reference cycle guard threaded through nested
      * pattern tiles.
      */

@@ -72,6 +72,13 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Data URIs preserve unescaped emoji and other characters outside the Basic Multilingual Plane.
+- `viewport-fill` with a gradient or a pattern now paints the viewport. Before, it painted
+  nothing, and a gradient or pattern in bounding-box units also gave a misleading warning.
+- `mix-blend-mode` on a group that also has a `filter` is no longer ignored.
+- The content of a `<pattern>` tile is now drawn like the rest of the document. Text,
+  `clip-path`, `mask`, `filter`, markers, `paint-order`, `mix-blend-mode`, `display`,
+  `visibility` and `transform-origin` in a tile were silently ignored before.
 - Pattern content now has the right size under a `patternTransform` that scales or skews.
   Before, it was too small for its tile or cut off. The content of a tile larger than
   8192 pixels per side is no longer cut off either.

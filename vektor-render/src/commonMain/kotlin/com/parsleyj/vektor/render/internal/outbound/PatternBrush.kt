@@ -8,8 +8,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.TreeRenderer
@@ -30,7 +32,8 @@ private const val MAX_ENLARGEMENT = 2f
  *
  * [renderScale] is the accumulated device scale at the painted shape, including
  * the root fit and ancestor transforms. It selects the bitmap resolution.
- * [tileRenderer] draws the projected children into that bitmap once. The shader
+ * [tileRenderer] draws the projected children into that bitmap once, their text
+ * with [textMeasurer] and [fontResolver] as in the rest of the tree. The shader
  * places it using the tile origin and [ResolvedPaint.Pattern.transform], which
  * includes the bounding-box mapping for `patternUnits="objectBoundingBox"`.
  *
@@ -45,19 +48,20 @@ internal expect fun patternBrush(
     pattern: ResolvedPaint.Pattern,
     renderScale: Float,
     tileRenderer: TreeRenderer,
+    textMeasurer: TextMeasurer?,
+    fontResolver: FontResolver?,
 ): Brush
 
 /**
  * Draw [children] into a bitmap that holds exactly one tile. [renderScale] is
  * the device scale at the painted shape.
- *
- * Text in a tile is not supported: projection drops `<text>` from the tile, and
- * this drawing has no text measurer.
  */
 internal fun PatternTileGeometry.renderTile(
     children: List<Renderable>,
     renderScale: Float,
     tileRenderer: TreeRenderer,
+    textMeasurer: TextMeasurer?,
+    fontResolver: FontResolver?,
 ): ImageBitmap {
     val bitmap = ImageBitmap(bitmapWidth, bitmapHeight, ImageBitmapConfig.Argb8888)
     CanvasDrawScope().draw(
@@ -69,7 +73,7 @@ internal fun PatternTileGeometry.renderTile(
         scale(contentScaleX, contentScaleY, pivot = Offset.Zero) {
             // Nested patterns need the scale already applied outside their tree.
             val nestedScale = min(sqrt(contentScaleX * contentScaleY), MAX_ENLARGEMENT * renderScale)
-            tileRenderer.draw(this, children, null, null, null, nestedScale)
+            tileRenderer.draw(this, children, textMeasurer, fontResolver, null, nestedScale)
         }
     }
     return bitmap

@@ -134,7 +134,8 @@ not `Style.INITIAL`. Unit-test-only acceptance (ADR-0013).
 
 Non-inherited (SVG Tiny 1.2 §11.12); **root `<svg>` only** for now. The
 `Container` render-tree node carries an opacity-folded `viewportFill` paint and
-a `viewportRect`; the renderer fills that rect before drawing children. `null`
+a `viewportRect`; the renderer fills that rect before drawing children. Any
+paint works, and the rect is the bounding box of a gradient or pattern. `null`
 is the initial value *by design* (no non-null encoding of `none`).
 Unit-test-only acceptance (ADR-0013).
 

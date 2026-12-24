@@ -8,7 +8,6 @@ import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.forEachNode
 import com.parsleyj.vektor.render.AndroidEffectPlan
 import com.parsleyj.vektor.render.planAndroidEffect
 
@@ -99,8 +98,8 @@ internal fun androidDroppedFilterPrimitives(
 
 /**
  * Walk a projected [tree] and collect [androidDroppedFilterPrimitives] over
- * every [Container.effect] — including containers nested in children and in
- * mask content — deduplicated across the whole document.
+ * every [Container.effect] — including containers nested in children, in
+ * mask content and in pattern tiles — deduplicated across the whole document.
  *
  * This is the "once per dropped primitive per DOCUMENT" aggregation the
  * prepare-time reporting seam
@@ -112,7 +111,7 @@ internal fun collectAndroidDroppedFilterPrimitives(
     apiLevel: Int,
 ): List<String> {
     val dropped = LinkedHashSet<String>()
-    tree.forEachNode(descendMaskContent = true) { node ->
+    tree.forEachDrawnNode { node ->
         when (node) {
             is Container -> {
                 node.effect?.let { dropped += androidDroppedFilterPrimitives(it, apiLevel) }

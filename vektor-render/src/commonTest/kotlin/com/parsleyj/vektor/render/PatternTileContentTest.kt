@@ -1,0 +1,90 @@
+package com.parsleyj.vektor.render
+
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.core.geometry.Affine
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** What a pattern tile may hold besides plain shapes. The tile is 60 units wide and drawn twice, side by side. */
+class PatternTileContentTest {
+    @Test
+    fun textInATileIsDrawnInEveryRepeat() =
+        runTest {
+            val pixels = render(tile = """<text x="5" y="50" font-size="60">A</text>""")
+            val first = inkColumns(pixels, from = 0)
+            assertTrue(first.isNotEmpty(), "the tile draws its text")
+            assertEquals(first, inkColumns(pixels, from = TILE), "ink columns of the second repeat")
+        }
+
+    @Test
+    fun aClipPathOnATileChildCutsIt() =
+        runTest {
+            val pixels = render("""<clipPath id="c"><rect width="20" height="20"/></clipPath>""", red("""clip-path="url(#c)""""))
+            assertCut(pixels)
+        }
+
+    @Test
+    fun aMaskOnATileChildCutsIt() =
+        runTest {
+            val pixels = render("""<mask id="c"><rect width="20" height="20" fill="#fff"/></mask>""", red("""mask="url(#c)""""))
+            assertCut(pixels)
+        }
+
+    @Test
+    fun aFilterOnATileChildApplies() =
+        runTest {
+            val pixels = render("""<filter id="c"><feFlood flood-color="#00f"/></filter>""", red("""filter="url(#c)""""))
+            assertEquals(Color.Blue, pixels[10, 10])
+            assertEquals(Color.Blue, pixels[TILE + 40, 40])
+        }
+}
+
+private const val TILE = 60
+
+private fun red(attribute: String): String = """<rect width="60" height="60" fill="#f00" $attribute/>"""
+
+/** Red in the first 20 units of each repeat, nothing beyond. */
+private fun assertCut(pixels: PixelMap) {
+    for (repeat in listOf(0, TILE)) {
+        assertEquals(Color.Red, pixels[repeat + 10, 10])
+        assertEquals(Color.Transparent, pixels[repeat + 40, 40])
+    }
+}
+
+/** The columns of the repeat that starts at [from] with a pixel in them, counted from its left edge. */
+private fun inkColumns(
+    pixels: PixelMap,
+    from: Int,
+): List<Int> = (0 until TILE).filter { x -> (0 until TILE).any { y -> pixels[from + x, y].alpha > 0f } }
+
+private suspend fun render(
+    definitions: String = "",
+    tile: String,
+): PixelMap {
+    awaitSkiaRuntime()
+    val doc =
+        VektorParser
+            .parse(
+                """<svg viewBox="0 0 120 60">$definitions
+                   <pattern id="p" width="$TILE" height="$TILE" patternUnits="userSpaceOnUse">$tile</pattern>
+                   <rect width="120" height="60" fill="url(#p)"/></svg>""",
+            ).doc
+    val tree = VektorRasterizer.prepareSvgUnloaded(doc).canvasTree(Affine.identity())
+    val bitmap = ImageBitmap(2 * TILE, TILE)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(2f * TILE, TILE.toFloat())) {
+        VektorRasterizer.draw(this, tree, textMeasurer = testTextMeasurer())
+    }
+    return bitmap.toPixelMap()
+}
