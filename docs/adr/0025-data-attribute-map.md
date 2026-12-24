@@ -118,7 +118,8 @@ node.data["page"]                                   // direct read on a node
 
 **Invalidation.** A data edit goes through `setAttrInternal`, like any lens:
 it rebuilds the root spine and reuses the indices. The projection cost is
-bounded by §5. There is no document-wide invalidation and no defs-epoch bump.
+bounded by §5. There is no document-wide invalidation and no defs-epoch bump,
+unless the element is inside a definition or an `<feImage>` target (§5).
 
 ### 3 — `<use>` clones carry the `<use>`'s identity, including its data
 
@@ -172,23 +173,24 @@ What the cache sees:
   the projected output is identical. Zero misses would need a second,
   data-blind equality over all 26 classes, and it would be unsound for slots
   as shown above. It is rejected.
-- **Defs epoch (`computeDefsEpochForDoc`).** The epoch folds each definition
-  node's `hashCode()`, so a data edit on a `color-…` gradient would bump it and
-  invalidate *every* cache entry. To prevent that, `DefsEpochAccumulator.visit`
-  hashes definitions with their **own** data stripped:
+- **Defs epoch (`computeDefsEpochForDoc`).** The epoch holds each definition
+  node and compares it by value, so a data edit on a `color-…` gradient would
+  change it and invalidate *every* cache entry. To prevent that,
+  `DefsEpochAccumulator` collects definitions with their **own** data stripped:
 
   ```kotlin
   if (node.data.isEmpty()) {
-      node.hashCode()
+      node
   } else {
-      node.withData(persistentMapOf()).hashCode()
+      node.withData(persistentMapOf())
   }
   ```
 
   This is sound because a definition's top-level data never reaches projection
   output (§3). Data on a definition's *descendants* (pattern, marker or mask
   content) still counts, because those nodes are projected, and a slot
-  predicate may read them.
+  predicate may read them. The epoch also holds the targets of `<textPath>`,
+  `<tref>` and `<feImage>`, without their own data.
   *Note:* the parser does not yet write `data-*` onto `<pattern>` tile children,
   since the tile is outside the document's node index, so the parser drops it
   (no parse failure). Restore it when the tile can be rewritten.
@@ -228,9 +230,10 @@ module and the compose module expose nothing new.
   `node.data[...]` or with `doc.get(id, Attributes.data(...))`.
 - One-attribute edits reuse the existing `set`/`get` lens API with no new
   verbs. Each edit costs one spine rebuild, like any other edit.
-- A data edit never bumps the defs epoch and never changes rendered pixels. It
-  does cost O(depth) memo misses. That is the deliberate price of keeping slot
-  nodes fresh, and it is documented here rather than optimised away.
+- A data edit never changes rendered pixels, and it bumps the defs epoch only
+  inside a definition or an `<feImage>` target (§5). Elsewhere it costs O(depth)
+  memo misses. That is the deliberate price of keeping slot nodes fresh, and it
+  is documented here rather than optimised away.
 - `<use>` clones present the use's identity triple: nodeId, id and data.
 - Post-parse data edits do not re-run CSS attribute selectors. This is the
   existing baked-cascade contract.

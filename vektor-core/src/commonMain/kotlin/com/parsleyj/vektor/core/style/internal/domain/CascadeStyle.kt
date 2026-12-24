@@ -144,7 +144,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
         return if (newRoot === doc.root) {
             doc
         } else {
-            SvgDocument.fromRoot(newRoot)
+            // The cascade changes styles only, so every id keeps its node.
+            SvgDocument.fromRoot(newRoot, doc.svgIdLazy)
         }
     }
 

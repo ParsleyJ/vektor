@@ -43,9 +43,9 @@ import kotlinx.atomicfu.locks.synchronized
  *   value equality, which traverses the subtree. The win materialises only
  *   when projection cost exceeds hashing cost (non-trivial clip-path
  *   resolution, gradient lookup, etc.).
- * - Correctness depends on [ProjectionKey.defsEpoch] changing whenever a
- *   referenced definition (`<clipPath>`, gradient) changes, even when the
- *   referencing subtree's value is stable. See [computeDefsEpochForDoc].
+ * - Correctness depends on [ProjectionKey.defsEpoch] changing whenever a node
+ *   that the subtree refers to by id changes, even when the subtree's own value
+ *   is stable. A new kind of reference must be added to [computeDefsEpochForDoc].
  * - A new projection input read from outside the subtree (an ancestor, the
  *   root, another element) needs its own key axis, or the cache serves a
  *   stale result when only that input changes.
@@ -171,11 +171,11 @@ internal class ProjectionCache(
  *   An unmodified node always produces the same post-cascade value → hit
  *   across document instances that share it.
  *
- * - [defsEpoch] — a document-wide integer that changes whenever any
- *   `<clipPath>`, `<linearGradient>`, or `<radialGradient>` definition
- *   changes (see [computeDefsEpochForDoc]). Ensures a referencing subtree
- *   that stays value-equal misses when only its referenced definition
- *   changed. Over-invalidation (epoch bumps for unrelated defs) is safe.
+ * - [defsEpoch] — every node that the projection of another node may read by
+ *   id (see [computeDefsEpochForDoc]), compared by VALUE, not by its hash.
+ *   Ensures a referencing subtree that stays value-equal misses when only a
+ *   node it refers to changed. Over-invalidation (a change of an unrelated
+ *   definition) is safe.
  *
  * - [viewportBucket] — the viewport-cull bucket, compared by VALUE.
  *   [ViewportBucket.None] for the no-cull path (a stable constant, so the key shape is
@@ -212,7 +212,7 @@ internal class ProjectionCache(
  * etc.) outweighs hashing cost.
  *
  * @property subtree post-cascade node being projected (value-equality axis).
- * @property defsEpoch document-wide definition version (value axis).
+ * @property defsEpoch the nodes of the document that others may read by id (value axis).
  * @property viewportBucket viewport-cull bucket (value axis);
  *   defaults to [ViewportBucket.None] so construction sites predating the
  *   cull stay on the no-cull path unchanged.
@@ -221,7 +221,7 @@ internal class ProjectionCache(
  */
 internal data class ProjectionKey(
     val subtree: SvgNode,
-    val defsEpoch: Int,
+    val defsEpoch: DefsEpoch,
     val viewportBucket: ViewportBucket = ViewportBucket.None,
     val parentCtm: Affine?,
     val rootViewBox: Rect?,

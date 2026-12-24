@@ -1,137 +1,295 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
+import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
+import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgDesc
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgEllipse
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgGraphic
+import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgPolygon
+import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.internal.domain.withData
+import com.parsleyj.vektor.core.style.FilterValue
 import kotlinx.collections.immutable.persistentMapOf
+import kotlin.concurrent.Volatile
 
 // The defs-epoch axis of the projection memo (split from
-// ProjectGeometry.kt): the one place that decides which document nodes are
-// "definitions" whose mutation must invalidate a referencing subtree's cache
-// entry. Owns no projection state — a pure function of the document.
+// ProjectGeometry.kt): the one place that decides which document nodes the
+// projection of ANOTHER node may read, so that their mutation invalidates the
+// reading subtree's cache entry. Owns no projection state — a pure function of
+// the document.
 
 /**
- * Derive a document-wide definition epoch — a coarse integer that changes
- * whenever any `<clipPath>`, `<linearGradient>`, or `<radialGradient>`
- * definition in [doc] changes. Used as the [ProjectionKey.defsEpoch] axis.
+ * The nodes that the projection of some other node may read by SVG id, as one
+ * immutable value: equal epochs mean that every such id resolves to an equal
+ * node, except for the node's own `data-*` map, which is left out. Used as the
+ * [ProjectionKey.defsEpoch] axis.
  *
- * Walks the document once, hashing every definition node encountered via
- * [combineDefHashes]. A mutated definition produces a new node value with
- * a different hash → different epoch → cache miss on any referencing subtree,
- * even when that subtree's own value is stable.
+ * Holds on to those nodes. They belong to the projected (post-cascade)
+ * document, which the key of the root's own cache entry holds whole; a node
+ * with data of its own is held as a copy without it. After a comparison an
+ * epoch may also hold one older list of definitions (see [equals]), but never
+ * another epoch, so no chain of versions builds up.
  *
- * Over-invalidation (epoch bumps when an unrelated definition changes) is
- * safe: it produces unnecessary recomputation, never stale results.
+ * The hash is computed once. A re-projection compares its epoch with the
+ * epoch of every entry it hits, and the cascade rebuilds the nodes, so equal
+ * epochs of two renders start without a common instance; [equals] therefore
+ * makes the two share one list after the first full comparison, and the next
+ * one is an identity check. Unequal epochs with the same hash are remembered
+ * for the same reason.
+ */
+internal class DefsEpoch(
+    nodes: List<SvgNode>,
+) {
+    private val hash: Int = nodes.hashCode()
+
+    /** Replaced only by an equal list (see [equals]), so the value never changes. */
+    @Volatile
+    private var nodes: List<SvgNode> = nodes
+
+    /** The last list that had the same hash and was not equal. */
+    @Volatile
+    private var unequal: List<SvgNode>? = null
+
+    override fun equals(other: Any?): Boolean {
+        if (other !is DefsEpoch) {
+            return false
+        }
+        val own = nodes
+        val theirs = other.nodes
+        if (own === theirs) {
+            return true
+        }
+        if (hash != other.hash || theirs === unequal) {
+            return false
+        }
+        val isEqual = own == theirs
+        if (isEqual) {
+            other.nodes = own
+        } else {
+            unequal = theirs
+        }
+        return isEqual
+    }
+
+    override fun hashCode(): Int = hash
+}
+
+/**
+ * Collect the [DefsEpoch] of [doc], in one walk:
+ * - every definition an id resolves to: `<clipPath>`, `<mask>`, `<marker>`,
+ *   `<linearGradient>`, `<radialGradient>`, `<pattern>`, `<solidColor>` and
+ *   `<filter>`;
+ * - the target of every `<textPath>`, `<tref>` and `<feImage href="#id">`,
+ *   whatever kind of node it is.
+ *
+ * [doc] is the document the projection reads: uses expanded, styles cascaded.
+ * A target therefore carries its inherited style. No reader looks at a
+ * target's ancestors.
+ *
+ * Over-invalidation is safe: a change of an unrelated definition, or of a part
+ * of a target that its reader ignores, causes unnecessary recomputation, never
+ * stale results. When the target of a `<textPath>` or `<tref>` is in a group
+ * that a `<use>` copies earlier in the document, its id resolves to the copy,
+ * whose node ids are new in every render: the cache then never hits, and the
+ * drawing is right.
  *
  * Called once per [com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry.invoke], not per node.
  */
-internal fun computeDefsEpochForDoc(doc: SvgDocument): Int {
-    val acc = DefsEpochAccumulator()
+internal fun computeDefsEpochForDoc(doc: SvgDocument): DefsEpoch {
+    val acc = DefsEpochAccumulator(doc)
     doc.walk { node -> acc.visit(node) }
     return acc.result()
 }
 
 /**
- * Accumulates a polynomial hash of definition nodes encountered during a
- * [SvgDocument.walk], producing a combined epoch integer via [result].
+ * Collects the nodes of a [DefsEpoch] during a [SvgDocument.walk] of [doc].
  *
  * Feed every node via [visit]; call [result] once when the walk is done.
  * Not reusable across walks.
  */
-private class DefsEpochAccumulator {
-    private var combined: Int = 0
+private class DefsEpochAccumulator(
+    private val doc: SvgDocument,
+) {
+    private val nodes: MutableList<SvgNode> = mutableListOf()
+    private val targetIds: MutableSet<String> = mutableSetOf()
 
     /**
-     * Fold [node] into the epoch if it is a definition node (`<clipPath>`,
-     * `<linearGradient>`, `<radialGradient>`); silently ignore all others.
-     * The exhaustive `when` ensures a new definition type forces a compile-time
-     * decision about whether it should affect the epoch.
+     * Collect [node] if it is a definition, and the targets it refers to if it
+     * is an element whose projection reads them. The exhaustive `when` forces a
+     * compile-time decision for a new node type.
      */
     fun visit(node: SvgNode) {
         when (node) {
-            // Definition nodes: a mutation to any of these must bump the epoch so
-            // referencing subtrees re-project with the updated definition.
-            // - clip-path / mask: coverage geometry changed.
-            // - gradient / pattern / solidColor: paint-server values changed.
-            // - filter: primitive parameters changed (stdDeviation, flood colour, …).
-            // - marker: children, viewport, or orient changed.
-            // When a new definition type is added, it belongs here so the epoch
-            // stays consistent with the cache correctness contract.
             is SvgClipPath,
             is SvgMask,
             is SvgLinearGradient,
             is SvgRadialGradient,
             is SvgPattern,
-            is SvgFilter,
             is SvgSolidColor,
             is SvgMarker,
-            -> combined = combineDefHashes(combined, defHash(node))
+            -> {
+                addDefinition(node)
+            }
 
-            // Non-definition nodes: their identity does not affect the epoch.
-            // <view> is definitional but NOT a paint/clip/filter definition:
-            // it only affects rendering when the document is entered by view-id (a
-            // separate path), so it does not participate in this paint-cache epoch.
+            is SvgFilter -> {
+                addDefinition(node)
+                addFragmentTargets(node.primitives)
+            }
+
+            is SvgText -> {
+                addRunTargets(node.runs)
+            }
+
+            // <use> is expanded before projection. <view> is definitional, but it
+            // only affects rendering when the document is entered by view id (a
+            // separate path).
             is SvgSvg,
             is SvgG,
             is SvgDefs,
             is SvgSymbol,
-            is SvgGraphic,
+            is SvgCircle,
+            is SvgRect,
+            is SvgEllipse,
+            is SvgLine,
+            is SvgPolygon,
+            is SvgPolyline,
+            is SvgPath,
+            is SvgImage,
             is SvgUse,
             is SvgView,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
-            -> Unit
+            -> {
+                Unit
+            }
+        }
+        // SvgStylable is a capability interface, not a sealed subtype narrowing.
+        if (node is SvgStylable) {
+            when (val filter = node.style.filter) {
+                is FilterValue.Inline -> addFragmentTargets(filter.primitives)
+
+                is FilterValue.Ref,
+                null,
+                -> Unit
+            }
         }
     }
 
-    /** Return the combined epoch for all visited definition nodes. */
-    fun result(): Int = combined
-}
+    /** The epoch of all visited nodes. */
+    fun result(): DefsEpoch = DefsEpoch(nodes)
 
-/**
- * The hash a definition contributes to the epoch. A definition's own `data-*`
- * map is excluded: it never reaches projection output (ADR-0025 §3), so editing
- * it must not invalidate every cache entry. Data on the definition's
- * descendants still counts, because those nodes are projected.
- */
-private fun defHash(node: SvgNode): Int {
-    val ownDataStripped =
-        if (node.data.isEmpty()) {
-            node
-        } else {
-            node.withData(persistentMapOf())
+    /**
+     * Collect the definition [node] if its id resolves to it: a definition
+     * without an id, or behind an earlier node with the same id, has no reader.
+     */
+    private fun addDefinition(node: SvgNode) {
+        val svgId = node.id
+        if (svgId != null && doc.elementsById[svgId] == node.nodeId) {
+            add(node)
         }
-    return ownDataStripped.hashCode()
+    }
+
+    /** Collect the paths and texts that [runs] refer to, at any depth. */
+    private fun addRunTargets(runs: List<SvgTextRun>) {
+        for (run in runs) {
+            when (run) {
+                is SvgTextRun.Text -> {
+                    Unit
+                }
+
+                is SvgTextRun.Tspan -> {
+                    addRunTargets(run.runs)
+                }
+
+                is SvgTextRun.Tref -> {
+                    addTarget(run.href)
+                }
+
+                is SvgTextRun.TextPath -> {
+                    addTarget(run.href)
+                    addRunTargets(run.runs)
+                }
+            }
+        }
+    }
+
+    /** Collect the document fragments that `<feImage>` [primitives] draw. */
+    private fun addFragmentTargets(primitives: List<FilterPrimitive>) {
+        for (primitive in primitives) {
+            when (primitive) {
+                is FilterPrimitive.Image -> {
+                    if (primitive.href.startsWith(FRAGMENT_PREFIX)) {
+                        addTarget(primitive.href.removePrefix(FRAGMENT_PREFIX))
+                    }
+                }
+
+                is FilterPrimitive.GaussianBlur,
+                is FilterPrimitive.DropShadow,
+                is FilterPrimitive.Flood,
+                is FilterPrimitive.ColorMatrix,
+                is FilterPrimitive.ComponentTransfer,
+                is FilterPrimitive.Offset,
+                is FilterPrimitive.Morphology,
+                is FilterPrimitive.ConvolveMatrix,
+                is FilterPrimitive.Blend,
+                is FilterPrimitive.Composite,
+                is FilterPrimitive.Merge,
+                is FilterPrimitive.DisplacementMap,
+                is FilterPrimitive.Tile,
+                is FilterPrimitive.DiffuseLighting,
+                is FilterPrimitive.SpecularLighting,
+                is FilterPrimitive.Turbulence,
+                -> {
+                    Unit
+                }
+            }
+        }
+    }
+
+    /** Collect the node that [svgId] resolves to, once however many elements refer to it. */
+    private fun addTarget(svgId: String) {
+        if (targetIds.add(svgId)) {
+            doc.nodeById(svgId)?.let(::add)
+        }
+    }
+
+    /**
+     * Collect [node] without its own `data-*` map, which never reaches
+     * projection output (ADR-0025 §3), so that editing it does not invalidate
+     * every cache entry. Data on the descendants still counts.
+     */
+    private fun add(node: SvgNode) {
+        nodes +=
+            if (node.data.isEmpty()) {
+                node
+            } else {
+                node.withData(persistentMapOf())
+            }
+    }
 }
-
-/** Multiplier for [combineDefHashes]' polynomial rolling hash. */
-private const val DEFS_HASH_PRIME: Int = 31
-
-/**
- * Fold [hash] into the running epoch [acc] via a polynomial rolling step.
- * Sensitive to both the set and the document-order of definition nodes,
- * so distinct definition sets do not accidentally produce the same epoch.
- */
-private fun combineDefHashes(
-    acc: Int,
-    hash: Int,
-): Int = DEFS_HASH_PRIME * acc + hash

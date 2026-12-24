@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.linearGradient
+import com.parsleyj.vektor.build.moveTo
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
@@ -12,6 +13,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
@@ -22,6 +24,8 @@ import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.svgDoc
+import com.parsleyj.vektor.testsupport.svgDocOf
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -30,14 +34,23 @@ import kotlin.test.assertTrue
 
 /**
  * ADR-0025 §5: a `data-*` edit is part of node equality, so it misses the
- * projection memo along the edited spine, but it never bumps the defs epoch
- * and never changes the projected render tree.
+ * projection memo along the edited spine. On a definition itself it does not
+ * bump the defs epoch, and it never changes the projected render tree.
  */
 class DataCacheTest {
     @Test
     fun `a data edit on a gradient leaves the defs epoch unchanged`() {
         val doc = gradientDocument()
         val edited = doc.set("grad", Attributes.data("slot"), "hero")
+        assertEquals(computeDefsEpochForDoc(doc), computeDefsEpochForDoc(edited))
+    }
+
+    @Test
+    fun `a data edit on the path of a textPath leaves the defs epoch unchanged`() {
+        val path = Build.path(id = "line") { moveTo(0f, 0f) }
+        val text = Build.text(runs = persistentListOf(SvgTextRun.TextPath(href = "line")))
+        val doc = svgDocOf(path, text)
+        val edited = doc.set("line", Attributes.data("slot"), "hero")
         assertEquals(computeDefsEpochForDoc(doc), computeDefsEpochForDoc(edited))
     }
 

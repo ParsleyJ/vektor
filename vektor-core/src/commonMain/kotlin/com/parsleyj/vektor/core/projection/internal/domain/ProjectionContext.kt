@@ -17,8 +17,8 @@ import com.parsleyj.vektor.core.style.VectorEffect
 internal class ProjectionContext(
     internal val doc: SvgDocument,
     internal val onIssue: IssueSink,
-    /** The document-wide definition version for this walk (cache key). */
-    internal val defsEpoch: Int,
+    /** The nodes that others may read by id, for this walk (cache key). */
+    internal val defsEpoch: DefsEpoch,
     /**
      * The viewport-cull bucket for this walk (cache key + cull operand).
      * [ViewportBucket.None] on the no-cull path; a
