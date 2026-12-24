@@ -13,10 +13,10 @@ Recorded 2026-12-13, before any refactor change.
 | Gradle | 9.8.2 (wrapper) |
 | Kotlin / AGP / Compose MP | 2.4.21 / 9.5.3 / 1.12.2 |
 | Koin / Konsist / coroutines | 4.2.1 / 1.0.0-beta.1 / 1.11.0 |
-| Xcode | 27.2 |
+| Xcode | 27.3 (27.2 at recording time) |
 | Android device | none attached at recording time; device runs use a phone over USB |
-| iOS device | none; simulator only |
-| Browser driver | none installed |
+| iOS device | **not verified**: an iPad mini (6th generation) is paired, nothing has run on it. The `iosApp` host started on a simulator (iPhone 17 Pro, iOS 26.5; `checkpoints/p5-2-design.md`) |
+| Browser | headless Chrome 159, driven by hand from the command line: both `webApp` distributions start and draw (`checkpoints/p5-2-design.md`) |
 
 Baseline builds come from a detached worktree at the baseline commit, included by absolute path; the candidate never resolves the baseline and vice versa.
 

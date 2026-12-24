@@ -20,10 +20,10 @@ import kotlin.test.assertNull
  *
  * **Wiring:**
  * - The cascade wires `overflow = own.overflow` (own-only, verified at
- *   `CascadeStyle.kt:393`) — so the non-inheritance tests and own-value preservation
+ *   `CascadeStyle.kt`) — so the non-inheritance tests and own-value preservation
  *   tests are regression guards.
  * - [ResolvedStyle.overflow] defaults null → [Overflow.HIDDEN] (verified
- *   at `ResolvedStyle.kt:108`) — the boundary-default test pins that.
+ *   at `ResolvedStyle.kt`) — the boundary-default test pins that.
  *
  * All tests here are regression guards that confirm the non-inherited contract
  * continues to hold. The end-to-end tests for this issue are in [ExpandUsesTest]

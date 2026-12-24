@@ -137,6 +137,9 @@ Cases:
   canvas px).
 - `text/default-and-explicit`: headless default measurer vs explicit
   instance vs explicit `null`, with and without text.
+- `corpus/resvg-suite`: every `.svg` of the resvg suite: parse issues in
+  order, element count, written text, writer issues, and whether the written
+  text reads back to the same text.
 
 Not covered:
 
@@ -272,8 +275,9 @@ how to compare two roots, which takes several alternating runs of each.
 ## Not covered yet
 
 Swift (iOS framework) and browser (JS/Wasm) consumers are to be added as
-compile-only probes. Runtime evidence for them is blocked: no iOS device and
-no browser driver on the recording host.
+compile-only probes. The `iosApp` host on a simulator and the `webApp` host in
+Chrome were started by hand (`../checkpoints/p5-2-design.md`); nothing has run
+on an iOS device yet.
 
 ## Notes
 

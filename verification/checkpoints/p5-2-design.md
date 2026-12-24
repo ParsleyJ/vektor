@@ -55,8 +55,8 @@ Why each group is still there, and where it should end. "Named for no phase" quo
 Totals: 138 move, 2 are deleted, 1 becomes private, none needs to become public. Only
 `AndroidEffectPlan` was a candidate for a named exception; the ruling on D1 moved it instead.
 
-**What the moves cost.** No friend access changes: the 11 core internals `vektor-build` uses
-(`config/konsist/edges.tsv`) are none of these. No `@PublishedApi` exists in core, build or render. The
+**What the moves cost.** No friend access changes: the 11 core internals `vektor-build` has
+rows for (`config/konsist/edges.tsv`) are none of these. No `@PublishedApi` exists in core, build or render. The
 path-keyed rules that follow the files:
 
 | Rule | Rows |
@@ -80,7 +80,7 @@ shows one file: `BuildTwinsProcessor.kt`, 3 lines added and 2 removed.
 | Conventions (`build-logic/…/convention.kmp-library.gradle.kts`) | Targets, `explicitApi()`, composition filter, per-module detekt | Unchanged; gate 1 covers it | Nothing |
 | Conformance | `ConformanceTraceabilityTest` over `docs/conformance/` | Green at every step | Nothing |
 | Test support (`vektor-test-support`, 6 files) | `api(kotlin.test)` from `commonMain` (`build.gradle.kts:48`) | Every consumer is a test source set | Record the edge as intended (`ownership-map.md` §8, B5) |
-| Architecture checks (`vektor-konsist`) | `FinalGateTest` is excluded from the default test task (`build.gradle.kts:28–43`) | Edge manifest and role checks run by default | Turn the gate on (S8) |
+| Architecture checks (`vektor-konsist`) | `FinalGateTest` runs in the default test task since S8 | Edge manifest, role and layout checks run by default | Nothing |
 | Replay and probes (`verification/`) | 7 replay cases, JVM link check, 16 perf workloads, edit microbenchmark | JVM only | Swift and browser probes are promised and absent (`verification/consumers/README.md`, "Not covered yet") |
 
 **Physical splits.** An artifact split has to show a forbidden dependency that the current checks let
@@ -89,29 +89,27 @@ artifact.
 
 | Candidate | What it would stop | Today | Verdict |
 |---|---|---|---|
-| Core edit kernels in their own artifact, to end the whole-module friend grant of `vektor-build` | A 12th core internal used by `vektor-build` | Already fails: the manifest lists the 11 allowed symbols and K-20 rejects others by import. A member call on an already imported type is the known blind spot (`ownership-map.md` §8, B1). | Defer. It would add a published artifact and move ABI to close one blind spot. |
+| Core edit kernels in their own artifact, to end the whole-module friend grant of `vektor-build` | A 12th core internal used by `vektor-build` | Fails when it is imported or named in full: the manifest lists 11 allowed symbols and K-20 rejects others. K-20 does not see constructor calls (`Build.kt` and `BuildDsl.kt` call 26 internal node constructors that have no row) or a member call on an already imported type (`ownership-map.md` §8, B1). | Defer. It would add a published artifact and move ABI to close one blind spot. |
 | Domain packages as Gradle modules | A domain file importing Compose or an adapter | Fails K-19 | Defer |
 | Test support without `api(kotlin.test)` | A production module inheriting a test library | No production consumer; a new edge fails K-20 | Defer |
 | Separate Compose slots artifact | Slots code reached from the plain painter | Same adapter by design (P5.1) | Defer |
 
 ## Gaps
 
-1. **The divergence ledger is empty** (`verification/alignment.md`), though two main commits after the
-   baseline are in this branch: `3348057f` (documentation) and `8684351a` (projection cache key). Replay
-   still passed after that merge, so no replay case sees the second one.
+1. **The divergence ledger** (`verification/alignment.md`) was empty, though two main commits after the
+   baseline were in this branch: `3348057f` (documentation) and `8684351a` (projection cache key). Replay
+   still passed after that merge, so no replay case sees the second one. **Filled** since: four rows.
 2. **Oracle revision.** The oracle and the performance baseline sit at `7ed9e393`. Two more core and
    render fixes are on their way to main, so the final comparison needs a new recording (D5).
 3. **Paint has no timing.** No perf workload draws a gradient, pattern, marker, mask or clip
-   (`verification/consumers/perf/…/Workloads.kt`, `SlotMatrix.kt`). S4 moves exactly that code.
+   (`verification/consumers/perf/…/Workloads.kt`, `SlotMatrix.kt`). S4 moves exactly that code. **Closed**
+   for gradients and patterns by `project/paint-servers` and `raster/paint-servers` (`PaintServers.kt`);
+   markers, masks and clips still have none.
 4. **Hit testing has no timing** either; `flattenedChords` (S1) serves only it.
 5. **Fonts, touch and disposal in a started host** have no recorded run on any target. Tests cover them,
    the applications do not.
-6. **Stale records.** `ownership-map.md` still said no role package exists, and named packages that were
-   never created; both were corrected on 2026-12-24 (S8). Still stale: the alignment
-   table lists Xcode 27.2 (now 27.3), no iOS device and no browser driver; both of the last two have
-   changed (see the checklist).
-   ADR-0034 is still "Proposed". `verification/consumers/README.md` does not mention the corpus replay
-   case and still says no browser driver exists.
+6. **Stale records.** `ownership-map.md`, the alignment table, the status of ADR-0034 and
+   `verification/consumers/README.md` described an earlier state. **Corrected** 2026-12-24 (S8).
 7. **Neutral wording.** Checkpoint notes under `verification/checkpoints/` and four ADRs carried working
    references that mean nothing to a reader of the repository. **Done** 2026-12-24 (S8).
 
@@ -131,7 +129,7 @@ back within a lane from the latest commit.
 | **S5** render: neutral decisions | Constants, `AndroidEffectGaps`, `AndroidEffectPlan`, the pure half of `EffectDegradation`; its `expect`/`actual` → outbound | 15 + 4 | `docs/filters.md:12, :77`; the KLIB dump under D1 | −23 | Low, once D1 is ruled | Revert |
 | **S6** render: platform drawing | Brushes, decoding, measurer, `ComposeInterop`, `PathTranslator`, `EncodeImage`, `MAX_QUALITY`; delete `documentFit` | 26 + 15 | K-07 :460; K-15 :18; `ARCHITECTURE.md:208–210` | −21 / −1 | Medium: `expect`/`actual` pairs on two platform source sets | Revert |
 | **S7** render: text and canvas renderer | The 7 files of the last inventory row | 8 + 10 | K-07 :465; detekt rows keep their file names; `ARCHITECTURE.md:206, :287–288` | −22 | Medium: hottest render path | Revert |
-| **S8** close | `FinalGateTest` joins `:vektor-konsist:test`; its task, exclusion and KDoc note go; ADR-0035's "legal until it is moved" sentence, ADR-0035 §2 on areas of one module sharing domain code, `docs/talkative-code.md:212–223`, `ownership-map.md`, ledger, alignment table, gap 7. **First part done 2026-12-24**, documents only: ADR-0035 §2 and its note on what K-19 does not see, a dated note over the ADR-0001 package table, `ownership-map.md`, gap 7. **Left**: the gate with its task, exclusion and KDoc note, the "legal until it is moved" sentence, `docs/talkative-code.md:212–223`, the ledger and the alignment table | `vektor-konsist/build.gradle.kts`, `FinalGateTest.kt`, documents | — | 0 / 0, and enforced from then on | Low | Revert |
+| **S8** close | `FinalGateTest` joins `:vektor-konsist:test`; its task, exclusion and KDoc note go; ADR-0035's "legal until it is moved" sentence, ADR-0035 §2 on areas of one module sharing domain code, `docs/talkative-code.md:212–223`, `ownership-map.md`, ledger, alignment table, gap 7. **Done 2026-12-24**, together with the two slot declarations of D12 | `vektor-konsist/build.gradle.kts`, `FinalGateTest.kt`, documents | — | 0 / 0, and enforced from then on | Low | Revert |
 
 ### Gate progression
 
@@ -199,17 +197,17 @@ the code is final. Times come from logs where there is one, otherwise the cell s
 |---|---|---|---|---|---|
 | 1 | Main merged, baseline moved, oracle re-recorded | Merge main; new detached baseline worktree with the resvg submodule; `replay.sh record`; new `DEFAULT_BASELINE`; ledger rows | Yes | The fixes still on their way to main | Replay compare about 20 s; record captures twice |
 | 2 | Baseline self-replay and negative controls | `replay.sh compare <baseline>`, `negative-controls.sh` | Yes | — | About 20 s each |
-| 3 | JVM and KLIB public API | `apiCheck`, plus an empty `*/api/*` diff against the baseline | Yes | One reviewed diff: D1 removes 18 KLIB rows | In gate 1 |
+| 3 | JVM and KLIB public API | `apiCheck`, plus an empty `*/api/*` diff against the baseline | Yes | Two reviewed diffs: D1 removes 18 KLIB rows, D12 renames one generated class in the JVM dump | In gate 1 |
 | 4 | Precompiled client linkage | `verification/consumers/link-check.sh <baseline> <candidate>` | Yes | — | No log |
 | 5 | Gate 1: unit tests, Konsist with the final gate, detekt, conformance | As in "Per-slice evidence" | Yes | — | 0.3–1.5 min warm |
-| 6 | Full check | `check -Pcomposition` | Yes, with one known failure: Compose on JS in Karma (106 of 172 in compose, 9 of 108 in samples) because Skia is not loaded | A fix, or a ruling that item 12 stands in | 1.5–3.5 min warm, 23 min cold |
+| 6 | Full check | `check -Pcomposition` | Yes, with one known failure: Compose on JS in Karma (106 of 172 in compose, 9 of 108 in samples) because Skia is not loaded | — (D8: item 12 stands in, the Karma failure is a recorded exception) | 1.5–3.5 min warm, 23 min cold |
 | 7 | JVM replay, headless | `replay.sh compare`, 7 cases, 9,403 corpus rows | Yes | — | About 20 s |
 | 8 | Slot suites and group stress | `*SlotSpliceTest`, `*SlotGeometryTest *SlotInputTest *SlotRecompositionTest`, `*SlotsReferenceSpreadTest`; the eight `splice/*` workloads | Yes | Layout with memo reuse has a benchmark only once P5.1's is merged; paint and input have counters, not times | Tests seconds; workloads in item 9 |
-| 9 | JVM performance | `verification/perf.sh`; `edit-bench.sh`; `RUN_PERF=1` `*PerfProbe*` | Yes, on an idle host | A gradient workload (D6) | 4–4.5 min per run |
+| 9 | JVM performance | `verification/perf.sh`; `edit-bench.sh`; `RUN_PERF=1` `*PerfProbe*` | Yes, on an idle host | — | 4–4.5 min per run |
 | 10 | iOS simulator | `iosSimulatorArm64Test` for every module, inside item 6; build, launch and screenshot of `iosApp` | Tests yes. Host app: **yes, tried** on this head, up to the catalog screen | A way to tap into a demo: the simulator command line cannot | In item 6; app about 1 min warm |
 | 11 | iOS device: launch, fonts, clipping, touch, frame times | `iosApp` on a device | **Possible, not tried.** An iPad mini (6th generation) is paired and available, one signing identity is valid and the project names a team | Someone to unlock it and accept the install; no automated test task exists for a device | No log |
 | 12 | Browsers, JS and Wasm host | Both `:webApp:*BrowserDistribution`s served locally and opened in pinned Chrome with the installed browser CLI | **Yes, tried by hand** on this head: both hosts start and draw | A small script that keeps the steps repeatable | Both distributions: under 3 min; the check itself seconds |
-| 13 | Render tests on Wasm | `:vektor-render:wasmJsBrowserTest`, disabled at `vektor-render/build.gradle.kts:109` | **Yes, tried:** 105 of 105 with the task turned on | D7 | 35 s warm |
+| 13 | Render tests on Wasm | `:vektor-render:wasmJsBrowserTest`, on by default since D7 | **Yes, tried:** 105 of 105 | — | 35 s warm |
 | 14 | Android API 31+ device: render and Compose | `-PandroidDeviceTests=true :vektor-render:connectedAndroidDeviceTest`, same for compose | **No: no device attached.** Ran before on API 35: render 105 of 105, compose 162 of 172 with the same 10 failures on the baseline | The phone over USB | No log |
 | 15 | Android performance | The perf workloads on that phone | No | The phone, and a runner: `perf.sh` is JVM only | No log |
 | 16 | Android API 24–30 | — | No. Device tests need API 31 | Ruled: reported "not verified" | — |
@@ -244,7 +242,9 @@ later code change restarts items 3 to 9 and the device runs it can affect.
 
 Taken as recommended: D2, D3, D4, D5, D6, D7, D10 and D11, all A. D5 follows the rule that the oracle
 is re-recorded only at phase boundaries, D10 the rule that a split must first show a violation the checks
-cannot express. D1 was ruled A. Still open: **D8** and **D9** (before the final evidence run).
+cannot express. D8 is A as well: the browser host is the evidence for Compose on JS, and the Karma failure
+is a recorded exception. D1 was ruled A, and so was D12, on 2026-12-24. Still open: **D9** (before the final
+evidence run).
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
@@ -259,6 +259,7 @@ cannot express. D1 was ruled A. Still open: **D8** and **D9** (before the final 
 | D9 | iOS device | **A:** use the paired iPad for launch, fonts, clipping, touch and frame times. **B:** simulator only, device reported "not verified". | **A,** by hand, with a written script. It closes the oldest open target. |
 | D10 | Physical splits | **A:** defer all four. **B:** pick one and make its case. | **A.** No forbidden dependency gets past today's checks except the friend-grant blind spot. |
 | D11 | The gate after it reaches zero | **A:** it joins the default test task and its separate task goes. **B:** it stays on request. | **A.** Otherwise the first stray `internal` declaration goes unnoticed. |
+| D12 | `DefaultVektorSlotScope` and `NoSlots`, the last two `internal` declarations outside a role package (`p5-1-design.md`, "Two declarations that stay") | **A:** make both `private` in `Vektor.kt` and accept one generated class renamed in the JVM dump, `ComposableSingletons$SlotKt` → `ComposableSingletons$VektorKt`. **B:** two named exceptions in the final gate. | **A.** The gate then has no exception. |
 
 ## Open
 

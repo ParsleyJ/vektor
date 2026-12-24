@@ -119,6 +119,9 @@ declarations in `Slot.kt`, and in the final gate's list, until their own decisio
 
 Neither publishes a frame or reads a hit, so frame publication and hit routing still share one package.
 
+*Note (2026-12-24):* decided. Both are now `private` in `Vektor.kt`, `SlotHost` receives the scope as a
+parameter, and the JVM dump lists `ComposableSingletons$VektorKt` instead of `ComposableSingletons$SlotKt`.
+
 ## Frame ownership
 
 - **Producer.** `SlotHostState.update` (`SlotHost.kt:95`), called inside `SlotHost`'s measure block
