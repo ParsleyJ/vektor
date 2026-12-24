@@ -70,6 +70,9 @@ any artifact publishing happen separately.
 - Transforms (also of gradients and patterns) and `points` now read packed numbers such
   as `10-20` and `.5.5`. Before, the whole transform was ignored and the shape stopped at
   the packed pair.
+- Transforms now accept units, in the attribute, in the CSS property and in gradients and
+  patterns: `px` in `translate` and in the centre of `rotate`, and `deg`, `rad`, `turn` and
+  `grad` for angles. Before, any unit caused the whole transform to be ignored.
 - A comma before the closing parenthesis of a transform, as in `translate(10,)`, now makes
   the whole transform invalid with a warning, like any other missing number.
 - `NaN`, `Infinity`, numbers too large to hold (`1e999`) and forms that are not SVG

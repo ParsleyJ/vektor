@@ -215,6 +215,65 @@ class TransformParserTest {
         assertEquals(Affine.translate(0.5f, 0.5f), parseSvgTransform("matrix(1 0 0 1 .5.5)"))
     }
 
+    // ---- units --------------------------------------------------------------
+
+    @Test
+    fun `px and deg give exactly the transform without units`() {
+        val accepted =
+            mapOf(
+                "translate(10px)" to "translate(10)",
+                "translate(10px,20)" to "translate(10,20)",
+                "translate(10 20px)" to "translate(10 20)",
+                "translate(-10.5px , +20PX )" to "translate(-10.5 , +20)",
+                "translate(1e3px 1E-1Px)" to "translate(1e3 1E-1)",
+                "rotate(45deg)" to "rotate(45)",
+                "rotate(-33.3DEG)" to "rotate(-33.3)",
+                "rotate(1e1deg)" to "rotate(1e1)",
+                "rotate(45deg 10px 20px)" to "rotate(45 10 20)",
+                "rotate(45, 10px, 20)" to "rotate(45, 10, 20)",
+                "rotate(45deg,10-20px)" to "rotate(45,10-20)",
+                "skewX(30deg)" to "skewX(30)",
+                "skewY( -30Deg )" to "skewY( -30 )",
+                "translate(40px,10px) rotate(10deg)" to "translate(40,10) rotate(10)",
+            )
+        for (form in accepted) {
+            val expected = parseSvgTransform(form.value).let(::assertNotNull)
+            assertEquals(expected, parseSvgTransform(form.key), form.key)
+        }
+    }
+
+    @Test
+    fun `rad turn and grad convert to degrees`() {
+        val accepted =
+            mapOf(
+                "rotate(3.1415927rad)" to "rotate(180)",
+                "rotate(-1.5707964RAD 10px 20)" to "rotate(-90 10 20)",
+                "skewX(0.7853982rad)" to "skewX(45)",
+                "skewY(0.7853982rad)" to "skewY(45)",
+                "rotate(-.25turn, 10, 20px)" to "rotate(-90, 10, 20)",
+                "rotate(25e-2Turn)" to "rotate(90)",
+                "skewX(0.125turn)" to "skewX(45)",
+                "skewY(0.125turn)" to "skewY(45)",
+                "rotate(100grad)" to "rotate(90)",
+                "rotate(-1e2GRAD)" to "rotate(-90)",
+                "skewX(50grad)" to "skewX(45)",
+                "skewY(50grad)" to "skewY(45)",
+                "translate(10px,20) rotate(0.5turn)" to "translate(10,20) rotate(180)",
+            )
+        for (form in accepted) {
+            val expected = parseSvgTransform(form.value).let(::assertNotNull)
+            assertAffineEquals(expected, parseSvgTransform(form.key))
+        }
+    }
+
+    @Test
+    fun `an angle too large to hold in degrees invalidates`() {
+        assertNotNull(parseSvgTransform("rotate(1e35turn)"))
+        assertNull(parseSvgTransform("rotate(1e38turn)"))
+        assertNull(parseSvgTransform("rotate(-1e38turn, 10, 20)"))
+        assertNull(parseSvgTransform("skewX(1e38rad)"))
+    }
+
     private fun assertAffineEquals(
         expected: Affine,
         actual: Affine?,

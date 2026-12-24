@@ -11,6 +11,7 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,9 +21,9 @@ import kotlin.test.assertTrue
 /**
  * Wiring coverage: the `transform=` attribute is extracted on the root
  * `<svg>` and every shape, fed through `parseSvgTransform`, and follows
- * the whole-attribute error policy (warn + identity). CSS `transform`
- * inside `style=""` is a different grammar and stays out of scope: it
- * falls into the unknown-style-property warn-and-ignore path.
+ * the whole-attribute error policy (warn + identity). The CSS `transform`
+ * property, inline or in a rule, and the transforms of gradients and
+ * patterns are read with the same grammar.
  */
 class TransformWiringParseTest {
     @Test
@@ -44,13 +45,49 @@ class TransformWiringParseTest {
     @Test
     fun `missing arguments and junk invalidate the entire transform with one warning`() =
         runTest {
-            for (args in listOf("10,", ",10", "10,,20", "10, ,20", "10px", "10-20x", "10e+")) {
-                val raw = "scale(2) translate($args)"
-                val result = VektorParser.parse("""<svg><circle r="1" transform="$raw"/></svg>""")
-                assertEquals(Affine.identity(), assertIs<SvgCircle>(result.doc.root.children[0]).transform, raw)
-                val issue = result.issues.single()
-                assertEquals(Severity.Warning, issue.severity)
-                assertEquals("""could not parse transform="$raw"; ignoring the attribute""", issue.message)
+            for (args in listOf("10,", ",10", "10,,20", "10, ,20", "10-20x", "10e+")) {
+                assertRefusedWithOneWarning("scale(2) translate($args)")
+            }
+        }
+
+    @Test
+    fun `a unit in the wrong place or an unknown one invalidates the entire transform with one warning`() =
+        runTest {
+            val refused =
+                listOf(
+                    "translate(10deg)",
+                    "translate(0deg)",
+                    "translate(10px 1turn)",
+                    "rotate(10px)",
+                    "rotate(0px)",
+                    "rotate(45 10deg 10)",
+                    "rotate(45deg 10px 10rad)",
+                    "skewX(10px)",
+                    "skewY(10px)",
+                    "scale(2px)",
+                    "scale(2 2deg)",
+                    "matrix(1 0 0 1 10px 20)",
+                    "translate(1em)",
+                    "translate(1e)",
+                    "translate(10%)",
+                    "translate(10mm)",
+                    "translate(10pxx)",
+                    "rotate(45degrees)",
+                    "rotate(45 deg)",
+                    "translate(10 px)",
+                    "translate(px)",
+                    "translate(10,px)",
+                    "rotate(deg)",
+                    "translate(10px-20px)",
+                    "translate(10px.5)",
+                    "translate(10px20)",
+                    "rotate(45deg+10 10)",
+                    "translate(10px,)",
+                    "translate(10px",
+                    "translate(10px) rotate(10px)",
+                )
+            for (raw in refused) {
+                assertRefusedWithOneWarning(raw)
             }
         }
 
@@ -108,14 +145,53 @@ class TransformWiringParseTest {
         }
 
     @Test
-    fun `css transform in style attribute is an unknown property`() =
+    fun `units work in the attribute the inline property and a style rule`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle r="1" style="transform: translate(10px)"/></svg>""")
-            val circle = assertIs<SvgCircle>(result.doc.root.children[0])
-            assertEquals(Affine.identity(), circle.transform)
-            assertTrue(
-                result.issues.any { it.severity == Severity.Warning && "unknown style property" in it.message },
-                "expected the unknown-property warning; issues: ${result.issues}",
-            )
+            val raw = "translate(40px,10px) rotate(0.25turn)"
+            val shapes =
+                listOf(
+                    """<circle r="1" transform="$raw"/>""",
+                    """<circle r="1" style="transform:$raw"/>""",
+                    """<style>circle{transform:$raw}</style><circle r="1"/>""",
+                    """<style>circle{transform:$raw}</style><circle r="1" transform="scale(2)"/>""",
+                )
+            for (shape in shapes) {
+                val result = VektorParser.parse("<svg>$shape</svg>")
+                val children = result.doc.root.children
+                val circle = assertIs<SvgCircle>(children.last())
+                assertEquals(parseSvgTransform("translate(40,10) rotate(90)"), circle.transform, shape)
+                assertNoRefusedTransform(result)
+            }
         }
+
+    @Test
+    fun `units work in gradient and pattern transforms`() =
+        runTest {
+            val result =
+                VektorParser.parse(
+                    """<svg>
+                        <linearGradient id="g" gradientTransform="rotate(90deg)"/>
+                        <pattern id="p" patternTransform="translate(10px 20px) skewX(0.125turn)"/>
+                    </svg>""",
+                )
+            val children = result.doc.root.children
+            assertEquals(parseSvgTransform("rotate(90)"), assertIs<SvgLinearGradient>(children[0]).gradientTransform)
+            assertEquals(
+                parseSvgTransform("translate(10 20) skewX(45)"),
+                assertIs<SvgPattern>(children[1]).patternTransform,
+            )
+            assertNoRefusedTransform(result)
+        }
+
+    private fun assertNoRefusedTransform(result: ParseResult) {
+        assertTrue(result.issues.none { "could not parse" in it.message }, result.issues.toString())
+    }
+
+    private suspend fun assertRefusedWithOneWarning(raw: String) {
+        val result = VektorParser.parse("""<svg><circle r="1" transform="$raw"/></svg>""")
+        assertEquals(Affine.identity(), assertIs<SvgCircle>(result.doc.root.children[0]).transform, raw)
+        val issue = result.issues.single()
+        assertEquals(Severity.Warning, issue.severity)
+        assertEquals("""could not parse transform="$raw"; ignoring the attribute""", issue.message)
+    }
 }

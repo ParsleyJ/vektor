@@ -152,7 +152,7 @@ private const val ANGLE_UNIT_DEG: String = "deg"
 private const val ANGLE_UNIT_RAD: String = "rad"
 private const val ANGLE_UNIT_GRAD: String = "grad"
 private const val ANGLE_UNIT_TURN: String = "turn"
-private const val PX_SUFFIX = "px"
+internal const val PX_SUFFIX: String = "px"
 
 /**
  * Parse a presentation-attribute number that may carry a `px` suffix.
@@ -211,31 +211,26 @@ internal fun parseSvgAngle(raw: String): Float? {
     if (trimmed.isEmpty()) {
         return null
     }
-    val (numStr, unit) = splitAngleUnit(trimmed)
-    val num = parseSvgFloat(numStr) ?: return null
-    return when (unit.lowercase()) {
-        "", ANGLE_UNIT_DEG -> num
-        ANGLE_UNIT_RAD -> finiteOrNull((num * DOUBLE_DEGREES_PER_HALF_TURN / kotlin.math.PI).toFloat())
-        ANGLE_UNIT_GRAD -> num * DEGREES_PER_GRAD
-        ANGLE_UNIT_TURN -> finiteOrNull(num * DEGREES_PER_TURN)
-        else -> null
-    }
+    val number = trimmed.trimEnd { it.isLetter() }
+    val value = parseSvgFloat(number) ?: return null
+    return angleInDegrees(value, unit = trimmed.removePrefix(number))
 }
 
 /**
- * Split a trimmed angle string into its numeric prefix and unit suffix.
- *
- * Scans backwards from the end of [s] consuming ASCII letters to find the
- * unit suffix; the remainder is the numeric part. A string with no trailing
- * letters returns the whole string as the numeric part with an empty unit.
+ * Convert [value] from [unit] (in any letter case, degrees when empty) to
+ * degrees. `null` when the unit is unknown or the result too large to hold.
  */
-private fun splitAngleUnit(s: String): Pair<String, String> {
-    var unitStart = s.length
-    while (unitStart > 0 && s[unitStart - 1].isLetter()) {
-        unitStart--
+internal fun angleInDegrees(
+    value: Float,
+    unit: String,
+): Float? =
+    when (unit.lowercase()) {
+        "", ANGLE_UNIT_DEG -> value
+        ANGLE_UNIT_RAD -> finiteOrNull((value * DOUBLE_DEGREES_PER_HALF_TURN / kotlin.math.PI).toFloat())
+        ANGLE_UNIT_GRAD -> value * DEGREES_PER_GRAD
+        ANGLE_UNIT_TURN -> finiteOrNull(value * DEGREES_PER_TURN)
+        else -> null
     }
-    return s.substring(0, unitStart) to s.substring(unitStart)
-}
 
 /**
  * SVG `<length>` unit suffixes paired with their [LengthUnit], in

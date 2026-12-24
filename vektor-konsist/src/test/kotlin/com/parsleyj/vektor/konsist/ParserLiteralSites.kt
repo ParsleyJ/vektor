@@ -102,6 +102,7 @@ private val branchSpellings: Map<String, Set<String>> =
         "coercion/TextCoercion/parseSvgDominantBaseline" to setOf("text-top", "text-bottom"),
         "coercion/TextCoercion/parseSvgAlignmentBaseline" to setOf("text-top", "text-bottom"),
         "coercion/TransformOriginParser/classifyToken" to setOf("left", "right", "top", "bottom", "center"),
+        "coercion/TransformParser/argumentValue" to setOf("translate", "rotate", "skewX", "skewY"),
         "coercion/TransformParser/transformFunction" to setOf("matrix", "translate", "scale", "rotate", "skewX", "skewY"),
     )
 
