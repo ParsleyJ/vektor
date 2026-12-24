@@ -1,6 +1,22 @@
 package com.parsleyj.vektor.render.internal.outbound
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.MultiParagraph
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.core.style.Direction
+
+/**
+ * How many layouts a [TextMeasurer] should keep from draw to draw. The texts of a drawing and, on
+ * Skiko, one empty text for each of their styles ([halfLineGap]) take a place each. As soon as one
+ * place is missing, every text is laid out again at every draw, so the 8 that Compose keeps unless
+ * told otherwise are too few for 8 texts.
+ */
+internal const val KEPT_TEXT_LAYOUTS: Int = 16
 
 /**
  * The headless [TextMeasurer] used when a caller does not supply one
@@ -19,3 +35,110 @@ import androidx.compose.ui.text.TextMeasurer
  * matters.
  */
 internal expect fun platformTextMeasurer(): TextMeasurer?
+
+/**
+ * Platform settings of every run's text style; `null` keeps the platform's own. Text is measured
+ * in user units and scaled when it is painted, so glyph advances must not be fitted to whole units.
+ */
+internal expect val platformTextStyle: PlatformTextStyle?
+
+/** Where the line begins below the top of its layout; [selection] is the box around all of its letters. */
+internal expect fun lineTop(selection: Rect): Float
+
+/**
+ * Half the line gap of the font a style asks for: the text engine leaves that much above and below
+ * every line in the style, also when another font supplies the letters. [emptyText] lays out an
+ * empty text in the style.
+ */
+internal expect fun halfLineGap(emptyText: () -> TextLayoutResult): Float
+
+/**
+ * A text laid out on one line, with the metrics it is placed by, in user units. The size of
+ * [layout] cannot serve: its width is rounded up to a whole unit and its height to the nearest one.
+ *
+ * With a negative word spacing the width of a text that ends in a space is not exact on Skiko, and a
+ * text with a line break, which only a document from the builder can have, is as wide as its widest
+ * line.
+ *
+ * @property layout the text's layout, for drawing.
+ * @property left where the text's [advance] begins in the layout box. A right-to-left text stands at
+ *   the right of the box, whose width is rounded up.
+ * @property advance width of the text, spaces at its end included.
+ * @property ascent distance from the line's top to the baseline its glyphs are painted on, half of
+ *   the font's line gap included; a whole number on Android. On Skiko it is not rounded, but the
+ *   engine paints at the nearest whole unit.
+ * @property descent distance from that baseline to the line's bottom, the other half of the line gap
+ *   included; a whole number on Android.
+ */
+internal data class MeasuredLine(
+    val layout: TextLayoutResult,
+    val left: Float,
+    val advance: Float,
+    val ascent: Float,
+    val descent: Float,
+)
+
+/**
+ * Measures the texts of one draw pass; like [PathTranslator], it is never shared between passes.
+ *
+ * A [TextMeasurer] hands out the layout of a repeated text again. This class then hands out the
+ * metrics again too, because reading them from the text engine costs about as much as drawing. On
+ * Skiko it also lays out an empty text for each style, which takes a place of its own among the
+ * [KEPT_TEXT_LAYOUTS] of the [TextMeasurer].
+ */
+internal class LineMeasurer(
+    private val measurer: TextMeasurer,
+) {
+    private val kept = mutableMapOf<MultiParagraph, MeasuredLine>()
+    private val halfLineGaps = mutableMapOf<TextStyle, Float>()
+
+    /** Lay out [text] on one line; called under the renderer's text lock. */
+    internal fun measure(
+        text: AnnotatedString,
+        style: TextStyle,
+        direction: Direction,
+    ): MeasuredLine {
+        val layout = layOut(text, style, direction)
+        val known = kept[layout.multiParagraph]
+        if (known != null) {
+            // Texts that differ only in their underline share a paragraph, but not a layout.
+            return known.copy(layout = layout)
+        }
+        if (kept.size == KEPT_TEXT_LAYOUTS) {
+            kept.clear()
+        }
+        val halfLineGap = halfLineGaps.getOrPut(style) { halfLineGap { layOut(AnnotatedString(""), style, direction) } }
+        return layout.toMeasuredLine(halfLineGap).also { kept[layout.multiParagraph] = it }
+    }
+
+    private fun layOut(
+        text: AnnotatedString,
+        style: TextStyle,
+        direction: Direction,
+    ): TextLayoutResult =
+        measurer.measure(
+            text = text,
+            style = style,
+            softWrap = false,
+            density = MEASURE_DENSITY,
+            layoutDirection = directionToLayout(direction),
+        )
+}
+
+private fun TextLayoutResult.toMeasuredLine(halfLineGap: Float): MeasuredLine {
+    val selection = getPathForRange(0, layoutInput.text.length).getBounds()
+    // The selection's own left end is no help: with letter spacing Skia moves some letters, and
+    // their box, to the middle of their advance.
+    val left =
+        when (layoutInput.layoutDirection) {
+            LayoutDirection.Ltr -> 0f
+            LayoutDirection.Rtl -> size.width - selection.width
+        }
+    return MeasuredLine(
+        layout = this,
+        left = left,
+        advance = selection.width,
+        ascent = firstBaseline - lineTop(selection) - halfLineGap,
+        descent = size.height - firstBaseline + halfLineGap,
+    )
+}

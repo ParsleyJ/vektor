@@ -20,6 +20,14 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 /**
+ * How many text layouts the measurer of one image keeps from draw to draw, as many as the measurer
+ * that draws without a composition. The renderer lays out an empty text for each text style besides
+ * the texts themselves, so the 8 that Compose keeps unless told otherwise are too few for 8 texts.
+ */
+internal const val KEPT_TEXT_LAYOUTS: Int = 16
+
+
+/**
  * What to draw for one document: the projection of [source], which is the document with its
  * pictures or, until [isLoaded], with a stand-in for each picture that is still loading.
  *

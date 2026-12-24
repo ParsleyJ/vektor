@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
+import com.parsleyj.vektor.compose.internal.inbound.KEPT_TEXT_LAYOUTS
 import com.parsleyj.vektor.compose.internal.inbound.composeContentFit
 import com.parsleyj.vektor.compose.internal.inbound.intrinsicSizeOf
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
@@ -131,7 +132,7 @@ public fun rememberSvgPainter(
             reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
         }
     }
-    val textMeasurer = rememberTextMeasurer()
+    val textMeasurer = rememberTextMeasurer(cacheSize = KEPT_TEXT_LAYOUTS)
     val layoutDirection = LocalLayoutDirection.current
     return remember(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {
         SvgPainter(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver)

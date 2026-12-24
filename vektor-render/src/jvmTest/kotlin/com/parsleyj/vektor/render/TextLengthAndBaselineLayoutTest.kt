@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.style.DominantBaseline
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
 import com.parsleyj.vektor.render.internal.outbound.PlacedRun
 import com.parsleyj.vektor.render.internal.outbound.layoutText
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
@@ -144,12 +145,12 @@ class TextLengthAndBaselineLayoutTest {
                 .runs
                 .single()
 
-        val ascent = placed.layout.firstBaseline
+        val ascent = placed.line.ascent
         assertClose(ANCHOR_Y + 0.8f * ascent, placed.penY, message = "hanging ≈ 80% of the ascent above alphabetic")
     }
 
     @Test
-    fun `dominant-baseline central centres the layout box on the pen`() {
+    fun `dominant-baseline central centres the line on the pen`() {
         val node = textNode(run("Hxg", style = style(dominantBaseline = DominantBaseline.CENTRAL)))
 
         val placed =
@@ -159,15 +160,13 @@ class TextLengthAndBaselineLayoutTest {
                 .runs
                 .single()
 
-        val ascent = placed.layout.firstBaseline
-        val descent =
-            placed.layout.size.height
-                .toFloat() - ascent
-        assertClose(ANCHOR_Y + (ascent - descent) / 2f, placed.penY, message = "central = the layout-box centre on the pen")
+        val ascent = placed.line.ascent
+        val descent = placed.line.descent
+        assertClose(ANCHOR_Y + (ascent - descent) / 2f, placed.penY, message = "central = the line's centre on the pen")
     }
 
     @Test
-    fun `dominant-baseline text-after-edge lifts the glyphs so the box bottom sits on the pen`() {
+    fun `dominant-baseline text-after-edge lifts the glyphs so the line bottom sits on the pen`() {
         val node = textNode(run("Hxg", style = style(dominantBaseline = DominantBaseline.TEXT_AFTER_EDGE)))
 
         val placed =
@@ -177,16 +176,14 @@ class TextLengthAndBaselineLayoutTest {
                 .runs
                 .single()
 
-        val ascent = placed.layout.firstBaseline
-        val descent =
-            placed.layout.size.height
-                .toFloat() - ascent
+        val ascent = placed.line.ascent
+        val descent = placed.line.descent
         assertClose(ANCHOR_Y - descent, placed.penY, message = "after-edge = one descent above the pen")
         assertTrue(placed.penY < ANCHOR_Y, "the run lifts above the pen")
     }
 
     @Test
-    fun `dominant ideographic uses em box bottom rather than layout box bottom`() {
+    fun `dominant ideographic uses em box bottom rather than line bottom`() {
         val fontSize = 24f
         val node =
             textNode(
@@ -194,18 +191,15 @@ class TextLengthAndBaselineLayoutTest {
                 run("Hxg", style = style(fontSize = fontSize, dominantBaseline = DominantBaseline.TEXT_AFTER_EDGE)),
             )
         val runs = layoutText(node, measurer()).chunks.single().runs
-        val height =
-            runs[0]
-                .layout.size.height
-                .toFloat()
-        val descent = height - runs[0].layout.firstBaseline
+        val descent = runs[0].line.descent
+        val height = runs[0].line.ascent + descent
         assertClose(ANCHOR_Y - fontSize * descent / height, runs[0].penY)
         assertClose(ANCHOR_Y - descent, runs[1].penY)
         assertTrue(abs(runs[0].penY - runs[1].penY) > 0.01f)
     }
 
     @Test
-    fun `alignment ideographic uses em box bottom rather than layout box bottom`() {
+    fun `alignment ideographic uses em box bottom rather than line bottom`() {
         val fontSize = 24f
         val node =
             textNode(
@@ -213,11 +207,8 @@ class TextLengthAndBaselineLayoutTest {
                 run("Hxg", style = style(fontSize = fontSize, alignmentBaseline = AlignmentBaseline.TEXT_AFTER_EDGE)),
             )
         val runs = layoutText(node, measurer()).chunks.single().runs
-        val height =
-            runs[0]
-                .layout.size.height
-                .toFloat()
-        val descent = height - runs[0].layout.firstBaseline
+        val descent = runs[0].line.descent
+        val height = runs[0].line.ascent + descent
         assertClose(ANCHOR_Y - fontSize * descent / height, runs[0].penY)
         assertClose(ANCHOR_Y - descent, runs[1].penY)
         assertTrue(abs(runs[0].penY - runs[1].penY) > 0.01f)
@@ -328,13 +319,10 @@ class TextLengthAndBaselineLayoutTest {
             lengthGroups = persistentListOf(*lengthGroups.toTypedArray()),
         )
 
-    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
+    private fun measurer() = LineMeasurer(platformTextMeasurer().let(::assertNotNull))
 
     /** The pen x AFTER [placed]'s adjusted advance (start + width·scaleX). */
-    private fun endOf(placed: PlacedRun): Float =
-        placed.penX +
-            placed.layout.size.width
-                .toFloat() * placed.scaleX
+    private fun endOf(placed: PlacedRun): Float = placed.penX + placed.advance
 
     private companion object {
         const val ANCHOR_X = 10f

@@ -225,6 +225,18 @@ any artifact publishing happen separately.
   more for a value of a million.
 - On Android, a JPEG with an EXIF orientation is drawn turned, and its width and height are
   those of the turned picture, as on the other platforms.
+- Centred and right-aligned text, several `<tspan>` in a row, `textLength`, vertical text and
+  text on a path are placed by the width of each piece of text with its fraction, no longer
+  rounded up to a whole user unit. The error was visible in drawings with small units. On
+  Android, and in browsers on macOS, iOS and Windows, the width of each letter was rounded as
+  well.
+- Letter spacing no longer pushes upright letters off the column of vertical text.
+- On Skiko targets (JVM, iOS, web) text stands on its baseline at every font size, also when
+  the letters come from a fallback font. It was up to about one user unit too high or too low,
+  and the named baselines, the overline and vertical text were placed from the same rounded
+  height. In a font with a line gap the letters also stood too high by half of that gap. On
+  Android text already stood on its baseline, but line heights there are still whole units, so
+  the named baselines, the overline and vertical text can be off by up to about half a unit.
 
 ### Added — core capabilities
 
