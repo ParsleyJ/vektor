@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.GradientUnits
@@ -92,7 +93,7 @@ private fun resolveGradientLength(
             GradientUnits.OBJECT_BOUNDING_BOX -> 1f
             GradientUnits.USER_SPACE_ON_USE -> viewportRef
         }
-    return l.resolve(LengthContext(viewportRefLength = ref, fontSize = DEFAULT_FONT_SIZE))
+    return l.resolve(LengthContext(viewportRefLength = ref, fontSize = DEFAULT_FONT_SIZE)).drawableCoordinate()
 }
 
 /**

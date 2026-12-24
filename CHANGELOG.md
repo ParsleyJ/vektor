@@ -85,6 +85,12 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- A few finite numbers no longer end the drawing with an exception: a turned or skewed
+  gradient on a line that is almost flat, gradient points, dash lengths, spot lights and
+  transfer function values so far apart that their distance does not fit in a `Float`, and
+  a negative or very large filter region with `feTile`. A gradient that cannot be drawn
+  paints nothing, with a warning; dashes that cannot be added up make a solid line; a
+  negative `width` or `height` of a filter or filter primitive counts as 0.
 - Data URIs preserve unescaped emoji and other characters outside the Basic Multilingual Plane.
 - `viewport-fill` with a gradient or a pattern now paints the viewport. Before, it painted
   nothing, and a gradient or pattern in bounding-box units also gave a misleading warning.

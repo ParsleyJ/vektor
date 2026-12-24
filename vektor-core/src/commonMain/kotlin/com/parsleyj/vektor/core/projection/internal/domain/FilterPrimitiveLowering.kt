@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
 import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.FilterPrimitive
@@ -324,25 +325,21 @@ private fun scaleLight(
         }
 
         is LightSource.Point -> {
-            if (fx == 1f && fy == 1f && fDiag == 1f) {
-                light
-            } else {
-                LightSource.Point(light.x * fx, light.y * fy, light.z * fDiag)
-            }
+            LightSource.Point(
+                (light.x * fx).drawableCoordinate(),
+                (light.y * fy).drawableCoordinate(),
+                (light.z * fDiag).drawableCoordinate(),
+            )
         }
 
         is LightSource.Spot -> {
-            if (fx == 1f && fy == 1f && fDiag == 1f) {
-                light
-            } else {
-                light.copy(
-                    x = light.x * fx,
-                    y = light.y * fy,
-                    z = light.z * fDiag,
-                    pointsAtX = light.pointsAtX * fx,
-                    pointsAtY = light.pointsAtY * fy,
-                    pointsAtZ = light.pointsAtZ * fDiag,
-                )
-            }
+            light.copy(
+                x = (light.x * fx).drawableCoordinate(),
+                y = (light.y * fy).drawableCoordinate(),
+                z = (light.z * fDiag).drawableCoordinate(),
+                pointsAtX = (light.pointsAtX * fx).drawableCoordinate(),
+                pointsAtY = (light.pointsAtY * fy).drawableCoordinate(),
+                pointsAtZ = (light.pointsAtZ * fDiag).drawableCoordinate(),
+            )
         }
     }
