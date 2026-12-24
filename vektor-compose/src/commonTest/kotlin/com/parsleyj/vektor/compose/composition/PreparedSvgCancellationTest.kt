@@ -40,7 +40,7 @@ class PreparedSvgCancellationTest {
             setContent {
                 val current = input.value
                 val prepared = producePreparedSvg(current.document, current.resolver, fontResolver = null, onIssue = {})
-                val viewBox = prepared.value.viewBox
+                val viewBox = prepared.value.prepared.viewBox
                 SideEffect { observed += Observation(current.name, viewBox) }
             }
             try {
