@@ -1,6 +1,6 @@
 # Checkpoint P5.1 — Compose adapter (PreparedSvgState, Vektor, SlotHost, SvgPointer, SlotInput): design
 
-Plan row (P5.1): after P4.4, use C/D/S, `OnIssueLivenessTest` and the complete slot matrix; include
+Scope of P5.1: after P4.4, use C/D/S, `OnIssueLivenessTest` and the complete slot matrix; include
 VektorViewState queries, SlotHitShapes invalidation and eight-element parity; restore the prior
 publication and hit routing together if frame ownership diverges.
 
@@ -11,7 +11,7 @@ declarations.
 
 **Short answer.** The final gate already requires a move. Every one of the 53 vektor-compose entries
 in the final gate's list is a top-level `internal` declaration in the public package
-`com.parsleyj.vektor.compose`. No later plan step owns them. The move is mostly mechanical: one inbound
+`com.parsleyj.vektor.compose`. No later step owns them. The move is mostly mechanical: one inbound
 adapter for the Compose-bound code, plus a small `compose.internal.domain` for five functions and
 classes that already use only core types. No slot use case: no pure slot logic is large enough to
 justify one (see "Boundary question"). Proposed: four slices (S0 tests, S1 domain, S2 slot publication
@@ -21,7 +21,7 @@ stay in `Slot.kt` until their own decision (see "Two declarations that stay").
 
 ## Characterization
 
-### Acceptance letters (plan §5 command key)
+### Acceptance letters
 - **C**: `:vektor-render:jvmTest` plus the focused text tests (`TextLayoutTest`, `TextPathPlacementTest`,
   `FontResolverRenderTest`).
 - **D**: `-Pcomposition :vektor-compose:jvmTest :vektor-samples:jvmTest`.
@@ -35,11 +35,11 @@ stay in `Slot.kt` until their own decision (see "Two declarations that stay").
 | `-Pcomposition :vektor-compose:jvmTest` (full) | pass, 172 tests in 35 classes, 0 failures/skips |
 | `-Pcomposition :vektor-samples:jvmTest --tests '*SlotsReferenceSpreadTest'` | pass, 4/4 |
 
-What the plan names, and where it lives (all in `vektor-compose/src/commonTest/.../compose/composition/`
+What the scope names, and where it lives (all in `vektor-compose/src/commonTest/.../compose/composition/`
 unless noted):
-| Plan item | Tests (count) | Status |
+| Item | Tests (count) | Status |
 |---|---|---|
-| Complete slot matrix (plan §4.3) | `SlotDispatchTest` 9, `SlotGeometryTest` 6, `SlotPaintOrderTest` 9, `SlotClipTest` 9, `SlotInputTest` 5, `SlotAnimationTest` 1, `SlotLifecycleTest` 8, `SlotTextTest` 2, `SlotRecompositionTest` 2, plus `SlotTextRunTest` 5 | all pass |
+| Complete slot matrix | `SlotDispatchTest` 9, `SlotGeometryTest` 6, `SlotPaintOrderTest` 9, `SlotClipTest` 9, `SlotInputTest` 5, `SlotAnimationTest` 1, `SlotLifecycleTest` 8, `SlotTextTest` 2, `SlotRecompositionTest` 2, plus `SlotTextRunTest` 5 | all pass |
 | `OnIssueLivenessTest` | 2 (`in_flight_load_routes_to_live_onIssue` :89, `mount_load_warning_routes_to_onIssue` :144) | pass |
 | VektorViewState queries | no file of their own. `SlotGeometryTest.slot_bounds_and_transform_match_pixels` :139, `point_mapping_round_trips` :171, `zoom_pan_keeps_content_aligned` :197; `SlotsReferenceSpreadTest.load_proxy` :132 (`slotBounds` of eight slots) | pass; gaps below |
 | SlotHitShapes invalidation | no test names `SlotHitShapes`. One clipped hit shape is exercised statically by `SlotInputTest.top_first_then_fallthrough` :177 (clipped corner falls through, :210–211) | **not pinned** |
@@ -98,7 +98,7 @@ and stdlib. The target column assumes D1 = A and D2 = B.
 | `SvgPainter.kt` | `intrinsicSizeOf` :32 | `rememberSvgPainter` | bound | inbound |
 | `DebugOverlay.kt` | `drawDebugOverlay` :212, `FlashRect` :329, `NANOS_PER_MILLI` :34, `drawFlash` :343 | `Vektor.kt:478–526` | bound | inbound |
 
-**Public surface that stays.** This is the plan's `adapter.interaction` surface:
+**Public surface that stays.** This is the interaction adapter's surface:
 `Vektor` (both overloads), `VektorViewState` and `rememberVektorViewState`, `SlotPlacement`,
 `SlotGeometry`, `SlotClipping`, `VektorSlotScope`, `SvgPointerKind`, `SvgPointerEvent`, `InputTargetTap`,
 `LinkActivation` and `rememberSvgPainter`. The rest of the module's public surface stays with it:
@@ -166,13 +166,13 @@ design: `VektorViewState.pose`, and the template and debug draws in `Vektor.kt`,
 
 | Candidate | Real boundary? | Grounding |
 |---|---|---|
-| Move the compose internals under a role package at all | **Yes**, a final-gate item. 53 of the 194 entries are here, and 51 of them leave the list. No other plan step owns vektor-compose (P5.2 covers samples, hosts, conventions and conformance), so if P5.1 does not move them, the final gate cannot reach 0. | final-gate run; plan P5.2 row |
-| `compose.internal.domain` for `PointerCapture`, `pointerToDocument`, `inverseOrNull`, `overlayPlacement`/`OverlayPlacement`, `viewZoom` | **Small but real.** They already use only core types (`SvgPointer.kt:99–160/:173–185`, `SlotBox.kt:130–156`, `VektorViewState.kt:88`). Konsist would then enforce that they never name `androidx.`/`org.jetbrains.compose.` (`EdgeChecks.kt:69–83`, `domain-imports-platform` :284). They are already testable without Compose UI (`PointerCaptureTest`, `PointerToDocumentTest` sit in plain `commonTest`), so testability gains nothing. Matches plan §2.3 ("move pure placement and hit decisions inward") and ownership-map O8. | |
+| Move the compose internals under a role package at all | **Yes**, a final-gate item. 53 of the 194 entries are here, and 51 of them leave the list. No other step owns vektor-compose (P5.2 covers samples, hosts, conventions and conformance), so if P5.1 does not move them, the final gate cannot reach 0. | final-gate run; `p5-2-design.md` |
+| `compose.internal.domain` for `PointerCapture`, `pointerToDocument`, `inverseOrNull`, `overlayPlacement`/`OverlayPlacement`, `viewZoom` | **Small but real.** They already use only core types (`SvgPointer.kt:99–160/:173–185`, `SlotBox.kt:130–156`, `VektorViewState.kt:88`). Konsist would then enforce that they never name `androidx.`/`org.jetbrains.compose.` (`EdgeChecks.kt:69–83`, `domain-imports-platform` :284). They are already testable without Compose UI (`PointerCaptureTest`, `PointerToDocumentTest` sit in plain `commonTest`), so testability gains nothing. It moves pure placement and hit decisions inward, and matches ownership-map O8. | |
 | `slotPose` to domain | **No, not without changing its signature.** It takes `SlotEntry` (`SlotHost.kt:420`), which holds a `GraphicsLayer` and the geometry lambda (`SlotBox.kt:33`). A domain version would take frame CTM, box, rotation and scale, which means rewriting all three callers (`SlotHost.kt:384`, `SlotInput.kt:83`, `VektorViewState.kt:79`). The math is 10 lines (:420–433), and moving it adds no dependency cut: those callers stay Compose-bound. | |
 | Memo match | **No.** It is a four-term identity/equality check inside a stateful holder (`SlotHost.kt:102–110`). Extracting it gives a one-line function and splits state from its guard. | |
 | Slot hit decisions (`hitZIndex`, `SlotHitShapes`) | **No.** `hitZIndex` is one expression on `SlotFrame` (`SlotInput.kt:132–135`). `SlotHitShapes` builds Compose `Path`s (`SlotInput.kt:145–155`). | |
 | `consumesPointerChange` to domain | **No.** It takes the public `SvgPointerKind` (`SvgPointer.kt:325`). In domain it would import the facade package. Konsist allows that (facades are not role packages, `EdgeChecks.kt:274`), but the result would be facade → inbound → domain → facade. | |
-| A slot use case (R2) | **No.** R2 allows one only if real pure logic moves. Only placement math and capture move, and neither is a slot stage. If D3 is B, the honest name for it is `PoseSlot` (ADR-0029 verb, after `slotPose`), stateless and bound by constructor (vektor-compose stays container-free, ADR-0035 §4). | |
+| A slot use case | **No.** It would be justified only if real pure logic moved. Only placement math and capture move, and neither is a slot stage. If D3 is B, the honest name for it is `PoseSlot` (ADR-0029 verb, after `slotPose`), stateless and bound by constructor (vektor-compose stays container-free, ADR-0035 §4). | |
 | Move anything to core | **No.** None of it is document-model logic. Core already owns the splice (`SlotSplice.kt`, P4.4 D1 = A). | |
 
 **Costs:**
@@ -273,7 +273,7 @@ independently of the vektor-compose share, so S2 and S3 ended at other totals (s
 ## Performance
 
 No measurement was run: existing workloads cannot see this code, and the slices change no logic. The
-risks the plan's group cost matrix names (layout with memo reuse, paint and input) are pinned by
+risks the group cost matrix names (layout with memo reuse, paint and input) are pinned by
 counters, not times: splices, projections and template draws (`SlotRecompositionTest`), at most one
 template draw per content change (`SlotLifecycleTest` :138), and 120 drag frames with zero template
 draws (`drag_proxy`).
@@ -282,11 +282,11 @@ draws (`drag_proxy`).
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| D1 | Scope of the move | **A:** all 53 vektor-compose final-gate entries, including `DebugOverlay.kt`, `SvgPainter.kt`, `ContentFit.kt`, `Link.kt`, `InputTargets.kt` and `Slot.kt`, which the row does not name. **B:** only the files the row names plus what S2 must carry with them; 9 entries stay listed with no owning step. | **A.** No later step owns vektor-compose. The peer-adapter rule already pulls `InputTargets.kt`, `Link.kt`, `SlotBox.kt` and `Slot.kt` into S2, and the four extra files are one mechanical slice. |
-| D2 | Shape inside vektor-compose | **A:** one flat `compose.internal.inbound`, no domain. **B:** A plus a `compose.internal.domain` holding the five pure pieces of S1 unchanged (`consumesPointerChange` and `DefaultAssetResolver` stay inbound because of the facade type / resolver role). **C:** several adapters (`inbound.slots`, `inbound.pointer`, …). Konsist rejects the cross imports (`SlotHostState` from `InputTargets`; `inverseOrNull` from `SlotInput` and `SvgPointer`; `overlayPlacement` from `SlotHost` and `InputTargets`), so this only works with an extra adapter segment over all of them, which is A by another name. | **B.** Same slice count as A, matches plan §2.3 and ownership-map O8, and Konsist then keeps those five Compose-free. |
-| D3 | `slotPose` | **A:** stays inbound unchanged. **B:** rewrite it to take frame CTM, box, rotation and scale, move it to domain as `PoseSlot` (R2), and change its three callers. | **A.** It cuts no dependency (all callers are Compose-bound), the math is 10 lines, and B turns a mechanical slice into a logic change with its own perf and replay burden. |
+| D1 | Scope of the move | **A:** all 53 vektor-compose final-gate entries, including `DebugOverlay.kt`, `SvgPainter.kt`, `ContentFit.kt`, `Link.kt`, `InputTargets.kt` and `Slot.kt`, which the scope does not name. **B:** only the files the scope names plus what S2 must carry with them; 9 entries stay listed with no owning step. | **A.** No later step owns vektor-compose. The peer-adapter rule already pulls `InputTargets.kt`, `Link.kt`, `SlotBox.kt` and `Slot.kt` into S2, and the four extra files are one mechanical slice. |
+| D2 | Shape inside vektor-compose | **A:** one flat `compose.internal.inbound`, no domain. **B:** A plus a `compose.internal.domain` holding the five pure pieces of S1 unchanged (`consumesPointerChange` and `DefaultAssetResolver` stay inbound because of the facade type / resolver role). **C:** several adapters (`inbound.slots`, `inbound.pointer`, …). Konsist rejects the cross imports (`SlotHostState` from `InputTargets`; `inverseOrNull` from `SlotInput` and `SvgPointer`; `overlayPlacement` from `SlotHost` and `InputTargets`), so this only works with an extra adapter segment over all of them, which is A by another name. | **B.** Same slice count as A, matches ownership-map O8, and Konsist then keeps those five Compose-free. |
+| D3 | `slotPose` | **A:** stays inbound unchanged. **B:** rewrite it to take frame CTM, box, rotation and scale, move it to domain as `PoseSlot`, and change its three callers. | **A.** It cuts no dependency (all callers are Compose-bound), the math is 10 lines, and B turns a mechanical slice into a logic change with its own perf and replay burden. |
 | D4 | Perf evidence for S2 | **A:** counters only (above). **B:** also run `perf.sh` once after S2, knowing it cannot see vektor-compose. **C:** add a non-gating compose layout microbenchmark to `edit-bench.sh` (memo hit, geometry-only move). | **A.** B measures code that did not move. C costs a Compose UI harness in the perf consumer for a slice with no logic change. Revisit C only if D3 becomes B. |
-| D5 | Land S0 | **A:** land the test-only S0 first. **B:** skip it and record the gaps only. | **A.** The plan row names SlotHitShapes invalidation and query behaviour, and neither is pinned today. |
+| D5 | Land S0 | **A:** land the test-only S0 first. **B:** skip it and record the gaps only. | **A.** The scope names SlotHitShapes invalidation and query behaviour, and neither is pinned today. |
 
 **Rulings:** D1 = A (all 53), D2 = B (inbound plus a small domain),
 D3 = A (`slotPose` unchanged), D4 = C (a non-gating Compose layout
@@ -321,7 +321,7 @@ import changes. `apiCheck` was clean at every slice without a new dump, so the p
 | S3 | 68 / 1 | 2 | 15 declarations → `compose.internal.inbound`; `ContentFit.kt`, `SvgPointer.kt`, `DebugOverlay.kt`, `SvgPainter.kt` and `Vektor.kt` split |
 
 **Progression.** The vektor-compose share went as planned: 53 → 47 → 17 → 2. The totals of S2 and S3 are
-lower than planned (158 and 143) because the core moves of the next plan step were merged into this branch
+lower than planned (158 and 143) because the core moves of the next step were merged into this branch
 between S1 and S2: 75 core declarations and 4 packages left the list. The other 66 entries, and the one
 package left, belong to vektor-render.
 

@@ -208,7 +208,8 @@ Drawing: `VektorRasterizer.draw` → the injected `TreeRenderer`
 expect/actual in `render/internal/outbound`: effects (`RenderWithEffect.*`),
 masks (`RenderWithMask.*`), gradient/pattern brushes (`GradientBrush.*`,
 `PatternBrush.*`), image decoding (`ImageDecoding.*`), text measurement
-(`TextMeasure.*`), PNG encoding (`EncodeImage.*`).
+(`TextMeasure.*`), PNG encoding (`EncodeImage.*`), dropped-effect reports
+(`EffectDegradation.*`).
 
 **The `skikoMain` source set** is this module's one custom KMP wrinkle: an
 intermediate source set grouping every Skiko-backed target (JVM, JS, WasmJs,

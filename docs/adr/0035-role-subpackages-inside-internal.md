@@ -44,8 +44,13 @@ without one.
    work: `domain` holds only passes over the library's object model.
 
 2. **Dependencies point inward: inbound → domain ← outbound.** `domain`
-   depends only on the area's own domain, on core model types and on the
-   model's public edit API (`vektor-build`). Outbound
+   depends only on the domain packages of its own module, on core model types
+   and on the model's public edit API (`vektor-build`). Areas of one module may
+   use each other's domain packages. `vektor-core` is the only module with
+   several areas, and its areas do: `core.paint.internal.domain` and
+   `core.projection.internal.domain` even import each other. The checks compare
+   roles, not areas, so they flag neither such an import nor that cycle.
+   Outbound
    implementations depend on the ports `domain` declares. A port is declared
    by the domain that calls it. An adapter never
    imports a peer adapter, inbound or outbound.
@@ -73,11 +78,16 @@ without one.
 
 - Roles are adopted incrementally as code is moved. Unmoved `internal` code
   directly under `<area>.internal` is legal until it is moved.
-- Konsist checks the dependency direction by package name, for every package
-  ending in `.internal.domain`, `.internal.inbound`, `.internal.outbound` or
-  `.internal.di`: `di` may import anything; `domain`, `inbound` and `outbound`
-  never import `di`. In main sources, `org.koin` is imported only from `di`,
-  and non-facade code outside the role packages does not import `di`.
+- Konsist checks the dependency direction by package name, for every
+  `.internal.domain`, `.internal.inbound`, `.internal.outbound` or
+  `.internal.di` package and its subpackages: `di` may import anything;
+  `domain`, `inbound` and `outbound` never import `di`. In main sources,
+  `org.koin` is imported only from `di`, and non-facade code outside the role
+  packages does not import `di`.
+- Because K-19, the check above, classifies a file by its package name, its
+  direction rule says nothing about a file whose package has no role segment,
+  such as the public `Color.kt` in `core.paint`, which imports the area's
+  `inbound` colour parsers.
 - The use-case shape (decision 3) is a convention for `domain`, not a
   package-name check.
 - Domain code is testable with plain values and mocked ports, without a

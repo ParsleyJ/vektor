@@ -285,7 +285,7 @@ It reports ns per frame for each case and does not gate. A move-only change
 should leave every case within noise. A regression on the miss cases alone
 points at S3. One on the restyle case alone points at S5.
 
-## Decisions
+## Decisions for the maintainer
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|

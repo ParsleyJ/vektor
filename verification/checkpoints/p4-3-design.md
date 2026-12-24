@@ -1,7 +1,7 @@
 # Checkpoint P4.3 — parser, XML pull, CSS cascade, writer: design
 
 Recorded 2026-12-23 on top of `d64e7ff3`, against the baseline `7ed9e393`.
-Revision 2 applies the D1 ruling. Revision 3 records D4 (B with an adapter
+Revision 2 applies the maintainer's D1 ruling. Revision 3 records D4 (B with an adapter
 segment), D5 and D6, and the S2 package assignment. No code changes yet. This note lists what
 the move covers, the tests that pin its behaviour, the slices and the open
 choices.
@@ -274,11 +274,11 @@ microbenchmark cases (parse with a `<style>` block; `writeSvg` of the parsed
 document), implemented separately. A regression on the first alone points
 at S2 or S3's cascade code; on the second, at S1.
 
-## Decisions
+## Decisions for the maintainer
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| D1 | Where parsing lives | **Decided:** none of the earlier A/B/C. Parsing is not a domain responsibility: all parsing (XML layer and SVG element handlers) moves out of the domain; the domain keeps only the library's own object model and manipulates that. Start the move. | Carried out as `parser.internal.inbound` (parsing) and `parser.internal.domain` (model passes), above. |
+| D1 | Where parsing lives | **Decided by the maintainer:** none of the earlier A/B/C. Parsing is not a domain responsibility: all parsing (XML layer and SVG element handlers) moves out of the domain; the domain keeps only the library's own object model and manipulates that. Start the move. | Carried out as `parser.internal.inbound` (parsing) and `parser.internal.domain` (model passes), above. |
 | D2 | Form of S0 | A: a replay corpus case as in the gap above, compared with `replay.sh compare`. It builds against both layouts and records every file. B: a JVM test with a checked-in digest of the same data. It is easier to run, but any intentional parser change must rewrite the digest. C: only raise `ROUND_TRIP_FLOOR` to today's exact count. | Decided: A. |
 | D3 | Perf coverage | A: extend the non-gating microbenchmark with the two cases above, plus `perf.sh` as listed. B: add gated `parse/style-*` and `write/*` workloads. That reopens the frozen 16-workload policy and needs a new pilot. C: `perf.sh` only. | Decided: A. |
 | D4 | Shape inside `parser.internal.inbound` (re-framed for D1) | A: flat, one package with today's 43 file names. `parserFile()` takes the two role prefixes, each flat; every file-name row stays; no new imports inside inbound (same package). B: four subpackages for the XML layer (`XmlPull`, `CharCursor`, `SourceMap`), CSS (six CSS files, `CssNodeLevelProperties`), handlers (15 handler files, `ParseContext`, `ViewportAttrs`) and coercion (13 coercion files, `MarkupNames`). Directly under `inbound` (`inbound.xml`, …) Konsist does **not** allow it: K-19 reads the first segment after the role as the adapter's name (`EdgeChecks.kt:66`, `rolePattern`), so `inbound.xml`, `inbound.css`, `inbound.handlers`, `inbound.coercion` and the bare `inbound` root would be five adapters, and `rolePackageImports` reports every import between them as `adapter-imports-adapter` (`EdgeChecks.kt:296`; the fixture at `TalkativeCodeTest.kt:839` pins `inbound.gesture` → `inbound.keyboard` as a finding). The groups call each other (handlers read `XmlPull` and call coercion; CSS calls coercion; `SvgParser` calls handlers and CSS), so that layout cannot pass. Under one adapter segment, `inbound.svg.{xml,css,handlers,coercion}`, all five packages share the prefix `...inbound.svg` and are one adapter. Either way `parserFile()` must accept subdirectories and key rows on `dir/File`; most files gain imports. | **Decided: B with an adapter segment: `parser.internal.inbound.svg.{xml,css,handlers,coercion}`**, root files in `parser.internal.inbound.svg`; K-19 unchanged. Assignment in "S2 package assignment" above. |
@@ -289,7 +289,7 @@ at S2 or S3's cascade code; on the second, at S1.
 
 | Item | Status |
 |---|---|
-| The resvg-suite submodule is not initialized in `wt-t23` (`git submodule status` prints `-d8e06433… vektor-render/test-resources/resvg-suite`). The corpus test and S0 need it: `git submodule update --init vektor-render/test-resources/resvg-suite` in slice worktrees. | Reproduced |
+| The resvg-suite submodule is not initialized in a fresh worktree (`git submodule status` prints `-d8e06433… vektor-render/test-resources/resvg-suite`). The corpus test and S0 need it: `git submodule update --init vektor-render/test-resources/resvg-suite` in slice worktrees. | Reproduced |
 | `SvgWriterCorpusRoundTripTest` hides coverage drops (:33, :35–37, floor ≥ 900) | Suspected weakness; S0 records it |
 | `raster/nested-images` parses its nested SVG assets on each op through `VektorNestedSvgParser` | Suspected; unverified |
 | Non-JVM replay, device and browser runs | Final-gate items, as at P0–P1 |

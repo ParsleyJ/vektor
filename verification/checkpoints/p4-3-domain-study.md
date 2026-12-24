@@ -1,7 +1,7 @@
 # Checkpoint P4.3: keeping the domain isolated from parsing (study)
 
 Recorded 2026-12-23 on `32c72981`. Design only, no code changes. It answers the
-question: should the domain declare parser ports that `vektor-parser` implements?
+maintainer's question: should the domain declare parser ports that `vektor-parser` implements?
 S2 and S3 of `p4-3-design.md` wait on this decision. Costs below are reasoned
 from the code. Nothing was measured: two Gradle builds were already running, and
 no microbenchmark numbers are recorded yet.
@@ -55,7 +55,7 @@ Arrows: `core ← build ← parser ← render`. Inside parser: `VektorParser` (f
 `inbound` → `domain`, and `di` → `inbound`. Render: `render.domain.NestedSvgParser` ←
 `render.outbound.VektorNestedSvgParser` → public `VektorParser`.
 
-This already matches the goal where it applies:
+This already matches the maintainer's goal where it applies:
 - Core, the model, knows nothing about parsing.
 - The domain that needs parsing declares a port, and an outbound adapter fills it
   through the parser's public API.
@@ -66,7 +66,7 @@ change beyond S2's ADR-0035 edits (`p4-3-design.md:121–140`). One more sentenc
 worth adding to §2: "A port is declared by the domain that calls it." Cost: none.
 S1, S2, S3, the D4 packages and the Konsist rows are unchanged.
 
-### B. Parser port in core (the ideal)
+### B. Parser port in core (the ideal as first stated)
 
 - **Who calls it.** Nothing in core main. The only possible caller is render's
   `ResolveNestedSvg`, which would take the core port in place of `NestedSvgParser`.
@@ -142,8 +142,8 @@ No option changes them while the public API stays the same:
 
 ## Recommendation
 
-A. Every place that needs parsing already has the port-and-adapter shape the maintainer
-describes: render's domain declares the port, and its outbound adapter fills it
+A. Every place that needs parsing already has the port-and-adapter shape the
+maintainer describes: render's domain declares the port, and its outbound adapter fills it
 through `VektorParser`. Core, the model, has no caller for a port. B would add a
 public type or a friend path and a cross-module ADR rule, and still leave render
 with its own adapter. C and D break the cycle rule or the public API. E undoes D1.

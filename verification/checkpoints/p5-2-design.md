@@ -8,7 +8,7 @@ for `vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/…`.
 **Short answer.** After P5.1 the final gate still lists 141 declarations and 5 packages, all in core
 and render. No step owns them: each earlier step left them as "not this phase". Seven move slices
 bring the gate to 0 / 0, four in core and three in render. The two modules share no Kotlin file, so
-one worker per module can run in parallel, and neither has to wait for P5.1. An eighth slice closes the
+the two can move in parallel, and neither has to wait for P5.1. An eighth slice closes the
 gate and corrects the documents.
 Samples, hosts, conventions, conformance and test support need no code change: apart from three lines
 in the KSP processor they are byte-identical to the baseline. What P5.2 has left there is proof. Most of
@@ -106,13 +106,14 @@ artifact.
 4. **Hit testing has no timing** either; `flattenedChords` (S1) serves only it.
 5. **Fonts, touch and disposal in a started host** have no recorded run on any target. Tests cover them,
    the applications do not.
-6. **Stale records.** `ownership-map.md` still says no role package exists (:206), and names packages
-   that were never created (:406, :409, :410, :414). The alignment table lists Xcode 27.2 (now 27.3),
-   no iOS device and no browser driver; both of the last two have changed (see the checklist).
+6. **Stale records.** `ownership-map.md` still said no role package exists, and named packages that were
+   never created; both were corrected on 2026-12-24 (S8). Still stale: the alignment
+   table lists Xcode 27.2 (now 27.3), no iOS device and no browser driver; both of the last two have
+   changed (see the checklist).
    ADR-0034 is still "Proposed". `verification/consumers/README.md` does not mention the corpus replay
    case and still says no browser driver exists.
-7. **Neutral wording.** Six checkpoint notes under `verification/checkpoints/` carry working references
-   that mean nothing to a reader of the repository. They need one editing pass.
+7. **Neutral wording.** Checkpoint notes under `verification/checkpoints/` and four ADRs carried working
+   references that mean nothing to a reader of the repository. **Done** 2026-12-24 (S8).
 
 ## Slices
 
@@ -130,7 +131,7 @@ back within a lane from the latest commit.
 | **S5** render: neutral decisions | Constants, `AndroidEffectGaps`, `AndroidEffectPlan`, the pure half of `EffectDegradation`; its `expect`/`actual` → outbound | 15 + 4 | `docs/filters.md:12, :77`; the KLIB dump under D1 | −23 | Low, once D1 is ruled | Revert |
 | **S6** render: platform drawing | Brushes, decoding, measurer, `ComposeInterop`, `PathTranslator`, `EncodeImage`, `MAX_QUALITY`; delete `documentFit` | 26 + 15 | K-07 :460; K-15 :18; `ARCHITECTURE.md:208–210` | −21 / −1 | Medium: `expect`/`actual` pairs on two platform source sets | Revert |
 | **S7** render: text and canvas renderer | The 7 files of the last inventory row | 8 + 10 | K-07 :465; detekt rows keep their file names; `ARCHITECTURE.md:206, :287–288` | −22 | Medium: hottest render path | Revert |
-| **S8** close | `FinalGateTest` joins `:vektor-konsist:test`; its task, exclusion and KDoc note go; ADR-0035's "legal until it is moved" sentence, ADR-0035 §2 on areas of one module sharing domain code, `docs/talkative-code.md:212–223`, `ownership-map.md`, ledger, alignment table, gap 7 | `vektor-konsist/build.gradle.kts`, `FinalGateTest.kt`, documents | — | 0 / 0, and enforced from then on | Low | Revert |
+| **S8** close | `FinalGateTest` joins `:vektor-konsist:test`; its task, exclusion and KDoc note go; ADR-0035's "legal until it is moved" sentence, ADR-0035 §2 on areas of one module sharing domain code, `docs/talkative-code.md:212–223`, `ownership-map.md`, ledger, alignment table, gap 7. **First part done 2026-12-24**, documents only: ADR-0035 §2 and its note on what K-19 does not see, a dated note over the ADR-0001 package table, `ownership-map.md`, gap 7. **Left**: the gate with its task, exclusion and KDoc note, the "legal until it is moved" sentence, `docs/talkative-code.md:212–223`, the ledger and the alignment table | `vektor-konsist/build.gradle.kts`, `FinalGateTest.kt`, documents | — | 0 / 0, and enforced from then on | Low | Revert |
 
 ### Gate progression
 
@@ -150,7 +151,7 @@ not see each other's internals, so no Kotlin source file is in two of them. They
 `ReadabilityChecks.kt`, `config/detekt/*.xml`, `ownership-map.md` and `ARCHITECTURE.md`, on different
 lines. Each gate count above is therefore the lane's own share; P5.1's 53 entries come off separately.
 Inside a lane, run in order: S1 and S3 share 12 files, S3 and S4 12, S1 and S4 8, S6 and S7 8. S2 overlaps
-S1 in one test file, so a third worker could take it beside S1. S5 needs D1 first; if that waits, S6 can
+S1 in one test file, so it could run beside S1. S5 needs D1 first; if that waits, S6 can
 go ahead of it, with five shared files to merge. S8 comes last, after P5.1 as well.
 
 ### Per-slice evidence
@@ -260,7 +261,7 @@ cannot express. Still open: **D1** (before the second part of S5), **D8** and **
 
 | Item | Status |
 |---|---|
-| Can `core.paint.internal.domain` and `core.projection.internal.domain` import each other? They do today under other names (`PaintProjection.kt:41` imports `ReferenceResolution`; four projection files import `PaintProjection`). No check forbids it, and ADR-0035 §2 speaks of "the area's own domain". S8 aligns the text; breaking the cycle is not a move. | Known |
+| Can `core.paint.internal.domain` and `core.projection.internal.domain` import each other? They do today under other names (`PaintProjection.kt:41` imports `ReferenceResolution`; four projection files import `PaintProjection`). No check forbids it, and ADR-0035 §2 spoke of "the area's own domain". S8 aligned the text, which now allows it and names the cycle; breaking the cycle is not a move. | Known, still there |
 | Initialisation order of the style table after S3 on JS, Wasm and iOS | Suspected risk; the tests named in S3 settle it |
 | `webApp/src/webMain`: compiled or not (`ownership-map.md` §5, question 4) | Yes. The host's only entry point is in `webMain`, and both distributions built from it start in a browser |
 | Does a `DocumentProjectionCache` hit serve another decoder's tree (`ownership-map.md` §5, question 11)? | Open; a behaviour question, not part of these moves |

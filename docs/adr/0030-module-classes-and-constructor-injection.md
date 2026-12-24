@@ -63,7 +63,7 @@ The rulings:
    Core and render (slices 2 and 3) follow the same pattern for
    `VektorPipeline` and `VektorRasterizer`.
 
-Chosen by the implementing head (ParsleyJ may overrule):
+Chosen during implementation (the maintainer may overrule):
 
 - **Class names:** `VektorParser` (parser), `VektorPipeline` (core),
   `VektorRasterizer` (renderer).

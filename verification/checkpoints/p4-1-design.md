@@ -194,7 +194,7 @@ diagnostic in D2.
 - Keep `asContainerOrThrow` `inline`. Do not wrap kernels in objects or use
   cases.
 
-## Decisions
+## Decisions for the maintainer
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|

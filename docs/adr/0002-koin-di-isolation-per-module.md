@@ -10,7 +10,7 @@
 Dependency injection in VeKTor uses Koin, but **not** the usual global
 `startKoin` application graph. Each processing module owns its own isolated
 container. This design was never written down; a code-quality review found two
-review agents *confabulated* an "ADR 0001 (Koin DI)" with invented section
+independent reviews *confabulated* an "ADR 0001 (Koin DI)" with invented section
 numbers — evidence that the convention is real, relied upon, and undocumented.
 This ADR records it so it stops being re-derived (or mis-stated).
 
