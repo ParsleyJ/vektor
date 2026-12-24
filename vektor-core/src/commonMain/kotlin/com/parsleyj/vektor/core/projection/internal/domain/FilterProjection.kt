@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.projection.internal.domain
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -41,7 +42,7 @@ internal fun projectFragment(
 ): ImmutableList<Renderable>? {
     if (id in scope.visited) {
         scope.onIssue.report(
-            SvgIssue(Severity.Warning, "feImage href '#$id' is recursive; primitive disabled", null),
+            SvgIssue(Severity.Warning, "feImage href '#${id.issueValue()}' is recursive; primitive disabled", null),
         )
         return null
     }
@@ -127,7 +128,7 @@ internal object FilterProjection {
                     onIssue.report(
                         SvgIssue(
                             Severity.Warning,
-                            "filter reference url(#${filter.id}) could not be resolved; element renders unfiltered",
+                            "filter reference url(#${filter.id.issueValue()}) could not be resolved; element renders unfiltered",
                             null,
                         ),
                     )

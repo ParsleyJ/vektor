@@ -146,12 +146,12 @@ private suspend inline fun resolveImages(
         val href = entry.href
         val bytes = readBytes(source, href)
         if (bytes == null) {
-            onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
+            onIssue(SvgIssue(Severity.Warning, "image href '${href.issueValue()}' did not resolve; leaving unresolved", null))
             continue
         }
         val decoded = codec.decode(bytes)
         if (decoded == null) {
-            onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
+            onIssue(SvgIssue(Severity.Warning, "image href '${href.issueValue()}' resolved but did not decode; leaving unresolved", null))
             continue
         }
         out =
@@ -287,12 +287,14 @@ private suspend fun resolveFeImagePrimitives(
             val href = primitive.href
             val bytes = readBytes(source, href)
             if (bytes == null) {
-                onIssue(SvgIssue(Severity.Warning, "feImage href '$href' did not resolve; primitive disabled", null))
+                onIssue(SvgIssue(Severity.Warning, "feImage href '${href.issueValue()}' did not resolve; primitive disabled", null))
                 return@map primitive
             }
             val decoded = codec.decode(bytes)
             if (decoded == null) {
-                onIssue(SvgIssue(Severity.Warning, "feImage href '$href' resolved but did not decode; primitive disabled", null))
+                onIssue(
+                    SvgIssue(Severity.Warning, "feImage href '${href.issueValue()}' resolved but did not decode; primitive disabled", null),
+                )
                 return@map primitive
             }
             changed = true
@@ -408,12 +410,12 @@ private suspend fun resolveTileImage(
         }
     val bytes = readBytes(source, href)
     if (bytes == null) {
-        onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
+        onIssue(SvgIssue(Severity.Warning, "image href '${href.issueValue()}' did not resolve; leaving unresolved", null))
         return node
     }
     val decoded = codec.decode(bytes)
     if (decoded == null) {
-        onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
+        onIssue(SvgIssue(Severity.Warning, "image href '${href.issueValue()}' resolved but did not decode; leaving unresolved", null))
         return node
     }
     return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize))

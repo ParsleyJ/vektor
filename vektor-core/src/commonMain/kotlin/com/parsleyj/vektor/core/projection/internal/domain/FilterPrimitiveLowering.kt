@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.LightSource
@@ -256,7 +257,11 @@ private fun imageToSpec(
         val content = projectFragment(scope, href.removePrefix(FRAGMENT_PREFIX))
         return if (content == null || content.isEmpty()) {
             onIssue.report(
-                SvgIssue(Severity.Warning, "feImage href '$href' does not reference a renderable element; primitive disabled", null),
+                SvgIssue(
+                    Severity.Warning,
+                    "feImage href '${href.issueValue()}' does not reference a renderable element; primitive disabled",
+                    null,
+                ),
             )
             DISABLED_GENERATOR
         } else {
@@ -287,7 +292,7 @@ private fun imageToSpec(
 
         is ImageRef.Unresolved -> {
             onIssue.report(
-                SvgIssue(Severity.Warning, "feImage href '$href' is not a loaded image; primitive disabled", null),
+                SvgIssue(Severity.Warning, "feImage href '${href.issueValue()}' is not a loaded image; primitive disabled", null),
             )
             DISABLED_GENERATOR
         }
