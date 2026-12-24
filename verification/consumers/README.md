@@ -235,10 +235,9 @@ pairs than `runs` in the policy prints its rows, then
 
 Exit codes: 0 PASS, 1 FAIL, 2 UNSTABLE, BLOCKED or DIAGNOSTIC, 64 usage. The noise pilot is the same
 root passed twice; it must PASS for every workload before the policy changes.
-The pilot at the baseline (12 pairs, shared machine) passed the 16 workloads
-of that time; the two `paint-servers` rows are not piloted yet. There,
-the widest spread was 0.054 (`raster/text-free-control`), 0.085 in an
-earlier pilot (`raster/synthetic-100`).
+The pilot at the baseline (12 pairs, otherwise idle machine) passed all 18
+workloads. There, `raster/synthetic-100` had the widest spread, a relative
+IQR of 0.108; two earlier pilots stayed at or below 0.085.
 
 Allocation counts every thread, so work moved off the calling thread still
 shows. It counts Java heap only, not Skia native memory.
