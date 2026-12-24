@@ -22,9 +22,9 @@ import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.projection.internal.domain.DefsEpoch
-import com.parsleyj.vektor.core.projection.internal.domain.ReadNode
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionKey
+import com.parsleyj.vektor.core.projection.internal.domain.ReadNode
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.MaskValue
