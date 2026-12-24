@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -32,6 +33,7 @@ import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
 import com.parsleyj.vektor.core.model.internal.domain.withData
 import com.parsleyj.vektor.core.style.FilterValue
 import kotlinx.collections.immutable.persistentMapOf
@@ -44,10 +46,19 @@ import kotlin.concurrent.Volatile
 // the document.
 
 /**
+ * A [node] that the projection of some other node may read, and the [viewport] around it when its
+ * percentages measure that ([viewportAround]), which belongs to an ancestor of the node.
+ */
+internal data class ReadNode(
+    val node: SvgNode,
+    val viewport: Size? = null,
+)
+
+/**
  * The nodes that the projection of some other node may read by SVG id, as one
  * immutable value: equal epochs mean that every such id resolves to an equal
- * node, except for the node's own `data-*` map, which is left out. Used as the
- * [ProjectionKey.defsEpoch] axis.
+ * node in an equal viewport, except for the node's own `data-*` map, which is
+ * left out. Used as the [ProjectionKey.defsEpoch] axis.
  *
  * Holds on to those nodes. They belong to the projected (post-cascade)
  * document, which the key of the root's own cache entry holds whole; a node
@@ -63,17 +74,17 @@ import kotlin.concurrent.Volatile
  * for the same reason.
  */
 internal class DefsEpoch(
-    nodes: List<SvgNode>,
+    nodes: List<ReadNode>,
 ) {
     private val hash: Int = nodes.hashCode()
 
     /** Replaced only by an equal list (see [equals]), so the value never changes. */
     @Volatile
-    private var nodes: List<SvgNode> = nodes
+    private var nodes: List<ReadNode> = nodes
 
     /** The last list that had the same hash and was not equal. */
     @Volatile
-    private var unequal: List<SvgNode>? = null
+    private var unequal: List<ReadNode>? = null
 
     override fun equals(other: Any?): Boolean {
         if (other !is DefsEpoch) {
@@ -108,8 +119,9 @@ internal class DefsEpoch(
  *   whatever kind of node it is.
  *
  * [doc] is the document the projection reads: uses expanded, styles cascaded.
- * A target therefore carries its inherited style. No reader looks at a
- * target's ancestors.
+ * A target therefore carries its inherited style. Of a target's ancestors a
+ * reader looks at the viewport only, and only for a `<mask>` or a `<pattern>`:
+ * the walk carries it down.
  *
  * Over-invalidation is safe: a change of an unrelated definition, or of a part
  * of a target that its reader ignores, causes unnecessary recomputation, never
@@ -122,38 +134,62 @@ internal class DefsEpoch(
  */
 internal fun computeDefsEpochForDoc(doc: SvgDocument): DefsEpoch {
     val acc = DefsEpochAccumulator(doc)
-    doc.walk { node -> acc.visit(node) }
+    acc.visitTree(doc.root, rootViewportOf(doc.root))
     return acc.result()
 }
 
 /**
- * Collects the nodes of a [DefsEpoch] during a [SvgDocument.walk] of [doc].
+ * Collects the nodes of a [DefsEpoch] from the tree of [doc].
  *
- * Feed every node via [visit]; call [result] once when the walk is done.
+ * Feed the tree via [visitTree]; call [result] once when the walk is done.
  * Not reusable across walks.
  */
 private class DefsEpochAccumulator(
     private val doc: SvgDocument,
 ) {
-    private val nodes: MutableList<SvgNode> = mutableListOf()
+    private val nodes: MutableList<ReadNode> = mutableListOf()
     private val targetIds: MutableSet<String> = mutableSetOf()
+
+    /** Collect from [node] and every node beneath it, in document order. [viewport] is the one around [node]. */
+    fun visitTree(
+        node: SvgNode,
+        viewport: Size?,
+    ) {
+        visit(node, viewport)
+        val container = node.asContainerOrNull() ?: return
+        val inner = nestedViewportOf(node) ?: viewport
+        for (child in container.children) {
+            visitTree(child, inner)
+        }
+    }
+
+    /** The epoch of all visited nodes. */
+    fun result(): DefsEpoch = DefsEpoch(nodes)
 
     /**
      * Collect [node] if it is a definition, and the targets it refers to if it
      * is an element whose projection reads them. The exhaustive `when` forces a
      * compile-time decision for a new node type.
      */
-    fun visit(node: SvgNode) {
+    private fun visit(
+        node: SvgNode,
+        viewport: Size?,
+    ) {
         when (node) {
             is SvgClipPath,
-            is SvgMask,
             is SvgLinearGradient,
             is SvgRadialGradient,
-            is SvgPattern,
             is SvgSolidColor,
             is SvgMarker,
             -> {
                 addDefinition(node)
+            }
+
+            // These two also resolve percentages against the viewport around them.
+            is SvgMask,
+            is SvgPattern,
+            -> {
+                addDefinition(node, viewport)
             }
 
             is SvgFilter -> {
@@ -201,17 +237,17 @@ private class DefsEpochAccumulator(
         }
     }
 
-    /** The epoch of all visited nodes. */
-    fun result(): DefsEpoch = DefsEpoch(nodes)
-
     /**
      * Collect the definition [node] if its id resolves to it: a definition
      * without an id, or behind an earlier node with the same id, has no reader.
      */
-    private fun addDefinition(node: SvgNode) {
+    private fun addDefinition(
+        node: SvgNode,
+        viewport: Size? = null,
+    ) {
         val svgId = node.id
         if (svgId != null && doc.elementsById[svgId] == node.nodeId) {
-            add(node)
+            add(node, viewport)
         }
     }
 
@@ -275,7 +311,7 @@ private class DefsEpochAccumulator(
     /** Collect the node that [svgId] resolves to, once however many elements refer to it. */
     private fun addTarget(svgId: String) {
         if (targetIds.add(svgId)) {
-            doc.nodeById(svgId)?.let(::add)
+            doc.nodeById(svgId)?.let { target -> add(target, viewport = null) }
         }
     }
 
@@ -284,12 +320,16 @@ private class DefsEpochAccumulator(
      * projection output (ADR-0025 §3), so that editing it does not invalidate
      * every cache entry. Data on the descendants still counts.
      */
-    private fun add(node: SvgNode) {
-        nodes +=
+    private fun add(
+        node: SvgNode,
+        viewport: Size?,
+    ) {
+        val read =
             if (node.data.isEmpty()) {
                 node
             } else {
                 node.withData(persistentMapOf())
             }
+        nodes += ReadNode(read, viewport)
     }
 }

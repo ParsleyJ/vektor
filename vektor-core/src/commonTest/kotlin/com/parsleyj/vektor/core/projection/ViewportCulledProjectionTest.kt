@@ -1,13 +1,19 @@
 package com.parsleyj.vektor.core.projection
 
+import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.use
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.projection.Container
@@ -21,11 +27,17 @@ import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
+import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.core.style.MaskValue
+import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.TransformOrigin
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.svgDoc
+import com.parsleyj.vektor.testsupport.svgDocOf
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -413,6 +425,30 @@ class ViewportCulledProjectionTest {
         )
     }
 
+    @Test
+    fun `mask content and a feImage target are culled where their transform-origin puts them`() {
+        val view = Rect(0f, 0f, 100f, 100f)
+        val upperLeft = Build.rect(0f, 0f, 30f, 30f)
+        val halfTurn = Affine.scale(-1f, -1f)
+        val origin = Style(transformOrigin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Percent(0.5f)))
+        val turned =
+            mapOf(
+                "shape" to upperLeft.copy(style = origin, transform = halfTurn, id = "t"),
+                "group" to Build.g(persistentListOf(upperLeft), style = origin, transform = halfTurn, id = "t"),
+            )
+        for (content in turned) {
+            val masked = maskedLowerRight(content.value)
+            val filtered = filteredLowerRight(content.value)
+
+            assertEquals(VektorPipeline.renderTree(masked), VektorPipeline.renderTree(masked, viewport = view), "mask, ${content.key}")
+            assertEquals(
+                VektorPipeline.renderTree(filtered),
+                VektorPipeline.renderTree(filtered, viewport = view),
+                "feImage, ${content.key}",
+            )
+        }
+    }
+
     /**
      * Run [doc] through the full cascade/expand/project pipeline with
      * a specific [cache] and optional [viewport], built by constructor so the
@@ -441,6 +477,25 @@ class ViewportCulledProjectionTest {
 // =============================================================================
 // File-level private helpers (no local funs, no closures over mutable var)
 // =============================================================================
+
+/** The lower right 30 units of a 100 unit canvas, behind a mask that holds [content]. */
+private fun maskedLowerRight(content: SvgNode): SvgDocument =
+    svgDocOf(
+        Build.mask(persistentListOf(content), id = "m"),
+        Build.rect(70f, 70f, 30f, 30f, style = Style(mask = MaskValue.Ref("m"))),
+        viewBox = Rect(0f, 0f, 100f, 100f),
+    )
+
+/** The lower right 30 units of a 100 unit canvas, replaced by a filter that draws [target], whose id is "t". */
+private fun filteredLowerRight(target: SvgNode): SvgDocument {
+    val image = FilterPrimitive.Image("#t", PreserveAspectRatio.DEFAULT, ImageRef.Unresolved("#t"))
+    return svgDocOf(
+        Build.defs(persistentListOf(target)),
+        Build.filter(id = "f", primitives = persistentListOf(image)),
+        Build.rect(70f, 70f, 30f, 30f, style = Style(filter = FilterValue.Ref("f"))),
+        viewBox = Rect(0f, 0f, 100f, 100f),
+    )
+}
 
 /**
  * Build a flat doc of [n] circles, one per unit of x-space.

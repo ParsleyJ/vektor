@@ -739,7 +739,7 @@ private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
  * gets a fresh one; nothing keeps it after the pass returns.
  */
 private class CanvasDrawSession(
-    textMeasurer: TextMeasurer?,
+    val textMeasurer: TextMeasurer?,
     val fontResolver: FontResolver?,
     val slotPainter: SlotPainter?,
 ) {
