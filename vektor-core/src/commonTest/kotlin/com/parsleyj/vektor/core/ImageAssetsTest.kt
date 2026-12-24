@@ -23,17 +23,26 @@ import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * The `<image>` asset machinery — [DataUriAssetResolver]
@@ -488,24 +497,49 @@ class ImageAssetsTest {
         }
 
     @Test
-    fun `a resolver's own cancellation surfaces unchanged`() =
+    fun `cancellation wins over a resolver's own cancellation`() =
         runTest {
-            val thrown = CancellationException("resolver")
-            val failure =
-                runCatching {
-                    loadAssets(imageDocument(), AssetResolver { throw thrown }, stubDecoder())
-                }.exceptionOrNull()
-            assertSame(thrown, failure)
+            val decoder = stubDecoder()
+            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { throw CancellationException("resolver") }
+            assertIs<CancellationException>(failure)
+            assertEquals(0, decoder.calls, "a cancelled load must not decode")
         }
 
     @Test
-    fun `a resolver's own cancellation surfaces unchanged even when cancelled`() =
+    fun `a load cancelled while the resolver waits ends cancelled whatever the resolver does then`() =
         runTest {
-            val decoder = stubDecoder()
-            val thrown = CancellationException("resolver")
-            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { throw thrown }
-            assertSame(thrown, failure)
-            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+            val outcomes =
+                listOf<(CancellationException) -> ByteArray?>(
+                    { throw it },
+                    { error("resolver failed") },
+                    { ByteArray(1) },
+                    { null },
+                )
+            for (outcome in outcomes) {
+                val decoder = stubDecoder()
+                var failure: Throwable? = null
+                val load =
+                    launch {
+                        failure =
+                            runCatching {
+                                loadAssets(imageDocument(), WaitingResolver(outcome), decoder) { fail("a cancelled load must not warn") }
+                            }.exceptionOrNull()
+                    }
+                yield() // the load now waits in its resolver
+                load.cancelAndJoin()
+                assertIs<CancellationException>(failure)
+                assertEquals(0, decoder.calls, "a cancelled load must not decode")
+            }
+        }
+
+    @Test
+    fun `a timeout around the load ends it without a warning`() =
+        runTest {
+            assertFailsWith<TimeoutCancellationException> {
+                withTimeout(timeMillis = 10) {
+                    loadAssets(imageDocument(), WaitingResolver { throw it }, stubDecoder()) { fail("a cancelled load must not warn") }
+                }
+            }
         }
 
     @Test
@@ -528,15 +562,200 @@ class ImageAssetsTest {
         }
 
     @Test
-    fun `a resolver exception surfaces unchanged when not cancelled`() =
+    fun `a resolver error surfaces unchanged when not cancelled`() =
         runTest {
-            val thrown = IllegalStateException("resolver failed")
+            val thrown = AssertionError("resolver")
             val failure =
                 runCatching {
                     loadAssets(imageDocument(), AssetResolver { throw thrown }, stubDecoder())
                 }.exceptionOrNull()
             assertSame(thrown, failure)
         }
+
+    // ---- a resolver that throws -----------------------------------------------
+
+    @Test
+    fun `a resolver exception leaves the picture unresolved with one warning that says why`() =
+        runTest {
+            val expected =
+                listOf(
+                    imageDocument() to "image href '$pngDataUri' did not resolve (offline); leaving unresolved",
+                    patternDocument() to "image href '$pngDataUri' did not resolve (offline); leaving unresolved",
+                    feImageDocument() to "feImage href '$pngDataUri' did not resolve (offline); primitive disabled",
+                )
+            for (case in expected) {
+                val decoder = stubDecoder()
+                val issues = mutableListOf<SvgIssue>()
+                val out = loadAssets(case.first, AssetResolver { error("offline") }, decoder) { issues += it }
+                assertSame(case.first, out, "nothing resolved, so nothing changes")
+                assertEquals(listOf(SvgIssue(Severity.Warning, case.second, null)), issues)
+                assertEquals(0, decoder.calls)
+            }
+        }
+
+    @Test
+    fun `the pictures after a resolver exception still load and each failure warns`() =
+        runTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = null) {
+                        image(href = "a.png", x = 0f, y = 0f, width = 4f, height = 4f)
+                        image(href = pngDataUri, x = 0f, y = 0f, width = 4f, height = 4f)
+                        image(href = "b.png", x = 0f, y = 0f, width = 4f, height = 4f)
+                    }
+                }
+            val offline = AssetResolver { href -> error("no route to $href") }
+            val issues = mutableListOf<SvgIssue>()
+            val out = loadAssets(doc, DataUriAssetResolver().chain(offline), stubDecoder()) { issues += it }
+            assertEquals(listOf("a.png", "b.png"), unresolvedHrefs(out))
+            assertEquals(
+                listOf(
+                    "image href 'a.png' did not resolve (no route to a.png); leaving unresolved",
+                    "image href 'b.png' did not resolve (no route to b.png); leaving unresolved",
+                ),
+                issues.map { it.message },
+            )
+        }
+
+    @Test
+    fun `the reason in the warning is one short line and falls back to the exception type`() =
+        runTest {
+            val type = IllegalStateException().toString()
+            assertEquals("(first second)", reasonFor(IllegalStateException("first\n  second\r\n")))
+            assertEquals("($type)", reasonFor(IllegalStateException()))
+            assertEquals("($type)", reasonFor(IllegalStateException(" \n")))
+            assertEquals("(${"x".repeat(200)})", reasonFor(IllegalStateException("x".repeat(201))))
+        }
+
+    @Test
+    fun `a timeout inside the resolver is a failed picture and the next one still loads`() =
+        runTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = null) {
+                        image(href = "slow.png", x = 0f, y = 0f, width = 4f, height = 4f)
+                        image(href = pngDataUri, x = 0f, y = 0f, width = 4f, height = 4f)
+                    }
+                }
+            val slow = AssetResolver { withTimeout(timeMillis = 5_000) { awaitCancellation() } }
+            val issues = mutableListOf<SvgIssue>()
+            val out = loadAssets(doc, DataUriAssetResolver().chain(slow), stubDecoder()) { issues += it }
+            assertEquals(listOf("slow.png"), unresolvedHrefs(out))
+            assertContains(issues.single().message, "image href 'slow.png' did not resolve (Timed out")
+        }
+
+    @Test
+    fun `a cancellation from elsewhere is a failed picture while the caller is active`() =
+        runTest {
+            val gone = CompletableDeferred<ByteArray>()
+            gone.cancel(CancellationException("download dropped"))
+            val issues = mutableListOf<SvgIssue>()
+            loadAssets(imageDocument(), AssetResolver { gone.await() }, stubDecoder()) { issues += it }
+            assertContains(issues.single().message, "did not resolve (download dropped)")
+        }
+
+    // ---- a decoder that throws ------------------------------------------------
+
+    @Test
+    fun `a decoder exception leaves the picture unresolved with one warning that says why`() =
+        runTest {
+            val expected =
+                listOf(
+                    imageDocument() to "image href '$pngDataUri' resolved but did not decode (bad data); leaving unresolved",
+                    patternDocument() to "image href '$pngDataUri' resolved but did not decode (bad data); leaving unresolved",
+                    feImageDocument() to "feImage href '$pngDataUri' resolved but did not decode (bad data); primitive disabled",
+                )
+            for (case in expected) {
+                val issues = mutableListOf<SvgIssue>()
+                val out = loadAssets(case.first, DataUriAssetResolver(), LambdaDecoder { error("bad data") }) { issues += it }
+                assertSame(case.first, out, "nothing decoded, so nothing changes")
+                assertEquals(listOf(SvgIssue(Severity.Warning, case.second, null)), issues)
+            }
+        }
+
+    @Test
+    fun `a timeout inside the decoder is a failed picture and the next one still loads`() =
+        runTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = null) {
+                        image(href = "slow.png", x = 0f, y = 0f, width = 4f, height = 4f)
+                        image(href = "b.png", x = 0f, y = 0f, width = 4f, height = 4f)
+                    }
+                }
+            val decoder =
+                LambdaDecoder { bytes ->
+                    if (bytes.decodeToString() == "slow.png") {
+                        withTimeout(timeMillis = 5_000) { awaitCancellation() }
+                    }
+                    DecodedImage(8, 8, StubKey(bytes))
+                }
+            val issues = mutableListOf<SvgIssue>()
+            val out = loadAssets(doc, AssetResolver { it.encodeToByteArray() }, decoder) { issues += it }
+            assertEquals(listOf("slow.png"), unresolvedHrefs(out))
+            assertContains(issues.single().message, "image href 'slow.png' resolved but did not decode (Timed out")
+        }
+
+    @Test
+    fun `a load cancelled while the decoder runs ends cancelled whatever the decoder does then`() =
+        runTest {
+            val outcomes =
+                listOf<(CancellationException) -> DecodedImage?>(
+                    { throw it },
+                    { error("decoder failed") },
+                    { DecodedImage(8, 8, StubKey(ByteArray(0))) },
+                    { null },
+                )
+            for (outcome in outcomes) {
+                for (doc in listOf(imageDocument(), patternDocument(), feImageDocument())) {
+                    val decoder =
+                        LambdaDecoder {
+                            try {
+                                awaitCancellation()
+                            } catch (error: CancellationException) {
+                                outcome(error)
+                            }
+                        }
+                    var failure: Throwable? = null
+                    val load =
+                        launch {
+                            failure =
+                                runCatching {
+                                    loadAssets(doc, DataUriAssetResolver(), decoder) { fail("a cancelled load must not warn") }
+                                }.exceptionOrNull()
+                        }
+                    yield() // the load now waits in its decoder
+                    load.cancelAndJoin()
+                    assertIs<CancellationException>(failure)
+                }
+            }
+        }
+
+    @Test
+    fun `a decoder error surfaces unchanged`() =
+        runTest {
+            val thrown = AssertionError("decoder")
+            val failure =
+                runCatching {
+                    loadAssets(imageDocument(), DataUriAssetResolver(), LambdaDecoder { throw thrown })
+                }.exceptionOrNull()
+            assertSame(thrown, failure)
+        }
+
+    private fun unresolvedHrefs(doc: SvgDocument): List<String> =
+        doc.root.children
+            .map { assertIs<SvgImage>(it).href }
+            .filterIsInstance<ImageRef.Unresolved>()
+            .map { it.href }
+
+    /** The bracketed reason in the warning for a picture whose resolver throws [thrown]. */
+    private suspend fun reasonFor(thrown: Exception): String {
+        val issues = mutableListOf<SvgIssue>()
+        loadAssets(imageDocument(), AssetResolver { throw thrown }, stubDecoder()) { issues += it }
+        val message = issues.single().message
+        assertEquals(1, message.lines().size, message)
+        return message.substringAfter("did not resolve ").substringBefore("; leaving unresolved")
+    }
 
     private suspend fun loadWithSelfCancellingResolver(
         doc: SvgDocument,
@@ -546,7 +765,10 @@ class ImageAssetsTest {
         var failure: Throwable? = null
         coroutineScope {
             launch {
-                failure = runCatching { loadAssets(doc, SelfCancellingResolver(outcome), decoder) }.exceptionOrNull()
+                failure =
+                    runCatching {
+                        loadAssets(doc, SelfCancellingResolver(outcome), decoder) { fail("a cancelled load must not warn") }
+                    }.exceptionOrNull()
             }.join()
         }
         return failure
@@ -602,6 +824,12 @@ class ImageAssetsTest {
             }
         }
 
+    private class LambdaDecoder(
+        private val block: suspend (ByteArray) -> DecodedImage?,
+    ) : ImageDecoder {
+        override suspend fun decode(bytes: ByteArray): DecodedImage? = block(bytes)
+    }
+
     /** Cancels its own coroutine, then returns or throws whatever [outcome] does. */
     private class SelfCancellingResolver(
         private val outcome: () -> ByteArray?,
@@ -610,6 +838,18 @@ class ImageAssetsTest {
             currentCoroutineContext().cancel()
             return outcome()
         }
+    }
+
+    /** Suspends until cancelled, then returns or throws whatever [outcome] does. */
+    private class WaitingResolver(
+        private val outcome: (CancellationException) -> ByteArray?,
+    ) : AssetResolver {
+        override suspend fun resolve(href: String): ByteArray? =
+            try {
+                awaitCancellation()
+            } catch (error: CancellationException) {
+                outcome(error)
+            }
     }
 
     // ---- tile <image> asset loading ---------------------------------

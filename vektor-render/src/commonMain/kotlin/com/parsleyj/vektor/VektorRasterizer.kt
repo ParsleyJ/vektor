@@ -46,6 +46,7 @@ import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.DocProjectionKey
 import com.parsleyj.vektor.render.DocumentProjectionCache
+import com.parsleyj.vektor.render.LoadFailures
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.RenderKoin
 import com.parsleyj.vektor.render.SlotPainter
@@ -120,7 +121,9 @@ public open class VektorRasterizer internal constructor(
      * @param assetResolver maps `<image>` hrefs to encoded bytes before
      *   rendering (via [loadAssets] + [DefaultImageDecoder]). The default
      *   handles `data:` URIs only; [chain] a custom resolver in front or
-     *   behind for files/network.
+     *   behind for files/network. When it or the image decoder throws, that
+     *   image is left out and a warning says why; the drawing is then not
+     *   cached, so the next call tries again.
      * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
      * @param onIssue receiver for runtime [SvgIssue]s (unresolved
      *   references, undecodable images, …). Defaults to dropping them. Still fires
@@ -179,10 +182,24 @@ public open class VektorRasterizer internal constructor(
             cache.get(cacheKey, fontResolver) ?: run {
                 // SVG-in-image: the default decoder falls back to
                 // parsing + off-screen rasterizing SVG payloads, recursion-guarded.
-                val svgDecoder = SvgAwareImageDecoder(this, DefaultImageDecoder, assetResolver, fontResolver = fontResolver)
-                val loaded = loadAssets(document, assetResolver, imageDecoder ?: svgDecoder, collector::report)
+                val failures = LoadFailures()
+                val svgDecoder =
+                    SvgAwareImageDecoder(
+                        this,
+                        DefaultImageDecoder,
+                        assetResolver,
+                        fontResolver = fontResolver,
+                        onIssue = { issue ->
+                            failures.noteNested()
+                            collector.report(issue)
+                        },
+                    )
+                val loaded =
+                    loadAssets(document, failures.watch(assetResolver), failures.watch(imageDecoder ?: svgDecoder), collector::report)
                 val computed = pipeline.renderTree(loaded, onIssue = collector::report)
-                cache.put(cacheKey, computed, dependsOnFonts = svgDecoder.decodedSvg, fontResolver = fontResolver)
+                if (!failures.hasAny) {
+                    cache.put(cacheKey, computed, dependsOnFonts = svgDecoder.decodedSvg, fontResolver = fontResolver)
+                }
                 computed
             }
         // Prepare-time, once per call (never inside the draw block): name any
@@ -429,7 +446,7 @@ public open class VektorRasterizer internal constructor(
      * [PreparedSvg.dependsOnFontResolver] reports whether that happened. Text in
      * [document] itself resolves fonts at draw time ([PreparedSvg.draw]). Font
      * misses inside a nested SVG are not reported (the inner rasterize's issues
-     * are dropped, like its other issues).
+     * are dropped, except the warning for an image whose loading threw).
      *
      * Also the seam where the platform's silent filter degradation is surfaced:
      * [reportDroppedEffectPrimitives] names any filter primitive the
@@ -444,7 +461,7 @@ public open class VektorRasterizer internal constructor(
         onIssue: (SvgIssue) -> Unit = {},
         fontResolver: FontResolver? = null,
     ): PreparedSvg {
-        val decoder = SvgAwareImageDecoder(this, DefaultImageDecoder, resolver, fontResolver = fontResolver)
+        val decoder = SvgAwareImageDecoder(this, DefaultImageDecoder, resolver, fontResolver = fontResolver, onIssue = onIssue)
         val loaded = loadAssets(document, resolver, decoder, onIssue)
         val tree = pipeline.renderTree(loaded, onIssue = onIssue)
         reportDroppedEffectPrimitives(tree, onIssue)
