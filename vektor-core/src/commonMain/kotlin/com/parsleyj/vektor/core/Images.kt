@@ -29,7 +29,6 @@ import com.parsleyj.vektor.core.model.setAttrInternal
 import com.parsleyj.vektor.core.model.withChildren
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.io.encoding.Base64
@@ -107,7 +106,16 @@ public sealed interface ImageRef {
  * [chain].
  */
 public fun interface AssetResolver {
-    /** Resolve [href] to encoded bytes, or `null` if this resolver doesn't handle it. */
+    /**
+     * Resolve [href] to encoded bytes, or `null` if this resolver doesn't
+     * handle it (a [chain]ed resolver is then asked).
+     *
+     * Throwing means that the image could not be loaded: it stays
+     * [ImageRef.Unresolved], one warning says why, and the load goes on
+     * with the next image. That includes a timeout or a cancellation inside
+     * the resolver; only cancelling the caller ends the load. An [Error]
+     * passes through to the caller.
+     */
     public suspend fun resolve(href: String): ByteArray?
 }
 
@@ -219,7 +227,12 @@ public class DataUriAssetResolver : AssetResolver {
  * implementations live in `:vektor-render` (`DefaultImageDecoder`).
  */
 public interface ImageDecoder {
-    /** Decode encoded image [bytes] into a [DecodedImage], or `null` if undecodable. */
+    /**
+     * Decode encoded image [bytes] into a [DecodedImage], or `null` if undecodable.
+     *
+     * Throwing means that the image could not be loaded, on the same terms as
+     * in [AssetResolver.resolve].
+     */
     public suspend fun decode(bytes: ByteArray): DecodedImage?
 }
 
@@ -246,11 +259,12 @@ public data class DecodedImage(
  * **Behaviour**
  * - Each unresolved href is passed to [resolver]; the resulting bytes
  *   are passed to [decoder].
- * - On any failure (resolver returns `null`, decoder returns `null`, or
- *   the href is a nested-SVG data URI — see Gotchas), the node stays
- *   [ImageRef.Unresolved] and a [Severity.Warning] [SvgIssue] is
- *   emitted via [onIssue].
- * - The function never throws for asset-resolution problems.
+ * - On any failure (resolver or decoder returns `null` or throws, or the
+ *   href is a nested-SVG data URI — see Gotchas), the node stays
+ *   [ImageRef.Unresolved] and a [Severity.Warning] [SvgIssue] is emitted
+ *   via [onIssue]; after an exception it says why.
+ * - The function never throws for asset-resolution problems. A cancelled
+ *   caller ends cancelled, and an [Error] passes through.
  * - A document with nothing to resolve is returned reference-equal
  *   (structural-sharing contract).
  *
@@ -331,16 +345,10 @@ public suspend fun loadAssets(
     for (entry in pending) {
         val nodeId = entry.first
         val href = entry.second
-        val bytes = resolveUnlessCancelled(resolver, href)
-        if (bytes == null) {
-            onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
-            continue
-        }
-        val decoded = decoder.decode(bytes)
-        if (decoded == null) {
-            onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
-            continue
-        }
+        val decoded =
+            loadImage(href, resolver, decoder) { problem ->
+                onIssue(SvgIssue(Severity.Warning, "image href '$href' $problem; leaving unresolved", null))
+            } ?: continue
         out =
             out.setAttrInternal(
                 nodeId,
@@ -374,31 +382,69 @@ public suspend fun loadAssets(
     return out
 }
 
+/** What [loadImage] says of an image whose bytes, or whose bitmap, it did not get. */
+private const val NOT_RESOLVED: String = "did not resolve"
+private const val NOT_DECODED: String = "resolved but did not decode"
+
 /**
- * Call [AssetResolver.resolve] and stop with a [CancellationException] if the
- * coroutine was cancelled meanwhile, so a resolver that ignores cancellation
- * cannot make a cancelled load decode and finish.
+ * Resolve [href] and decode the bytes. When either call returns `null` or
+ * throws, call [warn] once with what went wrong and return `null`.
  *
- * **Gotcha:** cancellation also wins over an [Exception] the resolver throws;
- * when not cancelled, that exception is rethrown unchanged. A resolver's own
- * [CancellationException] and any [Error] propagate as-is.
+ * Whether the calling coroutine is still active decides between a cancelled
+ * load and a failed image, not the type of the exception. A cancelled caller
+ * always ends cancelled, so a resolver or decoder that ignores cancellation
+ * cannot make its load go on. While the caller is active, a timeout or a
+ * cancelled `Deferred` inside either call is a failed image like any other.
+ *
+ * **Gotcha:** the last catch takes [Throwable] because a browser error (a
+ * rejected `fetch` on JS, a script that throws on Wasm) is neither an
+ * [Exception] nor an [Error]. An [Error] is rethrown as-is. An exception that
+ * the application's own `onIssue` throws while a nested SVG is drawn counts as
+ * that picture failing.
  */
-private suspend fun resolveUnlessCancelled(
-    resolver: AssetResolver,
+private suspend fun loadImage(
     href: String,
-): ByteArray? {
-    val bytes =
+    resolver: AssetResolver,
+    decoder: ImageDecoder,
+    warn: (problem: String) -> Unit,
+): DecodedImage? {
+    var problem = NOT_RESOLVED
+    val decoded =
         try {
-            resolver.resolve(href)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
+            val bytes = resolver.resolve(href)
             currentCoroutineContext().ensureActive()
+            if (bytes == null) {
+                null
+            } else {
+                problem = NOT_DECODED
+                decoder.decode(bytes)
+            }
+        } catch (error: Error) {
             throw error
+        } catch (error: Throwable) {
+            currentCoroutineContext().ensureActive()
+            warn("$problem (${describeOnOneLine(error)})")
+            return null
         }
     currentCoroutineContext().ensureActive()
-    return bytes
+    if (decoded == null) {
+        warn(problem)
+    }
+    return decoded
 }
+
+/** Longest reason a warning quotes from an exception. */
+private const val MAX_REASON_LENGTH: Int = 200
+
+/** The message of [error], or its type when it has none, cut at [MAX_REASON_LENGTH]. */
+private fun describeOnOneLine(error: Throwable): String =
+    error.message
+        .orEmpty()
+        .ifBlank { error.toString().trim().trimEnd(':') }
+        .trim()
+        .lines()
+        .joinToString(separator = " ") { it.trim() }
+        .take(MAX_REASON_LENGTH)
 
 /**
  * Resolve every raster (non-`#fragment`) [FilterPrimitive.Image] in
@@ -424,16 +470,10 @@ private suspend fun resolveFeImagePrimitives(
                 return@map primitive
             }
             val href = primitive.href
-            val bytes = resolveUnlessCancelled(resolver, href)
-            if (bytes == null) {
-                onIssue(SvgIssue(Severity.Warning, "feImage href '$href' did not resolve; primitive disabled", null))
-                return@map primitive
-            }
-            val decoded = decoder.decode(bytes)
-            if (decoded == null) {
-                onIssue(SvgIssue(Severity.Warning, "feImage href '$href' resolved but did not decode; primitive disabled", null))
-                return@map primitive
-            }
+            val decoded =
+                loadImage(href, resolver, decoder) { problem ->
+                    onIssue(SvgIssue(Severity.Warning, "feImage href '$href' $problem; primitive disabled", null))
+                } ?: return@map primitive
             changed = true
             primitive.copy(image = ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
         }
@@ -545,15 +585,9 @@ private suspend fun resolveTileImage(
             is ImageRef.Resolved -> return node
             is ImageRef.Unresolved -> ref.href
         }
-    val bytes = resolveUnlessCancelled(resolver, href)
-    if (bytes == null) {
-        onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
-        return node
-    }
-    val decoded = decoder.decode(bytes)
-    if (decoded == null) {
-        onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
-        return node
-    }
+    val decoded =
+        loadImage(href, resolver, decoder) { problem ->
+            onIssue(SvgIssue(Severity.Warning, "image href '$href' $problem; leaving unresolved", null))
+        } ?: return node
     return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize))
 }

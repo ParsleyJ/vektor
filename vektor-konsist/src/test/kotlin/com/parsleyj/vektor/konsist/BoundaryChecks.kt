@@ -36,7 +36,7 @@ internal fun exceptionHandlers(source: Source): List<Finding> =
             if (isBroad &&
                 source.path !in broadCatchBoundaries &&
                 !isNestedSvgParseBoundary(source, clause, type) &&
-                !isAssetCancellationBoundary(source, clause, type)
+                !isAssetFailureBoundary(source, clause, type)
             ) {
                 Finding(clause, "broad-catch", type)
             } else {
@@ -68,43 +68,29 @@ private fun isNestedSvgParseBoundary(
         (clause.catchBody as? KtBlockExpression)?.statements?.singleOrNull()?.text == "return null"
 }
 
-private fun isAssetCancellationBoundary(
+internal const val ASSET_LOADING_PATH: String = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/Images.kt"
+
+private fun isAssetFailureBoundary(
     source: Source,
     clause: KtCatchClause,
     type: String,
 ): Boolean {
-    // Asset loading rethrows the resolver's own cancellation first, then checks the job is active
-    // after a resolver exception and rethrows that exception unchanged.
-    val path = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/Images.kt"
-    if (source.path != path || type != "Exception") {
+    // An application's resolver or decoder can throw anything, a browser error (no Exception on JS) included, and
+    // every failure is an unresolved image. Errors are rethrown first. The catch also takes a
+    // CancellationException, so before anything else it must end with the caller when that is cancelled.
+    // A warning sent inside the try would turn a failing onIssue into a failed image.
+    if (source.path != ASSET_LOADING_PATH || type != "Throwable") {
         return false
     }
     val function = clause.getStrictParentOfType<KtNamedFunction>() ?: return false
     val attempt = clause.parent as? KtTryExpression ?: return false
-    val catches = attempt.catchClauses
-    val cancellation = catches.firstOrNull() ?: return false
-    val cancellationBody = (cancellation.catchBody as? KtBlockExpression)?.statements.orEmpty()
-    val body = (clause.catchBody as? KtBlockExpression)?.statements.orEmpty()
-    return function.fqName?.asString() == "com.parsleyj.vektor.core.resolveUnlessCancelled" &&
-        attempt.tryBlock.statements
-            .singleOrNull()
-            ?.text == "resolver.resolve(href)" &&
-        catches.size == 2 &&
-        attempt.finallyBlock == null &&
-        catches.last() === clause &&
-        importedName(
-            source,
-            cancellation.catchParameter
-                ?.typeReference
-                ?.text
-                .orEmpty(),
-        ).substringAfterLast('.') == "CancellationException" &&
-        cancellationBody.singleOrNull()?.text == "throw ${cancellation.catchParameter?.name}" &&
-        body.map { it.text } ==
-        listOf(
-            "currentCoroutineContext().ensureActive()",
-            "throw ${clause.catchParameter?.name}",
-        )
+    val firstCatch = attempt.catchClauses.first().text
+    val firstStatement = (clause.catchBody as? KtBlockExpression)?.statements?.firstOrNull()
+    return function.fqName?.asString() == "com.parsleyj.vektor.core.loadImage" &&
+        firstCatch.replace(Regex("\\s+"), " ") == "catch (error: Error) { throw error }" &&
+        importedName(source, "Error") == "Error" &&
+        listOf("warn(", "onIssue(").none { it in attempt.tryBlock.text } &&
+        firstStatement?.text == "currentCoroutineContext().ensureActive()"
 }
 
 internal fun coroutineGlobals(source: Source): List<Finding> =

@@ -169,7 +169,14 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   only the catch directly around the nested SVG parse in `SvgAwareImageDecoder.decode`
   may translate parser exceptions to an unresolved image (`null`); the parser
   has no single documented exception for this boundary. Invalid UTF-8 is
-  handled separately as `CharacterCodingException`. Empty catches still fail.
+  handled separately as `CharacterCodingException`. In `Images.kt`, only the catch
+  directly around `resolver.resolve(href)` and `decoder.decode(bytes)` in `loadImage`
+  may turn a failure into an unresolved image: both are application code that can
+  throw anything, and a browser error is not even an `Exception`. The catch before it
+  rethrows a Kotlin `Error`. Because this catch also takes a `CancellationException`,
+  its first statement must be `currentCoroutineContext().ensureActive()`: a cancelled
+  caller ends cancelled, whatever was thrown. The `try` must not report a warning
+  itself, or a failing callback would count as a failed image. Empty catches still fail.
    Apart from the JVM parity inspection above, there are no K-14 boundary
    exceptions. K-16 and K-17 have no boundary exceptions. Add exceptions only
    for genuine boundaries and put a reason beside each exact path.

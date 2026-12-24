@@ -1,14 +1,17 @@
 package com.parsleyj.vektor.render
 
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.SvgDocument
 import kotlin.concurrent.Volatile
 import kotlin.math.ceil
@@ -33,6 +36,9 @@ import kotlin.math.ceil
  * [fontResolver] is forwarded to the inner rasterize, so text
  * inside a nested SVG resolves fonts like the host document's text.
  *
+ * [onIssue] gets the warning for each image inside a nested SVG whose
+ * loading threw; the nested document's other issues are dropped.
+ *
  * SVGZ (gzip) payloads are not decoded — no cross-platform inflater is
  * available in this tier (documented limitation; the fixtures stay
  * explicit skips).
@@ -44,10 +50,11 @@ internal class SvgAwareImageDecoder(
     private val resolver: AssetResolver,
     private val seen: Set<Int> = emptySet(),
     private val fontResolver: FontResolver? = null,
+    private val onIssue: (SvgIssue) -> Unit,
 ) : ImageDecoder {
     /**
-     * True once this decoder has rasterized an SVG payload: the loaded tree
-     * then holds bitmaps that depend on [fontResolver].
+     * True once this decoder has rasterized an SVG payload, or tried to: the
+     * loaded tree then depends on [fontResolver].
      */
     @Volatile
     internal var decodedSvg: Boolean = false
@@ -97,20 +104,81 @@ internal class SvgAwareImageDecoder(
                             null
                         }
                     }?.resolve(ctxLen) != null
-        val bitmap =
-            rasterizer
-                .rasterize(
-                    doc,
-                    IntSize(
-                        ceil(w * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
-                        ceil(h * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
-                    ),
-                    assetResolver = resolver,
-                    fontResolver = fontResolver,
-                    imageDecoder = SvgAwareImageDecoder(rasterizer, platform, resolver, seen + hash, fontResolver),
-                ).bitmap
-        decodedSvg = true
+        val size =
+            IntSize(
+                ceil(w * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
+                ceil(h * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
+            )
+        decodedSvg = true // Before the drawing, which a throwing font resolver can end.
+        val bitmap = rasterizeNested(doc, size, seen + hash)
         return DecodedImage(ceil(w).toInt(), ceil(h).toInt(), BitmapKey(bitmap), hasIntrinsicSize = hasIntrinsic)
+    }
+
+    private suspend fun rasterizeNested(
+        doc: SvgDocument,
+        size: IntSize,
+        seen: Set<Int>,
+    ): ImageBitmap {
+        val failures = LoadFailures()
+        return rasterizer
+            .rasterize(
+                doc,
+                size,
+                assetResolver = failures.watch(resolver),
+                fontResolver = fontResolver,
+                onIssue = { issue ->
+                    if (failures.takeUnreported()) {
+                        onIssue(issue)
+                    }
+                },
+                imageDecoder = failures.watch(SvgAwareImageDecoder(rasterizer, platform, resolver, seen, fontResolver, onIssue)),
+            ).bitmap
+    }
+}
+
+/**
+ * Notes the calls of one load that threw. [loadAssets] turns such an exception
+ * into a warning, so without this the render tier could not tell a failed
+ * load, worth another try, from an image that is unknown or undecodable.
+ * One instance serves one load, which loads its images one at a time.
+ *
+ * **Gotcha:** it must not hold the caller's `onIssue`. The watched resolver of a
+ * nested SVG is part of its cache key, and the shared cache outlives the caller.
+ */
+internal class LoadFailures {
+    private var noted: Int = 0
+    private var reported: Int = 0
+
+    /** True once a call has thrown: the loaded document is incomplete and must not be cached. */
+    internal val hasAny: Boolean
+        get() = noted > 0
+
+    internal fun watch(resolver: AssetResolver): AssetResolver = AssetResolver { href -> noting { resolver.resolve(href) } }
+
+    internal fun watch(decoder: ImageDecoder): ImageDecoder =
+        object : ImageDecoder {
+            override suspend fun decode(bytes: ByteArray): DecodedImage? = noting { decoder.decode(bytes) }
+        }
+
+    /** Note an image that failed inside a nested SVG, which makes this load incomplete too. */
+    internal fun noteNested() {
+        noted++
+    }
+
+    /** True once for each watched call that threw: the next issue is the warning [loadAssets] reports for it. */
+    internal fun takeUnreported(): Boolean {
+        if (reported < noted) {
+            reported++
+            return true
+        }
+        return false
+    }
+
+    private inline fun <T> noting(call: () -> T): T {
+        noted++ // Taken back below, unless the call throws.
+        val result = call()
+        noted--
+        return result
     }
 }
 

@@ -117,7 +117,8 @@ internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()
  *   handles `data:` URIs only; chain a custom resolver for files/network.
  *   Pass a remembered/stable instance: the resolver keys the prepared memo,
  *   so an instance created inline in composition re-projects the document on
- *   every recomposition.
+ *   every recomposition. When it throws, that image is left out and a warning
+ *   to [onIssue] says why; it is asked again once [document] or the resolver changes.
  * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
