@@ -90,6 +90,35 @@ any artifact publishing happen separately.
   - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
 
+- Percentages of a `<mask>` or `<pattern>` in `userSpaceOnUse` units measure the viewport the
+  definition stands in: the nearest nested `<svg>`, else the root's `viewBox` or absolute size.
+  A mask with `width="100%"` no longer cuts the element, and such a pattern no longer
+  draws nothing. Percentages are still written back as authored.
+- A `<mask>` in `userSpaceOnUse` units without `x`, `y`, `width` or `height` no longer follows the
+  box of the masked element: its region starts at -10% and is 120% large, both of the viewport's
+  size, measured from the origin of the user space.
+- `append`, `replace` and `move` throw an `IllegalArgumentException` instead of putting a node beneath
+  itself. Lookups in such a document ran until the memory was full.
+- `move` finds and places nodes correctly in a document that holds a node twice.
+- The width of a `non-scaling-stroke` inside a mask now follows the element's own transform.
+- A shape and its markers are drawn as one element: `transform`, `opacity`, `mask`,
+  `clip-path` and `filter` of the shape now cover its markers, and a slot that replaces
+  the shape replaces its markers too.
+- Markers are no longer cut inside a group with `opacity` or a filter, nor dropped when
+  the shape is outside the drawn viewport, and a shape with markers no longer has bounds
+  that reach to the origin. Bounding-box units and slot boxes leave markers out.
+- The tap area of a shape with markers includes its markers, and `hitTestAll` reports the
+  shape once.
+- A hidden shape (`visibility` hidden or collapse) no longer draws its markers.
+- With a viewport, `transform-origin` counts when deciding whether an element is in view.
+- `paint-order` honours the position of `markers` in all six orders, also between fill
+  and stroke.
+- Bounding-box units of a mask on a filtered element measure the element without the
+  spread of its filter.
+- `overflow` from a `<style>` rule decides whether a nested `<svg>` clips its content.
+- Text, images and groups in a `<clipPath>` are still skipped, now with one warning for each
+  of them that names the element and the clip.
+
 ### Added — core capabilities
 
 - **Hit testing** — `hitTest` and `hitTestAll` on a projected `List<Renderable>` map a

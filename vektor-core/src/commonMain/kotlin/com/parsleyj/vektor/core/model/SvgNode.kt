@@ -271,16 +271,15 @@ public data class SvgClipPath internal constructor(
  *
  * [OBJECT_BOUNDING_BOX] is the SVG default: region coordinates are
  * fractions of the masked element's geometry bounding box. When absent
- * on the `<mask>` element, all four region attrs default to the
- * `−10%..120%` outset regardless of which unit mode is in effect
+ * on the `<mask>` element, `x` and `y` stand for `−10%` and `width` and
+ * `height` for `120%` of what percentages measure in the unit mode in effect
  * (see [MaskProjection.project]).
  */
 public enum class MaskUnits {
     /**
      * Region rect is in the user coordinate system in place when the
      * mask is referenced. Coordinate values are absolute user-space
-     * lengths; `%` resolves against the masked element's bounding-box
-     * axis lengths.
+     * lengths; `%` measures the viewport the `<mask>` stands in.
      */
     USER_SPACE_ON_USE,
 
@@ -356,9 +355,8 @@ public enum class MaskType {
  *
  * **Region** ([x]/[y]/[width]/[height]): the mask's clipping rectangle,
  * interpreted in the [maskUnits] coordinate system. `null` on any
- * dimension means "use the SVG default −10%..120% outset of the masked
- * element's bounding box" (applied by the projection regardless of which
- * [maskUnits] mode is active).
+ * dimension means "use the SVG default": `−10%` for a position and `120%`
+ * for a size, applied by the projection in either [maskUnits] mode.
  *
  * **Content coordinate system** ([maskContentUnits]): selects whether
  * child geometry is in user space (default) or in fractions of the masked

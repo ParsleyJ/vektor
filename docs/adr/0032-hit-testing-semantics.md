@@ -61,3 +61,10 @@ These are deliberate simplifications, and each is documented at its site:
   `flattenedChords(closeSubpaths)`, so hit testing reuses the existing curve
   flattening instead of copying it. The default stays the open geometry that
   `length` and `pointAtLength` rely on.
+
+## Amendment — 2026-12-24
+
+The decisions above are kept as written, with one addition to decision 1:
+`hitTestAll` returns each `NodeId` once, at its topmost hit. A shape with markers
+is painted in several parts that share its id (ADR-0008 and ADR-0016,
+amendments), and it is one element. Its hit area includes its markers.

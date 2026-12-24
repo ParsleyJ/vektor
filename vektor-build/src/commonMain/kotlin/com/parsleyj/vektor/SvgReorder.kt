@@ -13,7 +13,8 @@ import com.parsleyj.vektor.core.model.internal.domain.moveInternal
  *
  * @throws IllegalArgumentException when [nodeId] is the root or is not in the
  * document, when [parentId] is not in the document or not a container, when
- * [parentId] is [nodeId] or lies beneath it, or when [index] is out of range.
+ * [parentId] is [nodeId] or lies beneath it, when a node would otherwise lie
+ * beneath itself, or when [index] is out of range.
  */
 public fun SvgDocument.move(
     nodeId: NodeId,

@@ -66,12 +66,32 @@ class MaskResolutionUnitTest {
 
     // ---- T6: userSpaceOnUse region ----------------------------------------------
 
+    /** @covers SVG11.14.4.04, SVG11.14.4.09, SVG11.14.4.10 */
     @Test
-    fun `userSpaceOnUse mask with no explicit region still uses the SVG default expansion`() {
-        // Per SVG / resvg: even userSpaceOnUse falls back to -10%..120% when absent.
-        val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.USER_SPACE_ON_USE, withChild = true)
-        val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
-        assertRegionMatchesDefault(spec.region, targetBounds, "userSpaceOnUse default")
+    fun `userSpaceOnUse mask without a region is the default share of the viewport as if written out`() {
+        val viewBox = Rect(50f, 20f, 200f, 100f)
+        val measured = Rect(0f, 0f, viewBox.width, viewBox.height)
+        val start = Length(-10f, LengthUnit.PERCENT)
+        val size = Length(120f, LengthUnit.PERCENT)
+        val absent = docWithRegion(id = "m", x = null, y = null, w = null, h = null, viewBox = viewBox)
+        val written = docWithRegion(id = "m", x = start, y = start, w = size, h = size, viewBox = viewBox)
+        val onlySize = docWithRegion(id = "m", x = null, y = null, w = size, h = size, viewBox = viewBox)
+
+        for (doc in listOf(absent, written, onlySize)) {
+            assertRegionMatchesDefault(extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower)).region, measured, "of the viewport")
+        }
+    }
+
+    @Test
+    fun `userSpaceOnUse mask without a viewport has the outset of the element whether its region is absent or written out`() {
+        val start = Length(-10f, LengthUnit.PERCENT)
+        val size = Length(120f, LengthUnit.PERCENT)
+        val absent = docWithRegion(id = "m", x = null, y = null, w = null, h = null)
+        val written = docWithRegion(id = "m", x = start, y = start, w = size, h = size)
+
+        for (doc in listOf(absent, written)) {
+            assertRegionMatchesDefault(extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower)).region, targetBounds, "of the element")
+        }
     }
 
     @Test
@@ -81,7 +101,7 @@ class MaskResolutionUnitTest {
         // hardcoded CSS-medium 16. With fontSize=32: x=1em → 32, y=0.5em → 16,
         // w=2em → 64, h=3em → 96. (A fixed 16 would produce 16/8/32/48.)
         val doc =
-            docWithEmRegion(
+            docWithRegion(
                 id = "m",
                 x = Length(1f, LengthUnit.EM),
                 y = Length(0.5f, LengthUnit.EM),
@@ -102,6 +122,30 @@ class MaskResolutionUnitTest {
         assertCloseTo(16f, spec.region.y, "em region.y at fontSize=32")
         assertCloseTo(64f, spec.region.width, "em region.width at fontSize=32")
         assertCloseTo(96f, spec.region.height, "em region.height at fontSize=32")
+    }
+
+    /** @covers SVG11.14.4.04 */
+    @Test
+    fun `userSpaceOnUse percentages measure the viewport and not the masked element`() {
+        val doc =
+            docWithRegion(
+                id = "m",
+                x = Length(50f, LengthUnit.PERCENT),
+                y = Length(10f, LengthUnit.PERCENT),
+                w = Length(100f, LengthUnit.PERCENT),
+                h = Length(100f, LengthUnit.PERCENT),
+                viewBox = Rect(0f, 0f, 200f, 100f),
+            )
+        val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
+        assertEquals(Rect(100f, 10f, 200f, 100f), spec.region)
+    }
+
+    @Test
+    fun `userSpaceOnUse percentages without a viewport fall back to the masked element`() {
+        val full = Length(100f, LengthUnit.PERCENT)
+        val doc = docWithRegion(id = "m", x = Length(0f, LengthUnit.USER), y = Length(0f, LengthUnit.USER), w = full, h = full)
+        val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
+        assertEquals(Rect(0f, 0f, targetBounds.width, targetBounds.height), spec.region)
     }
 
     /** @covers SVG11.14.4.04 */
@@ -356,13 +400,14 @@ private fun docWithMaskContentUnits(
     return Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
 }
 
-/** A mask document whose region lengths are authored in `em` units. */
-private fun docWithEmRegion(
+/** A document with a user-space mask and the authored region lengths, `null` for an absent one. */
+private fun docWithRegion(
     id: String,
-    x: Length,
-    y: Length,
-    w: Length,
-    h: Length,
+    x: Length?,
+    y: Length?,
+    w: Length?,
+    h: Length?,
+    viewBox: Rect? = null,
 ): SvgDocument {
     val child = Build.rect(x = 0f, y = 0f, width = 1f, height = 1f)
     val mask =
@@ -375,7 +420,7 @@ private fun docWithEmRegion(
             width = w,
             height = h,
         )
-    return Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
+    return Build.document(Build.svg(viewBox = viewBox, children = persistentListOf(mask)))
 }
 
 /**

@@ -75,7 +75,7 @@ class EffectWrappingTest {
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
         val scope = projectionTestScope(doc)
 
-        val result = EffectWrapping.withMarkers(shape, shape, style, scope, ProjectionMode.ClipSilhouette)
+        val result = EffectWrapping.withMarkers(shape, style, scope, ProjectionMode.ClipSilhouette)
 
         assertSame(shape, result, "clip-path children contribute only silhouette geometry; markers never attach")
     }
@@ -173,7 +173,7 @@ class EffectWrappingTest {
         val shapePath = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f)))
         val shape = stubPathLike(bounds = Rect(0f, 0f, 10f, 1f), path = shapePath)
 
-        val result = assertIs<Container>(EffectWrapping.withMarkers(shape, shape, style, scope, ProjectionMode.Rendered))
+        val result = assertIs<Container>(EffectWrapping.withMarkers(shape, style, scope, ProjectionMode.Rendered))
 
         assertEquals(
             listOf(shape.nodeId, markerBody.nodeId),
@@ -209,7 +209,7 @@ class EffectWrappingTest {
         val shapePath = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f)))
         val shape = stubPathLike(bounds = Rect(0f, 0f, 10f, 1f), path = shapePath)
 
-        val result = assertIs<Container>(EffectWrapping.withMarkers(shape, shape, style, scope, ProjectionMode.Rendered))
+        val result = assertIs<Container>(EffectWrapping.withMarkers(shape, style, scope, ProjectionMode.Rendered))
 
         assertEquals(
             listOf(markerBody.nodeId, shape.nodeId),
@@ -224,7 +224,7 @@ class EffectWrappingTest {
         val scope = projectionTestScope(doc)
         val shape = stubPathLike(Rect(0f, 0f, 10f, 1f))
 
-        val result = EffectWrapping.withMarkers(shape, shape, Style(), scope, ProjectionMode.Rendered)
+        val result = EffectWrapping.withMarkers(shape, Style(), scope, ProjectionMode.Rendered)
 
         assertSame(shape, result, "no marker-start/mid/end must return the shape byte-identical, unwrapped")
     }

@@ -81,7 +81,8 @@ public fun <N : SvgNode, V> SvgDocument.get(
  * Re-indexes the inserted subtree.
  *
  * @throws IllegalArgumentException when [parentId] is not in the
- * document or does not identify a container.
+ * document or does not identify a container, or when [child] would put a
+ * node beneath itself.
  */
 public fun SvgDocument.append(
     parentId: NodeId,
@@ -103,7 +104,8 @@ public fun SvgDocument.remove(nodeId: NodeId): SvgDocument = removeInternal(node
  * subtree under [nodeId] is dropped, and [new]'s subtree is indexed.
  *
  * @throws IllegalArgumentException when [nodeId] is the root or is not
- * in the document (the root cannot be replaced).
+ * in the document (the root cannot be replaced), or when [new] would put a
+ * node beneath itself.
  */
 public fun SvgDocument.replace(
     nodeId: NodeId,

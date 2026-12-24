@@ -1,12 +1,15 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.MaskContentUnits
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.MaskValue
+import com.parsleyj.vektor.core.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -159,6 +162,32 @@ class MaskParseTest {
                 ).style.mask,
                 "a missing id is lenient — still a Ref, not an error at parse time",
             )
+        }
+
+    // ---- region percentages -----------------------------------------------------
+
+    @Test
+    fun `region percentages are kept and written back`() =
+        runTest {
+            val region = """x="50%" y="10%" width="100%" height="80%""""
+            val userSpace = """<mask id="m" maskUnits="userSpaceOnUse" $region/>"""
+            val places =
+                listOf(
+                    """<svg viewBox="0 0 200 100">$userSpace</svg>""",
+                    """<svg width="200" height="100">$userSpace</svg>""",
+                    """<svg>$userSpace</svg>""",
+                    """<svg viewBox="0 0 200 100"><svg width="50" height="50" viewBox="0 0 400 400">$userSpace</svg></svg>""",
+                    """<svg viewBox="0 0 200 100"><symbol viewBox="0 0 400 400">$userSpace</symbol></svg>""",
+                    """<svg viewBox="0 0 200 100"><mask id="m" $region/></svg>""",
+                )
+            for (xml in places) {
+                val doc = VektorParser.parse(xml).doc
+                val mask = assertIs<SvgMask>(doc.getElementById("m"))
+
+                assertEquals(Length(50f, LengthUnit.PERCENT), mask.x, xml)
+                assertEquals(Length(80f, LengthUnit.PERCENT), mask.height, xml)
+                assertTrue(writeSvg(doc).svg.contains(region), writeSvg(doc).svg)
+            }
         }
 
     // ---- T5: document mask index ------------------------------------------------

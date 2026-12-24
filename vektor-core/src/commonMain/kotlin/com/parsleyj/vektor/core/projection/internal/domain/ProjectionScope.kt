@@ -78,7 +78,9 @@ internal class ProjectionScope(
     /**
      * The single recursion back-edge into the projection walk (target shape):
      * re-enter the walk for [node] with the cycle-guard
-     * [visited] set, in [mode], reusing this scope's [ctx] and [parentCtm].
+     * [visited] set, in [mode], reusing this scope's [ctx]. [node] is placed inside
+     * this scope's node: its absolute CTM is [parentCtm] times its own [ctmOf], the
+     * matrix it is drawn with.
      * Delegates to the injected [NodeLowering], allocated once per projector.
      *
      * **The Rendered-vs-ClipSilhouette rule (the one canonical statement).**
@@ -107,5 +109,5 @@ internal class ProjectionScope(
         node: SvgNode,
         visited: Set<String>,
         mode: ProjectionMode,
-    ): Renderable? = lowering.lower(node, ctx, parentCtm, visited, mode)
+    ): Renderable? = lowering.lower(node, ctx, parentCtm * ctmOf(node, rootViewBox), visited, mode)
 }

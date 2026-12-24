@@ -1,0 +1,122 @@
+package com.parsleyj.vektor.core.projection
+
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.testsupport.svgDocOf
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** A `<clipPath>` child that cannot clip is skipped with a warning that names it. */
+class SkippedClipChildWarningTest {
+    @Test
+    fun `text and uses of text or groups in a clipPath are each reported once`() {
+        val issues =
+            issuesOf(
+                Build.circle(cx = 5f, cy = 5f, r = 5f, id = "fine"),
+                text(id = "words"),
+                Build.use(href = "t", id = "useOfText"),
+                Build.use(href = "g", id = "useOfGroup"),
+                Build.use(href = "shape", id = "useOfShape"),
+            )
+
+        assertTrue(issues.all { issue -> issue.severity == Severity.Warning })
+        assertEquals(
+            listOf(
+                "<clipPath> \"c\" ignores its text child \"words\": only shapes can clip",
+                "<clipPath> \"c\" ignores its text child \"useOfText\": only shapes can clip",
+                "<clipPath> \"c\" ignores its group child \"useOfGroup\": only shapes can clip",
+            ),
+            issues.map { issue -> issue.message },
+        )
+    }
+
+    @Test
+    fun `every child is reported once however many elements use the clipPath`() {
+        val issues = issuesOf(text(id = "one"), text(id = null), text(id = null), userCount = 3)
+
+        assertEquals(
+            listOf(
+                "<clipPath> \"c\" ignores its text child \"one\": only shapes can clip",
+                "<clipPath> \"c\" ignores its text child: only shapes can clip",
+                "<clipPath> \"c\" ignores its text child: only shapes can clip",
+            ),
+            issues.map { issue -> issue.message },
+        )
+    }
+
+    @Test
+    fun `ids in the warning are cut to 60 characters`() {
+        val issue = issuesOf(text(id = "w".repeat(500)), clipId = "c".repeat(500)).single()
+
+        assertEquals(
+            "<clipPath> \"${"c".repeat(60)}\" ignores its text child \"${"w".repeat(60)}\": only shapes can clip",
+            issue.message,
+        )
+    }
+
+    @Test
+    fun `a child without an id is reported without one`() {
+        assertEquals(
+            listOf("<clipPath> \"c\" ignores its text child: only shapes can clip"),
+            issuesOf(text(id = null)).map { issue -> issue.message },
+        )
+    }
+
+    @Test
+    fun `children that draw nothing are not reported`() {
+        val hidden = Style(visibility = Visibility.Hidden)
+        val gone = Style(display = Display.None)
+
+        assertEquals(emptyList(), issuesOf())
+        assertEquals(
+            emptyList(),
+            issuesOf(
+                text(id = "none", style = gone),
+                text(id = "hidden", style = hidden),
+                text(id = "empty", content = ""),
+                Build.g(persistentListOf(), id = "emptyGroup"),
+                Build.g(persistentListOf(text(id = "inside")), style = hidden, id = "hiddenGroup"),
+                Build.title("a title"),
+            ),
+        )
+    }
+}
+
+private fun text(
+    id: String?,
+    content: String = "AB",
+    style: Style = Style(),
+): SvgNode = Build.text(x = 0f, y = 60f, runs = persistentListOf(SvgTextRun.Text(content)), style = style, id = id)
+
+/** The issues of [userCount] rects clipped by one `<clipPath>` with [clipChildren]. */
+private fun issuesOf(
+    vararg clipChildren: SvgNode,
+    clipId: String = "c",
+    userCount: Int = 1,
+): List<SvgIssue> {
+    val issues = mutableListOf<SvgIssue>()
+    VektorPipeline.renderTree(
+        svgDocOf(
+            Build.defs(
+                persistentListOf(
+                    text(id = "t"),
+                    Build.g(persistentListOf(Build.circle(cx = 1f, cy = 1f, r = 1f)), id = "g"),
+                    Build.circle(cx = 1f, cy = 1f, r = 1f, id = "shape"),
+                ),
+            ),
+            Build.clipPath(persistentListOf(*clipChildren), id = clipId),
+            *Array(userCount) { Build.rect(0f, 0f, 60f, 60f, style = Style(clipPath = ClipPathValue.Ref(clipId))) },
+        ),
+    ) { issue -> issues += issue }
+    return issues
+}

@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.core.model.internal.domain.indexInto
 import com.parsleyj.vektor.core.model.internal.domain.pathFromRoot
 import com.parsleyj.vektor.core.model.internal.domain.svgIdIndexOf
 import kotlinx.collections.immutable.PersistentMap
@@ -32,6 +33,11 @@ public class SvgDocument internal constructor(
     internal val parentOf: PersistentMap<NodeId, NodeId>,
     internal val childIndexOf: PersistentMap<NodeId, Int>,
     internal val svgIdLazy: Lazy<Map<String, NodeId>>,
+    /**
+     * Whether a [NodeId] may stand in more than one place, as between the two steps of
+     * a swap by [replace]. The index then has the last of its places only.
+     */
+    internal val holdsNodeTwice: Boolean,
 ) {
     /**
      * Every SVG string `id` in the document, mapped to the [NodeId] of the node
@@ -421,34 +427,16 @@ public class SvgDocument internal constructor(
             root: SvgSvg,
             svgIds: Lazy<Map<String, NodeId>>? = null,
         ): SvgDocument {
-            val (parent, childIndex) = indexSubtree(root)
-            return SvgDocument(root, parent, childIndex, svgIds ?: lazy { svgIdIndexOf(root) })
+            val parents = persistentMapOf<NodeId, NodeId>().builder()
+            val indices = persistentMapOf<NodeId, Int>().builder()
+            val holdsPlacedNode = indexInto(root, parents, indices)
+            return SvgDocument(
+                root = root,
+                parentOf = parents.build(),
+                childIndexOf = indices.build(),
+                svgIdLazy = svgIds ?: lazy { svgIdIndexOf(root) },
+                holdsNodeTwice = holdsPlacedNode || root.nodeId in parents,
+            )
         }
-    }
-}
-
-/**
- * Build parent + childIndex maps for every node beneath [root]
- * (excluding [root] itself, which has no parent).
- */
-private fun indexSubtree(root: SvgSvg): Pair<PersistentMap<NodeId, NodeId>, PersistentMap<NodeId, Int>> {
-    val parent = persistentMapOf<NodeId, NodeId>().builder()
-    val childIndex = persistentMapOf<NodeId, Int>().builder()
-    indexInto(root, parent, childIndex)
-    return parent.build() to childIndex.build()
-}
-
-private fun indexInto(
-    node: SvgNode,
-    parent: PersistentMap.Builder<NodeId, NodeId>,
-    childIndex: PersistentMap.Builder<NodeId, Int>,
-) {
-    if (node !is SvgContainer) {
-        return
-    }
-    node.children.forEachIndexed { i, child ->
-        parent[child.nodeId] = node.nodeId
-        childIndex[child.nodeId] = i
-        indexInto(child, parent, childIndex)
     }
 }

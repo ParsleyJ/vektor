@@ -26,7 +26,8 @@ public fun List<Renderable>.hitTest(point: Point): NodeId? =
  *
  * Leaves are [PathLike], [ImageLike], [TextLike] and [SlotMarker]; containers are
  * never returned. A leaf's hit is reported under its own [NodeId], so a `<use>`
- * whose expanded geometry carries the `<use>` id resolves to the `<use>`.
+ * whose expanded geometry carries the `<use>` id resolves to the `<use>`. Each id
+ * is reported once, also for a shape that `paint-order` splits around its markers.
  *
  * Rules (mirror `pointer-events: visiblePainted`):
  * - Later siblings are on top. Children are visited in reverse, depth first.
@@ -43,7 +44,7 @@ public fun List<Renderable>.hitTest(point: Point): NodeId? =
 public fun List<Renderable>.hitTestAll(point: Point): List<NodeId> {
     val hits = mutableListOf<NodeId>()
     collectHits(Affine.identity(), point, hits)
-    return hits
+    return hits.distinct()
 }
 
 private fun List<Renderable>.collectHits(

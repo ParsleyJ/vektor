@@ -394,3 +394,7 @@ private fun selectVerticesForPlacement(
             }
         }
     }
+
+/** Whether any `marker-*` property is set, so the shape may carry markers. */
+internal val Style.hasMarkers: Boolean
+    get() = markerStart != null || markerMid != null || markerEnd != null

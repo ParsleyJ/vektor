@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgContainer
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
+import kotlinx.collections.immutable.toPersistentSet
 
 /**
  * Append [child] to the container at [parentId]. [child]'s [NodeId]
@@ -12,7 +13,8 @@ import com.parsleyj.vektor.core.model.SvgNode
  * the public [append] lens in `:vektor-build`.
  *
  * @throws IllegalArgumentException when [parentId] is not in the
- * document or does not identify a container.
+ * document or does not identify a container, or when [child] would put a
+ * node beneath itself.
  */
 internal fun SvgDocument.appendInternal(
     parentId: NodeId,
@@ -29,7 +31,11 @@ internal fun SvgDocument.appendInternal(
     val newParent = parent.withChildren(newChildren)
     val newRoot = rebuildRoot(parentId, newParent)
     val svgIds = carriedSvgIdIndex(svgIdLazy, removed = emptyList(), added = svgIdEntriesOf(child), newRoot = newRoot)
-    return SvgDocument.fromRoot(newRoot, svgIds)
+    val appended = SvgDocument.fromRoot(newRoot, svgIds)
+    require(!appended.holdsNodeTwice || !liesBeneathItself(child, pathFromRoot(parentId).orEmpty().toPersistentSet())) {
+        "cannot append ${child.nodeId} to $parentId: a node would lie beneath itself"
+    }
+    return appended
 }
 
 /**
@@ -59,12 +65,15 @@ internal fun SvgDocument.removeInternal(nodeId: NodeId): SvgDocument {
 /**
  * Replace the node at [nodeId] with [new]. [new] adopts [nodeId]'s
  * parent slot but contributes its own (different) [NodeId] — the
- * subtree under [nodeId] is dropped, and [new]'s subtree is indexed.
+ * subtree under [nodeId] is dropped, and [new]'s subtree is indexed. The rest
+ * of the document keeps its index entries, so many replacements in one
+ * document do not each walk all of it ([withSubtreeReplaced] has the exception).
  * Internal kernel delegated to by the public [replace] lens in
  * `:vektor-build`.
  *
  * @throws IllegalArgumentException when [nodeId] is the root or is not
- * in the document (the root cannot be replaced).
+ * in the document (the root cannot be replaced), or when [new] would put a
+ * node beneath itself.
  */
 internal fun SvgDocument.replaceInternal(
     nodeId: NodeId,
@@ -77,25 +86,31 @@ internal fun SvgDocument.replaceInternal(
         (findById(parentId) ?: error("parent of $nodeId is not a container: $parentId"))
             .asContainerOrError("parent of $nodeId is not a container: $parentId")
     val idx = childIndexOf[nodeId] ?: error("no childIndex for $nodeId")
-    val removed = svgIdEntriesOf(parent.children[idx])
+    val old = parent.children[idx]
     val newChildren = parent.children.asPersistent().set(idx, new)
     val newParent = parent.withChildren(newChildren)
     val newRoot = rebuildRoot(parentId, newParent)
-    val svgIds = carriedSvgIdIndex(svgIdLazy, removed = removed, added = svgIdEntriesOf(new), newRoot = newRoot)
-    return SvgDocument.fromRoot(newRoot, svgIds)
+    val svgIds = carriedSvgIdIndex(svgIdLazy, removed = svgIdEntriesOf(old), added = svgIdEntriesOf(new), newRoot = newRoot)
+    val replaced = withSubtreeReplaced(old, new, newRoot, svgIds)
+    require(!replaced.holdsNodeTwice || !liesBeneathItself(new, pathFromRoot(parentId).orEmpty().toPersistentSet())) {
+        "cannot replace $nodeId: a node would lie beneath itself"
+    }
+    return replaced
 }
 
 /**
  * Reparent or reorder the node at [nodeId] under the container at [parentId],
  * placing it at [index] among the new parent's children counted after the node
  * has left its old slot. The node keeps its [NodeId] and its subtree by
- * reference; ancestors of both the old and the new slot are rebuilt. Internal
- * kernel delegated to by the public `move` in `:vektor-build`.
+ * reference; ancestors of both the old and the new slot are rebuilt. In a
+ * document that holds a node twice, the siblings that shift may have their
+ * entries from another place, so the whole tree is indexed after each of the two
+ * steps. Internal kernel delegated to by the public `move` in `:vektor-build`.
  *
  * @throws IllegalArgumentException when [nodeId] is the root or is not in the
  * document, when [parentId] is not in the document or not a container, when
- * [parentId] is [nodeId] or lies beneath it, or when [index] is outside
- * `0..size` of the new parent's children.
+ * [parentId] is [nodeId] or lies beneath it, when a node would otherwise lie
+ * beneath itself, or when [index] is outside `0..size` of the new parent's children.
  */
 internal fun SvgDocument.moveInternal(
     nodeId: NodeId,
@@ -107,7 +122,15 @@ internal fun SvgDocument.moveInternal(
     val target = requireNotNull(findById(parentId)) { "parent $parentId not in document" }
     require(target.asContainerOrNull() != null) { "parent $parentId is not a container" }
     require(pathFromRoot(parentId)?.contains(nodeId) != true) { "cannot move $nodeId into its own subtree" }
-    return detachForMove(nodeId).insertChildInternal(parentId, index, node)
+    if (!holdsNodeTwice) {
+        return detachForMove(nodeId).insertChildInternal(parentId, index, node)
+    }
+    require(!liesBeneathItself(node, pathFromRoot(parentId).orEmpty().toPersistentSet())) {
+        "cannot move $nodeId into $parentId: a node would lie beneath itself"
+    }
+    val detached = detachForMove(nodeId)
+    val moved = SvgDocument.fromRoot(detached.root, detached.svgIdLazy).insertChildInternal(parentId, index, node)
+    return SvgDocument.fromRoot(moved.root, moved.svgIdLazy)
 }
 
 /**
@@ -128,7 +151,7 @@ private fun SvgDocument.detachForMove(nodeId: NodeId): SvgDocument {
     val indices = childIndexOf.builder()
     indices.remove(nodeId)
     parent.children.drop(idx + 1).forEachIndexed { offset, sibling -> indices[sibling.nodeId] = idx + offset }
-    return SvgDocument(newRoot, parentOf.remove(nodeId), indices.build(), svgIds)
+    return SvgDocument(newRoot, parentOf.remove(nodeId), indices.build(), svgIds, holdsNodeTwice)
 }
 
 /**
@@ -157,7 +180,7 @@ private fun SvgDocument.insertChildInternal(
     val indices = childIndexOf.builder()
     parent.children.drop(index).forEachIndexed { offset, sibling -> indices[sibling.nodeId] = index + offset + 1 }
     indices[child.nodeId] = index
-    return SvgDocument(newRoot, parentOf.put(child.nodeId, parentId), indices.build(), svgIds)
+    return SvgDocument(newRoot, parentOf.put(child.nodeId, parentId), indices.build(), svgIds, holdsNodeTwice)
 }
 
 /**

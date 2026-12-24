@@ -17,6 +17,7 @@ import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
@@ -133,6 +134,142 @@ class DocumentEditIndexTest {
         assertEquals(inner.nodeId, edited.elementsById["inner"])
         assertEquals(null, edited.elementsById["a1"])
         assertMatchesFreshIndex(edited)
+    }
+
+    @Test
+    fun `wrapping a subtree by replacing it with a group that holds it moves its entries`() {
+        val tree = EditTree()
+        val wrapper = group("wrapper", tree.sub)
+        val wrapped = tree.doc.replace(tree.sub.nodeId, wrapper)
+        assertChildren(wrapped, tree.groupA.nodeId, listOf(tree.a1, wrapper, tree.a2, tree.a3))
+        assertChildren(wrapped, wrapper.nodeId, listOf(tree.sub))
+        assertChildren(wrapped, tree.sub.nodeId, listOf(tree.s1, tree.s2))
+        assertMatchesFreshIndex(wrapped)
+
+        val unwrapped = wrapped.replace(wrapper.nodeId, tree.sub)
+        assertChildren(unwrapped, tree.groupA.nodeId, listOf(tree.a1, tree.sub, tree.a2, tree.a3))
+        assertMatchesFreshIndex(unwrapped)
+    }
+
+    @Test
+    fun `replacing with a node that also stands elsewhere indexes like a fresh document`() {
+        val tree = EditTree()
+        val replacements =
+            mapOf(
+                "a later leaf" to tree.d1,
+                "a group with a later leaf" to group("w", tree.d1),
+                "a group with a later sibling" to group("w", tree.a2),
+                "a later group" to tree.deep,
+                "a group with a later group" to group("w", tree.deep),
+                "a copy of a later group" to tree.deep.copy(id = "copy"),
+                "a group with one new node twice" to idRect("n").let { twice -> group("w", twice, group("w2", twice)) },
+                "a group with the replaced node twice" to group("w", tree.a1, group("w2", tree.a1)),
+            )
+        for (replacement in replacements) {
+            assertPlacedLikeFresh(tree.doc.replace(tree.a1.nodeId, replacement.value), replacement.key)
+        }
+        assertPlacedLikeFresh(tree.doc.replace(tree.d1.nodeId, tree.a1), "an earlier leaf")
+        assertPlacedLikeFresh(tree.doc.replace(tree.d1.nodeId, group("w", tree.sub)), "a group with an earlier group")
+    }
+
+    @Test
+    fun `replacing refuses a subtree that would put a node beneath itself`() {
+        val tree = EditTree()
+        val wrapper = group("w", tree.a1)
+        val refused =
+            mapOf(
+                "the parent" to tree.groupA,
+                "a group with the parent" to group("w", tree.groupA),
+                "a group with the root" to group("w", tree.doc.root),
+                "a group that holds itself" to wrapper.copy(children = persistentListOf(wrapper)),
+            )
+        for (replacement in refused) {
+            assertFailsWith<IllegalArgumentException>(replacement.key) { tree.doc.replace(tree.a1.nodeId, replacement.value) }
+        }
+    }
+
+    @Test
+    fun `appending refuses a subtree that would put a node beneath itself`() {
+        val tree = EditTree()
+        val refused = listOf(tree.groupA, group("w", tree.groupA), group("w", tree.doc.root))
+        for (child in refused) {
+            assertFailsWith<IllegalArgumentException> { tree.doc.append(tree.groupA.nodeId, child) }
+        }
+    }
+
+    @Test
+    fun `replacing refuses a new version of a node that holds the old one`() {
+        val tree = EditTree()
+        val version = tree.sub.copy(children = persistentListOf(tree.sub))
+        assertFailsWith<IllegalArgumentException>("on its own") { tree.doc.replace(tree.sub.nodeId, version) }
+        assertFailsWith<IllegalArgumentException>("in a group") { tree.doc.replace(tree.sub.nodeId, group("w", version)) }
+    }
+
+    @Test
+    fun `moving refuses a node that holds the target in another place`() {
+        val target = group("target")
+        val replaced = idRect("replaced")
+        val moved = group("moved", replaced)
+        val doc =
+            Build
+                .document(Build.svg(viewBox = null, children = persistentListOf(moved, target)))
+                .replace(replaced.nodeId, target)
+        assertFailsWith<IllegalArgumentException> { doc.move(moved.nodeId, target.nodeId, 0) }
+    }
+
+    @Test
+    fun `an edit in steps that hold a node twice in between finds every node afterwards`() {
+        val tree = EditTree()
+        val withoutSub = tree.groupA.copy(children = persistentListOf(tree.a1, tree.a2, tree.a3))
+        val withD1 = tree.groupA.copy(children = persistentListOf(tree.a1, tree.sub, tree.a2, tree.a3, tree.d1))
+        val withoutD1 = tree.deep.copy(children = persistentListOf(tree.d2, tree.d3))
+        val doc = tree.doc
+        val edits =
+            mapOf(
+                "swap" to doc.replace(tree.a1.nodeId, tree.d1).replace(tree.d1.nodeId, tree.a1),
+                "into a group, then the old place" to
+                    doc.replace(tree.d1.nodeId, group("w", tree.d1, tree.a1)).replace(tree.a1.nodeId, idRect("n")),
+                "out of a group that is then replaced" to
+                    doc.replace(tree.a2.nodeId, tree.s2).replace(tree.sub.nodeId, idRect("n")),
+                "a group, then its old parent without it" to
+                    doc.replace(tree.d1.nodeId, tree.sub).replace(tree.groupA.nodeId, withoutSub),
+                "a parent that gains it, then one that loses it" to
+                    doc.replace(tree.groupA.nodeId, withD1).replace(tree.deep.nodeId, withoutD1),
+                "with another edit and a move in between" to
+                    doc
+                        .replace(tree.a1.nodeId, tree.d1)
+                        .set(tree.s1.nodeId, SvgRect.Width, 5f)
+                        .move(tree.mid.nodeId, tree.groupB.nodeId, 0)
+                        .replace(tree.d1.nodeId, tree.a1),
+            )
+        for (edit in edits) {
+            assertPlacedLikeFresh(edit.value, edit.key)
+            edit.value.walk { node ->
+                assertSame(node, edit.value.findById(node.nodeId), "${edit.key}: ${node.id}")
+            }
+        }
+        val swapped = edits.getValue("swap").set(tree.d1.nodeId, SvgRect.Width, 7f)
+        assertEquals(7f, assertIs<SvgRect>(swapped.findById(tree.d1.nodeId)).width)
+    }
+
+    @Test
+    fun `moving a node past one that also stands elsewhere keeps the entry of the other place`() {
+        val tree = TwiceTree()
+        val edited = tree.doc.move(tree.moved.nodeId, tree.parent.nodeId, 1)
+        assertPlacedLikeFresh(edited, "past the node")
+        assertSame(tree.twice, edited.findById(tree.twice.nodeId))
+    }
+
+    @Test
+    fun `moving a node into a group that also stands beside it puts it into that group`() {
+        val tree = TwiceTree()
+        val edited = tree.doc.move(tree.moved.nodeId, tree.twice.nodeId, 0)
+        assertEquals(listOf(tree.parent.nodeId, tree.twice.nodeId), edited.root.children.map { it.nodeId })
+        assertEquals(
+            listOf(listOf(tree.twice.nodeId), listOf(tree.moved.nodeId)),
+            edited.root.children.map { child -> child.asContainerOrNull()?.children?.map { it.nodeId } },
+        )
+        assertPlacedLikeFresh(edited, "into the group")
     }
 
     @Test
@@ -303,6 +440,18 @@ private class EditTree {
     val doc: SvgDocument = Build.document(Build.svg(viewBox = null, children = persistentListOf(groupA, mid, groupB)))
 }
 
+/** A document that holds the empty group [twice] beside [moved] and again after their [parent]; the index names the later place. */
+private class TwiceTree {
+    val moved: SvgRect = idRect("moved")
+    val twice: SvgG = group("twice")
+    private val replaced: SvgRect = idRect("replaced")
+    val parent: SvgG = group("parent", moved, replaced)
+    val doc: SvgDocument =
+        Build
+            .document(Build.svg(viewBox = null, children = persistentListOf(parent, twice)))
+            .replace(replaced.nodeId, twice)
+}
+
 /** One node of a document as its public reads see it. */
 private data class NodeRecord(
     val nodeId: NodeId,
@@ -347,6 +496,16 @@ private fun assertChildren(
         assertEquals(index, doc.indexInParent(child.nodeId), "public index of child $index")
         assertSame(container.children[index], doc.findById(child.nodeId), "lookup of child $index")
     }
+}
+
+/** The parent and the position of every node in [edited] are those a fresh walk over its root gives. */
+private fun assertPlacedLikeFresh(
+    edited: SvgDocument,
+    message: String,
+) {
+    val fresh = SvgDocument.fromRoot(edited.root)
+    assertEquals(fresh.parentOf, edited.parentOf, "$message: parentOf")
+    assertEquals(fresh.childIndexOf, edited.childIndexOf, "$message: childIndexOf")
 }
 
 /** All three maps of [edited] equal those of a document freshly indexed from its root. */

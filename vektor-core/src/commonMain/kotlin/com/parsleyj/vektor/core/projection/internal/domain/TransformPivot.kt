@@ -4,6 +4,8 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TransformOrigin
@@ -67,6 +69,17 @@ internal fun pivotedCtm(
         f = m.f + ((-ox * m.b + oy) + (-oy * m.d)),
     )
 }
+
+/** The transform that the renderable of [node] carries, with its `transform-origin`. */
+internal fun ctmOf(
+    node: SvgNode,
+    rootViewBox: Rect?,
+): Affine =
+    if (node is SvgStylable) {
+        pivotedCtm(node.style, node.transform, rootViewBox)
+    } else {
+        node.transform
+    }
 
 /**
  * Resolve one [OriginComponent] axis to a concrete user-space coordinate

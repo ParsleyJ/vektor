@@ -105,6 +105,31 @@ class SlotInputTest {
             assertEquals(1, photoTaps, "a tap off the target's shape reaches the slot below")
         }
 
+    /** The tap area of a marked shape includes what its markers draw, and nothing between them. */
+    @Test
+    fun a_tap_on_a_marker_reaches_the_marked_shape() =
+        runComposeUiTest {
+            val targetTaps = ArrayList<InputTargetTap>()
+            setContent {
+                Box(Modifier.size(100.dp).testTag("canvas")) {
+                    Vektor(
+                        svg = LINE_WITH_MARKER,
+                        modifier = Modifier.fillMaxSize(),
+                        inputTargets = setOf("line"),
+                        onInputTarget = { tap -> targetTaps += tap },
+                    ) {}
+                }
+            }
+            waitForIdle()
+            onNodeWithTag("canvas").performTouchInput { click(at(80f, 35f)) }
+            waitForIdle()
+            assertEquals(listOf("line"), targetTaps.map { tap -> tap.id }, "a tap on the marker, off the line")
+
+            onNodeWithTag("canvas").performTouchInput { click(at(40f, 35f)) }
+            waitForIdle()
+            assertEquals(1, targetTaps.size, "a tap inside the common box, off the line and off the marker")
+        }
+
     /**
      * R23: a drag that leaves the slot keeps delivering deltas to it; double tap, long press and
      * a pinch that spreads past the slot reach the slots' standard detectors.
@@ -308,6 +333,15 @@ private const val PLACEHOLDER_OVER_PHOTO: String =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <rect id="photo" x="10" y="10" width="80" height="80" fill="#888888"/>
   <circle id="ph" cx="50" cy="50" r="20" fill="#ff0000"/>
+</svg>"""
+
+/** A line from (20, 50) to (80, 50) with a 40 by 40 square marker centred on its end. */
+private const val LINE_WITH_MARKER: String =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <marker id="m" markerUnits="userSpaceOnUse" markerWidth="40" markerHeight="40" refX="20" refY="20">
+    <rect width="40" height="40" fill="#ff0000"/>
+  </marker>
+  <path id="line" d="M20 50H80" stroke="#000000" stroke-width="4" marker-end="url(#m)"/>
 </svg>"""
 
 /** Three 10×10 boxes: `drag` and `tap` at the left, `pinch` at the bottom left. */

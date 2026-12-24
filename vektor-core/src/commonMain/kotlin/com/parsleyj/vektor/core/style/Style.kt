@@ -506,9 +506,8 @@ public data class Style(
      * [SvgInitialValues.PAINT_ORDER], so unset nodes preserve copy-on-write
      * identity.
      *
-     * The [PaintOrderSlot.MARKERS] position is honoured: when it precedes both
-     * FILL and STROKE, marker instances are drawn before the shape in the
-     * synthesised [Container]'s child list (see ADR-0016).
+     * The [PaintOrderSlot.MARKERS] position is honoured: marker instances are
+     * drawn before, between or after the shape's fill and stroke (see ADR-0008).
      *
      * @see SvgInitialValues.PAINT_ORDER
      * @see ResolvedStyle.paintOrder

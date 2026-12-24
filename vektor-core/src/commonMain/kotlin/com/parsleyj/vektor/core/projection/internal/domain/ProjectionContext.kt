@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgStylable
@@ -48,6 +49,14 @@ internal class ProjectionContext(
             ViewportBucket.None -> containsNonScalingStroke(doc.root)
             is ViewportBucket.Cell -> true
         }
+
+    private val reportedClipChildren = mutableSetOf<NodeId>()
+
+    /**
+     * Note that this walk warns about the `<clipPath>` child at [nodeId]. `false` when it
+     * already did: every user of a `<clipPath>` projects the children again.
+     */
+    internal fun markClipChildReported(nodeId: NodeId): Boolean = reportedClipChildren.add(nodeId)
 }
 
 /** Whether [node] or any descendant declares `vector-effect: non-scaling-stroke`. */
