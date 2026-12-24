@@ -104,7 +104,7 @@ internal fun parseSvgFontWeight(raw: String): Int? =
         }
 
         else -> {
-            t.toFloatOrNull()?.toInt()?.let {
+            parseSvgFloat(t)?.toInt()?.let {
                 if (it in 1..MAX_FONT_WEIGHT) {
                     it
                 } else {
@@ -148,8 +148,8 @@ internal fun parseSvgFontStretch(raw: String): FontStretch? {
         return null
     }
     if (trimmed.endsWith(PERCENT_SUFFIX)) {
-        val pct = trimmed.dropLast(1).toFloatOrNull() ?: return null
-        if (!pct.isFinite() || pct < 0f) {
+        val pct = parseSvgFloat(trimmed.dropLast(1)) ?: return null
+        if (pct < 0f) {
             return null
         }
         return FontStretch.Percentage(fraction = pct / PERCENT_SCALE)

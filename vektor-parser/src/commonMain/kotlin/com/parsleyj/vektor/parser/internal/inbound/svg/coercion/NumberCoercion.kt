@@ -1,7 +1,10 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.parser.internal.inbound.svg.xml.CharCursor
 
 // Numeric attribute coercers (split from AttributeCoercion.kt): the
 // number/length/angle tier map and its parsers.
@@ -14,12 +17,109 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 //                       presentation attributes).
 //   * parseSvgLength  — full `<length>` with units (%/px/pt/pc/mm/cm/in/em/ex).
 //   * parseSvgOpacity — `<alpha-value>`: number or percentage, clamped [0, 1].
-// Character-STREAM microgrammars deliberately own their scanners locally and
-// must not be routed through the helpers above: path data
-// (PathDataParser.readNumber — packed forms like `1.5.5` split by grammar),
-// transform lists (TransformParser.readNumber — charset run + validation),
-// CSS filter-function tokens (CssFilterFunctions), and CSS color components
-// (vektor-core's CssColorParser, which cannot depend on this module).
+//   * parseSvgAngle   — bare degrees or a number with deg/rad/grad/turn.
+// All tiers require one complete, finite SVG number after removing any unit.
+// Paths, transforms and points use the same SvgNumberScanner directly to split
+// packed numbers. Each grammar decides what follows a number and how to recover.
+// CSS filter functions and core's CSS colors have separate component readers.
+
+/** The number grammar shared by attributes and packed coordinate lists. */
+internal open class SvgNumberScanner(
+    s: String,
+) : CharCursor(s) {
+    /** True where a number may end: before a separator, before the next packed number, or at the end. */
+    internal val atNumberBoundary: Boolean
+        get() = atEnd || atWsp || s[i] == ',' || s[i] == '+' || s[i] == '-' || s[i] == '.'
+
+    /** Consume `wsp* [","] wsp*` — at most one comma — and report whether there was one. */
+    internal fun skipCommaWsp(): Boolean {
+        skipWsp()
+        val comma = consume(',')
+        if (comma) {
+            skipWsp()
+        }
+        return comma
+    }
+
+    /** Skip a run of SVG whitespace and commas. */
+    internal fun skipListSeparators() {
+        while (atWsp || peek() == ',') {
+            i++
+        }
+    }
+
+    /**
+     * Read one SVG number by grammar — `sign? (digits frac? | frac)
+     * exponent?` — NOT by charset run, so packed forms split correctly:
+     * a second `.` or a sign starts the next number (`1.5.5`, `10-20`).
+     * Returns `null` when there is no number here or it is not finite.
+     */
+    internal fun readNumber(): Float? {
+        val start = i
+        skipSign()
+        var digits = skipDigits()
+        if (consume('.')) {
+            digits += skipDigits()
+        }
+        if (digits == 0) {
+            i = start
+            return null
+        }
+        skipExponent()
+        return finiteOrNull(s.substring(start, i).toFloatOrNull())
+    }
+
+    private fun skipSign() {
+        if (!atEnd && (s[i] == '+' || s[i] == '-')) {
+            i++
+        }
+    }
+
+    /** Skip a run of digits and return its length. */
+    private fun skipDigits(): Int {
+        val start = i
+        while (!atEnd && s[i] in '0'..'9') {
+            i++
+        }
+        return i - start
+    }
+
+    /** A bare `e` with no digits is not an exponent: leave it for the caller to refuse. */
+    private fun skipExponent() {
+        val start = i
+        if (!consume('e') && !consume('E')) {
+            return
+        }
+        skipSign()
+        if (skipDigits() == 0) {
+            i = start
+        }
+    }
+}
+
+// A Float on JS keeps double precision, so `1e39` is finite and `1e-60` is not 0
+// there. Judge the 32-bit value instead; other numbers keep the digits as written.
+private fun finiteOrNull(value: Float?): Float? {
+    if (value == null) {
+        return null
+    }
+    val single = Float.fromBits(value.toRawBits())
+    return when {
+        !single.isFinite() -> null
+        single == 0f -> single
+        else -> value
+    }
+}
+
+private fun parseNumberToken(token: String): Float? {
+    val scanner = SvgNumberScanner(token)
+    val value = scanner.readNumber()
+    return if (scanner.atEnd) {
+        value
+    } else {
+        null
+    }
+}
 
 /**
  * Parse a bare `<number>` attribute value — no unit suffixes at all.
@@ -29,14 +129,14 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
  * the `px`-alias form use [parseSvgNumber]; for full units use
  * [parseSvgLength]. See the tier map above.
  */
-internal fun parseSvgFloat(raw: String): Float? = raw.trim().toFloatOrNull()
+internal fun parseSvgFloat(raw: String): Float? = parseNumberToken(raw.trim())
 
 private const val LIST_SEPARATOR_PATTERN = "[\\s,]+"
 
 /**
  * Shared `<list-of-Ts>` separator run: commas and/or whitespace.
  *
- * Splits the whitespace-and/or-comma value lists (viewBox, points, dash-array).
+ * Splits lists with explicit separators (viewBox, dash-array, clip).
  */
 internal val LIST_SEPARATORS: Regex = Regex(LIST_SEPARATOR_PATTERN)
 private const val WHITESPACE_PATTERN = "\\s+"
@@ -68,21 +168,7 @@ private const val PX_SUFFIX = "px"
  * @return the value in user units, or `null` if unparseable or an
  *   unsupported unit suffix is present.
  */
-internal fun parseSvgNumber(raw: String): Float? {
-    val trimmed = raw.trim()
-    val s =
-        if (trimmed.endsWith(PX_SUFFIX)) {
-            trimmed.dropLast(2)
-        } else {
-            trimmed
-        }
-    // Strict: no whitespace between the number and a stripped suffix
-    // (keeps behavior deterministic across JVM/JS float parsing).
-    if (s != s.trim()) {
-        return null
-    }
-    return s.toFloatOrNull()
-}
+internal fun parseSvgNumber(raw: String): Float? = parseNumberToken(raw.trim().removeSuffix(PX_SUFFIX))
 
 /**
  * Parse an opacity-valued attribute (`fill-opacity`, `stroke-opacity`,
@@ -100,10 +186,10 @@ internal fun parseSvgOpacity(raw: String): Float? {
     val trimmed = raw.trim()
     val value: Float =
         if (trimmed.endsWith(PERCENT_SUFFIX)) {
-            val num = trimmed.dropLast(1).toFloatOrNull() ?: return null
+            val num = parseSvgFloat(trimmed.dropLast(1)) ?: return null
             num / PERCENT_SCALE
         } else {
-            trimmed.toFloatOrNull() ?: return null
+            parseNumberToken(trimmed) ?: return null
         }
     return value.coerceIn(0f, 1f)
 }
@@ -126,12 +212,12 @@ internal fun parseSvgAngle(raw: String): Float? {
         return null
     }
     val (numStr, unit) = splitAngleUnit(trimmed)
-    val num = numStr.toFloatOrNull() ?: return null
+    val num = parseSvgFloat(numStr) ?: return null
     return when (unit.lowercase()) {
         "", ANGLE_UNIT_DEG -> num
-        ANGLE_UNIT_RAD -> (num * DOUBLE_DEGREES_PER_HALF_TURN / kotlin.math.PI).toFloat()
+        ANGLE_UNIT_RAD -> finiteOrNull((num * DOUBLE_DEGREES_PER_HALF_TURN / kotlin.math.PI).toFloat())
         ANGLE_UNIT_GRAD -> num * DEGREES_PER_GRAD
-        ANGLE_UNIT_TURN -> num * DEGREES_PER_TURN
+        ANGLE_UNIT_TURN -> finiteOrNull(num * DEGREES_PER_TURN)
         else -> null
     }
 }
@@ -176,10 +262,14 @@ private val LENGTH_UNITS: List<Pair<String, LengthUnit>> =
         "ex" to LengthUnit.EX,
     )
 
+private val DEFAULT_LENGTH_CONTEXT = LengthContext(viewportRefLength = DEFAULT_FONT_SIZE, fontSize = DEFAULT_FONT_SIZE)
+
 /**
  * Parse an SVG `<length>` value: a number with an optional unit
  * suffix (`%`, `px`, `pt`, `pc`, `mm`, `cm`, `in`, `em`, `ex`). A bare
- * number is a user-space coordinate. Returns `null` on anything else.
+ * number is a user-space coordinate. Returns `null` on anything else, and
+ * on a length too large to hold in user units (`1e38in`), taking the default
+ * font size for `em` and `ex`. A larger font or viewport can still overflow later.
  *
  * The widest tier of the number parsers — see the tier map above
  * [parseSvgFloat]; use the narrower [parseSvgNumber] / [parseSvgFloat]
@@ -194,11 +284,16 @@ internal fun parseSvgLength(raw: String): Length? {
         val suffix = entry.first
         val unit = entry.second
         if (trimmed.endsWith(suffix)) {
-            val num = trimmed.dropLast(suffix.length).trim().toFloatOrNull() ?: return null
-            return Length(num, unit)
+            val num = parseSvgFloat(trimmed.dropLast(suffix.length)) ?: return null
+            val length = Length(num, unit)
+            return if (finiteOrNull(length.resolve(DEFAULT_LENGTH_CONTEXT)) == null) {
+                null
+            } else {
+                length
+            }
         }
     }
-    val num = trimmed.toFloatOrNull() ?: return null
+    val num = parseNumberToken(trimmed) ?: return null
     return Length(num, LengthUnit.USER)
 }
 
@@ -212,7 +307,7 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
         .trim()
         .split(' ', ',', '\t', '\n')
         .firstOrNull { it.isNotEmpty() }
-        ?.toFloatOrNull()
+        ?.let(::parseSvgFloat)
 
 /**
  * Full whitespace/comma-separated number list — `<text>`/`<tspan>`
@@ -227,7 +322,7 @@ internal fun parseSvgNumberList(raw: String): List<Float> {
         if (token.isEmpty()) {
             continue
         }
-        out += token.toFloatOrNull() ?: break
+        out += parseSvgFloat(token) ?: break
     }
     return out
 }

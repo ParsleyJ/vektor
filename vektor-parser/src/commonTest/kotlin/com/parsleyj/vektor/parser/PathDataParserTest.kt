@@ -448,8 +448,7 @@ class PathDataParserTest {
     // ---- CharCursor-base characterization pins -----------------------
     //
     // These lock the shared-cursor primitives (skipWsp / atEnd / single-comma
-    // skipCommaWsp) and the path-side fork of the comma policy across the
-    // behaviour-preserving extraction of CharCursor. They must stay green.
+    // skipCommaWsp).
 
     @Test
     fun `trailing whitespace after the last command stays complete`() {
@@ -487,10 +486,9 @@ class PathDataParserTest {
 
     @Test
     fun `a doubled comma between coordinates stops the parse at the valid prefix`() {
-        // The path fork swallows only ONE comma; the second comma is left for
-        // readNumber, which fails the y read. Unlike the transform fork (which
-        // signals a distinct doubled-comma error), the path side falls into the
-        // ordinary valid-prefix path — here the MoveTo never completes.
+        // skipCommaWsp swallows only ONE comma; the second comma is left for
+        // readNumber, which fails the y read and falls into the ordinary
+        // valid-prefix path — here the MoveTo never completes.
         val parsed = parseSvgPathData("M 0 ,, 0")
         assertFalse(parsed.complete)
         assertEquals(0, parsed.data.commands.size)

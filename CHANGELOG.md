@@ -67,6 +67,20 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Transforms (also of gradients and patterns) and `points` now read packed numbers such
+  as `10-20` and `.5.5`. Before, the whole transform was ignored and the shape stopped at
+  the packed pair.
+- A comma before the closing parenthesis of a transform, as in `translate(10,)`, now makes
+  the whole transform invalid with a warning, like any other missing number.
+- `NaN`, `Infinity`, numbers too large to hold (`1e999`) and forms that are not SVG
+  numbers (`1f`, `1d`, hexadecimal) in coordinates, lengths, angles, opacities, `viewBox`,
+  `points`, dash lists, transforms and path data are now treated like any other unreadable
+  value. One such coordinate used to make the whole group around it disappear without a
+  warning. Not covered yet: `values` of `feColorMatrix`, the numbers of `feFuncR`, `feFuncG`,
+  `feFuncB` and `feFuncA` (such as `tableValues` and `slope`), and the numbers and angles in
+  CSS filter functions and in colours.
+- A length whose unit makes it too large to hold, such as `font-size="1e38in"`, is now
+  unreadable too. That font size used to end drawing with an exception.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid

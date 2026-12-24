@@ -2,6 +2,7 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import kotlinx.collections.immutable.toPersistentList
 
 private const val TRUE_KEYWORD = "true"
@@ -50,7 +51,7 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
     val divisor = resolveConvolveDivisor(divisorAttr, kernel) { inError = true }
 
     // --- bias ---
-    val bias = ctx.pull.attribute("bias")?.toFloatOrNull() ?: 0f
+    val bias = ctx.pull.attribute("bias")?.let(::parseSvgFloat) ?: 0f
 
     // --- targetX / targetY ---
     val targetX = resolveConvolveTarget(ctx.pull.attribute("targetX"), order.x) { inError = true }
@@ -161,7 +162,7 @@ private fun parseConvolveKernel(
     }
     val floats = mutableListOf<Float>()
     for (token in tokens) {
-        val f = token.toFloatOrNull()
+        val f = parseSvgFloat(token)
         if (f == null) {
             return ConvolveKernel(values = floats, inError = true)
         }
@@ -189,7 +190,7 @@ private fun resolveConvolveDivisor(
     onError: () -> Unit,
 ): Float {
     if (raw != null) {
-        val parsed = raw.toFloatOrNull()
+        val parsed = parseSvgFloat(raw)
         if (parsed != null) {
             if (parsed == 0f) {
                 onError()

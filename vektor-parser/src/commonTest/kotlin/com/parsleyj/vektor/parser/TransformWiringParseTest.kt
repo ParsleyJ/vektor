@@ -6,6 +6,8 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgEllipse
 import com.parsleyj.vektor.core.model.SvgLine
+import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRect
@@ -23,6 +25,35 @@ import kotlin.test.assertTrue
  * falls into the unknown-style-property warn-and-ignore path.
  */
 class TransformWiringParseTest {
+    @Test
+    fun `packed arguments work in gradient and pattern transforms`() =
+        runTest {
+            val result =
+                VektorParser.parse(
+                    """<svg>
+                        <linearGradient id="g" gradientTransform="translate(10-20)"/>
+                        <pattern id="p" patternTransform="matrix(1 0 0 1 .5.5)"/>
+                    </svg>""",
+                )
+            val children = result.doc.root.children
+            assertEquals(Affine.translate(10f, -20f), assertIs<SvgLinearGradient>(children[0]).gradientTransform)
+            assertEquals(Affine.translate(0.5f, 0.5f), assertIs<SvgPattern>(children[1]).patternTransform)
+            assertTrue(result.issues.isEmpty(), result.issues.toString())
+        }
+
+    @Test
+    fun `missing arguments and junk invalidate the entire transform with one warning`() =
+        runTest {
+            for (args in listOf("10,", ",10", "10,,20", "10, ,20", "10px", "10-20x", "10e+")) {
+                val raw = "scale(2) translate($args)"
+                val result = VektorParser.parse("""<svg><circle r="1" transform="$raw"/></svg>""")
+                assertEquals(Affine.identity(), assertIs<SvgCircle>(result.doc.root.children[0]).transform, raw)
+                val issue = result.issues.single()
+                assertEquals(Severity.Warning, issue.severity)
+                assertEquals("""could not parse transform="$raw"; ignoring the attribute""", issue.message)
+            }
+        }
+
     @Test
     fun `transform parses on the root svg`() =
         runTest {

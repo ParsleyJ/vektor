@@ -23,7 +23,7 @@ internal fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlu
             ?.trim()
             ?.split(filterValueSeparators)
             ?.firstOrNull()
-            ?.toFloatOrNull() ?: 0f
+            ?.let(::parseSvgFloat) ?: 0f
     return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation, subregion = subregion, input = io.input, result = io.result)
 }
 
@@ -96,13 +96,13 @@ private fun parseMorphologyRadius(raw: String?): Pair<Float, Float> {
             ?: return Pair(0f, 0f)
     return when (tokens.size) {
         1 -> {
-            val r = tokens[0].toFloatOrNull() ?: return Pair(0f, 0f)
+            val r = parseSvgFloat(tokens[0]) ?: return Pair(0f, 0f)
             Pair(r, r)
         }
 
         2 -> {
-            val rx = tokens[0].toFloatOrNull() ?: return Pair(0f, 0f)
-            val ry = tokens[1].toFloatOrNull() ?: return Pair(0f, 0f)
+            val rx = parseSvgFloat(tokens[0]) ?: return Pair(0f, 0f)
+            val ry = parseSvgFloat(tokens[1]) ?: return Pair(0f, 0f)
             Pair(rx, ry)
         }
 
