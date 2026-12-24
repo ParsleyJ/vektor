@@ -38,6 +38,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.css.matchAndMerge
 import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.ParseContext
 import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.parseSvg
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
+import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Parses an SVG source string into a [SvgDocument], accumulating
@@ -116,24 +117,7 @@ internal class SvgParser(
             advanceToFirstStart()
             parsedRoot = buildTree()
         }
-        val root = applyDataAttributes(ctx.dataAttrs, parsedRoot)
-        val styled =
-            if (ctx.css == CssPolicy.None) {
-                root
-            } else {
-                applyCssCascade(ctx, root)
-            }
-        // Conditional processing: prune <switch> groups and
-        // failing conditional elements AFTER the CSS cascade, BEFORE the document
-        // is built. Structural pass — unchanged subtrees are kept reference-equal (CoW).
-        val pruned =
-            applyConditionalProcessing(
-                conditionalAttrs = ctx.conditionalAttrs,
-                switchGroups = ctx.switchGroups,
-                systemLanguages = ctx.systemLanguages,
-                root = styled,
-            )
-        return finalize(Build.document(pruned))
+        return finalize(Build.document(finishTree(ctx, parsedRoot, ctx.cssRules, ancestors = emptyList())))
     }
 
     private fun advanceToFirstStart() {
@@ -170,8 +154,49 @@ internal class SvgParser(
 }
 
 /**
- * Apply the author CSS rules accumulated in [ctx] to every stylable node
- * in [root], returning a rewritten tree.
+ * Run the steps between the tree build and the document on the [tile] of the
+ * `<pattern>` at the cursor. They are due before the pattern is built: later,
+ * its content is out of reach, since it is no part of the document's tree.
+ */
+internal fun finishTile(
+    ctx: ParseContext,
+    tile: List<SvgNode>,
+): List<SvgNode> =
+    if (tile.isEmpty()) {
+        tile
+    } else {
+        finishTree(ctx, Build.svg(viewBox = null, children = tile.toPersistentList()), ctx.rulesToTake(), ctx.openPath()).children
+    }
+
+/** Write the `data-*` attributes and the winning [rules] onto [root], then prune what its conditional attributes rule out. */
+private fun finishTree(
+    ctx: ParseContext,
+    root: SvgSvg,
+    rules: List<CssRule>,
+    ancestors: List<ElementMatchKey>,
+): SvgSvg {
+    val withData = applyDataAttributes(ctx.dataAttrs, root)
+    val styled =
+        if (ctx.css == CssPolicy.None) {
+            withData
+        } else {
+            applyCssCascade(ctx, withData, rules, ancestors)
+        }
+    // Conditional processing: prune <switch> groups and
+    // failing conditional elements AFTER the CSS cascade, BEFORE the document
+    // is built. Structural pass — unchanged subtrees are kept reference-equal (CoW).
+    return applyConditionalProcessing(
+        conditionalAttrs = ctx.conditionalAttrs,
+        switchGroups = ctx.switchGroups,
+        systemLanguages = ctx.systemLanguages,
+        root = styled,
+    )
+}
+
+/**
+ * Apply the author CSS [rules] to every stylable node
+ * in [root], returning a rewritten tree. [ancestors] are the elements around
+ * [root], the nearest first.
  *
  * Non-[SvgStylable] nodes (accessibility nodes: `<title>`, `<desc>`,
  * `<metadata>`) are skipped — they carry no style surface and are never
@@ -189,7 +214,7 @@ internal class SvgParser(
  * tracking) so that complex selectors (`>`, `+`, descendant, `:first-child`,
  * `[attr]`) can be evaluated correctly.
  *
- * Returns [root] unchanged when both [ParseContext.cssRules] and
+ * Returns [root] unchanged when both [rules] and
  * [ParseContext.matchKeys] are empty (no `<style>` blocks were parsed, or no
  * stylable elements were encountered). Unchanged nodes are kept as-is
  * (structural sharing / CoW invariant).
@@ -197,8 +222,9 @@ internal class SvgParser(
 internal fun applyCssCascade(
     ctx: ParseContext,
     root: SvgSvg,
+    rules: List<CssRule>,
+    ancestors: List<ElementMatchKey>,
 ): SvgSvg {
-    val rules = ctx.cssRules
     if (rules.isEmpty() && ctx.matchKeys.isEmpty()) {
         return root
     }
@@ -214,7 +240,7 @@ internal fun applyCssCascade(
         matchKeys = ctx.matchKeys,
         reader = ctx.styleReader,
         warn = warn,
-        ancestors = emptyList(),
+        ancestors = ancestors,
         precedingSibling = null,
         out = updates,
     )
@@ -285,7 +311,7 @@ private fun collectCascadeUpdates(
 
         // Non-stylable nodes (a11y, filter, gradients, pattern, solidColor, view)
         // have no Style for rules to change. Gradients, solidColor and filter
-        // primitives took theirs while they were read.
+        // primitives took theirs while they were read, as did pattern content.
         is SvgFilter,
         is SvgGradient,
         is SvgPattern,

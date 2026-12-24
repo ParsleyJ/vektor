@@ -107,6 +107,8 @@ any artifact publishing happen separately.
 - `<style>` rules reach gradient stops, the `color` of a gradient, `<solidColor>`, `<tspan>`,
   `<textPath>`, and the colours of `feFlood`, `feDropShadow`, `feDiffuseLighting` and
   `feSpecularLighting`.
+- `<style>` rules, `<switch>`, `systemLanguage` and the other conditional attributes work in
+  the content of a `<pattern>`, and `data-*` attributes there are kept.
 - An inline `transform` is no longer reported as an unknown property, and a value that cannot
   be read gives one issue instead of two.
 - Selectors with many steps, files with many warnings, and long `filter` values without a

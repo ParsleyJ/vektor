@@ -232,6 +232,15 @@ internal class ParseContext(
      */
     internal fun missedRules(): Boolean = allRules == null && fewestRulesUsed < capturedCssRules.size
 
+    /** The rules known now, for an element that takes them while it is read. */
+    internal fun rulesToTake(): List<CssRule> {
+        fewestRulesUsed = minOf(fewestRulesUsed, capturedCssRules.size)
+        return allRules ?: capturedCssRules
+    }
+
+    /** What selectors see of the element at the cursor and of those around it, the nearest first. */
+    internal fun openPath(): List<ElementMatchKey> = openElements.path()
+
     /** A context to read the same file again, in which the rules collected here are known from the start. */
     internal fun withAllRules(): ParseContext = ParseContext(xml, strict, unknown, css, systemLanguages, cssRules)
 
@@ -882,12 +891,6 @@ internal class ParseContext(
             nodes.forEach { recordDataAttrs(it.nodeId, data) }
         }
         return nodes
-    }
-
-    /** The rules known now, for an element that takes them while it is read. */
-    private fun rulesToTake(): List<CssRule> {
-        fewestRulesUsed = minOf(fewestRulesUsed, capturedCssRules.size)
-        return allRules ?: capturedCssRules
     }
 
     /**

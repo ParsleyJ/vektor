@@ -15,6 +15,9 @@ internal class OpenElements {
     /** The element at the cursor. */
     internal val current: ElementMatchKey get() = elements.last()
 
+    /** All of them, the element at the cursor first. */
+    internal fun path(): List<ElementMatchKey> = elements.reversed()
+
     /** Run [read] with [element] open. */
     internal fun <T> inside(
         element: ElementMatchKey,
