@@ -7,7 +7,6 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.PatternContentUnits
@@ -19,6 +18,7 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.hypot
 
 /**
  * Resolve a `<pattern>` paint reference into a renderer-ready
@@ -77,7 +77,9 @@ internal fun resolvePattern(
     // is folded into [transform] below, not into the rect itself.
     val tileRect = Rect(resolvedX, resolvedY, resolvedWidth, resolvedHeight)
 
-    // -- 4. transform = OBB-bbox-map(bounds) ∘ patternTransform --
+    // -- 4. transform = patternTransform ∘ OBB-bbox-map(bounds) --
+    // The SVG text puts patternTransform inside the box map, as for gradients. Chrome and
+    // resvg resolve the tile in user space first and transform it there, and so does this.
     val obbCtm =
         when (units) {
             PatternUnits.OBJECT_BOUNDING_BOX -> {
@@ -89,10 +91,10 @@ internal fun resolvePattern(
             }
         }
     val patTransform = merged.patternTransform ?: Affine.identity()
-    val transform = obbCtm * patTransform
+    val transform = patTransform * obbCtm
 
-    // Singular guard: if the 2×2 part has zero determinant, the pattern transform is non-invertible.
-    if (transform.a * transform.d - transform.c * transform.b == 0f) {
+    // Singular guard on each factor: rounding in their product can hide a zero determinant.
+    if (isSingular(patTransform) || isSingular(obbCtm)) {
         onIssue.report(
             SvgIssue(Severity.Warning, "pattern has a non-invertible transform; painting nothing", null),
         )
@@ -104,8 +106,7 @@ internal fun resolvePattern(
     val tile =
         projectTileChildren(
             tile = merged.tile,
-            contentUnits = contentUnits,
-            hostBounds = bounds,
+            contentCtm = tileContentCtm(contentUnits, bounds, patTransform),
             doc = doc,
             onIssue = onIssue,
             visited = visited,
@@ -119,6 +120,28 @@ internal fun resolvePattern(
         alpha = alpha,
     )
 }
+
+/**
+ * The scale that lays tile content out along the two transformed edges of the
+ * tile. The shader supplies the origin, rotation, shear and reflection.
+ *
+ * Only fractional content grows with the box. User-space content takes the scale
+ * of [patternTransform] alone, whatever the units of the tile itself.
+ */
+private fun tileContentCtm(
+    contentUnits: PatternContentUnits,
+    bounds: Rect,
+    patternTransform: Affine,
+): Affine {
+    val sx = hypot(patternTransform.a, patternTransform.b)
+    val sy = hypot(patternTransform.c, patternTransform.d)
+    return when (contentUnits) {
+        PatternContentUnits.USER_SPACE_ON_USE -> Affine.scale(sx, sy)
+        PatternContentUnits.OBJECT_BOUNDING_BOX -> Affine.scale(sx * bounds.width, sy * bounds.height)
+    }
+}
+
+private fun isSingular(map: Affine): Boolean = map.a * map.d - map.c * map.b == 0f
 
 /**
  * First-set-wins merge of [start]'s attribute chain down its [SvgPattern.href]

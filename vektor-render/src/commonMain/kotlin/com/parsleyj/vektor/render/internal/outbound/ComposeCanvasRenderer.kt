@@ -657,9 +657,9 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * device-pixels-per-user-unit factor it contributes regardless of any
      * rotation component.
      *
-     * Unlike the column-magnitude `scaleX`/`scaleY` used elsewhere (e.g.
-     * [patternBrush]'s own tile-cell scale), the determinant-based factor is
-     * exactly multiplicative under composition — `sqrt(|det(A∘B)|) ==
+     * Unlike the column lengths of a transform (which size a pattern tile),
+     * the determinant-based factor is exactly multiplicative under
+     * composition — `sqrt(|det(A∘B)|) ==
      * sqrt(|det A|) * sqrt(|det B|)` — so accumulating it node-by-node while
      * walking the tree (see [drawContainer] / [drawPath]) yields the exact
      * total ancestor scale at any depth, even through rotated groups, without

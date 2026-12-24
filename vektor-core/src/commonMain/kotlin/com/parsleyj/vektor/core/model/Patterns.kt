@@ -79,7 +79,8 @@ public enum class PatternContentUnits {
  * @property height tile-box height; `null` or `0` → empty pattern → renders nothing.
  * @property patternUnits coordinate system for the tile-box geometry (default objectBoundingBox).
  * @property patternContentUnits coordinate system for tile content (default userSpaceOnUse).
- * @property patternTransform extra affine applied to the pattern coordinate system.
+ * @property patternTransform extra affine applied to the tiles in the painted shape's user space,
+ *   whatever the [patternUnits].
  * @property href id of another `<pattern>` to inherit unset attributes and tile from.
  */
 @ConsistentCopyVisibility

@@ -1,27 +1,38 @@
 package com.parsleyj.vektor.render.internal.outbound
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.TreeRenderer
+import com.parsleyj.vektor.render.internal.domain.PatternTileGeometry
+import kotlin.math.min
+import kotlin.math.sqrt
+
+/**
+ * How far a tile's content can exceed the device scale before nested tiles stop
+ * following it. Rounding up to whole pixels enlarges a tile of one pixel or more
+ * by less than this. A smaller tile grows without limit, and the bitmaps of the
+ * patterns inside it must not.
+ */
+private const val MAX_ENLARGEMENT = 2f
 
 /**
  * Build a tiling [Brush] from a resolved `<pattern>`.
  *
- * Renders [ResolvedPaint.Pattern.tile] once to an offscreen bitmap sized to
- * the tile cell, then wraps it in a repeating shader whose local matrix
- * encodes the tile-start offset and [ResolvedPaint.Pattern.transform]
- * (OBB units mapping ∘ patternTransform). The tile is rasterized at the
- * resolved tile-cell pixel size scaled by [renderScale]; placement and
- * transform are carried entirely by the shader's local matrix, not by the
- * bitmap dimensions.
- *
- * [renderScale] is the accumulated device-pixels-per-user-unit factor at the
- * point the pattern is painted (root viewBox→canvas fit × every ancestor
- * `transform`, as `sqrt(|det|)` of their composed CTM). Without it the tile
- * bitmap is sized in raw user-space units regardless of how large the shape
- * renders on screen, so small tiles (or tiles under a magnifying ancestor
- * transform / high-density canvas) come out blocky (issue: pattern circles
- * pixelated in the example catalog).
+ * [renderScale] is the accumulated device scale at the painted shape, including
+ * the root fit and ancestor transforms. It selects the bitmap resolution.
+ * [tileRenderer] draws the projected children into that bitmap once. The shader
+ * places it using the tile origin and [ResolvedPaint.Pattern.transform], which
+ * includes the bounding-box mapping for `patternUnits="objectBoundingBox"`.
  *
  * The common Compose `Brush` API exposes neither a repeating image shader
  * nor shader local matrices, so each platform provides its own actual:
@@ -29,11 +40,37 @@ import com.parsleyj.vektor.render.TreeRenderer
  * - **Skiko targets** (desktop/JVM, iOS, web): Skia `ImageShader` with
  *   `FilterTileMode.REPEAT` on both axes.
  * - **Android**: `BitmapShader` with `TileMode.REPEAT`.
- *
- * [tileRenderer] draws the tile content (the calling renderer itself).
  */
 internal expect fun patternBrush(
     pattern: ResolvedPaint.Pattern,
     renderScale: Float,
     tileRenderer: TreeRenderer,
 ): Brush
+
+/**
+ * Draw [children] into a bitmap that holds exactly one tile. [renderScale] is
+ * the device scale at the painted shape.
+ *
+ * Text in a tile is not supported: projection drops `<text>` from the tile, and
+ * this drawing has no text measurer.
+ */
+internal fun PatternTileGeometry.renderTile(
+    children: List<Renderable>,
+    renderScale: Float,
+    tileRenderer: TreeRenderer,
+): ImageBitmap {
+    val bitmap = ImageBitmap(bitmapWidth, bitmapHeight, ImageBitmapConfig.Argb8888)
+    CanvasDrawScope().draw(
+        density = Density(1f),
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = Canvas(bitmap),
+        size = Size(bitmapWidth.toFloat(), bitmapHeight.toFloat()),
+    ) {
+        scale(contentScaleX, contentScaleY, pivot = Offset.Zero) {
+            // Nested patterns need the scale already applied outside their tree.
+            val nestedScale = min(sqrt(contentScaleX * contentScaleY), MAX_ENLARGEMENT * renderScale)
+            tileRenderer.draw(this, children, null, null, null, nestedScale)
+        }
+    }
+    return bitmap
+}

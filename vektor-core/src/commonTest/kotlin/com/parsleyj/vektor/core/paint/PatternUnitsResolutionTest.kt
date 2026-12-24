@@ -73,6 +73,19 @@ class PatternUnitsResolutionTest {
     }
 
     @Test
+    fun `patternTransform applies in user space after the bounding box map`() {
+        val translate = Affine.translate(5f, 0f)
+        val doc =
+            docWithPattern(
+                width = Length(0.25f, LengthUnit.USER),
+                height = Length(0.25f, LengthUnit.USER),
+                patternTransform = translate,
+            )
+        val pattern = assertIs<ResolvedPaint.Pattern>(resolvePat(doc, bounds = Rect(10f, 20f, 40f, 30f)).paint)
+        assertEquals(translate * Affine.translate(10f, 20f) * Affine.scale(40f, 30f), pattern.transform)
+    }
+
+    @Test
     fun `patternUnits userSpaceOnUse - transform is just patternTransform`() {
         val translate = Affine.translate(3f, 7f)
         val doc =
@@ -128,5 +141,47 @@ class PatternUnitsResolutionTest {
             mappedBounds.height >= 29f,
             "OBB contentUnits: mapped height must approach bbox.h (30).",
         )
+    }
+
+    // =========================================================================
+    // 5. scaling patternTransform → tile content scaled with the tile
+    // =========================================================================
+
+    @Test
+    fun `a scaling patternTransform scales the tile children in every unit combination`() {
+        // A quarter of the 40x30 host box, in fractions or in user units. The
+        // child covers the tile, and the scaled tile is 20x15.
+        val fractions = Rect(0f, 0f, 0.25f, 0.25f)
+        val userUnits = Rect(0f, 0f, 10f, 7.5f)
+        for (units in PatternUnits.entries) {
+            val tile =
+                when (units) {
+                    PatternUnits.OBJECT_BOUNDING_BOX -> fractions
+                    PatternUnits.USER_SPACE_ON_USE -> userUnits
+                }
+            for (contentUnits in PatternContentUnits.entries) {
+                val content =
+                    when (contentUnits) {
+                        PatternContentUnits.OBJECT_BOUNDING_BOX -> fractions
+                        PatternContentUnits.USER_SPACE_ON_USE -> userUnits
+                    }
+                val doc =
+                    docWithPattern(
+                        width = Length(tile.width, LengthUnit.USER),
+                        height = Length(tile.height, LengthUnit.USER),
+                        patternUnits = units,
+                        patternContentUnits = contentUnits,
+                        patternTransform = Affine.scale(2f, 2f),
+                        tileChildren = listOf(Build.rect(0f, 0f, content.width, content.height)),
+                    )
+                val pattern = assertIs<ResolvedPaint.Pattern>(resolvePat(doc).paint)
+                val child = asPathLike(pattern.tile.single())
+                assertEquals(
+                    Rect(0f, 0f, 20f, 15f),
+                    child.ctm.apply(child.localBounds),
+                    "patternUnits=$units, patternContentUnits=$contentUnits",
+                )
+            }
+        }
     }
 }

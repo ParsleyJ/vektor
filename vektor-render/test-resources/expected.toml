@@ -1731,9 +1731,12 @@
 # invalid-patternUnits-and-patternContentUnits: 99.99932 → floor 98 (MARGIN 1, ≥ 99 bucket).
 "paint-servers/pattern/invalid-patternUnits-and-patternContentUnits.svg" = 98
 
+# Graduated by fitting the tile content to the size of the transformed tile. Before,
+# the content ignored the scale of patternTransform and was too small for its tile.
+# tiny-pattern-upscaled: 99.78987 → floor 98 (MARGIN 1, ≥ 99 bucket).
+"paint-servers/pattern/tiny-pattern-upscaled.svg" = 98
+
 # Remaining "fail" sentinels: scored < 90 — not yet passing.
-# tiny-pattern-upscaled: 1×1 tile scaled up; scored < 90.
-"paint-servers/pattern/tiny-pattern-upscaled.svg" = "fail"
 # patternUnits=userSpaceOnUse-with-percent: percent units on pattern attributes; scored < 90.
 "paint-servers/pattern/patternUnits=userSpaceOnUse-with-percent.svg" = "fail"
 # overflow=visible: tile content bleeds outside tile bounds; scored < 90.
@@ -1974,8 +1977,8 @@
 #   on-clippath-objectBoundingBox.svg (34.74),
 #   on-gradient-object-bounding-box.svg (95.09),
 #   on-gradient-user-space-on-use.svg (95.55),
-#   on-pattern-object-bounding-box.svg (100.00),
-#   on-pattern-user-space-on-use.svg (77.81),
+#   on-pattern-object-bounding-box.svg (63.41),
+#   on-pattern-user-space-on-use.svg (79.79),
 #   on-text-path.svg (96.01).
 #   These apply transform-origin to clipPath/gradient/pattern/textPath
 #   transforms (not the element transform attribute) — documented follow-up.

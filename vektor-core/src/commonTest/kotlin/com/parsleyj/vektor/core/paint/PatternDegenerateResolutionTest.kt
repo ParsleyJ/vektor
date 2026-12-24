@@ -125,4 +125,36 @@ class PatternDegenerateResolutionTest {
                 "FAILS at scaffold: stub returns None without Warning.",
         )
     }
+
+    @Test
+    fun `patternTransform that flattens the tile resolves to None in any box`() {
+        val flattening =
+            listOf(
+                Affine(1f, 3f, 2f, 6f, 0f, 0f),
+                Affine(.7f, .3f, 1.4f, .6f, 3f, 5f),
+                Affine.scale(0f, 1f),
+                Affine.scale(1f, 0f),
+            )
+        for (patternTransform in flattening) {
+            val resolution = resolvePat(boxTileDoc(patternTransform), bounds = Rect(33.3f, 50.7f, 77.7f, 51.1f))
+            assertEquals(ResolvedPaint.None, resolution.paint, "$patternTransform")
+            assertEquals(1, resolution.issues.count { it.severity == Severity.Warning }, "$patternTransform")
+        }
+    }
+
+    @Test
+    fun `bounding box units on a box without width or height resolve to None`() {
+        for (bounds in listOf(Rect(10f, 20f, 0f, 30f), Rect(10f, 20f, 40f, 0f))) {
+            assertEquals(ResolvedPaint.None, resolvePat(boxTileDoc(Affine.identity()), bounds = bounds).paint, "$bounds")
+        }
+    }
 }
+
+private fun boxTileDoc(patternTransform: Affine): SvgDocument =
+    docWithPattern(
+        x = Length(.1f, LengthUnit.USER),
+        y = Length(.2f, LengthUnit.USER),
+        width = Length(.25f, LengthUnit.USER),
+        height = Length(.6f, LengthUnit.USER),
+        patternTransform = patternTransform,
+    )
