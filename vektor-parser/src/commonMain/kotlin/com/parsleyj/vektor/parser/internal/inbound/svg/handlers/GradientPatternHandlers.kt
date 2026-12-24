@@ -22,7 +22,6 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPatternU
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgSpreadMethod
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
-import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
 
@@ -198,11 +197,7 @@ private fun parseGradientStops(
                     if (ctx.pull.name == STOP_ELEMENT) {
                         stops += parseStop(ctx, floor = stops.lastOrNull()?.offset ?: 0f)
                     } else {
-                        ctx.recordIssue(
-                            Severity.Info,
-                            "skipping unsupported element <${ctx.pull.name.issueName()}> inside <$parentName>",
-                            source = ctx.currentLoc(),
-                        )
+                        ctx.recordUnsupportedChild(parentName)
                     }
                     if (!ctx.pull.selfClose) {
                         ctx.skipToMatchingEnd(ctx.pull.name)

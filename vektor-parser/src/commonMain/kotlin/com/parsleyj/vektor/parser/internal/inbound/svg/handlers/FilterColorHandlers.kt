@@ -6,7 +6,6 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFirstNumber
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
-import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -14,6 +13,7 @@ import kotlinx.collections.immutable.toPersistentList
 
 private const val COLOR_MATRIX_COEFFICIENT_COUNT = 20
 private const val TABLE_VALUES_ATTRIBUTE = "tableValues"
+private const val COMPONENT_TRANSFER_ELEMENT = "feComponentTransfer"
 
 // Colour-channel filter-primitive handlers (split from
 // ElementHandlers.kt): the `fe*` primitives that rewrite pixels channel by
@@ -166,11 +166,7 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
                     }
 
                     else -> {
-                        ctx.recordIssue(
-                            Severity.Info,
-                            "skipping unsupported element <${childName.issueName()}> inside <feComponentTransfer>",
-                            source = ctx.currentLoc(),
-                        )
+                        ctx.recordUnsupportedChild(COMPONENT_TRANSFER_ELEMENT)
                         if (!ctx.pull.selfClose) {
                             ctx.skipToMatchingEnd(childName)
                         }

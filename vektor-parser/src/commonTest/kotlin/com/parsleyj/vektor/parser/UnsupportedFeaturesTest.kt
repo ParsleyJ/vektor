@@ -1,6 +1,8 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,9 +11,9 @@ import kotlin.test.assertTrue
 /**
  * Tests for [ParseResult.unsupportedFeatures].
  *
- * All tests call the real [parse] entry point so that the issues they
- * assert on are produced by the actual parser — no hand-crafted
- * [ParseResult] construction.
+ * The tests call the real [parse] entry point so that the issues they
+ * assert on are produced by the actual parser. Only the test about the
+ * message text builds its issues by hand, because no document can produce them.
  *
  * Expected feature strings follow the stable vocabulary defined in the
  * implementation plan (§3):
@@ -151,5 +153,60 @@ class UnsupportedFeaturesTest {
                 "url() fallback is supported now; unsupportedFeatures() should be empty; " +
                     "got ${result.unsupportedFeatures()} with issues ${result.issues}",
             )
+        }
+
+    // -----------------------------------------------------------------------
+    // The name is a field of the issue, not part of its message
+    // -----------------------------------------------------------------------
+
+    /** Every place in the parser that skips an unsupported element names it in the issue. */
+    @Test
+    fun `the issue of every skipped element carries its feature name`() =
+        runTest {
+            val places =
+                mapOf(
+                    "<widget/>" to "",
+                    "<g><widget/></g>" to "",
+                    "<linearGradient><widget/></linearGradient>" to " inside <linearGradient>",
+                    "<radialGradient><widget/></radialGradient>" to " inside <radialGradient>",
+                    "<filter><feComponentTransfer><widget/></feComponentTransfer></filter>" to " inside <feComponentTransfer>",
+                    "<filter><feMerge><widget/></feMerge></filter>" to " inside <feMerge>",
+                )
+            for (entry in places) {
+                val issue = VektorParser.parse("<svg>${entry.key}</svg>").issues.single()
+                assertEquals("skipping unsupported element <widget>${entry.value}", issue.message)
+                assertEquals("element:widget", issue.unsupportedFeature, entry.key)
+            }
+            val style = VektorParser.parse("<svg><style/></svg>", css = CssPolicy.None).issues.single()
+            assertEquals("element:style", style.unsupportedFeature)
+        }
+
+    /** The wording of a message neither adds a feature nor hides one. */
+    @Test
+    fun `the message text plays no part in the result`() =
+        runTest {
+            val issues =
+                listOf(
+                    SvgIssue(Severity.Info, "skipping unsupported element <fake>", source = null),
+                    SvgIssue(Severity.Info, "reworded", source = null, unsupportedFeature = "element:real"),
+                )
+            val result = VektorParser.parse("<svg/>").copy(issues = issues)
+            assertEquals(setOf("element:real"), result.unsupportedFeatures())
+        }
+
+    /** A value of the file that a message quotes cannot pass for the parser's own wording. */
+    @Test
+    fun `a value that imitates a skipped element adds no feature`() =
+        runTest {
+            val wording = "skipping unsupported element &lt;fake>"
+            val shapes =
+                listOf("width", "transform", "fill").map { """<rect $it="$wording"/>""" } +
+                    listOf("fill:$wording", "$wording:red", "filter:$wording(1)").map { """<rect style="$it"/>""" } +
+                    "<style>rect { $wording: red }</style><rect/>"
+            for (shape in shapes) {
+                val result = VektorParser.parse("<svg>$shape</svg>")
+                assertTrue(result.issues.any { "skipping unsupported element <fake>" in it.message }, "$shape gave ${result.issues}")
+                assertEquals(emptySet(), result.unsupportedFeatures(), shape)
+            }
         }
 }

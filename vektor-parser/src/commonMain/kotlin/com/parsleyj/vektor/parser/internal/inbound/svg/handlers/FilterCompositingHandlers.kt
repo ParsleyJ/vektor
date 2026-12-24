@@ -7,11 +7,11 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgMixBlendMode
-import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
+private const val MERGE_ELEMENT = "feMerge"
 private const val MERGE_NODE_ELEMENT = "feMergeNode"
 
 // Compositing filter-primitive handlers (split from ElementHandlers.kt):
@@ -99,11 +99,7 @@ internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
                         ctx.skipToMatchingEnd(childName)
                     }
                 } else {
-                    ctx.recordIssue(
-                        Severity.Info,
-                        "skipping unsupported element <${childName.issueName()}> inside <feMerge>",
-                        source = ctx.currentLoc(),
-                    )
+                    ctx.recordUnsupportedChild(MERGE_ELEMENT)
                     if (!ctx.pull.selfClose) {
                         ctx.skipToMatchingEnd(childName)
                     }
