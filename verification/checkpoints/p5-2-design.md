@@ -53,7 +53,7 @@ Why each group is still there, and where it should end. "Named for no phase" quo
 | Text and canvas renderer | 22 | `ComposeCanvasRenderer.kt` :67, :747, :769; `ComposeTextInterop.kt` 5; `FontMatching.kt` 4; `TextDrawing.kt:47`; `TextLayoutHorizontal.kt` 4; `TextLayoutVertical.kt` 3; `TextPathLayout.kt` 2 | P3.3 ruled the boundary stays `TreeRenderer` itself and extracted nothing further. That was about use cases; the files' package was not decided. | `render.internal.outbound`, the adapter behind the public `TreeRenderer`. `FontMatching.kt` splits: `reportUnresolvedFonts` :111 is public and stays; `genericFontFamily` :69 has no outside caller and becomes **private**. |
 
 Totals: 138 move, 2 are deleted, 1 becomes private, none needs to become public. Only
-`AndroidEffectPlan` is a candidate for a named exception (D1).
+`AndroidEffectPlan` was a candidate for a named exception; the ruling on D1 moved it instead.
 
 **What the moves cost.** No friend access changes: the 11 core internals `vektor-build` uses
 (`config/konsist/edges.tsv`) are none of these. No `@PublishedApi` exists in core, build or render. The
@@ -144,7 +144,10 @@ back within a lane from the latest commit.
 **S5 landed in two parts.** D1 was still open when the render lane reached it, and each of its options
 moves the rest of the row the same way. S6 and S7 therefore went first (66 / 1 → 45 / 0 → 23 / 0), then S5
 without `AndroidEffectPlan.kt`: 20 declarations, which leaves 3 / 0. Those three (`AndroidEffectPlan`,
-`ShadowGeometry`, `planAndroidEffect`) wait in their file for the ruling.
+`ShadowGeometry`, `planAndroidEffect`) waited in their file for the ruling, which was A. They moved last
+(3 / 0 → 0 / 0). `AndroidEffectPlan` is now a sealed class with `internal` nested types, because Kotlin
+does not accept `internal` on a type nested in an interface. The KLIB dump loses the 18 rows and changes
+nowhere else; the JVM dump does not change.
 
 **What can run in parallel.** The two lanes, with each other and with P5.1. Core, render and compose do
 not see each other's internals, so no Kotlin source file is in two of them. They meet only in
@@ -196,7 +199,7 @@ the code is final. Times come from logs where there is one, otherwise the cell s
 |---|---|---|---|---|---|
 | 1 | Main merged, baseline moved, oracle re-recorded | Merge main; new detached baseline worktree with the resvg submodule; `replay.sh record`; new `DEFAULT_BASELINE`; ledger rows | Yes | The fixes still on their way to main | Replay compare about 20 s; record captures twice |
 | 2 | Baseline self-replay and negative controls | `replay.sh compare <baseline>`, `negative-controls.sh` | Yes | — | About 20 s each |
-| 3 | JVM and KLIB public API | `apiCheck`, plus an empty `*/api/*` diff against the baseline | Yes | D1 may allow one reviewed diff | In gate 1 |
+| 3 | JVM and KLIB public API | `apiCheck`, plus an empty `*/api/*` diff against the baseline | Yes | One reviewed diff: D1 removes 18 KLIB rows | In gate 1 |
 | 4 | Precompiled client linkage | `verification/consumers/link-check.sh <baseline> <candidate>` | Yes | — | No log |
 | 5 | Gate 1: unit tests, Konsist with the final gate, detekt, conformance | As in "Per-slice evidence" | Yes | — | 0.3–1.5 min warm |
 | 6 | Full check | `check -Pcomposition` | Yes, with one known failure: Compose on JS in Karma (106 of 172 in compose, 9 of 108 in samples) because Skia is not loaded | A fix, or a ruling that item 12 stands in | 1.5–3.5 min warm, 23 min cold |
@@ -241,7 +244,7 @@ later code change restarts items 3 to 9 and the device runs it can affect.
 
 Taken as recommended: D2, D3, D4, D5, D6, D7, D10 and D11, all A. D5 follows the rule that the oracle
 is re-recorded only at phase boundaries, D10 the rule that a split must first show a violation the checks
-cannot express. Still open: **D1** (before the second part of S5), **D8** and **D9** (before the final evidence run).
+cannot express. D1 was ruled A. Still open: **D8** and **D9** (before the final evidence run).
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|

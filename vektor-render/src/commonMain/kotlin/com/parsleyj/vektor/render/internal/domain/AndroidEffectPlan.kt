@@ -1,10 +1,9 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.render.internal.domain
 
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
-import com.parsleyj.vektor.render.internal.domain.RENDER_EFFECT_MIN_API
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -12,14 +11,14 @@ import kotlinx.collections.immutable.ImmutableList
  * the resolved effect geometry (blur radii / shadow offset) that strategy will
  * apply. Pure: no Android runtime types in or out.
  *
- * Closed sum (`sealed interface`, no `else` at dispatch sites) over the two
+ * Closed sum (`sealed class`, no `else` at dispatch sites) over the two
  * strategies the Android seam supports.
  *
  * **Gotcha:** blur radii are the SVG `stdDeviation` σ values passed straight
  * through — no sigma-to-radius conversion factor is applied. The platform
  * actual uses them directly as Gaussian σ.
  */
-internal sealed interface AndroidEffectPlan {
+internal sealed class AndroidEffectPlan {
     /**
      * Use a native `android.graphics.RenderEffect` on a `RenderNode`. Chosen
      * when the canvas is hardware-accelerated AND API ≥ 31
@@ -30,11 +29,11 @@ internal sealed interface AndroidEffectPlan {
      * @property shadow Non-null for a drop shadow (offset + flood colour); null
      *   for a plain blur.
      */
-    public data class RenderNode(
+    internal data class RenderNode(
         val blurRadiusX: Float,
         val blurRadiusY: Float,
         val shadow: ShadowGeometry?,
-    ) : AndroidEffectPlan
+    ) : AndroidEffectPlan()
 
     /**
      * Software / pre-API-31 path: render the children to an offscreen
@@ -45,11 +44,11 @@ internal sealed interface AndroidEffectPlan {
      * Carries the same resolved geometry as [RenderNode] so the fallback
      * blur uses identical radii.
      */
-    public data class OffscreenFallback(
+    internal data class OffscreenFallback(
         val blurRadiusX: Float,
         val blurRadiusY: Float,
         val shadow: ShadowGeometry?,
-    ) : AndroidEffectPlan
+    ) : AndroidEffectPlan()
 
     /**
      * Fill the filter region with the solid flood colour of an `feFlood`
@@ -67,9 +66,9 @@ internal sealed interface AndroidEffectPlan {
      *
      * @property color Flood colour with `flood-opacity` pre-multiplied into alpha.
      */
-    public data class Flood(
+    internal data class Flood(
         val color: Color.Resolved,
-    ) : AndroidEffectPlan
+    ) : AndroidEffectPlan()
 
     /**
      * Apply the expanded 5×4 RGBA colour matrix of an `feColorMatrix`
@@ -82,9 +81,9 @@ internal sealed interface AndroidEffectPlan {
      *
      * @property matrix The 20 expanded RGBA coefficients, row-major.
      */
-    public data class ColorMatrix(
+    internal data class ColorMatrix(
         val matrix: ImmutableList<Float>,
-    ) : AndroidEffectPlan
+    ) : AndroidEffectPlan()
 
     /**
      * Apply the four expanded 256-entry per-channel LUTs of an
@@ -99,12 +98,12 @@ internal sealed interface AndroidEffectPlan {
      * @property tableB Blue-channel LUT.
      * @property tableA Alpha-channel LUT.
      */
-    public data class ComponentTransfer(
+    internal data class ComponentTransfer(
         val tableR: ImmutableList<Int>,
         val tableG: ImmutableList<Int>,
         val tableB: ImmutableList<Int>,
         val tableA: ImmutableList<Int>,
-    ) : AndroidEffectPlan
+    ) : AndroidEffectPlan()
 
     /**
      * Apply the pure translation of an `feOffset` primitive,
@@ -117,10 +116,10 @@ internal sealed interface AndroidEffectPlan {
      * @property dx X offset in user units.
      * @property dy Y offset in user units.
      */
-    public data class Offset(
+    internal data class Offset(
         val dx: Float,
         val dy: Float,
-    ) : AndroidEffectPlan
+    ) : AndroidEffectPlan()
 
     /**
      * Apply the geometric erode/dilate of an `feMorphology` primitive,
@@ -135,11 +134,11 @@ internal sealed interface AndroidEffectPlan {
      * @property rx Kernel half-extent on the X axis, in user units.
      * @property ry Kernel half-extent on the Y axis, in user units.
      */
-    public data class Morphology(
+    internal data class Morphology(
         val operator: MorphologyOperator,
         val rx: Float,
         val ry: Float,
-    ) : AndroidEffectPlan
+    ) : AndroidEffectPlan()
 
     /**
      * Apply the spatial convolution of an `feConvolveMatrix` primitive:
@@ -164,7 +163,7 @@ internal sealed interface AndroidEffectPlan {
      *   the platform actual must render the element as fully transparent
      *   (RGBA 0,0,0,0), NOT as a pass-through of the source.
      */
-    public data class ConvolveMatrix(
+    internal data class ConvolveMatrix(
         val orderX: Int,
         val orderY: Int,
         val kernel: ImmutableList<Float>,
@@ -175,7 +174,7 @@ internal sealed interface AndroidEffectPlan {
         val edgeMode: ConvolveEdgeMode,
         val preserveAlpha: Boolean,
         val disabled: Boolean,
-    ) : AndroidEffectPlan
+    ) : AndroidEffectPlan()
 
     /**
      * A graph op Android does not implement yet (the two/N-input primitives
@@ -183,7 +182,7 @@ internal sealed interface AndroidEffectPlan {
      * UNFILTERED (documented degraded output; the Skiko backends are the
      * resvg-graded reference — mirrors the Morphology/ConvolveMatrix stubs).
      */
-    public data object Unsupported : AndroidEffectPlan
+    internal data object Unsupported : AndroidEffectPlan()
 }
 
 /**

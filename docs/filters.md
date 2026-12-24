@@ -9,7 +9,7 @@ an empty graph draws unfiltered, an in-error `feConvolveMatrix` suppresses the e
 | Backend | Source | Mechanism |
 |---|---|---|
 | **Skiko** — JVM, iOS, JS, Wasm | `skikoMain/.../outbound/RenderWithEffect.skiko.kt` (+ `skikoMain/.../outbound/FilterNodeLowering.skiko.kt`, the per-node `RenderEffectSpec` → `ImageFilter` lowering) | lowers the whole `FilterGraphSpec` to a composed Skia `ImageFilter` graph inside one `saveLayer` |
-| **Android** | `androidMain/.../outbound/RenderWithEffect.android.kt` + `commonMain/AndroidEffectPlan.kt` | records children into a `RenderNode` (API ≥ 31, hardware canvas) or an offscreen `Bitmap`, then attaches a single `android.graphics.RenderEffect` |
+| **Android** | `androidMain/.../outbound/RenderWithEffect.android.kt` + `commonMain/.../render/internal/domain/AndroidEffectPlan.kt` | records children into a `RenderNode` (API ≥ 31, hardware canvas) or an offscreen `Bitmap`, then attaches a single `android.graphics.RenderEffect` |
 
 Skiko is the graded reference: the resvg / Chromium oracles
 ([docs/testing-map.md](testing-map.md)) only score the JVM path. **Android drift
