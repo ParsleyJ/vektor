@@ -11,6 +11,9 @@ internal class OpenElements {
     /** The key of the element at the cursor. */
     internal val current: ElementMatchKey get() = elements.last().key
 
+    /** The position of the element at the cursor. */
+    internal val currentContext: ElementContext get() = elements.last()
+
     /** Open [element], a child of the one at the cursor. */
     internal fun open(element: ElementMatchKey) {
         elements += ElementContext(element, parent = elements.lastOrNull(), precedingSibling = lastChildren.last())

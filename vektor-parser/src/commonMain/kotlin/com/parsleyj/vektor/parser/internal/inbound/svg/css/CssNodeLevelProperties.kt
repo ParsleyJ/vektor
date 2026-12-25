@@ -6,8 +6,9 @@ import com.parsleyj.vektor.parser.internal.domain.GeometryUpdate
 import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParser
 import com.parsleyj.vektor.parser.internal.inbound.svg.applyCssCascade
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.NONE_KEYWORD
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseAbsoluteLength
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseLengthInUserUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 
 internal const val TRANSFORM_PROPERTY: String = "transform"
@@ -86,11 +87,12 @@ private val NUMERIC_GEOMETRY_UPDATES: Map<String, (Float) -> GeometryUpdate> =
 internal fun coerceGeometryUpdate(
     property: String,
     raw: String,
+    sizes: FontSizes,
 ): GeometryUpdate? =
     when (property) {
-        "rx" -> coerceRadius(raw)?.let { GeometryUpdate.Rx(it.value) }
-        "ry" -> coerceRadius(raw)?.let { GeometryUpdate.Ry(it.value) }
-        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { build -> parseAbsoluteLength(raw)?.let(build) }
+        "rx" -> coerceRadius(raw, sizes)?.let { GeometryUpdate.Rx(it.value) }
+        "ry" -> coerceRadius(raw, sizes)?.let { GeometryUpdate.Ry(it.value) }
+        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { build -> parseLengthInUserUnits(raw, sizes)?.let(build) }
     }
 
 /**
@@ -103,11 +105,14 @@ private class CoercedRadius(
 )
 
 /** Coerce an `rx`/`ry` value, mapping the `auto` keyword to a null radius. */
-private fun coerceRadius(raw: String): CoercedRadius? =
+private fun coerceRadius(
+    raw: String,
+    sizes: FontSizes,
+): CoercedRadius? =
     if (raw.trim() == AUTO_KEYWORD) {
         CoercedRadius(null)
     } else {
-        parseAbsoluteLength(raw)?.let(::CoercedRadius)
+        parseLengthInUserUnits(raw, sizes)?.let(::CoercedRadius)
     }
 
 /** The geometry properties that a declaration can set, by element name. */

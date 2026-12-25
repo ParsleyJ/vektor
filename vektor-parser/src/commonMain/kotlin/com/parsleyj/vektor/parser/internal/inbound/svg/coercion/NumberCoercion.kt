@@ -13,7 +13,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.CharCursor
 // An attribute-level numeric value parses through exactly ONE of these, picked
 // by the grammar the attribute accepts — do not add another float parser:
 //   * parseSvgFloat   — bare `<number>`, no units (filter-primitive numerics).
-//   * parseAbsoluteLength — `<length>` in user units, without `%`/`em`/`ex`
+//   * parseLengthInUserUnits — `<length>` in user units, without `%`
 //                       (stroke lengths, geometry in style sheets).
 //   * parseSvgLength  — full `<length>` with units (%/px/pt/pc/mm/cm/in/em/ex).
 //   * parseSvgOpacity — `<alpha-value>`: number or percentage, clamped [0, 1].
@@ -126,7 +126,7 @@ private fun parseNumberToken(token: String): Float? {
  *
  * Used for the unitless numeric attributes (filter-primitive scalars such as
  * `stdDeviation`, `surfaceScale`, `k1..k4`, light-source coordinates). For
- * lengths use [parseAbsoluteLength] or [parseSvgLength]. See the tier map
+ * lengths use [parseLengthInUserUnits] or [parseSvgLength]. See the tier map
  * above.
  */
 internal fun parseSvgFloat(raw: String): Float? = parseNumberToken(raw.trim())
@@ -154,28 +154,21 @@ private const val ANGLE_UNIT_GRAD: String = "grad"
 private const val ANGLE_UNIT_TURN: String = "turn"
 
 /**
- * Parse a length whose size needs neither a font nor a viewport, in user
- * units: a bare number, `px` or a physical unit at 96 per inch.
+ * Parse a length that needs no viewport, in user units: a bare number, `px`,
+ * a physical unit at 96 per inch, or `em`/`ex` of the element's font size.
  *
- * `em`, `ex`, `%` and anything unreadable → `null`; the caller warns and
- * leaves the attribute unset. See the tier map above.
+ * `%` and anything unreadable → `null`; the caller warns and leaves the
+ * attribute unset. See the tier map above.
  */
-internal fun parseAbsoluteLength(raw: String): Float? {
+internal fun parseLengthInUserUnits(
+    raw: String,
+    sizes: FontSizes = FontSizes(),
+): Float? {
     val length = parseSvgLength(raw) ?: return null
-    return when (length.unit) {
-        LengthUnit.USER,
-        LengthUnit.PX,
-        LengthUnit.PT,
-        LengthUnit.PC,
-        LengthUnit.MM,
-        LengthUnit.CM,
-        LengthUnit.IN,
-        -> length.resolve(DEFAULT_LENGTH_CONTEXT)
-
-        LengthUnit.EM,
-        LengthUnit.EX,
-        LengthUnit.PERCENT,
-        -> null
+    return if (length.unit == LengthUnit.PERCENT) {
+        null
+    } else {
+        length.toUserUnits { sizes.own }
     }
 }
 
@@ -273,7 +266,7 @@ private val DEFAULT_LENGTH_CONTEXT =
  * and on a length too large to hold in user units (`1e38in`), taking the
  * default font size for `em`/`ex` and leaving a percentage to its caller.
  *
- * Use the narrower [parseAbsoluteLength] / [parseSvgFloat] when the grammar
+ * Use the narrower [parseLengthInUserUnits] / [parseSvgFloat] when the grammar
  * excludes units — see the tier map above.
  */
 internal fun parseSvgLength(raw: String): Length? {

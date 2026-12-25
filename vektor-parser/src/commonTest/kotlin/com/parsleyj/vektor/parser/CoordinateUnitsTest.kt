@@ -61,29 +61,6 @@ class CoordinateUnitsTest {
         }
 
     @Test
-    fun `font-relative coordinates use the default font size and say so once`() =
-        runTest {
-            for (position in POSITIONS) {
-                for (value in listOf("2em", "4ex")) {
-                    val name = position.attribute.substringAfter(' ')
-
-                    assertEquals(drawing(position.body, "32"), drawing(position.body, value), "${position.attribute}=$value")
-                    assertEquals(
-                        listOf("$name=\"$value\" is measured with the default font size, not the one of the element"),
-                        messages(position.body, value),
-                    )
-                }
-            }
-        }
-
-    @Test
-    fun `a list of font-relative positions gives one warning`() =
-        runTest {
-            assertEquals(drawing(LETTERS, "16 32 48"), drawing(LETTERS, "1em 2em 3em"))
-            assertEquals(1, messages(LETTERS, "1em 2em 3em").size)
-        }
-
-    @Test
     fun `a list keeps what stands before an unreadable position and says so`() =
         runTest {
             assertEquals(drawing(LETTERS, "5 10"), drawing(LETTERS, "5 10 abc 20"))
@@ -139,7 +116,7 @@ class CoordinateUnitsTest {
         }
 }
 
-private class LengthAttribute(
+internal class LengthAttribute(
     val attribute: String,
     val body: String,
     val viewportLength: Int = 0,
@@ -154,7 +131,7 @@ private const val LETTERS = """<text x="@" y="9">abcd</text>"""
 private val ONE_INCH = listOf("96px", "1in", "2.54cm", "25.4mm", "72pt", "6pc", "96PX", "1IN", "25.4Mm")
 
 /** Attributes read in user units while parsing. */
-private val POSITIONS =
+internal val POSITIONS =
     listOf(
         LengthAttribute("rect x", """<rect x="@" width="9" height="9"/>""", VIEWPORT_WIDTH),
         LengthAttribute("rect y", """<rect y="@" width="9" height="9"/>""", VIEWPORT_HEIGHT),
@@ -180,7 +157,7 @@ private val POSITIONS =
     )
 
 /** Lengths that have no percentage here, or one that is measured while drawing. */
-private val LENGTHS =
+internal val LENGTHS =
     listOf(
         LengthAttribute("nested svg x", """<svg x="@" width="50" height="50"><rect width="9" height="9"/></svg>"""),
         LengthAttribute("nested svg width", """<svg width="@" height="50"><rect width="9" height="9"/></svg>"""),
@@ -210,6 +187,7 @@ private val LENGTHS =
         ),
         LengthAttribute("textLength", """<text textLength="@" y="9">ab</text>"""),
         LengthAttribute("font-size", """<text font-size="@" y="9">ab</text>"""),
+        LengthAttribute("transform-origin", """<rect width="9" height="9" transform="rotate(45)" transform-origin="@ 5"/>"""),
         LengthAttribute("letter-spacing", """<text letter-spacing="@" y="9">ab</text>"""),
         LengthAttribute("stroke-width", """<path d="M0 0h9" stroke="red" stroke-width="@"/>"""),
         LengthAttribute("stroke-dasharray", """<path d="M0 0h9" stroke="red" stroke-dasharray="5,@"/>"""),
@@ -222,25 +200,28 @@ private const val PAINTED = """<rect width="9" height="9" fill="url(#g)"/>"""
 private suspend fun parsed(
     body: String,
     value: String,
+    css: CssPolicy = CssPolicy.Inline,
 ): ParseResult =
     VektorParser.parse(
         """<svg viewBox="0 0 $VIEWPORT_WIDTH $VIEWPORT_HEIGHT"><defs><path id="p" d="M0 0h9v5h-9z"/>""" +
             """<symbol id="s" viewBox="0 0 10 10"><rect width="9" height="9"/></symbol><text id="t">c</text></defs>""" +
             body.replace("@", value) + "</svg>",
+        css = css,
     )
 
-private suspend fun messages(
+internal suspend fun messages(
     body: String,
     value: String,
 ): List<String> = parsed(body, value).issues.map { it.message }
 
 /** What [body] draws, without node ids and with its numbers in hundredths. */
-private suspend fun drawing(
+internal suspend fun drawing(
     body: String,
     value: String,
+    css: CssPolicy = CssPolicy.Inline,
 ): String =
     VektorPipeline
-        .renderTree(parsed(body, value).doc)
+        .renderTree(parsed(body, value, css).doc)
         .toString()
         .replace(Regex("""NodeId\([^)]*\)"""), "NodeId")
         .replace(Regex("""-?\d+(\.\d+)?([eE]-?\d+)?""")) { "${(it.value.toDouble() * 100).roundToInt()}" }

@@ -288,7 +288,7 @@ internal sealed interface NodeCascadeUpdate {
  * per-shape write channel in [applyCascadeUpdates] dispatches with an exhaustive `when`
  * over types instead of re-parsing raw strings against string keys.
  * Coercion happens exactly once, here in the cascade layer, via
- * `parseAbsoluteLength`; a value that does not coerce never becomes a
+ * `parseLengthInUserUnits`; a value that does not coerce never becomes a
  * [GeometryUpdate] at all and is therefore silently dropped — the same
  * observable outcome as the earlier per-shape parse-and-skip.
  *

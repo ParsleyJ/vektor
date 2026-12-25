@@ -5,10 +5,8 @@ import com.parsleyj.vektor.core.SourceLoc
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgNode
@@ -19,14 +17,17 @@ import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_LANGUAGE
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.STYLE_ELEMENT
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.finiteOrNull
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.measuredWith
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPathData
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.toUserUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CssRule
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementContext
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementMatchKey
@@ -35,6 +36,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.cascadedDeclarations
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.clearsProperty
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.fontSizeOf
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.matchAndMerge
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.warnUnreadable
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
@@ -159,6 +161,13 @@ internal class ParseContext(
     private val capturedCssRules: MutableList<CssRule> = mutableListOf()
     private val capturedContexts: MutableMap<NodeId, ElementContext> = mutableMapOf()
     private val openElements = OpenElements()
+
+    /** The font sizes of the element at the cursor. */
+    private val fontSizes =
+        FontSizes(
+            ofElement = { fontSizeOf(openElements.currentContext, rulesToTake()) },
+            ofParent = { openElements.currentContext.parent?.let { fontSizeOf(it, rulesToTake()) } ?: DEFAULT_FONT_SIZE },
+        )
 
     /** The fewest rules that were known when an element that is no node of the tree took its own. */
     private var fewestRulesUsed = Int.MAX_VALUE
@@ -400,9 +409,9 @@ internal class ParseContext(
      * presentation attributes, its `style=""` and the rules that match it.
      */
     internal fun readStyleAttrs(): Style {
-        val presentation = styleReader.readPresentationOnly()
+        val presentation = styleReader.readPresentationOnly(fontSizes)
         val declarations = styleReader.readInlineDeclarations()
-        val style = styleReader.readInlineOnto(presentation, declarations, tag = null)
+        val style = styleReader.readInlineOnto(presentation, declarations, tag = null, fontSizes)
         val rules = rulesToTake()
         if (rules.isEmpty()) {
             return style
@@ -554,7 +563,7 @@ internal class ParseContext(
      */
     internal fun readCommonStylable(): StylableAttrs {
         val id = readIdAttr()
-        val presentation = styleReader.readPresentationOnly()
+        val presentation = styleReader.readPresentationOnly(fontSizes)
         val declarations = styleReader.readInlineDeclarations()
         val tag =
             if (css == CssPolicy.Inline) {
@@ -562,7 +571,7 @@ internal class ParseContext(
             } else {
                 null
             }
-        val style = styleReader.readInlineOnto(presentation, declarations, tag)
+        val style = styleReader.readInlineOnto(presentation, declarations, tag, fontSizes)
         val transform = readTransformAttr()
         // Conditional-processing attrs are always captured (not CSS-gated).
         val conditional = readConditionalAttrs()
@@ -582,13 +591,14 @@ internal class ParseContext(
     }
 
     /**
-     * Read a length-valued presentation attribute [name]. A percentage of
-     * [percentReference] too large to hold is as unreadable as a bad number.
+     * Read a length-valued presentation attribute [name], with `em` and `ex` of the element's font size and
+     * a percentage of a known [percentReference] in user units. One too large to hold is as unreadable as a
+     * bad number.
      */
     internal fun readLengthAttr(
         name: String,
         percentReference: Float? = null,
-    ): Length? = readAttr(name) { raw -> parseSvgLength(raw)?.let { finiteLength(it, percentReference) } }
+    ): Length? = readAttr(name) { raw -> parseSvgLength(raw)?.let { measured(it, percentReference) } }
 
     // --- the parse-time viewport stack ---
 
@@ -619,9 +629,7 @@ internal class ParseContext(
     /**
      * Read a coordinate attribute [name] in user units. `%` scales the [axis]
      * reference of [currentViewport] (SVG §7.10 — width for x-coordinates,
-     * height for y-coordinates, the normalized diagonal for radii). `em` and
-     * `ex` are measured with the default font size, with a warning: the font
-     * size of the element is known only after the style sheets are applied.
+     * height for y-coordinates, the normalized diagonal for radii).
      */
     internal fun readCoordAttr(
         name: String,
@@ -629,7 +637,7 @@ internal class ParseContext(
     ): Float? {
         val reference = viewportLength(axis)
         val length = readLengthAttr(name, reference) ?: return null
-        return coordinates(name, listOf(length), reference).firstOrNull()
+        return coordinates(name, listOf(length)).firstOrNull()
     }
 
     /**
@@ -644,7 +652,7 @@ internal class ParseContext(
         val tokens = readAttr(name) { raw -> raw.split(LIST_SEPARATORS).filter { it.isNotEmpty() } }.orEmpty()
         val lengths =
             tokens
-                .map { token -> parseSvgLength(token)?.let { finiteLength(it, reference) } }
+                .map { token -> parseSvgLength(token)?.let { measured(it, reference) } }
                 .takeWhile { it != null }
                 .filterNotNull()
         if (lengths.size < tokens.size) {
@@ -654,7 +662,7 @@ internal class ParseContext(
                 source = currentLoc(),
             )
         }
-        return coordinates(name, lengths, reference)
+        return coordinates(name, lengths)
     }
 
     /** Read `href` with the legacy `xlink:href` spelling as fallback. */
@@ -732,18 +740,13 @@ internal class ParseContext(
 
     /**
      * Run [read], which reads the element whose START is current and what it contains, with that element
-     * known to the selectors that are matched meanwhile: as the ancestor of what it contains and as the
-     * preceding sibling of the next element.
+     * known to the selectors that are matched meanwhile, as the ancestor of what it contains and as the
+     * preceding sibling of the next element, and to the lengths that are measured with its font size.
      */
     internal inline fun <T> readElement(read: () -> T): T {
-        val isKnownToSelectors = css != CssPolicy.None
-        if (isKnownToSelectors) {
-            openElement()
-        }
+        openElement()
         val result = read()
-        if (isKnownToSelectors) {
-            openElements.close()
-        }
+        openElements.close()
         return result
     }
 
@@ -920,19 +923,19 @@ internal class ParseContext(
         )
     }
 
-    private fun finiteLength(
+    /**
+     * The [length] of an attribute of the current element, in user units when it depends on the font size or
+     * is a percentage of a known [percentReference]; `null` when it is then too large to hold.
+     */
+    private fun measured(
         length: Length,
         percentReference: Float?,
-    ): Length? {
-        val isOverflow =
-            length.unit == LengthUnit.PERCENT && percentReference != null &&
-                finiteOrNull(length.value / PERCENT_SCALE * percentReference) == null
-        return if (isOverflow) {
-            null
+    ): Length? =
+        if (length.unit == LengthUnit.PERCENT && percentReference != null) {
+            finiteOrNull(length.value / PERCENT_SCALE * percentReference)?.let { Length(it, LengthUnit.USER) }
         } else {
-            length
+            length.measuredWith(fontSizes)
         }
-    }
 
     /** The attribute [name] and its text as a warning quotes them; the name alone when it is not there. */
     private fun quoted(name: String): String = pull.attribute(name)?.let { """$name="${it.issueValue()}"""" } ?: name
@@ -946,29 +949,20 @@ internal class ParseContext(
             }
         }
 
-    /** The [lengths] of attribute [name] in user units, up to the first percentage without a [reference]. */
+    /** The [measured] [lengths] of attribute [name] in user units, up to the first percentage without a reference. */
     private fun coordinates(
         name: String,
         lengths: List<Length>,
-        reference: Float?,
     ): List<Float> {
-        val resolved = lengths.takeWhile { it.unit != LengthUnit.PERCENT || reference != null }
-        if (resolved.size < lengths.size) {
+        val known = lengths.takeWhile { it.unit != LengthUnit.PERCENT }
+        if (known.size < lengths.size) {
             recordIssue(
                 Severity.Warning,
                 "${quoted(name)} needs a viewport size, which the document does not give; treating as unset",
                 source = currentLoc(),
             )
         }
-        if (resolved.any { it.unit == LengthUnit.EM || it.unit == LengthUnit.EX }) {
-            recordIssue(
-                Severity.Warning,
-                "${quoted(name)} is measured with the default font size, not the one of the element",
-                source = currentLoc(),
-            )
-        }
-        val context = LengthContext(viewportRefLength = reference ?: 0f, fontSize = DEFAULT_FONT_SIZE)
-        return resolved.map { it.resolve(context) }
+        return known.mapNotNull { length -> length.toUserUnits { fontSizes.own } }
     }
 }
 

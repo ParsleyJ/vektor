@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseAbsoluteLength
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseLengthInUserUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPaint
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
 
@@ -12,7 +12,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
  *
  * Carries no opinion about whether [property] is a known name or [value] is
  * well-formed; both are passed directly to the per-property coercion
- * functions (e.g. [parseSvgPaint], [parseAbsoluteLength]).
+ * functions (e.g. [parseSvgPaint], [parseLengthInUserUnits]).
  *
  * [followsDataUri] is `true` when a data URI that is not closed properly was cut before this
  * declaration, which can then be a piece of its payload: no warning may quote it.

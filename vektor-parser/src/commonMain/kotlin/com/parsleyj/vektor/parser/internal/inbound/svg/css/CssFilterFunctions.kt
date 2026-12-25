@@ -1,12 +1,11 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SUFFIX
@@ -14,6 +13,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgAngle
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.toUserUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -50,13 +50,14 @@ private const val OPACITY_FUNCTION = "opacity"
  * unparseable arg) discards the whole list, not just that function. The caller
  * (`filterProp`) then ignores the whole declaration.
  *
- * **Gotcha — em / two-value blur:** length tokens are resolved at 96 dpi with
- * zero font/viewport context, so `em`/`ex`/`%` resolve to 0. `blur()` takes
+ * **Gotcha — `%` / two-value blur:** lengths are resolved at 96 dpi, `em` and
+ * `ex` with the element's font size from [sizes]; `%` resolves to 0. `blur()` takes
  * only the first space-separated token; a two-value `stdDeviation` (anisotropic
  * blur) is not supported and the second value is silently ignored.
  */
 internal fun parseCssFilterFunctions(
     raw: String,
+    sizes: FontSizes = FontSizes(),
     warn: (String) -> Unit,
 ): ImmutableList<FilterPrimitive>? {
     val trimmed = raw.trim()
@@ -73,7 +74,7 @@ internal fun parseCssFilterFunctions(
     for (entry in items) {
         val name = entry.first
         val args = entry.second
-        val primitive = desugarFilterFunction(name, args, warn) ?: return null
+        val primitive = desugarFilterFunction(name, args, sizes, warn) ?: return null
         primitives.add(primitive)
     }
     return primitives.toPersistentList()
@@ -122,11 +123,12 @@ private fun isNameCharacter(char: Char): Boolean = char in 'a'..'z' || char in '
 private fun desugarFilterFunction(
     name: String,
     args: String,
+    sizes: FontSizes,
     warn: (String) -> Unit,
 ): FilterPrimitive? =
     when (name) {
         "blur" -> {
-            desugarBlur(args, warn)
+            desugarBlur(args, sizes, warn)
         }
 
         GRAYSCALE_FUNCTION -> {
@@ -162,7 +164,7 @@ private fun desugarFilterFunction(
         }
 
         "drop-shadow" -> {
-            desugarDropShadow(args, warn)
+            desugarDropShadow(args, sizes, warn)
         }
 
         else -> {
@@ -185,6 +187,7 @@ private fun desugarFilterFunction(
  */
 private fun desugarBlur(
     args: String,
+    sizes: FontSizes,
     warn: (String) -> Unit,
 ): FilterPrimitive.GaussianBlur? {
     val trimmed = args.trim()
@@ -193,7 +196,7 @@ private fun desugarBlur(
             0f
         } else {
             val firstToken = trimmed.split(WHITESPACE_RUN).first()
-            val resolved = resolveLengthToUserUnits(firstToken)
+            val resolved = resolveLengthToUserUnits(firstToken, sizes)
             if (resolved == null) {
                 warn("blur(): cannot parse length '${firstToken.issueValue()}'")
                 return null
@@ -347,6 +350,7 @@ private fun desugarOpacity(
  */
 private fun desugarDropShadow(
     args: String,
+    sizes: FontSizes,
     warn: (String) -> Unit,
 ): FilterPrimitive.DropShadow? {
     // Split on commas or whitespace, preserving all tokens.
@@ -366,18 +370,18 @@ private fun desugarDropShadow(
     }
 
     val dx =
-        resolveLengthToUserUnits(lengths[0]) ?: run {
+        resolveLengthToUserUnits(lengths[0], sizes) ?: run {
             warn("drop-shadow(): cannot parse dx '${lengths[0].issueValue()}'")
             return null
         }
     val dy =
-        resolveLengthToUserUnits(lengths[1]) ?: run {
+        resolveLengthToUserUnits(lengths[1], sizes) ?: run {
             warn("drop-shadow(): cannot parse dy '${lengths[1].issueValue()}'")
             return null
         }
     val blur =
         if (lengths.size >= DROP_SHADOW_LENGTHS_WITH_BLUR) {
-            resolveLengthToUserUnits(lengths[2]) ?: run {
+            resolveLengthToUserUnits(lengths[2], sizes) ?: run {
                 warn("drop-shadow(): cannot parse blur '${lengths[2].issueValue()}'")
                 return null
             }
@@ -420,26 +424,20 @@ private fun parseDropShadowColor(tokens: List<String>): Color.Resolved {
 // ---------------------------------------------------------------------------
 
 /**
- * A [LengthContext] with zero viewport-reference length and zero
- * font size, used to resolve physical units (mm, cm, in, pt, pc) for
- * CSS filter-function length arguments where no layout context is available.
- * Relative units (`em`, `ex`, `%`) resolve to 0 against this context.
- */
-private val FILTER_LENGTH_CTX = LengthContext(viewportRefLength = 0f, fontSize = 0f)
-
-/**
  * Parse a CSS `<length>` token to user units at 96 dpi.
  *
- * Accepted units: bare number (user units / px equivalent), `px`, `pt`, `pc`,
- * `mm`, `cm`, `in`. Relative units (`em`, `ex`, `%`) resolve to 0 via
- * [FILTER_LENGTH_CTX] (zero viewport/font context — best-effort for this
- * parse phase). Returns `null` when the token is not parseable as any length.
+ * Every unit of [parseSvgLength] is accepted; `%`, which CSS does not allow
+ * here, resolves to 0. Returns `null` when the token is not parseable as any length.
  */
-private fun resolveLengthToUserUnits(token: String): Float? {
+private fun resolveLengthToUserUnits(
+    token: String,
+    sizes: FontSizes,
+): Float? {
     val length = parseSvgLength(token) ?: return null
-    return when (length.unit) {
-        LengthUnit.USER, LengthUnit.PX -> length.value
-        else -> length.resolve(FILTER_LENGTH_CTX)
+    return if (length.unit == LengthUnit.PERCENT) {
+        0f
+    } else {
+        length.toUserUnits { sizes.own }
     }
 }
 
