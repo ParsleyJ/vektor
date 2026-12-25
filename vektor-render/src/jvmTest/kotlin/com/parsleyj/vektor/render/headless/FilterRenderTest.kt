@@ -61,11 +61,6 @@ class FilterRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    filter(
-                        id = "blur",
-                        primitives =
-                            persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)),
-                    )
                     circle(
                         cx = 32f,
                         cy = 32f,
@@ -73,7 +68,7 @@ class FilterRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("blur"),
+                                filter = FilterValue.Inline(persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f))),
                             ),
                     )
                 }
@@ -157,19 +152,6 @@ class FilterRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    filter(
-                        id = "shadow",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.DropShadow(
-                                    dx = 8f,
-                                    dy = 8f,
-                                    stdDeviation = 2f,
-                                    floodColor = Color.Resolved(0f, 0f, 0f, 1f),
-                                    floodOpacity = 1f,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 12f,
                         y = 12f,
@@ -178,7 +160,18 @@ class FilterRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("shadow"),
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.DropShadow(
+                                                dx = 8f,
+                                                dy = 8f,
+                                                stdDeviation = 2f,
+                                                floodColor = Color.Resolved(0f, 0f, 0f, 1f),
+                                                floodOpacity = 1f,
+                                            ),
+                                        ),
+                                    ),
                             ),
                     )
                 }

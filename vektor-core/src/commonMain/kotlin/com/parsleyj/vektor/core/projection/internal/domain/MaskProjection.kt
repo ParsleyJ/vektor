@@ -122,6 +122,7 @@ internal object MaskProjection {
             scope.doc.viewportAround(maskNode.nodeId)?.let { size -> Rect(0f, 0f, size.width, size.height) }
                 ?: targetBounds
         val region = computeRegion(maskNode, targetBounds, viewport, fontSize)
+        reportEmptyRegion(refId, region, targetBounds, scope.onIssue)
         val contentCtm = computeContentCtm(maskNode.maskContentUnits, targetBounds)
         val renderables = lowerMaskChildren(maskNode, nextVisited, contentCtm, scope)
         if (renderables.isEmpty()) {

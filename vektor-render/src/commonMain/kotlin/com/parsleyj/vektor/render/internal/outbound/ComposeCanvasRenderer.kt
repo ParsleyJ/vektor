@@ -598,6 +598,8 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      *   result goes into one more layer, composited at [opacity] with [blendMode].
      *   That layer is not cut to [bounds]: a filter that paints transparent
      *   black reaches beyond them (see [renderWithEffect]).
+     *
+     * Nothing is drawn outside the filter's region ([FilterGraphSpec.region]).
      */
     private inline fun DrawScope.withGroupLayer(
         opacity: Float,
@@ -608,20 +610,30 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         noinline drawNodes: DrawScope.(List<Renderable>) -> Unit,
         noinline block: DrawScope.() -> Unit,
     ) {
-        when {
-            effect == null -> {
-                withCompositingLayer(opacity, bounds, blendMode, isolated, block)
-            }
-
-            blendMode == BlendMode.Normal -> {
+        if (effect == null) {
+            withCompositingLayer(opacity, bounds, blendMode, isolated, block)
+            return
+        }
+        withinRegion(effect.region) {
+            if (blendMode == BlendMode.Normal) {
                 renderWithEffect(this, bounds, effect, opacity, drawNodes, block)
-            }
-
-            else -> {
+            } else {
                 withCompositingLayer(opacity, UNBOUNDED, blendMode, isolated) {
                     renderWithEffect(this, bounds, effect, opacity = 1f, drawNodes, block)
                 }
             }
+        }
+    }
+
+    /** Run [block] with nothing drawn outside the filter region [region], or as it is without one. */
+    private inline fun DrawScope.withinRegion(
+        region: Rect?,
+        block: DrawScope.() -> Unit,
+    ) {
+        if (region == null) {
+            block()
+        } else {
+            clipRect(region.x, region.y, region.right, region.bottom) { block() }
         }
     }
 

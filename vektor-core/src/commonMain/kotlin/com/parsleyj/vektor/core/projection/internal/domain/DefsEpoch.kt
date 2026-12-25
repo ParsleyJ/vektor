@@ -115,16 +115,16 @@ private class DefsEpochAccumulator {
             is SvgClipPath,
             is SvgLinearGradient,
             is SvgRadialGradient,
-            is SvgFilter,
             is SvgSolidColor,
             is SvgMarker,
             -> {
                 definitions = combineDefHashes(definitions, defHash(node))
             }
 
-            // These two also resolve percentages against the viewport around them.
+            // These three also resolve percentages against the viewport around them.
             is SvgMask,
             is SvgPattern,
+            is SvgFilter,
             -> {
                 definitions = combineDefHashes(definitions, defHash(node))
                 viewports = VIEWPORTS_HASH_PRIME * viewports + viewport.hash

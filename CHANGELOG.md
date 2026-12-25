@@ -89,6 +89,13 @@ any artifact publishing happen separately.
   colours are now treated like any other unreadable value. One such coordinate used to make
   the whole group around it disappear without a warning, and one such number in a filter
   (`brightness(NaN)`, `<feFuncR slope="NaN">`) used to end drawing with an exception.
+- Nothing of a `<filter>` is drawn outside its region any more, as in browsers. A filter without
+  `x`, `y`, `width` and `height` has one too, 10% larger than the shape on each side: a wide
+  blur or a far shadow now needs a larger region. The CSS filter functions have no region.
+- Filters, masks and the clip path of a group measure the bounding box without strokes. For a
+  straight line that box has no area, so a filter or mask in bounding box units hides the line,
+  with a warning; `userSpaceOnUse` units show it.
+- Percentages of a filter region in `userSpaceOnUse` units measure the nearest `<svg>`.
 - With `primitiveUnits="objectBoundingBox"`, a point light or a spot light is measured from the
   corner of the bounding box, no longer from the origin of the drawing.
 - Every number that a filter primitive reads now gives a warning when it is unreadable.

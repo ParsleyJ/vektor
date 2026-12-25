@@ -12,6 +12,7 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
+import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
@@ -157,12 +158,7 @@ private fun resolveLayers(
     if (node.style.filter == null && node.style.clipPath == null && node.style.mask == null) {
         return ContainerLayers(bounds = childBounds, clip = null, effect = null, mask = null)
     }
-    val referenceBounds =
-        if (children.any { child -> child.holdsMarkers() }) {
-            unionMappedBounds(children.map { child -> child.withoutMarkers() })
-        } else {
-            childBounds
-        }
+    val referenceBounds = objectBoundingBoxOf(children) ?: childBounds
     val effect =
         FilterProjection.project(
             scope,
@@ -258,41 +254,30 @@ internal val Container.geometryChildren: List<Renderable>
 internal val Container.isMarkedShape: Boolean
     get() = children.size > 1 && children.any { child -> child.nodeId == nodeId }
 
-/** Whether a shape in this subtree draws markers. */
-private fun Renderable.holdsMarkers(): Boolean =
-    when (this) {
-        is Container -> isMarkedShape || children.any { child -> child.holdsMarkers() }
-
-        is PathLike,
-        is ImageLike,
-        is TextLike,
-        is SlotMarker,
-        -> false
-    }
-
-/** This subtree without the markers of its shapes, and with the bounds that leaves; the same instance when there are none. */
-private fun Renderable.withoutMarkers(): Renderable =
-    when (this) {
-        is Container -> {
-            val remaining = geometryChildren.map { child -> child.withoutMarkers() }
-            if (remaining == children) {
-                this
-            } else {
-                val bounds = unionMappedBounds(remaining)
-                copy(
-                    children = remaining.toPersistentList(),
-                    bounds = effect?.let { graph -> FilterProjection.outsetBounds(bounds, graph) } ?: bounds,
-                )
-            }
+/**
+ * The object bounding box of [children] together, in the space of their parent, or `null` when they have no
+ * geometry. A line counts, although its own box has no area.
+ */
+internal fun objectBoundingBoxOf(children: List<Renderable>): Rect? =
+    children
+        .mapNotNull { child -> child.objectBoundingBox()?.let { box -> child.ctm.apply(box) } }
+        .reduceOrNull { all, box ->
+            val left = minOf(all.x, box.x)
+            val top = minOf(all.y, box.y)
+            Rect(left, top, maxOf(all.right, box.right) - left, maxOf(all.bottom, box.bottom) - top)
         }
 
-        is PathLike,
-        is ImageLike,
-        is TextLike,
-        is SlotMarker,
-        -> {
-            this
-        }
+/**
+ * The object bounding box of this node in its own space: its geometry, without stroke, markers, clip path,
+ * mask and filter; `null` when it has no geometry. Bounding-box units measure it.
+ */
+internal fun Renderable.objectBoundingBox(): Rect? =
+    when (this) {
+        is Container -> objectBoundingBoxOf(geometryChildren)
+        is PathLike -> pathTightBounds(path)
+        is ImageLike -> dst
+        is TextLike -> localBounds
+        is SlotMarker -> null
     }
 
 /**
