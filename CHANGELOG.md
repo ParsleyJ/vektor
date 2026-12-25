@@ -295,6 +295,10 @@ any artifact publishing happen separately.
   of them that names the element and the clip.
 - A `clip-path`, `mask` or marker that is not in the document gives a warning, as a missing paint or
   filter did already.
+- `rasterize` with another `imageDecoder` no longer returns the drawing that the first decoder made
+  of the same document.
+- SVG pictures inside a document no longer take places in the cache of `rasterize`, where they
+  could never be found again.
 
 ### Added — core capabilities
 

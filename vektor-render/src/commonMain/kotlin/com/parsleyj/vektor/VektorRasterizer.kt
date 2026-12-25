@@ -55,6 +55,7 @@ import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
 import com.parsleyj.vektor.render.internal.domain.forEachDrawnNode
+import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.render.internal.outbound.LoadFailures
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
@@ -100,6 +101,13 @@ public open class VektorRasterizer internal constructor(
     internal val nestedParser: NestedSvgParser = nestedSvgParser(this)
 
     /**
+     * This rasterizer without a cache, for SVG pictures inside a document: each load parses them anew, so an
+     * entry would never be found again.
+     */
+    internal fun uncached(): VektorRasterizer =
+        VektorRasterizer(parser, pipeline, treeRenderer, InMemoryDocumentProjectionCache(maxEntries = 0))
+
+    /**
      * Off-screen rasterization entry point.
      *
      * Callable from a plain `main()` without spinning up the Compose runtime —
@@ -138,6 +146,8 @@ public open class VektorRasterizer internal constructor(
      *   live as each issue is emitted; the same issues are also collected into the
      *   returned [RasterizeResult.issues]. For an observable channel see
      *   [com.parsleyj.vektor.compose.rememberSvgIssues].
+     * @param imageDecoder decodes the bytes of an `<image>`; `null` is the default decoder, which also draws
+     *   SVG pictures. Pass the same instance across calls: another one misses the projection cache.
      * @return a [RasterizeResult] carrying the `size.width × size.height` pixel
      *   bitmap and the issues emitted during the render.
      */
@@ -181,7 +191,7 @@ public open class VektorRasterizer internal constructor(
         }
         // Prepare-time, once per call (never inside the draw block), through
         // the projection cache; the dropped-effect diagnosis runs on hit and miss.
-        val cacheKey = DocProjectionKey(document = document, resolverToken = assetResolver, viewport = null)
+        val cacheKey = DocProjectionKey(document = document, resolverToken = assetResolver, viewport = null, decoderToken = imageDecoder)
         val tree =
             RenderKoin.reuseProjection(projectionCache, cacheKey, fontResolver, collector::report) ?: run {
                 // SVG-in-image: the default decoder falls back to

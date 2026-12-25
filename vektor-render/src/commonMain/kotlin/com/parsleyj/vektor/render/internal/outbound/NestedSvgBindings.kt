@@ -58,6 +58,7 @@ internal class VektorNestedSvgRasterizer(
         val failures = LoadFailures()
         return BitmapKey(
             rasterizer
+                .uncached()
                 .rasterize(
                     doc,
                     IntSize(width, height),
