@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 /**
  * `onIssue` liveness.
  *
- * `Vektor`'s `produceState` is keyed on
+ * The asset load of `Vektor` is keyed on
  * `(document, assetResolver)` — NOT on
  * `onIssue`. The issue's hazard is that a fresh `onIssue` (A→B) supplied
  * while those keys are unchanged AND an asset load is in flight could
@@ -43,8 +43,8 @@ import kotlin.test.assertTrue
  *    Warning reaches the LIVE callback (B) on the CURRENT code already —
  *    the in-flight `prepareSvg` reads the live `onIssue`, not a value
  *    frozen at launch. Applying the `rememberUpdatedState` fix does not
- *    change WHICH callback the load Warning reaches (B in both); it only
- *    adds a benign extra unloaded-seed emission on the swap recomposition.
+ *    change WHICH callback the load Warning reaches (B in both), and the
+ *    swap recomposition projects nothing, so it emits nothing either.
  *    So [in_flight_load_routes_to_live_onIssue] is a CHARACTERIZATION: it
  *    PINS the live-delivery contract the fix must preserve, and would go
  *    RED only if a regression routed an in-flight load's issues to the
@@ -111,12 +111,12 @@ class OnIssueLivenessTest {
             // callback now, before the load resolves.
             useB.value = true
             waitForIdle() // process the A→B recomposition; load still gated
-            // Let the in-flight prepareSvg finish: the resolver returns null →
+            // Let the in-flight load finish: the resolver returns null →
             // loadAssets emits a "did not resolve" Warning.
             gate.complete(Unit)
             // Poll for the load's Warning to reach EITHER callback, then
             // assert WHICH one. We deliberately do NOT waitForIdle() here:
-            // completing the gate resumes the produceState body and the
+            // completing the gate resumes the load and the
             // desktop runtime never reports the composition idle afterwards
             // (the documented Skiko never-idle wedge), so waitForIdle() hangs.
             // waitUntil advances the clock and returns as soon as the Warning

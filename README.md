@@ -50,7 +50,7 @@ fun Logo(svg: String) {
 ```
 
 `Vektor(svg: String, ...)` parses on the first composition and again when the
-string changes, and draws nothing until the parse completes. When you want to
+string changes, and draws nothing until the first parse completes. When you want to
 edit the document, parse it yourself and keep the `SvgDocument` in state:
 
 ```kotlin
