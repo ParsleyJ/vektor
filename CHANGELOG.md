@@ -128,6 +128,9 @@ any artifact publishing happen separately.
   text of the standard puts it inside the bounding box. Before, it acted there:
   `translate(5,0)` moved the tiles by five box widths, and a rotation skewed them in a box
   that is not square. `ResolvedPaint.Pattern.transform` holds the new order.
+- `transform-origin` now also acts at the right place on a `<use>` of a shape and on the shape it names, on
+  mask content with `maskContentUnits="objectBoundingBox"`, and on a path that text follows. A shape that its
+  origin moves into the visible part is no longer left out when only a part of the drawing is drawn.
 - `writeSvg` writes the position of a nested `<svg>` as `x` and `y`, or on a `<g>` around it, because
   SVG 1.1 viewers ignore `transform` on a nested `<svg>`. When the written file is read back,
   `bringToFront`, slots above or below that `<svg>` and `Attributes.Transform` work inside the `<g>`.

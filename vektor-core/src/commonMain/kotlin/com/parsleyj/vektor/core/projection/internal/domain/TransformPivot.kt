@@ -6,6 +6,8 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.internal.domain.withStyle
+import com.parsleyj.vektor.core.model.internal.domain.withTransform
 import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TransformOrigin
@@ -13,7 +15,7 @@ import com.parsleyj.vektor.core.style.internal.domain.resolved
 
 // `transform-origin` pivot math (split from ProjectGeometry.kt): the one
 // place that turns a declared pivot plus the viewport reference box into the
-// effective node CTM. Depends on nothing but geometry and style — every
+// effective node CTM. Depends on nothing but geometry, style and nodes — every
 // projection collaborator that builds a Renderable calls into it.
 
 /**
@@ -79,6 +81,25 @@ internal fun ctmOf(
         pivotedCtm(node.style, node.transform, rootViewBox)
     } else {
         node.transform
+    }
+
+/** This style without a `transform-origin`, for an element whose transform already includes it. */
+internal fun Style.withoutTransformOrigin(): Style =
+    if (transformOrigin == null) {
+        this
+    } else {
+        copy(transformOrigin = null)
+    }
+
+/**
+ * This node with the `transform-origin` folded into the transform, for code that puts another transform
+ * around it: the origin is a point inside that other transform.
+ */
+internal fun SvgNode.withFoldedOrigin(viewBox: Rect?): SvgNode =
+    if (this is SvgStylable && style.transformOrigin != null) {
+        withStyle(style.withoutTransformOrigin()).withTransform(pivotedCtm(style, transform, viewBox))
+    } else {
+        this
     }
 
 /**
