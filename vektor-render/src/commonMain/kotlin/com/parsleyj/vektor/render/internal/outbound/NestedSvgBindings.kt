@@ -37,7 +37,8 @@ internal class VektorNestedSvgParser(
  * [NestedSvgRasterizer] over a [VektorRasterizer]: assets inside the nested
  * document resolve through [resolver], text through [fontResolver], and
  * images through the decoder [nestedDecoder] builds for the grown recursion
- * guard. [pictures] counts what the document creates and gets its issues.
+ * guard. [pictures] holds the limit for what the document creates and gets its
+ * issues.
  * The raster rides in a [BitmapKey].
  */
 internal class VektorNestedSvgRasterizer(
@@ -47,7 +48,7 @@ internal class VektorNestedSvgRasterizer(
     private val pictures: EmbeddedPictureCount,
     private val nestedDecoder: (Set<Int>) -> ImageDecoder,
 ) : NestedSvgRasterizer {
-    private val rasterizer: VektorRasterizer = rasterizer.forPictures(pictures)
+    private val rasterizer: VektorRasterizer = rasterizer.forPictures(pictures.budget)
 
     override suspend fun rasterize(
         doc: SvgDocument,
@@ -63,7 +64,6 @@ internal class VektorNestedSvgRasterizer(
                     IntSize(width, height),
                     assetResolver = failures.watch(resolver),
                     fontResolver = fontResolver,
-                    maxCreatedElements = pictures.limit,
                     onIssue = { issue ->
                         if (failures.takeUnreported()) {
                             pictures.reportLoadFailure(issue)

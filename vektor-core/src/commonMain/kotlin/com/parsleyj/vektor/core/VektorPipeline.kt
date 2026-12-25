@@ -29,7 +29,8 @@ import com.parsleyj.vektor.core.style.internal.domain.CascadeStyle
  *
  * Every element of a copy counts, and so do the groups around it; a marker, pattern, mask, clip path or filter
  * that is used once does not count. The default is enough for a chart of 10,000 points with a marker on each,
- * or for 6,600 letters that are each a `<use>` of a glyph. A dense page exported from a PDF may need a higher value.
+ * or for 6,600 letters that are each a `<use>` of a glyph; 4,000 when the glyphs are symbols that clip, which is
+ * their default. A dense page exported from a PDF may need a higher value.
  *
  * What a file writes itself does not count: for files from unknown sources, limit the file size as well.
  */
@@ -101,8 +102,17 @@ public open class VektorPipeline internal constructor(
         viewport: Rect? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
+    ): List<Renderable> = renderTree(document, viewport, CreationBudget(maxCreatedElements), IssueSink(onIssue))
+
+    /** Like the other [renderTree], with what is left of a [budget] that several documents share. */
+    @InternalVektorApi
+    public fun renderTree(
+        document: SvgDocument,
+        viewport: Rect?,
+        budget: CreationBudget,
+        issues: IssueSink,
     ): List<Renderable> {
-        val expansion = Expansion(document, IssueSink(onIssue), maxCreatedElements)
+        val expansion = Expansion(document, issues, budget)
         val expanded = expandUses.expand(expansion)
         val cascaded = cascadeStyle(expanded, expansion.onIssue)
         return projectGeometry(limitReferences(cascaded, expansion), viewport, expansion.onIssue)

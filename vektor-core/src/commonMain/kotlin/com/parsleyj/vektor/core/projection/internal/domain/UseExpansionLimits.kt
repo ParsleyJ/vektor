@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
@@ -46,14 +46,6 @@ import com.parsleyj.vektor.core.style.Overflow
  */
 internal const val MAX_EXPANDED_LEVELS: Int = 256
 
-/**
- * How many parts count as one more element. A part is a point, a character, a
- * gradient stop, a filter primitive or a link between gradients or patterns
- * that is followed: each becomes an object of its own for every copy, so 10,000 copies of a polygon of 2,000 points fill a heap of
- * 512 MB. The commands of a path are shared between its copies and are no parts.
- */
-private const val PARTS_PER_ELEMENT: Int = 8
-
 /** The group that stands in for a reference to anything but a shape. */
 private const val WRAPPER_ELEMENTS: Int = 1
 
@@ -63,33 +55,25 @@ private const val CLIPPED_SYMBOL_WRAPPER_ELEMENTS: Int = 3
 /**
  * One run over [doc]: where it reports to and how much its references may still
  * create, `<use>` first and then all others ([limitReferences]). They are
- * charged in document order, so a `<use>` inside a definition, even an unused
- * one, can spend the limit before the drawn ones.
- *
- * [maxCreatedElements] is the number of elements the references may create together.
+ * charged to [budget] in document order, so a `<use>` inside a definition, even
+ * an unused one, can spend it before the drawn ones.
  */
 internal class Expansion(
     public val doc: SvgDocument,
     public val onIssue: IssueSink,
-    private val maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+    private val budget: CreationBudget = CreationBudget(),
 ) {
-    init {
-        require(maxCreatedElements >= 0) { "maxCreatedElements must not be negative, was $maxCreatedElements" }
-    }
-
-    private var createdElements = 0L
-    private var createdParts = 0L
     private var isDepthReported = false
 
-    /** `true` once a reference did not fit into the element limit; none that creates anything is followed after it. */
-    public var isExhausted: Boolean = false
-        private set
+    /** `true` once a reference did not fit into the budget; none that creates anything is followed after it. */
+    public val isExhausted: Boolean
+        get() = budget.isExhausted
 
     /** Whether [elements] more, and [parts] more inside them, are over the limit. */
     public fun isExceededBy(
         elements: Long,
         parts: Long,
-    ): Boolean = createdElements + elements + (createdParts + parts) / PARTS_PER_ELEMENT > maxCreatedElements
+    ): Boolean = budget.isExceededBy(elements, parts)
 
     /**
      * Charge [replacement] for a reference at [level], before it is created;
@@ -100,11 +84,19 @@ internal class Expansion(
         replacement: Extent,
         level: Int,
     ): Boolean {
-        if (replacement.elements + replacement.parts > 0 && !charge(replacement)) {
+        if (replacement.elements + replacement.parts > 0 && !budget.admits(replacement.elements, replacement.parts, onIssue)) {
             return false
         }
         val isTooDeep = replacement.levelsBelow > 0 && level + replacement.levelsBelow > MAX_EXPANDED_LEVELS
-        if (isTooDeep && !isDepthReported) {
+        if (isTooDeep) {
+            reportTooDeep()
+        }
+        return !isTooDeep
+    }
+
+    private fun reportTooDeep() {
+        budget.hasLeftOut = true
+        if (!isDepthReported) {
             isDepthReported = true
             onIssue.report(
                 SvgIssue(
@@ -114,30 +106,13 @@ internal class Expansion(
                 ),
             )
         }
-        return !isTooDeep
-    }
-
-    private fun charge(replacement: Extent): Boolean {
-        if (!isExhausted && isExceededBy(replacement.elements, replacement.parts)) {
-            isExhausted = true
-            onIssue.report(
-                SvgIssue(
-                    Severity.Error,
-                    "references create more than $maxCreatedElements elements (maxCreatedElements); those that would add more are not drawn",
-                    source = null,
-                ),
-            )
-        }
-        createdElements += replacement.elements
-        createdParts += replacement.parts
-        return !isExhausted
     }
 }
 
 /**
  * The size of a subtree: its [elements] without the `<use>` ones, how many
  * levels lie below its top element, and how many [parts] its elements hold
- * ([PARTS_PER_ELEMENT]).
+ * ([CreationBudget]).
  */
 internal class Extent(
     public val elements: Long,

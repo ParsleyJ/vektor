@@ -195,6 +195,9 @@ val apiValidatedModules =
 apiValidation {
     ignoredProjects += subprojects.map { it.name } - apiValidatedModules
 
+    // Shared between the modules only, so it is no part of the checked surface.
+    nonPublicMarkers += "com.parsleyj.vektor.core.InternalVektorApi"
+
     // klib (Kotlin/Native + JS/Wasm) ABI validation is still marked
     // experimental upstream, but it is the only way a KMP library's non-JVM
     // surface gets gated at all — without it the iOS/JS/Wasm ABI is unchecked.

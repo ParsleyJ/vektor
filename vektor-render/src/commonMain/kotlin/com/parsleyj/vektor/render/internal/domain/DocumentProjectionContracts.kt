@@ -20,10 +20,6 @@ import com.parsleyj.vektor.core.projection.Renderable
  * must disable the cache or use a fresh document instance.
  */
 internal interface DocumentProjectionCache {
-    /** Whether [put] keeps the tree for a later [get]. The tree of a document that is not loaded whole must not be kept. */
-    public val keepsTrees: Boolean
-        get() = true
-
     /**
      * Return the cached tree for [key], or `null` on a miss. An entry stored
      * with `dependsOnFonts = true` hits only when [fontResolver] `equals` the
@@ -44,6 +40,27 @@ internal interface DocumentProjectionCache {
         dependsOnFonts: Boolean = false,
         fontResolver: Any? = null,
     )
+}
+
+/**
+ * Keeps nothing, for the SVG pictures inside a document: each is drawn once
+ * and its document is new each time, so keeping its tree would never help, and
+ * 64 trees do not fit into the memory of an app.
+ */
+internal object NoProjectionCache : DocumentProjectionCache {
+    override fun get(
+        key: DocProjectionKey,
+        fontResolver: Any?,
+    ): List<Renderable>? = null
+
+    override fun put(
+        key: DocProjectionKey,
+        tree: List<Renderable>,
+        dependsOnFonts: Boolean,
+        fontResolver: Any?,
+    ) {
+        // the next call projects again
+    }
 }
 
 /**

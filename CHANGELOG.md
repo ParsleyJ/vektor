@@ -79,14 +79,14 @@ any artifact publishing happen separately.
   process with a stack overflow or out-of-memory error. The parser reads 256 levels of
   nested elements, a nested `<svg>` counting as three, and as many nested style sheet
   blocks; what lies deeper is skipped. The `<use>`, marker, pattern, mask, clip path,
-  `<tref>` and `feImage` references of a document may create 20,000 elements together and
-  a tree of 256 levels. Eight points, characters, gradient stops or filter primitives count
-  as one more element, and a definition other than a `<use>` target does not count when it
-  is used once. Beyond that a `<use>` or `<tref>` is not drawn, and an element is drawn
-  without the marker, pattern, mask, clip path or filter. The SVG pictures inside a document
-  may create as many again together; later ones are not drawn. `maxCreatedElements` changes
-  the number. Each limit reports one Error
-  issue, so a file that is nested too deep throws with `strict = true`.
+  `<tref>` and `feImage` references of a document and of the SVG pictures inside it may
+  create 20,000 elements together and a tree of 256 levels. Eight points, characters,
+  gradient stops or filter primitives count as one more element, and a definition other
+  than a `<use>` target does not count when it is used once. Beyond that a `<use>` or
+  `<tref>` is not drawn, an element is drawn without the marker, pattern, mask, clip path
+  or filter, and a picture that is shown again is left out. `maxCreatedElements` changes
+  the number. Each limit reports one Error issue on every call, so a file that is nested
+  too deep throws with `strict = true`.
 - Drawing many SVG pictures inside one document no longer keeps the projected tree of each
   in the document cache, where 40 large ones filled a heap of 512 MB.
 - A `feTurbulence` with a very high `numOctaves` draws the picture that 20 octaves give,

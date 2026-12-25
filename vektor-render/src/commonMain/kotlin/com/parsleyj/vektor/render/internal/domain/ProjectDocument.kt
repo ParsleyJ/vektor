@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.internal.domain
 
+import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
@@ -17,25 +18,26 @@ import com.parsleyj.vektor.core.projection.Renderable
  *   issues.
  * - With a [ProjectionStore], the tree is put into its cache after
  *   projecting and before the dropped-effect report; without one, no cache
- *   is touched.
+ *   is touched. A tree with parts left out for a limit is not kept, so that
+ *   the next call reports it as well.
  * - Failures of the ports propagate unchanged.
  */
 internal class ProjectDocument(
     private val droppedEffects: DroppedEffectReporter,
 ) {
     /**
-     * Project [document] through [projector] with at most [maxCreatedElements] from references, store the
+     * Project [document] through [projector] with what is left of [budget] for its references, store the
      * tree in [store] when given, and report issues through [onIssue].
      */
     public operator fun invoke(
         document: SvgDocument,
         projector: TreeProjector,
-        maxCreatedElements: Int,
+        budget: CreationBudget,
         onIssue: (SvgIssue) -> Unit,
         store: ProjectionStore?,
     ): List<Renderable> {
-        val tree = projector.project(document, maxCreatedElements, onIssue)
-        if (store != null) {
+        val tree = projector.project(document, budget, onIssue)
+        if (store != null && !budget.hasLeftOut) {
             store.cache.put(store.key, tree, dependsOnFonts = store.dependsOnFonts, fontResolver = store.fontResolver)
         }
         droppedEffects.report(tree, onIssue)
