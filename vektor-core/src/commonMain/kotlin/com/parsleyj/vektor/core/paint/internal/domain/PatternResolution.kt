@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.PatternContentUnits
@@ -18,6 +19,7 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
+import com.parsleyj.vektor.core.projection.internal.domain.viewportAround
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -37,8 +39,10 @@ private val tileProjector: BasicShapesProjectGeometry = BasicShapesProjectGeomet
  * is the only caller — reach patterns through it, never directly.
  *
  * Steps: href-chain merge (first-set-wins); empty/zero size guard;
- * tileRect from effective patternUnits; transform = OBB-bbox-map(bounds) ∘
- * patternTransform with singular guard; tile projected via [BasicShapesProjectGeometry.projectTile]
+ * tileRect from effective patternUnits (percentages are fractions of the box
+ * in bounding-box units and measure the viewport around [target], see
+ * [viewportAround], in user space units); transform = patternTransform ∘
+ * OBB-bbox-map(bounds) with singular guard; tile projected via [BasicShapesProjectGeometry.projectTile]
  * with [visited] forwarded for nested-pattern cycle detection;
  * alpha folded into [ResolvedPaint.Pattern.alpha].
  */
@@ -62,10 +66,12 @@ internal fun resolvePattern(
         )
         return ResolvedPaint.None
     }
-    val resolvedWidth =
-        rawWidth.resolve(LengthContext(viewportRefLength = 1f, fontSize = DEFAULT_FONT_SIZE))
-    val resolvedHeight =
-        rawHeight.resolve(LengthContext(viewportRefLength = 1f, fontSize = DEFAULT_FONT_SIZE))
+    val units = merged.patternUnits ?: PatternUnits.OBJECT_BOUNDING_BOX
+    val percentBase = percentBaseOf(doc, target, units, bounds)
+    val horizontal = LengthContext(viewportRefLength = percentBase.width, fontSize = DEFAULT_FONT_SIZE)
+    val vertical = LengthContext(viewportRefLength = percentBase.height, fontSize = DEFAULT_FONT_SIZE)
+    val resolvedWidth = rawWidth.resolve(horizontal)
+    val resolvedHeight = rawHeight.resolve(vertical)
     if (resolvedWidth <= 0f || resolvedHeight <= 0f) {
         onIssue.report(
             SvgIssue(Severity.Warning, "pattern has zero or negative tile size; painting nothing", null),
@@ -74,11 +80,8 @@ internal fun resolvePattern(
     }
 
     // -- 3. tileRect from patternUnits --
-    val units = merged.patternUnits ?: PatternUnits.OBJECT_BOUNDING_BOX
-    val resolvedX =
-        merged.x?.resolve(LengthContext(viewportRefLength = 1f, fontSize = DEFAULT_FONT_SIZE)) ?: 0f
-    val resolvedY =
-        merged.y?.resolve(LengthContext(viewportRefLength = 1f, fontSize = DEFAULT_FONT_SIZE)) ?: 0f
+    val resolvedX = merged.x?.resolve(horizontal) ?: 0f
+    val resolvedY = merged.y?.resolve(vertical) ?: 0f
     // tileRect is always in the units' own coordinate frame; the OBB mapping
     // is folded into [transform] below, not into the rect itself.
     val tileRect = Rect(resolvedX, resolvedY, resolvedWidth, resolvedHeight)
@@ -124,6 +127,18 @@ internal fun resolvePattern(
         alpha = alpha,
     )
 }
+
+/** What 100% of the tile lengths of [pattern] is in [units], for an element with the box [bounds]. */
+private fun percentBaseOf(
+    doc: SvgDocument,
+    pattern: SvgPattern,
+    units: PatternUnits,
+    bounds: Rect,
+): Size =
+    when (units) {
+        PatternUnits.OBJECT_BOUNDING_BOX -> Size(1f, 1f)
+        PatternUnits.USER_SPACE_ON_USE -> doc.viewportAround(pattern.nodeId) ?: Size(bounds.width, bounds.height)
+    }
 
 /**
  * The scale that lays tile content out along the two transformed edges of the
