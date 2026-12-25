@@ -135,9 +135,17 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             // A slot draws only when the caller supplies a painter; headless
             // rendering passes none and the marker draws nothing.
             is SlotMarker -> {
-                session.slotPainter?.let { painter -> scope.applyCtm(node.ctm) { painter.paint(this, node) } }
+                session.slotPainter?.let { painter -> drawSlot(scope, node, painter) }
             }
         }
+    }
+
+    private fun drawSlot(
+        scope: DrawScope,
+        node: SlotMarker,
+        painter: SlotPainter,
+    ) {
+        scope.applyCtm(node.ctm) { painter.paint(this, node) }
     }
 
     /**
@@ -300,13 +308,17 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      *
      * `null` [mask] short-circuits to a plain [drawMasked] call (the fast path
      * for the overwhelming majority of elements).
+     *
+     * Not inline: [drawMasked] would be copied to both calls, and the frame of
+     * [drawContainer], which is on the stack once for each nested group, would
+     * more than double.
      */
-    private inline fun DrawScope.withMask(
+    private fun DrawScope.withMask(
         mask: MaskSpec?,
         blendMode: BlendMode,
         session: CanvasDrawSession,
         ambientScale: Float,
-        crossinline drawMasked: DrawScope.() -> Unit,
+        drawMasked: DrawScope.() -> Unit,
     ) {
         if (mask == null) {
             drawMasked()
@@ -329,7 +341,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                         drawNode(this, maskChild, session, ambientScale, srgbGradients = srgbMaskGradients)
                     }
                 },
-                drawMaskedContent = { drawMasked() },
+                drawMaskedContent = drawMasked,
             )
         }
     }
