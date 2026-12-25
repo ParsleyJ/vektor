@@ -11,19 +11,16 @@ internal class OpenElements {
     /** The key of the element at the cursor. */
     internal val current: ElementMatchKey get() = elements.last().key
 
-    /** Run [read] with [element] open. */
-    internal fun <T> inside(
-        element: ElementMatchKey,
-        read: () -> T,
-    ): T {
-        val context = ElementContext(element, parent = elements.lastOrNull(), precedingSibling = lastChildren.last())
-        elements += context
+    /** Open [element], a child of the one at the cursor. */
+    internal fun open(element: ElementMatchKey) {
+        elements += ElementContext(element, parent = elements.lastOrNull(), precedingSibling = lastChildren.last())
         lastChildren += null
-        val result = read()
-        elements.removeAt(elements.lastIndex)
+    }
+
+    /** Close the element at the cursor. */
+    internal fun close() {
         lastChildren.removeAt(lastChildren.lastIndex)
-        lastChildren[lastChildren.lastIndex] = context
-        return result
+        lastChildren[lastChildren.lastIndex] = elements.removeAt(elements.lastIndex)
     }
 
     /** The position of the element at the cursor, which is [key] with its own declarations. */

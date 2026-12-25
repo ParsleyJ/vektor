@@ -711,8 +711,9 @@ internal class ParseContext(
      *
      * Every reader that descends from an element into its children goes through
      * here, so none of them can overflow the stack on a deeply nested file.
+     * It is inline, like the functions it calls, to put fewer frames on the stack for each level.
      */
-    internal fun <T> readChildElement(read: () -> List<T>): List<T> {
+    internal inline fun <T> readChildElement(read: () -> List<T>): List<T> {
         if (openLevels >= MAX_NESTING_LEVELS) {
             reportTooDeep()
             if (!pull.selfClose) {
@@ -728,24 +729,20 @@ internal class ParseContext(
      * known to the selectors that are matched meanwhile: as the ancestor of what it contains and as the
      * preceding sibling of the next element.
      */
-    internal fun <T> readElement(read: () -> T): T {
-        if (css == CssPolicy.None) {
-            return read()
+    internal inline fun <T> readElement(read: () -> T): T {
+        val isKnownToSelectors = css != CssPolicy.None
+        if (isKnownToSelectors) {
+            openElement()
         }
-        val element =
-            ElementMatchKey(
-                tag = pull.name,
-                svgId = readIdAttr(),
-                classes = readClassAttr(),
-                rawAttributes = readRawAttributes(),
-                presentationStyle = Style(),
-                inlineDeclarations = emptyList(),
-            )
-        return openElements.inside(element, read)
+        val result = read()
+        if (isKnownToSelectors) {
+            openElements.close()
+        }
+        return result
     }
 
     /** Run [read] with [levels] more levels of the built tree open around the cursor. */
-    internal fun <T> descend(
+    internal inline fun <T> descend(
         levels: Int,
         read: () -> T,
     ): T {
@@ -902,6 +899,19 @@ internal class ParseContext(
             .split(WHITESPACE_RUN)
             .filter { it.isNotEmpty() }
             .toPersistentList()
+    }
+
+    private fun openElement() {
+        openElements.open(
+            ElementMatchKey(
+                tag = pull.name,
+                svgId = readIdAttr(),
+                classes = readClassAttr(),
+                rawAttributes = readRawAttributes(),
+                presentationStyle = Style(),
+                inlineDeclarations = emptyList(),
+            ),
+        )
     }
 }
 
