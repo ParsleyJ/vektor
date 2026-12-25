@@ -97,6 +97,13 @@ any artifact publishing happen separately.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
   - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
+- **Text of several lines in a group with `opacity`, `isolation` or `mix-blend-mode`** —
+  only the first line was drawn. The estimated box of a `<text>` now also covers lines
+  and columns placed by `x`, `y`, `dx` and `dy`, `<textPath>`, vertical text,
+  `letter-spacing`, `word-spacing`, `textLength` and `baseline-shift`. Hit tests, slots
+  and links on a `<text>` use the same box.
+- **A group layer with something far outside the canvas** — coordinates near the largest
+  float gave the layer an infinite size, and the whole group was not drawn.
 
 ### Added — core capabilities
 
