@@ -207,7 +207,7 @@ class ImageLoadingCharacterizationTest {
     }
 
     @Test
-    fun `a projection cache hit ignores a different image decoder from the caller`() {
+    fun `a drawing is cached for its image decoder only`() {
         val cache = InMemoryDocumentProjectionCache()
         val rasterizer = VektorRasterizer(VektorParser.Default, VektorPipeline.Default, ComposeCanvasRenderer(), cache)
         val resolver = MapResolver(mapOf("red.png" to RED_8X8_PNG), mutableListOf())
@@ -236,11 +236,6 @@ class ImageLoadingCharacterizationTest {
                     imageDecoder = DefaultImageDecoder,
                 )
             }
-        val fresh =
-            runBlocking {
-                VektorRasterizer(VektorParser.Default, VektorPipeline.Default, ComposeCanvasRenderer(), InMemoryDocumentProjectionCache())
-                    .rasterize(doc, IntSize(RASTER_SIDE, RASTER_SIDE), assetResolver = resolver, imageDecoder = DefaultImageDecoder)
-            }
 
         assertEquals(
             listOf(
@@ -250,13 +245,9 @@ class ImageLoadingCharacterizationTest {
             firstIssues.map { it.message },
         )
         assertEquals(0f, centreRed(first.bitmap), "the refusing decoder leaves the image blank")
-        // Baseline behaviour, not a goal: the decoder is not a cache key, so the
-        // second call hits the tree loaded with the refusing decoder. The image
-        // stays blank and the hit reports neither the load nor the pipeline issue.
-        assertEquals(0, cache.misses, "the second rasterize is a cache hit")
-        assertEquals(0f, centreRed(second.bitmap), "the cached tree still has the unresolved image")
+        assertEquals(1, cache.misses, "another decoder is another drawing")
+        assertEquals(1f, centreRed(second.bitmap), "the default decoder paints red")
         assertEquals(emptyList(), secondIssues.map { it.message })
-        assertEquals(1f, centreRed(fresh.bitmap), "the default decoder paints red on a cold cache")
     }
 }
 

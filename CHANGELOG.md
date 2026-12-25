@@ -110,6 +110,10 @@ any artifact publishing happen separately.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
   - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
+- `rasterize` with another `imageDecoder` no longer returns the drawing that the first decoder made
+  of the same document.
+- SVG pictures inside a document no longer take places in the cache of `rasterize`, where they
+  could never be found again.
 
 ### Added — core capabilities
 
