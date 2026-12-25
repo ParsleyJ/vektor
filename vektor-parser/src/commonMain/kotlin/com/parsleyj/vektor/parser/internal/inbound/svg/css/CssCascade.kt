@@ -86,7 +86,7 @@ private fun matches(
     context: ElementContext,
 ): Boolean =
     when (selector) {
-        is CssSelector.Compound -> matchesCompound(selector.compound, context.key, context.precedingSibling)
+        is CssSelector.Compound -> matchesCompound(selector.compound, context)
         is CssSelector.Complex -> matchesSteps(selector, context)
     }
 
@@ -102,15 +102,12 @@ private fun matchesSteps(
     selector: CssSelector.Complex,
     context: ElementContext,
 ): Boolean {
-    val ancestors = context.ancestors
     var step: CssSelector = selector
-    var element: ElementMatchKey? = context.key
-    var precedingSibling = context.precedingSibling
-    var parent = 0
+    var element: ElementContext? = context
     var descendantStep: CssSelector? = null
-    var descendantAncestor = 0
+    var descendantAncestor: ElementContext? = null
     while (true) {
-        if (element != null && matchesCompound(lastCompoundOf(step), element, precedingSibling)) {
+        if (element != null && matchesCompound(lastCompoundOf(step), element)) {
             val passed =
                 when (step) {
                     is CssSelector.Compound -> return true
@@ -119,26 +116,24 @@ private fun matchesSteps(
             step = passed.left
             when (passed.combinator) {
                 CssCombinator.AdjacentSibling -> {
-                    element = precedingSibling
+                    element = element.precedingSibling
                 }
 
                 CssCombinator.Child -> {
-                    element = ancestors.getOrNull(parent++)
+                    element = element.parent
                 }
 
                 CssCombinator.Descendant -> {
+                    element = element.parent
                     descendantStep = step
-                    descendantAncestor = parent
-                    element = ancestors.getOrNull(parent++)
+                    descendantAncestor = element
                 }
             }
         } else {
             step = descendantStep ?: return false
-            descendantAncestor++
-            element = ancestors.getOrNull(descendantAncestor) ?: return false
-            parent = descendantAncestor + 1
+            element = descendantAncestor?.parent ?: return false
+            descendantAncestor = element
         }
-        precedingSibling = null
     }
 }
 
@@ -151,16 +146,13 @@ private fun lastCompoundOf(selector: CssSelector): CssCompoundSelector =
 
 /**
  * Return `true` when all simple-selector [parts][CssCompoundSelector.parts]
- * in [compound] match the element described by [key].
- *
- * [precedingSibling] is needed for pseudo-class matching; that of an ancestor is
- * not known, and is `null`.
+ * in [compound] match [element].
  */
 private fun matchesCompound(
     compound: CssCompoundSelector,
-    key: ElementMatchKey,
-    precedingSibling: ElementMatchKey?,
+    element: ElementContext,
 ): Boolean {
+    val key = element.key
     for (part in compound.parts) {
         val partMatches =
             when (part) {
@@ -169,7 +161,7 @@ private fun matchesCompound(
                 is ClassSelector -> part.className in key.classes
                 is IdSelector -> part.id == key.svgId
                 is AttributeSelector -> key.rawAttributes[part.attr]?.let(part::matchesValue) == true
-                is PseudoClassSelector -> matchesPseudoClass(part, precedingSibling)
+                is PseudoClassSelector -> matchesPseudoClass(part, element)
             }
         if (!partMatches) {
             return false
@@ -179,7 +171,7 @@ private fun matchesCompound(
 }
 
 /**
- * Match a [PseudoClassSelector] against an element after [precedingSibling].
+ * Match a [PseudoClassSelector] against [element].
  *
  * Supported pseudo-classes:
  * - `:first-child` — the element has no preceding sibling.
@@ -188,10 +180,10 @@ private fun matchesCompound(
  */
 private fun matchesPseudoClass(
     selector: PseudoClassSelector,
-    precedingSibling: ElementMatchKey?,
+    element: ElementContext,
 ): Boolean =
     when (selector.name) {
-        "first-child" -> precedingSibling == null
+        "first-child" -> element.precedingSibling == null
         else -> false
     }
 

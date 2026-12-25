@@ -26,8 +26,6 @@
     <ID>LongParameterList:ShapeGeometry.kt:private fun cubicEndTangent: Pair&lt;Float, Float&gt;?</ID>
     <ID>LongParameterList:ShapeGeometry.kt:private fun cubicStartTangent: Pair&lt;Float, Float&gt;?</ID>
     <ID>LongParameterList:ShapeGeometry.kt:private fun processMiterJoin</ID>
-    <ID>LongParameterList:SvgParser.kt:private fun collectCascadeUpdates</ID>
-    <ID>LongParameterList:SvgParser.kt:private fun collectStylableUpdates: ElementMatchKey?</ID>
     <ID>LongParameterList:TextFlattening.kt:TextFlattening$private fun emitCharacters</ID>
     <ID>LongParameterList:TextFlattening.kt:TextFlattening$private fun flattenRuns</ID>
     <ID>LongParameterList:TextFlattening.kt:TextFlattening$private fun flattenRunsPerChar</ID>

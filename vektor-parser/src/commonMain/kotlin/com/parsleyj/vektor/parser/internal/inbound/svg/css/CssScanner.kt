@@ -8,7 +8,6 @@ private const val IMPORTANT_KEYWORD = "important"
 private const val CUSTOM_PROPERTY_PREFIX = "--"
 private const val URL_FUNCTION = "url"
 private const val DATA_SCHEME_NAME = "data"
-private const val QUOTES = "\"'"
 private const val OPENING_BRACKETS = "(["
 private const val CLOSING_BRACKETS = ")]"
 private const val NAME_PUNCTUATION = "-_"
@@ -16,6 +15,8 @@ private const val CR_LF = "\r\n"
 private const val DECLARATION_END = ";"
 private const val HTML_COMMENT_START = "<!--"
 private const val HTML_COMMENT_END = "-->"
+
+internal const val QUOTES: String = "\"'"
 
 /** Ends the block of a rule or of an at-rule. */
 internal const val BLOCK_END: String = "}"
@@ -92,7 +93,7 @@ internal class CssScanner(
                     brackets = maxOf(brackets - 1, 0)
                 }
 
-                ':', ';', '{', '}' -> {
+                ':', ';', ',', '{', '}' -> {
                     isDataUriCut = isDataUriCut || (brackets == 0 && endsDataScheme(c))
                     if (brackets == 0 && braces == 0 && c in delimiters) {
                         return

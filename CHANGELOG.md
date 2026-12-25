@@ -162,6 +162,12 @@ any artifact publishing happen separately.
 - `<style>` rules reach gradient stops, the `color` of a gradient, `<solidColor>`, `<tspan>`,
   `<textPath>`, and the colours of `feFlood`, `feDropShadow`, `feDiffuseLighting` and
   `feSpecularLighting`.
+- `:first-child` and `+` in a selector work on ancestors and several times in a row, and count
+  every element, `<title>` and `<style>` included. Before, `.a + .b rect` and `a + b + c`
+  matched nothing, and a shape after a `<title>` counted as the first child.
+- A comma or `]` in the quotes of an attribute selector no longer breaks the selector.
+- `<style>` rules, `<switch>`, `systemLanguage` and the other conditional attributes work in
+  the content of a `<pattern>`, and `data-*` attributes there are kept.
 - An inline `transform` is no longer reported as an unknown property, and a value that cannot
   be read gives one issue instead of two.
 - Selectors with many steps, files with many warnings, and long `filter` values without a

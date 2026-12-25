@@ -24,6 +24,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPathData
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CssRule
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementContext
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementMatchKey
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.OpenElements
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
@@ -153,7 +154,7 @@ internal class ParseContext(
     // [com.parsleyj.vektor.parser.internal.inbound.svg.applyCssCascade]).
 
     private val capturedCssRules: MutableList<CssRule> = mutableListOf()
-    private val capturedMatchKeys: MutableMap<NodeId, ElementMatchKey> = mutableMapOf()
+    private val capturedContexts: MutableMap<NodeId, ElementContext> = mutableMapOf()
     private val openElements = OpenElements()
 
     /** The fewest rules that were known when an element that is no node of the tree took its own. */
@@ -170,7 +171,7 @@ internal class ParseContext(
      * stylable element's START event is current.
      * Empty when [css] is [CssPolicy.None].
      */
-    internal val matchKeys: Map<NodeId, ElementMatchKey> get() = capturedMatchKeys
+    internal val elementContexts: Map<NodeId, ElementContext> get() = capturedContexts
 
     /**
      * Accumulated across all `<style>` blocks — the next [CssRule.sourceOrder]
@@ -182,7 +183,7 @@ internal class ParseContext(
     //
     // Side-band capture of the conditional-processing attributes
     // (`requiredFeatures`/`requiredExtensions`/`systemLanguage`) and of which
-    // groups originate from a `<switch>`. Mirrors the CSS [matchKeys] pattern:
+    // groups originate from a `<switch>`. Mirrors the CSS [elementContexts] pattern:
     // no new SvgNode field, no new sealed subtype, so no exhaustive `when` is
     // touched. Populated by [record] (and the gradient path) and by
     // [parseSwitch]; consumed by `applyConditionalProcessing` after the cascade.
@@ -234,6 +235,12 @@ internal class ParseContext(
      */
     internal fun missedRules(): Boolean = allRules == null && fewestRulesUsed < capturedCssRules.size
 
+    /** The rules known now, for an element that takes them while it is read. */
+    internal fun rulesToTake(): List<CssRule> {
+        fewestRulesUsed = minOf(fewestRulesUsed, capturedCssRules.size)
+        return allRules ?: capturedCssRules
+    }
+
     /** A context to read the same file again, in which the rules collected here are known from the start. */
     internal fun withAllRules(): ParseContext = ParseContext(xml, strict, unknown, css, systemLanguages, cssRules)
 
@@ -267,7 +274,7 @@ internal class ParseContext(
     ) {
         recordConditionalFor(nodeId, common.conditional)
         val info = common.matchInfo ?: return
-        capturedMatchKeys[nodeId] = buildMatchKey(tag, info)
+        capturedContexts[nodeId] = openElements.contextOf(buildMatchKey(tag, info))
     }
 
     /**
@@ -894,12 +901,6 @@ internal class ParseContext(
             nodes.forEach { recordDataAttrs(it.nodeId, data) }
         }
         return nodes
-    }
-
-    /** The rules known now, for an element that takes them while it is read. */
-    private fun rulesToTake(): List<CssRule> {
-        fewestRulesUsed = minOf(fewestRulesUsed, capturedCssRules.size)
-        return allRules ?: capturedCssRules
     }
 }
 

@@ -232,26 +232,19 @@ internal sealed interface CssSelector {
 }
 
 /**
- * The structural context of one element needed to evaluate complex selectors,
- * attribute selectors, and pseudo-classes against it.
+ * An element with its position in the document, for the selectors that look at more than the element itself:
+ * `>`, `+`, descendant steps and `:first-child`.
  *
- * Extends the matchable identity in [ElementMatchKey] with the element's
- * position in the tree (its [ancestors], nearest-first, and its
- * [precedingSibling]), enabling evaluation of complex selectors (`>`, `+`,
- * descendant), attribute selectors (`[attr]`), and pseudo-classes (`:pseudo`).
- * Carried separately from [ElementMatchKey] so the simple-selector match path
- * is unaffected.
+ * Not a data class: the links make up the whole document.
  *
- * @property key the element's own matchable identity.
- * @property ancestors the element's ancestors, nearest first (parent at index
- *   0); empty for the root.
- * @property precedingSibling the element immediately before this one under the
- *   same parent, or `null` when it is the first child.
+ * @property parent the element around this one; `null` for the root.
+ * @property precedingSibling the element before this one under the same parent, whether it is drawn or not;
+ *   `null` when this one is the first child.
  */
-internal data class ElementContext(
-    val key: ElementMatchKey,
-    val ancestors: List<ElementMatchKey> = emptyList(),
-    val precedingSibling: ElementMatchKey? = null,
+internal class ElementContext(
+    internal val key: ElementMatchKey,
+    internal val parent: ElementContext?,
+    internal val precedingSibling: ElementContext?,
 )
 
 /**
