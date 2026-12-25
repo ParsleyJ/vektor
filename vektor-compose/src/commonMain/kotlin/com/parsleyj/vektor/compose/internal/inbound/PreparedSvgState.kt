@@ -4,8 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -125,15 +128,18 @@ internal fun producePreparedSvg(
 ): State<PreparedDocument> {
     val lastLoad: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
     val instrumentation = LocalVektorInstrumentation.current
+    // Derived, so that a finished load composes the caller again only when the answer changes.
+    val dependsOnFontResolver by remember { derivedStateOf { lastLoad.value?.pictures?.dependsOnFontResolver == true } }
     val fontKey: FontResolver? =
-        if (lastLoad.value?.pictures?.dependsOnFontResolver == true) {
+        if (dependsOnFontResolver) {
             fontResolver
         } else {
             null
         }
     val state: MutableState<PreparedDocument> =
         remember(document, maxCreatedElements) {
-            val last = lastLoad.value
+            // Not observed: the caller would be composed again when the load ends.
+            val last = Snapshot.withoutReadObservation { lastLoad.value }
             mutableStateOf(
                 if (last != null && last.document === document && last.maxCreatedElements == maxCreatedElements) {
                     last.result
