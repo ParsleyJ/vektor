@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.FilterInputSpec
+import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
@@ -161,20 +162,7 @@ private fun composedFilter(
     // `null` means "the layer source" (SourceGraphic) — Skia's convention for
     // an absent input — so a disabled node whose input is SourceGraphic memoizes
     // to null and downstream consumers naturally read the source.
-    // feImage fragments rasterize their projected content at the
-    // canvas's CURRENT device scale so the offscreen stays crisp under the
-    // root viewBox fit.
-    val deviceScale =
-        scope.drawContext.canvas.skiaCanvas
-            .localToDeviceAsMatrix33
-            .mat[0]
-            .let {
-                if (it.isFinite() && it > 0f) {
-                    it
-                } else {
-                    null
-                }
-            } ?: 1f
+    val deviceScale = deviceScaleOf(scope)
     val fragmentRasterizer =
         FragmentRasterizer { content, region, dx, dy ->
             rasterizeFragment(content, region, dx, dy, deviceScale, drawNodes)
@@ -203,16 +191,9 @@ private fun composedFilter(
             } else {
                 rawInputs
             }
-        // feTile needs its INPUT node's resolved subregion as the
-        // source tile; every other op takes its own subregion as a crop.
-        val tileSrc =
-            if (node.op is RenderEffectSpec.Tile) {
-                val producer = node.inputs.firstOrNull() as? FilterInputSpec.Node
-                producer?.let { nodes[it.index].subregion } ?: effect.region ?: bounds
-            } else {
-                null
-            }
-        val lowered = skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds, fragmentRasterizer)
+        val region = effect.region ?: bounds
+        val lowered =
+            skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSource(node, nodes, region), region, fragmentRasterizer)
         memo[index] =
             if ((mixes || generates) && lowered != null) {
                 encodeFilter(lowered)
@@ -221,6 +202,38 @@ private fun composedFilter(
             }
     }
     return memo[nodes.size - 1]
+}
+
+/**
+ * The canvas's CURRENT device scale: feImage fragments rasterize their projected content at it, so that
+ * the offscreen stays crisp under the root viewBox fit.
+ */
+private fun deviceScaleOf(scope: DrawScope): Float {
+    val scale =
+        scope.drawContext.canvas.skiaCanvas
+            .localToDeviceAsMatrix33
+            .mat[0]
+    return if (scale.isFinite() && scale > 0f) {
+        scale
+    } else {
+        1f
+    }
+}
+
+/**
+ * feTile needs its INPUT node's resolved subregion as the source tile, or the filter's [region];
+ * `null` for every other op, which takes its own subregion as a crop.
+ */
+private fun tileSource(
+    node: FilterNodeSpec,
+    nodes: List<FilterNodeSpec>,
+    region: Rect,
+): Rect? {
+    if (node.op !is RenderEffectSpec.Tile) {
+        return null
+    }
+    val producer = node.inputs.firstOrNull() as? FilterInputSpec.Node
+    return producer?.let { nodes[it.index].subregion } ?: region
 }
 
 /**
