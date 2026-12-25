@@ -24,6 +24,10 @@ import com.parsleyj.vektor.core.path.orientAngleDegrees
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.internal.domain.StyleProp
+import com.parsleyj.vektor.core.style.internal.domain.markerEndProp
+import com.parsleyj.vektor.core.style.internal.domain.markerMidProp
+import com.parsleyj.vektor.core.style.internal.domain.markerStartProp
 import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
@@ -181,7 +185,11 @@ internal object MarkerProjection {
                 continue
             }
 
-            val marker = doc.markerById(markerId) ?: continue
+            val marker = doc.markerById(markerId)
+            if (marker == null) {
+                onIssue.reportMissing(propertyOf(placement), markerId)
+                continue
+            }
 
             // Select the vertices for this placement.
             val placementVertices = selectVerticesForPlacement(vertices, placement)
@@ -399,3 +407,11 @@ private fun selectVerticesForPlacement(
 /** Whether any `marker-*` property is set, so the shape may carry markers. */
 internal val Style.hasMarkers: Boolean
     get() = markerStart != null || markerMid != null || markerEnd != null
+
+/** The property that names the marker for [placement]. */
+private fun propertyOf(placement: MarkerPlacement): StyleProp<*, *> =
+    when (placement) {
+        MarkerPlacement.START -> markerStartProp
+        MarkerPlacement.MID -> markerMidProp
+        MarkerPlacement.END -> markerEndProp
+    }

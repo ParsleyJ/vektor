@@ -38,6 +38,7 @@ import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ShapeRadius
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.core.style.internal.domain.clipPathProp
 import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -163,8 +164,12 @@ internal object ClipProjection {
         }
         // Resolve through the typed clipPath accessor; a reference to a
         // node that is not a <clipPath> (or a missing id) is
-        // lenient-ignored as ClipResolution.None.
-        val clipNode = doc.clipPathById(refId) ?: return ClipResolution.None
+        // lenient-ignored as ClipResolution.None, with a warning.
+        val clipNode = doc.clipPathById(refId)
+        if (clipNode == null) {
+            scope.onIssue.reportMissing(clipPathProp, refId)
+            return ClipResolution.None
+        }
         val nextVisited = visited + refId
         val unitsCtm =
             when (clipNode.clipPathUnits) {

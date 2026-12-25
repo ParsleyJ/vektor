@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.MaskValue
+import com.parsleyj.vektor.core.style.internal.domain.maskProp
 import com.parsleyj.vektor.core.style.internal.domain.maskTypeProp
 import kotlinx.collections.immutable.toPersistentList
 
@@ -116,7 +117,11 @@ internal object MaskProjection {
         if (refId in visited) {
             return MaskResolution.None
         }
-        val maskNode = scope.doc.maskById(refId) ?: return MaskResolution.None
+        val maskNode = scope.doc.maskById(refId)
+        if (maskNode == null) {
+            scope.onIssue.reportMissing(maskProp, refId)
+            return MaskResolution.None
+        }
         val nextVisited = visited + refId
         val viewport =
             scope.doc.viewportAround(maskNode.nodeId)?.let { size -> Rect(0f, 0f, size.width, size.height) }

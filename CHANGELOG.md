@@ -293,6 +293,8 @@ any artifact publishing happen separately.
 - `overflow` from a `<style>` rule decides whether a nested `<svg>` clips its content.
 - Text, images and groups in a `<clipPath>` are still skipped, now with one warning for each
   of them that names the element and the clip.
+- A `clip-path`, `mask` or marker that is not in the document gives a warning, as a missing paint or
+  filter did already.
 
 ### Added — core capabilities
 
