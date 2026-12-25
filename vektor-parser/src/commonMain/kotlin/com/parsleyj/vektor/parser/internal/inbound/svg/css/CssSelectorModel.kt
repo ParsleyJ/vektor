@@ -240,12 +240,15 @@ internal sealed interface CssSelector {
  * @property parent the element around this one; `null` for the root.
  * @property precedingSibling the element before this one under the same parent, whether it is drawn or not;
  *   `null` when this one is the first child.
+ * @property fontSize the font size of the element in user units, once [fontSizeOf] found it.
  */
 internal class ElementContext(
     internal val key: ElementMatchKey,
     internal val parent: ElementContext?,
     internal val precedingSibling: ElementContext?,
-)
+) {
+    internal var fontSize: Float? = null
+}
 
 /**
  * The media type of an `@media` rule's query, restricted to the Stage 3

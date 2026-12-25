@@ -193,12 +193,12 @@ class PresentationAttributesParseTest {
         }
 
     @Test
-    fun `stroke-width with em unit records a warning and leaves strokeWidth unset`() =
+    fun `stroke-width in percent records a warning and leaves strokeWidth unset`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle r="1" stroke-width="2em"/></svg>""")
+            val result = VektorParser.parse("""<svg><circle r="1" stroke-width="2%"/></svg>""")
             assertTrue(
                 result.issues.any { it.severity == Severity.Warning },
-                "expected a warning for unsupported unit 'em'; issues: ${result.issues}",
+                "expected a warning for unsupported unit '%'; issues: ${result.issues}",
             )
             val circle = result.doc.root.children[0] as SvgCircle
             assertNull(circle.style.strokeWidth)

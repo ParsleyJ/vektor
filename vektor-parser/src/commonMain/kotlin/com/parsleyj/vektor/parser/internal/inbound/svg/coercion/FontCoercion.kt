@@ -1,7 +1,5 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.LengthContext
-import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.style.FontKerning
 import com.parsleyj.vektor.core.style.FontStretch
 import com.parsleyj.vektor.core.style.FontStyle
@@ -13,6 +11,7 @@ private const val SMALL_FONT_SIZE = DEFAULT_FONT_SIZE * 8f / 9f
 private const val LARGE_FONT_SIZE = DEFAULT_FONT_SIZE * 6f / 5f
 private const val X_LARGE_FONT_SIZE = DEFAULT_FONT_SIZE * 3f / 2f
 private const val XX_LARGE_FONT_SIZE = DEFAULT_FONT_SIZE * 2f
+private const val RELATIVE_FONT_SIZE_STEP = 1.2f
 private const val NORMAL_FONT_WEIGHT = 400
 private const val BOLD_FONT_WEIGHT = 700
 private const val LIGHTER_FALLBACK_WEIGHT = 300
@@ -42,12 +41,13 @@ internal fun parseSvgFontFamily(raw: String): String? {
 }
 
 /**
- * Parse `font-size` to USER UNITS. Absolute units convert exactly;
- * relative units (em/ex/%) resolve against the INITIAL 16 — a
- * documented best-effort (true relative sizing needs the parent's
- * resolved size, which the parser does not track).
+ * Parse `font-size` to USER UNITS. `em`, `ex`, percentages, `larger` and
+ * `smaller` are measured with the font size of the parent ([FontSizes.inherited]).
  */
-internal fun parseSvgFontSize(raw: String): Float? {
+internal fun parseSvgFontSize(
+    raw: String,
+    sizes: FontSizes = FontSizes(),
+): Float? {
     val keyword =
         when (raw.trim()) {
             // CSS absolute-size keywords, scaled from medium = 16.
@@ -65,22 +65,22 @@ internal fun parseSvgFontSize(raw: String): Float? {
 
             "xx-large" -> XX_LARGE_FONT_SIZE
 
+            "larger" -> finiteOrNull(sizes.inherited * RELATIVE_FONT_SIZE_STEP)
+
+            "smaller" -> sizes.inherited / RELATIVE_FONT_SIZE_STEP
+
             else -> null
         }
     if (keyword != null) {
         return keyword
     }
-    val length = parseSvgLength(raw) ?: return null
-    return length
-        .resolve(
-            LengthContext(viewportRefLength = DEFAULT_FONT_SIZE, fontSize = DEFAULT_FONT_SIZE),
-        ).let {
-            if (it > 0f) {
-                it
-            } else {
-                null
-            }
+    return parseSvgLength(raw)?.toUserUnits { sizes.inherited }?.let {
+        if (it > 0f) {
+            it
+        } else {
+            null
         }
+    }
 }
 
 /** Parse `font-weight`: 1-1000 numeric, `normal`, or `bold`; else null. */

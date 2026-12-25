@@ -3,6 +3,8 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.css
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.internal.domain.GeometryUpdate
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueFragment
 import com.parsleyj.vektor.parser.internal.inbound.svg.unreadableReason
 
@@ -251,7 +253,12 @@ internal fun matchAndMerge(
     if (declarations.all { it.isInline && !isNodeLevelProperty(it.declaration.property, key.tag) }) {
         return null
     }
-    val folder = DeclarationFolder(key.presentationStyle, key.tag, reader)
+    val sizes =
+        FontSizes(
+            ofElement = { fontSizeOf(context, rules) },
+            ofParent = { context.parent?.let { fontSizeOf(it, rules) } ?: DEFAULT_FONT_SIZE },
+        )
+    val folder = DeclarationFolder(key.presentationStyle, key.tag, reader, sizes)
     for (cascaded in declarations) {
         val property = cascaded.declaration.property
         when {
@@ -269,12 +276,14 @@ internal fun matchAndMerge(
  * declaration that has no effect is reported and changes nothing.
  *
  * [tag] is the element's name, or `null` where the node-level properties cannot
- * be set: on a text run, and without the cascade that applies them.
+ * be set: on a text run, and without the cascade that applies them. [sizes] are
+ * the font sizes that its lengths are measured with.
  */
 internal class DeclarationFolder(
     private var style: Style,
     private val tag: String?,
     private val reader: StyleAttributeReader,
+    private val sizes: FontSizes,
 ) {
     private var transform: Affine? = null
     private val geometry = mutableMapOf<String, GeometryUpdate?>()
@@ -286,7 +295,7 @@ internal class DeclarationFolder(
         val handler = reader.lookupStyleHandler(declaration.property)
         when {
             handler != null -> {
-                style = handler.apply(style, declaration.value) { detail -> warnUnreadable(declaration, detail, warn) }
+                style = handler.apply(style, declaration.value, sizes) { detail -> warnUnreadable(declaration, detail, warn) }
             }
 
             !isNodeLevelProperty(declaration.property, tag) -> {
@@ -299,7 +308,7 @@ internal class DeclarationFolder(
 
             else -> {
                 val property = declaration.property
-                foldNodeLevel(declaration, warn, { coerceGeometryUpdate(property, it) }) { geometry[property] = it }
+                foldNodeLevel(declaration, warn, { coerceGeometryUpdate(property, it, sizes) }) { geometry[property] = it }
             }
         }
     }

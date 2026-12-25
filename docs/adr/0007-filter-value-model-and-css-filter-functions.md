@@ -134,11 +134,10 @@ a `Ref`, never as a mixed list.
 - **Known limitation — mixed `url()` + function (FLT-1, deferred):**
   Values such as `url(#f) blur(2px)` are not composited; the `url(`-prefix
   takes the `Ref` path exclusively.
-- **Known limitation — em / two-value blur length units:**
-  `blur(<length>)` takes only the first space-separated value and resolves
-  at 96 dpi with zero font/viewport context, so `em`/`ex`/`%` units resolve to
-  0 and two-value `stdDeviation` (anisotropic blur) is not supported.
-  Fixtures: `blur-function-two-values.svg`, `drop-shadow-function-em-values.svg`.
+- **Known limitation — two-value blur:**
+  `blur(<length>)` takes only the first space-separated value; two-value
+  `stdDeviation` (anisotropic blur) is not supported.
+  Fixture: `blur-function-two-values.svg`.
 - **Known limitation — `currentColor` in `drop-shadow`:**
   `currentColor` in the shadow colour argument resolves to opaque black.
   The element's computed `color` is not threaded into the filter parser.

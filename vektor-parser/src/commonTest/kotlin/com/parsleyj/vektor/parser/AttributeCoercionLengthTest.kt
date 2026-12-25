@@ -16,7 +16,7 @@ import kotlin.test.assertNull
  *
  * They exercise the internal coercion seam directly (same Gradle
  * module, so `internal` declarations are visible to `commonTest` —
- * the same pattern [StyleParserTest] uses for `parseAbsoluteLength`). Each
+ * the same pattern [StyleParserTest] uses for `parseLengthInUserUnits`). Each
  * test asserts the full [Length] (value + [LengthUnit]) so any drift in
  * the suffix table, its iteration order, or the numeric/fallback
  * branches is caught.

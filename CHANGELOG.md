@@ -339,8 +339,11 @@ any artifact publishing happen separately.
 - `x`, `y`, `dx` and `dy` of text now read units, `px` included, and percentages. Before, `x="10px"`
   counted as 0 without a warning. A list with an unreadable value still keeps the values before it, now
   with a warning.
-- `em` and `ex` in coordinates count as if the font size were 16, with a warning. Before, they counted
-  as unset, without one.
+- `em` and `ex` are now measured with the font size of the element, whether an attribute, `style=""` or a
+  style sheet sets it on the element or around it. So are percentages of `font-size`, `letter-spacing`
+  and `word-spacing`. Before, text counted as if the font size around it were 16, coordinates and
+  stroke lengths left out `em` and `ex`, and CSS filter functions took them as 0.
+- `font-size` reads `larger` and `smaller`.
 - A percentage in a document without a `viewBox` or a size still counts as unset, now with a warning.
 - Units may be written in upper case, such as `10MM`. A space before the unit, as in `10 mm`, now makes
   the length unreadable, and so does a unit after `stroke-miterlimit`, both as in browsers.

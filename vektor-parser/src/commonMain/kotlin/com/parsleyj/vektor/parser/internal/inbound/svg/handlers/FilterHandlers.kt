@@ -7,7 +7,6 @@ import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
@@ -32,10 +31,10 @@ import kotlinx.collections.immutable.toPersistentList
 internal fun parseFilter(ctx: ParseContext): SvgFilter {
     val id = ctx.readIdAttr()
     // Filter region + unit spaces.
-    val x = ctx.readAttr("x", ::parseSvgLength)
-    val y = ctx.readAttr("y", ::parseSvgLength)
-    val width = ctx.readAttr("width", ::parseSvgLength)
-    val height = ctx.readAttr("height", ::parseSvgLength)
+    val x = ctx.readLengthAttr("x")
+    val y = ctx.readLengthAttr("y")
+    val width = ctx.readLengthAttr("width")
+    val height = ctx.readLengthAttr("height")
     val filterUnits =
         when (ctx.pull.attribute("filterUnits")?.trim()) {
             "userSpaceOnUse" -> FilterUnits.USER_SPACE_ON_USE
@@ -237,10 +236,10 @@ private fun nonBlankAttribute(
  * §15.7.5), or `null` when none of the four attributes are present.
  */
 internal fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
-    val x = ctx.readAttr("x", ::parseSvgLength)
-    val y = ctx.readAttr("y", ::parseSvgLength)
-    val width = ctx.readAttr("width", ::parseSvgLength)
-    val height = ctx.readAttr("height", ::parseSvgLength)
+    val x = ctx.readLengthAttr("x")
+    val y = ctx.readLengthAttr("y")
+    val width = ctx.readLengthAttr("width")
+    val height = ctx.readLengthAttr("height")
     if (x == null && y == null && width == null && height == null) {
         return null
     }
