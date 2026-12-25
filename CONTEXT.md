@@ -150,9 +150,10 @@ custom fixture for parse+index, unit tests for the `viewId` path (ADR-0013).
 ### `<mask>` (ADR-0014)
 
 Both coverage modes (`luminance` default per BT.709, `alpha`) and both unit
-systems (`maskUnits` / `maskContentUnits`); compositing order filter (inner) →
-mask (outer); re-entrant mask refs resolve to "no mask". Full spec, platform
-compositing strategies, and the consequence table: **ADR-0014**.
+systems (`maskUnits` / `maskContentUnits`); compositing order filter → opacity →
+mask → blend mode → clip, for a `<g>` and for any other element; re-entrant
+mask refs resolve to "no mask". Full spec, platform compositing strategies, and
+the consequence table: **ADR-0014**.
 **Known fidelity gap:** luminance masks over gradient / partial-alpha
 content score ~89–94 SSIM (VeKTor renders gradients in linear light but
 evaluates mask luminance in sRGB); affected fixtures skip with reasons in

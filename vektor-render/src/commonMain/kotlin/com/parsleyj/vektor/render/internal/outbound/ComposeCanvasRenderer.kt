@@ -154,8 +154,8 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * `alpha = 1f` inside the layer. (Output is unchanged from a direct
      * `drawImage(alpha = opacity)`: an image is a single primitive with
      * no self-overlap, so layer-at-k equals draw-at-k.)
-     * Images carry no `mix-blend-mode` in the projection model, so
-     * [withGroupAlpha] (opacity-only) is correct here.
+     * An image with a `mix-blend-mode` stands in a [Container] that carries
+     * it, so [withGroupAlpha] (opacity-only) is enough here.
      */
     private fun drawImage(
         scope: DrawScope,
@@ -217,17 +217,20 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * ```
      * applyCtm(ctm)                        // transform
      *   withClip(clip)                     // clip-path (hard 1-bit region)
-     *     withMask(mask)                   // mask (soft coverage — OUTERMOST layer op)
-     *       withGroupLayer(opacity, blend) // group opacity + mix-blend-mode + isolation
-     *         renderWithEffect(effect)     // filter — INNERMOST, wraps the children
-     *           children
+     *     withCompositingLayer(blend)      // mix-blend-mode of a masked container
+     *       withMask(mask)                 // mask (soft coverage)
+     *         withGroupLayer(opacity, …)   // group opacity + isolation, and the blend mode without a mask
+     *           renderWithEffect(effect)   // filter — INNERMOST, wraps the children
+     *             children
      * ```
      *
      * Reading it as SVG's rendering model: the FILTER applies first (closest
-     * to the children), its result is composited at the group's
-     * opacity/blend, the MASK multiplies coverage over that, and the CLIP
-     * cuts last — "filter innermost, mask outermost" (ADR-0014; stated in
-     * `CONTEXT.md` §`<mask>`). [withGroupLayer] routes to [renderWithEffect]
+     * to the children), its result gets the group's opacity, the MASK
+     * multiplies coverage over that, the outcome BLENDS with what is below,
+     * and the CLIP cuts it all — "filter innermost, mask around it" (ADR-0014;
+     * stated in `CONTEXT.md` §`<mask>`). The mask draws into a layer of its
+     * own, where there is nothing to blend with, so the blend mode of a masked
+     * container goes around it. [withGroupLayer] routes to [renderWithEffect]
      * when [Container.effect] is non-null, which applies opacity to the
      * FILTERED result per the [renderWithEffect] seam contract.
      *
@@ -248,6 +251,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             withClip(container.clip, session.paths) {
                 withMask(
                     mask = container.mask,
+                    blendMode = container.blendMode,
                     session = session,
                     ambientScale = childScale,
                     drawMasked = {
@@ -255,7 +259,11 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             container.opacity,
                             container.bounds,
                             container.effect,
-                            container.blendMode,
+                            if (container.mask == null) {
+                                container.blendMode
+                            } else {
+                                BlendMode.Normal
+                            },
                             container.isolated,
                             drawNodes = { nodes ->
                                 for (n in nodes) {
@@ -287,13 +295,15 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * Route [drawMasked] through [renderWithMask] when [mask] is non-null,
      * using [mask.content] as the mask draw and [mask.region] as the clip rect.
      * The mask content is drawn by walking [MaskSpec.content] through the same
-     * [drawNode] dispatch used for container children.
+     * [drawNode] dispatch used for container children. The masked result is
+     * composited with [blendMode].
      *
      * `null` [mask] short-circuits to a plain [drawMasked] call (the fast path
      * for the overwhelming majority of elements).
      */
     private inline fun DrawScope.withMask(
         mask: MaskSpec?,
+        blendMode: BlendMode,
         session: CanvasDrawSession,
         ambientScale: Float,
         crossinline drawMasked: DrawScope.() -> Unit,
@@ -309,17 +319,19 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         // therefore draws its gradients with plain unpremultiplied sRGB
         // interpolation so `luma(buffer)` reproduces the oracle's coverage.
         val srgbMaskGradients = mask.maskType == MaskType.LUMINANCE
-        renderWithMask(
-            scope = this,
-            region = mask.region,
-            maskType = mask.maskType,
-            drawMaskContent = {
-                for (maskChild in maskContent) {
-                    drawNode(this, maskChild, session, ambientScale, srgbGradients = srgbMaskGradients)
-                }
-            },
-            drawMaskedContent = { drawMasked() },
-        )
+        withCompositingLayer(opacity = 1f, mask.region, blendMode, isolated = false) {
+            renderWithMask(
+                scope = this,
+                region = mask.region,
+                maskType = mask.maskType,
+                drawMaskContent = {
+                    for (maskChild in maskContent) {
+                        drawNode(this, maskChild, session, ambientScale, srgbGradients = srgbMaskGradients)
+                    }
+                },
+                drawMaskedContent = { drawMasked() },
+            )
+        }
     }
 
     /**

@@ -10,12 +10,10 @@ import com.parsleyj.vektor.core.projection.ClipChild
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.PaintOrderSlot
@@ -31,29 +29,33 @@ import kotlinx.collections.immutable.toPersistentList
  *
  * A stateless collaborator of `BasicShapesProjectGeometry`. Where
  * [ShapeProjection] / [ImageProjection] / the `<text>` lowering answer "what shape
- * is this element", this object answers "what is wrapped around it", and the
- * order it does so in IS the SVG compositing stack — see [wrap].
+ * is this element", this object answers "what is wrapped around it": at most one
+ * group, see [wrap].
  *
  * Every wrap here re-enters the walk through the [ProjectionScope] seams
  * (mask children, `feImage` fragments, marker bodies), never through the
  * projector directly.
  *
- * **Gotcha:** all three wraps are no-ops in [ProjectionMode.ClipSilhouette] —
+ * **Gotcha:** both functions do nothing in [ProjectionMode.ClipSilhouette] —
  * see [ProjectionScope.lower] for the rule.
  */
 internal object EffectWrapping {
     /**
-     * Apply the leaf post-effects chain to [raw] in SVG compositing order:
-     * filter first (innermost), then mask (outermost). The call sequence is:
+     * Put [raw] into a group that carries everything the element's [style] composites: opacity,
+     * clip, blend mode, mask and filter, the same as a `<g>` does. The renderer applies them in
+     * the order of SVG's rendering model: filter, opacity, mask, blend, with the clip around them.
+     * So alpha-sensitive filter primitives read the element's own alpha, and the clip cuts the
+     * filter's result.
      *
-     * ```
-     * mask( filter( raw ) )
-     * ```
+     * An element that is a group already, because of its markers ([withMarkers]), takes the mask
+     * and the filter itself. [raw] is returned unchanged when it needs no group:
+     *   - with neither a filter nor a mask, unless it is an image or a text with a blend mode,
+     *     which only a group can carry;
+     *   - when the filter or the mask can't be resolved ([FilterProjection.project] has reported it);
+     *   - in [ProjectionMode.ClipSilhouette] (see [ProjectionScope.lower] for the rule).
      *
-     * Both wraps are no-ops in [ProjectionMode.ClipSilhouette] (see
-     * [ProjectionScope.lower] for the rule), or when [raw] is `null`
-     * (degenerate / culled shape). Consolidates the repeated nesting across
-     * every leaf arm.
+     * Returns `null` when [raw] is `null` (degenerate / culled shape) and when the mask is empty:
+     * no coverage, so the element draws nothing.
      *
      * [referenceBounds] is the box that bounding-box units of the mask and the
      * filter resolve against. It differs from the box of [raw] when [raw] holds
@@ -69,7 +71,23 @@ internal object EffectWrapping {
         if (raw == null || referenceBounds == null || mode == ProjectionMode.ClipSilhouette) {
             return raw
         }
-        return wrapWithMask(style, wrapWithFilter(style, raw, scope, referenceBounds), scope, referenceBounds)
+        val resolved = style.resolved()
+        val effect = FilterProjection.project(scope, style.filter, subjectBounds = referenceBounds)
+        val mask =
+            when (val resolution = MaskProjection.project(scope, style.mask, referenceBounds, fontSize = resolved.fontSize)) {
+                MaskProjection.MaskResolution.None -> null
+                MaskProjection.MaskResolution.Hidden -> return null
+                is MaskProjection.MaskResolution.Masked -> resolution.spec
+            }
+        if (effect == null && mask == null && (resolved.mixBlendMode == BlendMode.Normal || raw.hasBlendMode)) {
+            return raw
+        }
+        val group = raw.asGroup(resolved.mixBlendMode)
+        return group.copy(
+            bounds = effect?.let { FilterProjection.outsetBounds(group.bounds, it) } ?: group.bounds,
+            mask = mask,
+            effect = effect,
+        )
     }
 
     /**
@@ -112,107 +130,6 @@ internal object EffectWrapping {
             opacity = shape.opacity,
             clip = shape.clip,
             blendMode = shape.blendMode,
-        )
-    }
-
-    /**
-     * Wrap [child] in a synthetic single-child [Container] carrying the
-     * resolved [MaskSpec] when the element's [style] references a mask
-     * that resolves to [MaskProjection.MaskResolution.Masked].
-     *
-     * Returns the child unchanged when `style.mask` is `null` or `none`
-     * ([MaskProjection.MaskResolution.None]).
-     *
-     * Returns `null` when the mask resolves to
-     * [MaskProjection.MaskResolution.Hidden] (empty `<mask>` →
-     * fully-transparent coverage → element renders nothing).
-     *
-     * The wrapper container inherits [child]'s [Renderable.ctm]; the
-     * wrapped child's CTM is reset to identity (it already carries its
-     * own transform). Bounds equal [child]'s local bounds — a mask does
-     * not geometrically expand the content.
-     *
-     * [ProjectionScope.visited] is threaded through [MaskProjection.project] so
-     * a mask that is itself masked (nested reference) still respects the cycle
-     * guard.
-     *
-     * **Gotcha:** call this AFTER [wrapWithFilter]. The compositing
-     * order is filter (innermost) → mask (outermost). Swapping them
-     * causes the mask coverage to be derived from the pre-filter pixels,
-     * which deviates from the SVG compositing stack.
-     */
-    private fun wrapWithMask(
-        style: Style,
-        child: Renderable,
-        scope: ProjectionScope,
-        referenceBounds: Rect,
-    ): Renderable? {
-        val maskSpec =
-            when (
-                val mask =
-                    MaskProjection.project(
-                        scope,
-                        style.mask,
-                        referenceBounds,
-                        fontSize = style.resolved().fontSize,
-                    )
-            ) {
-                MaskProjection.MaskResolution.None -> return child
-                MaskProjection.MaskResolution.Hidden -> return null
-                is MaskProjection.MaskResolution.Masked -> mask.spec
-            }
-        return Container(
-            nodeId = child.nodeId,
-            ctm = child.ctm,
-            children = persistentListOf(child.withCtm(Affine.identity())),
-            bounds = child.localBounds,
-            opacity = 1f,
-            clip = null,
-            mask = maskSpec,
-        )
-    }
-
-    /**
-     * Wrap [child] in a synthetic 1-child [Container] carrying the resolved
-     * effect when the source [style] references a filter that resolves
-     * successfully. Returns [child] unchanged when:
-     *   - `style.filter` is null (no filter reference), or
-     *   - the filter reference cannot be resolved (an issue is already
-     *     reported inside [FilterProjection.project]).
-     *
-     * The wrapper inherits [child]'s [Renderable.ctm] as the container CTM
-     * and uses an identity transform for the child itself (the child already
-     * carries its own CTM); bounds are the child's local bounds outset by
-     * the effect's spread.
-     *
-     * **Element opacity hoist:** the compositing opacity of a filtered
-     * [PathLike], or of the group it forms with its markers, is carried instead
-     * of paint-folded (see [ShapeProjection]) and moves onto the wrapper's
-     * [Container.opacity], mirroring how a filtered `<g>` carries opacity and
-     * effect on the same container. The render seam then applies it to the
-     * FILTERED result (SVG rendering model: filter, then group opacity), so
-     * alpha-sensitive primitives read the element's intrinsic alpha.
-     */
-    private fun wrapWithFilter(
-        style: Style,
-        child: Renderable,
-        scope: ProjectionScope,
-        referenceBounds: Rect,
-    ): Renderable {
-        val effect =
-            FilterProjection.project(
-                scope,
-                style.filter,
-                subjectBounds = referenceBounds,
-            ) ?: return child
-        return Container(
-            nodeId = child.nodeId,
-            ctm = child.ctm,
-            children = persistentListOf(withoutHoistedOpacity(child).withCtm(Affine.identity())),
-            bounds = FilterProjection.outsetBounds(child.localBounds, effect),
-            opacity = hoistedOpacity(child),
-            clip = null,
-            effect = effect,
         )
     }
 
@@ -289,31 +206,50 @@ private fun PathLike.painting(slots: List<PaintOrderSlot>): PathLike? =
         )
     }
 
+/** Whether this node holds the blend mode of its element; an image and a text need a group for it. */
+private val Renderable.hasBlendMode: Boolean
+    get() =
+        when (this) {
+            is PathLike,
+            is Container,
+            -> true
+
+            is ImageLike,
+            is TextLike,
+            is SlotMarker,
+            -> false
+        }
+
 /**
- * The compositing opacity a filtered node hands to its effect wrapper: the one
- * of a shape, with or without its markers. Images and text keep theirs.
+ * This node in a group that has its transform, opacity, clip and blend mode; the group of a shape and
+ * its markers is that already. [blendMode] is the element's, for the nodes that don't hold one.
  */
-private fun hoistedOpacity(node: Renderable): Float =
-    when (node) {
-        is PathLike -> node.opacity
+private fun Renderable.asGroup(blendMode: BlendMode): Container =
+    when (this) {
+        is Container -> {
+            this
+        }
 
-        is Container -> node.opacity
+        is PathLike -> {
+            groupOf(copy(ctm = Affine.identity(), opacity = 1f, clip = null, blendMode = BlendMode.Normal))
+                .copy(ctm = ctm, opacity = opacity, clip = clip, blendMode = this.blendMode)
+        }
 
-        is ImageLike,
-        is TextLike,
-        is SlotMarker,
-        -> 1f
+        is ImageLike -> {
+            groupOf(copy(ctm = Affine.identity(), opacity = 1f, clip = null))
+                .copy(ctm = ctm, opacity = opacity, clip = clip, blendMode = blendMode)
+        }
+
+        is TextLike -> {
+            groupOf(copy(ctm = Affine.identity(), opacity = 1f, clip = null))
+                .copy(ctm = ctm, opacity = opacity, clip = clip, blendMode = blendMode)
+        }
+
+        // Slots are put into the finished tree: no element projects to one.
+        is SlotMarker -> {
+            groupOf(this)
+        }
     }
 
-/** [node] without the opacity that [hoistedOpacity] took from it. */
-private fun withoutHoistedOpacity(node: Renderable): Renderable =
-    when (node) {
-        is PathLike -> node.copy(opacity = 1f)
-
-        is Container -> node.copy(opacity = 1f)
-
-        is ImageLike,
-        is TextLike,
-        is SlotMarker,
-        -> node
-    }
+private fun groupOf(content: Renderable): Container =
+    Container(nodeId = content.nodeId, ctm = Affine.identity(), children = persistentListOf(content), bounds = content.localBounds)

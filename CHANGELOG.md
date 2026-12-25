@@ -76,6 +76,11 @@ any artifact publishing happen separately.
 - `viewport-fill` with a gradient or a pattern now paints the viewport. Before, it painted
   nothing, and a gradient or pattern in bounding-box units also gave a misleading warning.
 - `mix-blend-mode` on a group that also has a `filter` is no longer ignored.
+- `mix-blend-mode` now works on `<image>` and `<text>`, and on any element that also has a
+  `filter` or a `mask`. Before, it was ignored there.
+- `clip-path` on a shape, text or image with a `filter` now cuts the filter's result. Before,
+  the element was clipped first, and a blur or a shadow reached beyond the clip. The `opacity`
+  of a filtered image or text now applies after the filter, too.
 - The content of a `<pattern>` tile is now drawn like the rest of the document. Text,
   `clip-path`, `mask`, `filter`, markers, `paint-order`, `mix-blend-mode`, `display`,
   `visibility` and `transform-origin` in a tile were silently ignored before.
