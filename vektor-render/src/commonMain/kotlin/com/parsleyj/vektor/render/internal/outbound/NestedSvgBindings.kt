@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.NestedParse
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
@@ -36,14 +37,18 @@ internal class VektorNestedSvgParser(
  * [NestedSvgRasterizer] over a [VektorRasterizer]: assets inside the nested
  * document resolve through [resolver], text through [fontResolver], and
  * images through the decoder [nestedDecoder] builds for the grown recursion
- * guard. The raster rides in a [BitmapKey].
+ * guard. [pictures] counts what the document creates and gets its issues.
+ * The raster rides in a [BitmapKey].
  */
 internal class VektorNestedSvgRasterizer(
-    private val rasterizer: VektorRasterizer,
+    rasterizer: VektorRasterizer,
     private val resolver: AssetResolver,
     private val fontResolver: FontResolver?,
+    private val pictures: EmbeddedPictureCount,
     private val nestedDecoder: (Set<Int>) -> ImageDecoder,
 ) : NestedSvgRasterizer {
+    private val rasterizer: VektorRasterizer = rasterizer.forPictures(pictures)
+
     override suspend fun rasterize(
         doc: SvgDocument,
         width: Int,
@@ -57,6 +62,8 @@ internal class VektorNestedSvgRasterizer(
                     IntSize(width, height),
                     assetResolver = resolver,
                     fontResolver = fontResolver,
+                    maxCreatedElements = pictures.limit,
+                    onIssue = pictures::report,
                     imageDecoder = nestedDecoder(seen),
                 ).bitmap,
         )

@@ -89,9 +89,10 @@ private class FakePorts(
     val stores: MutableList<Stored> = mutableListOf()
 
     val projector: TreeProjector =
-        TreeProjector { document, onIssue ->
+        TreeProjector { document, maxCreatedElements, onIssue ->
             events += "project"
             assertSame(input, document)
+            assertEquals(LIMIT, maxCreatedElements)
             onIssue(warning("project issue"))
             projected
         }
@@ -137,7 +138,9 @@ private class FakePorts(
     ): List<Renderable>? = ReuseProjection(droppedEffects)(cache, key, fontResolver, ::issue)
 
     /** Project [input] through [ProjectDocument], storing into [store] when given. */
-    fun project(store: ProjectionStore?): List<Renderable> = ProjectDocument(droppedEffects)(input, projector, ::issue, store)
+    fun project(store: ProjectionStore?): List<Renderable> = ProjectDocument(droppedEffects)(input, projector, LIMIT, ::issue, store)
 }
+
+private const val LIMIT = 7
 
 private fun warning(message: String): SvgIssue = SvgIssue(Severity.Warning, message, null)

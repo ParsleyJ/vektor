@@ -369,13 +369,11 @@ class DocumentProjectionCacheTest {
                 spyCache.resetMisses()
                 rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsA)
                 assertEquals(0, spyCache.misses, "same font resolver instance must hit")
-                // Misses also count the nested document's own inner rasterize,
-                // which shares this cache, so only "some miss" is asserted.
                 rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsB)
-                assertTrue(spyCache.misses > 0, "a new font resolver instance must miss")
+                assertEquals(1, spyCache.misses, "a new font resolver instance must miss")
                 spyCache.resetMisses()
                 rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver)
-                assertTrue(spyCache.misses > 0, "dropping the font resolver must miss")
+                assertEquals(1, spyCache.misses, "dropping the font resolver must miss")
             }
         }
     }

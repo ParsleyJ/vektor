@@ -5,6 +5,7 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
 import kotlin.concurrent.Volatile
@@ -27,6 +28,9 @@ import kotlin.concurrent.Volatile
  * chain; [ResolveNestedSvg] refuses repeats and over-deep chains. The inner
  * rasterize re-enters through a new decoder carrying the grown set.
  *
+ * [pictures] counts what the pictures create, at any depth; once that is too
+ * much, an SVG payload decodes to `null`.
+ *
  * SVGZ (gzip) payloads are not decoded — no cross-platform inflater is
  * available in this tier (documented limitation; the fixtures stay
  * explicit skips).
@@ -39,6 +43,7 @@ internal class SvgAwareImageDecoder(
     private val resolveNestedSvg: ResolveNestedSvg,
     private val rasterizerFactory: NestedSvgRasterizerFactory,
     private val seen: Set<Int> = emptySet(),
+    private val pictures: EmbeddedPictureCount = EmbeddedPictureCount(),
 ) : ImageDecoder {
     /**
      * True once this decoder has rasterized an SVG payload: the loaded tree
@@ -56,13 +61,16 @@ internal class SvgAwareImageDecoder(
 
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
         platform.decode(bytes)?.let { return it }
+        if (!pictures.admits(bytes)) {
+            return null
+        }
         val decoded = resolveNestedSvg(bytes, seen, rasterizer.nestedParser, rasterizerPort()) ?: return null
         decodedSvg = true
         return decoded
     }
 
     private fun rasterizerPort(): NestedSvgRasterizer {
-        val built = nestedRasterizer ?: rasterizerFactory.create(rasterizer, platform, resolver, fontResolver)
+        val built = nestedRasterizer ?: rasterizerFactory.create(rasterizer, platform, resolver, fontResolver, pictures)
         nestedRasterizer = built
         return built
     }
@@ -76,12 +84,13 @@ internal fun interface NestedSvgRasterizerFactory {
     /**
      * A new rasterizer port over [rasterizer]: nested assets resolve through
      * [resolver], text through [fontResolver], and nested images decode over
-     * [platform].
+     * [platform]. [pictures] counts them all.
      */
     public fun create(
         rasterizer: VektorRasterizer,
         platform: ImageDecoder,
         resolver: AssetResolver,
         fontResolver: FontResolver?,
+        pictures: EmbeddedPictureCount,
     ): NestedSvgRasterizer
 }

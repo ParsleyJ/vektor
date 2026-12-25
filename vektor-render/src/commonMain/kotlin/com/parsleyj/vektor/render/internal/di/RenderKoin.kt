@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
+import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
 import com.parsleyj.vektor.render.internal.domain.ProjectDocument
@@ -109,6 +110,7 @@ internal fun svgAwareDecoder(
     resolver: AssetResolver,
     fontResolver: FontResolver?,
     seen: Set<Int>,
+    pictures: EmbeddedPictureCount = EmbeddedPictureCount(),
 ): SvgAwareImageDecoder =
     SvgAwareImageDecoder(
         rasterizer,
@@ -118,6 +120,7 @@ internal fun svgAwareDecoder(
         RenderKoin.resolveNestedSvg,
         nestedSvgRasterizerFactory,
         seen = seen,
+        pictures = pictures,
     )
 
 /** The one stateless [NestedSvgRasterizerFactory]: every decoder builds its port through [nestedSvgRasterizer]. */
@@ -131,14 +134,15 @@ internal fun nestedSvgParser(rasterizer: VektorRasterizer): NestedSvgParser =
  * The [NestedSvgRasterizer] port over [rasterizer]: assets of the nested
  * document resolve through [resolver], text through [fontResolver], and its
  * images decode through a new [svgAwareDecoder] over [platform] carrying the
- * grown recursion guard.
+ * grown recursion guard. [pictures] counts what all of them create.
  */
 internal fun nestedSvgRasterizer(
     rasterizer: VektorRasterizer,
     platform: ImageDecoder,
     resolver: AssetResolver,
     fontResolver: FontResolver?,
+    pictures: EmbeddedPictureCount = EmbeddedPictureCount(),
 ): NestedSvgRasterizer =
-    VektorNestedSvgRasterizer(rasterizer, resolver, fontResolver) { seen ->
-        svgAwareDecoder(rasterizer, platform, resolver, fontResolver, seen)
+    VektorNestedSvgRasterizer(rasterizer, resolver, fontResolver, pictures) { seen ->
+        svgAwareDecoder(rasterizer, platform, resolver, fontResolver, seen, pictures)
     }

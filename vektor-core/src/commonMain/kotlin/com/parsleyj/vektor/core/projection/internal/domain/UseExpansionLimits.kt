@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
@@ -37,22 +38,21 @@ import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.style.Overflow
 
-/** The part of [createdElementsLimit] that every document has. */
-private const val BASE_CREATED_ELEMENTS: Int = 75_000
-
-/** The part of [createdElementsLimit] for each written `<use>`. */
-private const val CREATED_ELEMENTS_PER_REFERENCE: Int = 4
-
-/** The part of [createdElementsLimit] for each element of the source, `<use>` included. */
-private const val CREATED_ELEMENTS_PER_ELEMENT: Int = 2
-
 /**
- * How many levels deep the tree may become through `<use>`, the root `<svg>`
+ * How many levels deep the tree may become through references, the root `<svg>`
  * being the first. The same number as the parser's limit for one file: every
  * later stage recurses, and with all effects on every level drawing takes more
  * than half of a 1 MB stack at this depth.
  */
 internal const val MAX_EXPANDED_LEVELS: Int = 256
+
+/**
+ * How many parts count as one more element. A part is a point, a character, a
+ * gradient stop or a filter primitive: each becomes an object of its own for
+ * every copy, so 10,000 copies of a polygon of 2,000 points fill a heap of
+ * 512 MB. The commands of a path are shared between its copies and are no parts.
+ */
+private const val PARTS_PER_ELEMENT: Int = 8
 
 /** The group that stands in for a reference to anything but a shape. */
 private const val WRAPPER_ELEMENTS: Int = 1
@@ -62,21 +62,34 @@ private const val CLIPPED_SYMBOL_WRAPPER_ELEMENTS: Int = 3
 
 /**
  * One run over [doc]: where it reports to and how much its references may still
- * create. They are charged in document order, so references inside definitions,
- * even unused ones, can spend the limit before the drawn ones.
+ * create, `<use>` first and then all others ([limitReferences]). They are
+ * charged in document order, so a `<use>` inside a definition, even an unused
+ * one, can spend the limit before the drawn ones.
+ *
+ * [maxCreatedElements] is the number of elements the references may create together.
  */
 internal class Expansion(
     public val doc: SvgDocument,
     public val onIssue: IssueSink,
+    private val maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
 ) {
-    /** Counts the whole document, so it is read only after [BASE_CREATED_ELEMENTS] are used up. */
-    private val elementLimit: Int by lazy(LazyThreadSafetyMode.NONE) { createdElementsLimit(doc) }
-    private var createdElements = 0
+    init {
+        require(maxCreatedElements >= 0) { "maxCreatedElements must not be negative, was $maxCreatedElements" }
+    }
+
+    private var createdElements = 0L
+    private var createdParts = 0L
     private var isDepthReported = false
 
-    /** `true` once a reference did not fit into the element limit; none is expanded after it. */
+    /** `true` once a reference did not fit into the element limit; none that creates anything is followed after it. */
     public var isExhausted: Boolean = false
         private set
+
+    /** Whether [elements] more, and [parts] more inside them, are over the limit. */
+    public fun isExceededBy(
+        elements: Long,
+        parts: Long,
+    ): Boolean = createdElements + elements + (createdParts + parts) / PARTS_PER_ELEMENT > maxCreatedElements
 
     /**
      * Charge [replacement] for a reference at [level], before it is created;
@@ -87,17 +100,7 @@ internal class Expansion(
         replacement: Extent,
         level: Int,
     ): Boolean {
-        createdElements += replacement.elements
-        if (createdElements > BASE_CREATED_ELEMENTS && createdElements > elementLimit) {
-            isExhausted = true
-            onIssue.report(
-                SvgIssue(
-                    Severity.Error,
-                    "<use> references create more than $elementLimit elements; " +
-                        "the remaining references are not drawn",
-                    source = null,
-                ),
-            )
+        if (replacement.elements + replacement.parts > 0 && !charge(replacement)) {
             return false
         }
         val isTooDeep = replacement.levelsBelow > 0 && level + replacement.levelsBelow > MAX_EXPANDED_LEVELS
@@ -106,51 +109,49 @@ internal class Expansion(
             onIssue.report(
                 SvgIssue(
                     Severity.Error,
-                    "<use> references nest more than $MAX_EXPANDED_LEVELS levels deep; " +
-                        "those that reach deeper are not drawn",
+                    "references nest more than $MAX_EXPANDED_LEVELS levels deep; those that reach deeper are not drawn",
                     source = null,
                 ),
             )
         }
         return !isTooDeep
     }
+
+    private fun charge(replacement: Extent): Boolean {
+        if (!isExhausted && isExceededBy(replacement.elements, replacement.parts)) {
+            isExhausted = true
+            onIssue.report(
+                SvgIssue(
+                    Severity.Error,
+                    "references create more than $maxCreatedElements elements (maxCreatedElements); those that would add more are not drawn",
+                    source = null,
+                ),
+            )
+        }
+        createdElements += replacement.elements
+        createdParts += replacement.parts
+        return !isExhausted
+    }
 }
 
 /**
- * The size of a subtree: its [elements] without the `<use>` ones, how many of
- * those there are ([references]), and how many levels lie below its top element.
+ * The size of a subtree: its [elements] without the `<use>` ones, how many
+ * levels lie below its top element, and how many [parts] its elements hold
+ * ([PARTS_PER_ELEMENT]).
  */
 internal class Extent(
-    public val elements: Int,
+    public val elements: Long,
     public val levelsBelow: Int,
-    public val references: Int,
+    public val parts: Long = 0,
 )
 
-private val LEAF = Extent(elements = 1, levelsBelow = 0, references = 0)
+/** One element without parts. */
+internal val ELEMENT: Extent = Extent(elements = 1, levelsBelow = 0)
 
-/** No element of its own: a reference is charged for when it is expanded itself. */
-private val REFERENCE = Extent(elements = 0, levelsBelow = 0, references = 1)
+internal val NO_ELEMENT: Extent = Extent(elements = 0, levelsBelow = 0)
 
-/**
- * How many elements the `<use>` references of [doc] may create together.
- *
- * Ten references to a group of ten references multiply with every level, so a
- * file of a kilobyte can ask for millions of elements. The base is what such a
- * file gets: expanding, projecting and drawing 75,000 plain shapes needs a heap
- * of 128 MB on the JVM, with a clip path, a mask or a pattern on each up to
- * 256 MB, and with all three 384 MB. A large file needs more without
- * multiplying anything: a plot, a map or a page of text writes one `<use>` per
- * data point or glyph, and a large group is drawn two or three times, for the
- * casing and the fill of its lines. Padding raises the limit of a hostile file
- * as well: with 300 KB of it the heap needed is 256 MB to 512 MB for plain
- * shapes, and 1 GB with all three effects.
- */
-private fun createdElementsLimit(doc: SvgDocument): Int {
-    val source = extentOf(doc.root)
-    return BASE_CREATED_ELEMENTS +
-        CREATED_ELEMENTS_PER_REFERENCE * source.references +
-        CREATED_ELEMENTS_PER_ELEMENT * (source.elements + source.references)
-}
+/** What [parts] add to an element. */
+internal fun partsExtent(parts: Int): Extent = Extent(elements = 0, levelsBelow = 0, parts = parts.toLong())
 
 /** [box], when a [symbol] shown in it is clipped to it; `null` when nothing is clipped. */
 internal fun viewportClip(
@@ -174,7 +175,7 @@ internal fun replacementExtent(
     box: Size?,
 ): Extent =
     when (target) {
-        null -> LEAF
+        null -> ELEMENT
 
         is SvgGraphic -> extentOf(target)
 
@@ -198,7 +199,7 @@ internal fun replacementExtent(
         is SvgPattern,
         is SvgSolidColor,
         is SvgView,
-        -> LEAF
+        -> ELEMENT
     }
 
 private fun symbolWrapperElements(
@@ -216,51 +217,59 @@ private fun wrapped(
     wrapperElements: Int,
 ): Extent {
     val content = extentOf(target)
-    return Extent(content.elements + wrapperElements, content.levelsBelow + 1, content.references)
+    return Extent(content.elements + wrapperElements, content.levelsBelow + 1, content.parts)
 }
 
-private fun extentOf(node: SvgNode): Extent =
+internal fun extentOf(node: SvgNode): Extent =
     when (node) {
         is SvgContainer -> around(node.children.map(::extentOf))
 
         is SvgPattern -> around(node.tile.map(::extentOf))
 
-        is SvgText -> around(node.runs.mapNotNull(::runExtent))
+        is SvgText -> around(node.runs.map(::runExtent))
 
-        is SvgUse -> REFERENCE
+        // charged for when it is expanded itself
+        is SvgUse -> NO_ELEMENT
+
+        is SvgPolygon -> leaf(node.points.size)
+
+        is SvgPolyline -> leaf(node.points.size)
+
+        is SvgLinearGradient -> leaf(node.stops.size)
+
+        is SvgRadialGradient -> leaf(node.stops.size)
+
+        is SvgFilter -> leaf(node.primitives.size)
 
         is SvgCircle,
         is SvgRect,
         is SvgEllipse,
         is SvgLine,
-        is SvgPolygon,
-        is SvgPolyline,
         is SvgPath,
         is SvgImage,
-        is SvgFilter,
         is SvgSolidColor,
         is SvgView,
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata,
-        is SvgLinearGradient,
-        is SvgRadialGradient,
-        -> LEAF
+        -> ELEMENT
     }
 
-/** The extent of an element inside `<text>`; `null` for character data, which is none. */
-private fun runExtent(run: SvgTextRun): Extent? =
+/** The extent of an element inside `<text>`. Character data is no element and no level, only parts. */
+private fun runExtent(run: SvgTextRun): Extent =
     when (run) {
-        is SvgTextRun.Text -> null
-        is SvgTextRun.Tspan -> around(run.runs.mapNotNull(::runExtent))
-        is SvgTextRun.Tref -> LEAF
-        is SvgTextRun.TextPath -> around(run.runs.mapNotNull(::runExtent))
+        is SvgTextRun.Text -> Extent(elements = 0, levelsBelow = -1, parts = run.content.length.toLong())
+        is SvgTextRun.Tspan -> around(run.runs.map(::runExtent))
+        is SvgTextRun.Tref -> ELEMENT
+        is SvgTextRun.TextPath -> around(run.runs.map(::runExtent))
     }
 
-/** One element holding [parts]. */
-private fun around(parts: List<Extent>): Extent =
+private fun leaf(parts: Int): Extent = Extent(elements = 1, levelsBelow = 0, parts = parts.toLong())
+
+/** One element holding [content]. */
+private fun around(content: List<Extent>): Extent =
     Extent(
-        elements = 1 + parts.sumOf { it.elements },
-        levelsBelow = parts.maxOfOrNull { it.levelsBelow + 1 } ?: 0,
-        references = parts.sumOf { it.references },
+        elements = 1 + content.sumOf { it.elements },
+        levelsBelow = content.maxOfOrNull { it.levelsBelow + 1 } ?: 0,
+        parts = content.sumOf { it.parts },
     )

@@ -6,9 +6,10 @@ import com.parsleyj.vektor.core.projection.Renderable
 
 /** Projects a document to its viewBox-space renderable tree. */
 internal fun interface TreeProjector {
-    /** Project [document], reporting each projection problem through [onIssue]. */
+    /** Project [document] with at most [maxCreatedElements] from references, reporting each problem through [onIssue]. */
     public fun project(
         document: SvgDocument,
+        maxCreatedElements: Int,
         onIssue: (SvgIssue) -> Unit,
     ): List<Renderable>
 }

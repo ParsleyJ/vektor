@@ -22,22 +22,25 @@ private class LoadStamp(
     val document: SvgDocument,
     val assetResolver: AssetResolver,
     val fontResolver: FontResolver?,
+    val maxCreatedElements: Int,
     val dependsOnFontResolver: Boolean,
 ) {
     fun sameInputs(
         document: SvgDocument,
         assetResolver: AssetResolver,
         fontResolver: FontResolver?,
+        maxCreatedElements: Int,
     ): Boolean =
         this.document === document &&
+            this.maxCreatedElements == maxCreatedElements &&
             this.assetResolver == assetResolver &&
             (!dependsOnFontResolver || this.fontResolver == fontResolver)
 }
 
 /**
  * Load + project [document] asynchronously, seeded with the unloaded
- * projection so frame 0 draws immediately. Keyed on the document and asset
- * resolver; [fontResolver] joins the keys only once the last
+ * projection so frame 0 draws immediately. Keyed on the document, the asset
+ * resolver and [maxCreatedElements]; [fontResolver] joins the keys only once the last
  * load rasterized a nested-SVG `<image>` ([PreparedSvg.dependsOnFontResolver]). A document without nested SVG images
  * therefore never re-loads
  * on a resolver change, even an unremembered one.
@@ -47,6 +50,7 @@ internal fun producePreparedSvg(
     document: SvgDocument,
     assetResolver: AssetResolver,
     fontResolver: FontResolver?,
+    maxCreatedElements: Int,
     onIssue: (SvgIssue) -> Unit,
 ): State<PreparedSvg> {
     val stamp: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
@@ -60,17 +64,18 @@ internal fun producePreparedSvg(
     // The unloaded seed below is projected on every composition of this function.
     instrumentation?.countProjection()
     return produceState(
-        initialValue = VektorRasterizer.prepareSvgUnloaded(document, onIssue = onIssue),
+        initialValue = VektorRasterizer.prepareSvgUnloaded(document, maxCreatedElements, onIssue),
         document,
         assetResolver,
         fontKey,
+        maxCreatedElements,
     ) {
-        if (stamp.value?.sameInputs(document, assetResolver, fontResolver) == true) {
+        if (stamp.value?.sameInputs(document, assetResolver, fontResolver, maxCreatedElements) == true) {
             return@produceState
         }
         instrumentation?.countProjection()
-        val loaded = VektorRasterizer.prepareSvg(document, assetResolver, onIssue, fontResolver = fontResolver)
+        val loaded = VektorRasterizer.prepareSvg(document, assetResolver, onIssue, fontResolver, maxCreatedElements)
         value = loaded
-        stamp.value = LoadStamp(document, assetResolver, fontResolver, loaded.dependsOnFontResolver)
+        stamp.value = LoadStamp(document, assetResolver, fontResolver, maxCreatedElements, loaded.dependsOnFontResolver)
     }
 }

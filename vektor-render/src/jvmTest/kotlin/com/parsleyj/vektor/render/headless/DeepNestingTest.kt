@@ -14,6 +14,21 @@ private const val LEVELS = 5_000
 private const val MAX_LEVELS = 256
 private const val SMALL_STACK_BYTES = 1L shl 20
 private const val RECT = """<rect width="9" height="9"/>"""
+private const val EFFECTS =
+    """<clipPath id="c">$RECT</clipPath><mask id="m">$RECT</mask><filter id="f"><feOffset dx="0"/></filter>"""
+private const val EFFECT_GROUP = """<g opacity=".9" clip-path="url(#c)" mask="url(#m)" filter="url(#f)">"""
+
+/** Each definition and its content are two levels, below the root and the shape that refers to the first. */
+private const val LONGEST_CHAIN = (MAX_LEVELS - 2) / 2 - 1
+
+/** An element that refers to a definition of each kind. */
+private val USERS =
+    mapOf<String, (String) -> String>(
+        "marker" to { """<path d="M0 0h1" marker-start="url(#$it)"/>""" },
+        "pattern" to { """<rect width="9" height="9" fill="url(#$it)"/>""" },
+        "mask" to { """<rect width="9" height="9" mask="url(#$it)"/>""" },
+        "clipPath" to { """<rect width="9" height="9" clip-path="url(#$it)"/>""" },
+    )
 
 /**
  * Reading, drawing and writing recurse over the tree, so a file nested deeply
@@ -33,13 +48,56 @@ internal class DeepNestingTest {
     }
 
     @Test
+    fun `definitions that refer to each other are drawn or left out with one error`() {
+        val outcomes = chainedDefinitions().mapValues { (_, body) -> outcome(body, UnknownPolicy.Drop) }
+        assertEquals(chainedDefinitions().mapValues { "1 error" }, outcomes)
+    }
+
+    @Test
+    fun `the longest chain of definitions within the levels is drawn`() {
+        val outcomes =
+            USERS.mapValues { (element, user) ->
+                listOf(LONGEST_CHAIN, LONGEST_CHAIN + 1).map { outcome(chained(element, user, it, levels = 0), UnknownPolicy.Drop) }
+            }
+        assertEquals(USERS.mapValues { listOf("0 error", "1 error") }, outcomes)
+    }
+
+    @Test
+    fun `a chain of masks with every effect around each is drawn`() {
+        val user = { id: String -> EFFECT_GROUP + USERS.getValue("mask")(id) + "</g>" }
+        // each link takes three levels here: the mask, the group and the shape in it
+        val chain = chained("mask", user, length = LONGEST_CHAIN * 2 / 3 - 1, levels = 0)
+        assertEquals("0 error", outcome(EFFECTS + chain, UnknownPolicy.Drop))
+    }
+
+    @Test
     fun `the deepest tree the parser accepts draws with every effect on each level`() {
-        val effects =
-            """<clipPath id="c">$RECT</clipPath><mask id="m">$RECT</mask><filter id="f"><feOffset dx="0"/></filter>"""
-        val group = """<g opacity=".9" clip-path="url(#c)" mask="url(#m)" filter="url(#f)">"""
-        assertEquals("0 error", outcome(effects + nested(group, "</g>", MAX_LEVELS - 2), UnknownPolicy.Drop))
+        assertEquals("0 error", outcome(EFFECTS + nested(EFFECT_GROUP, "</g>", MAX_LEVELS - 2), UnknownPolicy.Drop))
     }
 }
+
+/** Files whose definitions refer to each other: three with 250 groups each, and 300 with none. */
+private fun chainedDefinitions(): Map<String, String> {
+    val groups = USERS.mapValues { (element, user) -> chained(element, user, length = 3, levels = 250) }
+    val links = USERS.mapValues { (element, user) -> chained(element, user, length = 300, levels = 0) }
+    return groups.mapKeys { "groups in ${it.key}" } + links
+}
+
+private fun chained(
+    element: String,
+    user: (String) -> String,
+    length: Int,
+    levels: Int,
+): String =
+    (0..length).joinToString("") { index ->
+        val content =
+            if (index == 0) {
+                RECT
+            } else {
+                user("d${index - 1}")
+            }
+        """<$element id="d$index" width="1" height="1">${nested("<g>", "</g>", levels, content)}</$element>"""
+    } + user("d$length")
 
 /** One file per element that can hold itself, and one for style sheet blocks. */
 private fun deepDocuments(): Map<String, String> {

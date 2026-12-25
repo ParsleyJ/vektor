@@ -20,8 +20,8 @@ any artifact publishing happen separately.
 - **Projection-time slot dispatch is removed** — the `isSlot` parameter is gone from
   `VektorPipeline.renderTree`, `VektorRasterizer.prepareSvg` and
   `VektorRasterizer.prepareSvgUnloaded`, so `renderTree` now takes
-  `(document, viewport, onIssue)` and `prepareSvg` takes
-  `(document, resolver, onIssue, fontResolver)`. Slots are spliced into the canvas
+  `(document, viewport, maxCreatedElements, onIssue)` and `prepareSvg` takes
+  `(document, resolver, onIssue, fontResolver, maxCreatedElements)`. Slots are spliced into the canvas
   tree after projection (ADR-0034); a projected tree never contains a `SlotMarker`,
   and the projection cache no longer keys on a slot predicate.
 - **A slot's box is the element's geometry box** — for a stroked shape, the slot
@@ -67,15 +67,20 @@ any artifact publishing happen separately.
 
 ### Fixed
 
-- Files that nest elements without bound, or whose `<use>` references multiply, no longer
-  end the process with a stack overflow or out-of-memory error. The parser reads 256
-  levels of nested elements, a nested `<svg>` counting as three, and as many nested style
-  sheet blocks; what lies deeper is skipped. The `<use>` references of a document may
-  create 75,000 elements, plus four for each `<use>` and two for each element it
-  contains, and a tree of 256 levels; references beyond that are not drawn. Each limit
-  reports one Error issue, so a file that is nested too deep throws with `strict = true`.
-  Markers, patterns, masks, clip paths, `<tref>` and `feImage` references that multiply
-  have no limit yet. Embedded SVG pictures have no common one: each gets its own.
+- Files that nest elements without bound, or whose references multiply, no longer end the
+  process with a stack overflow or out-of-memory error. The parser reads 256 levels of
+  nested elements, a nested `<svg>` counting as three, and as many nested style sheet
+  blocks; what lies deeper is skipped. The `<use>`, marker, pattern, mask, clip path,
+  `<tref>` and `feImage` references of a document may create 20,000 elements together and
+  a tree of 256 levels. Eight points, characters, gradient stops or filter primitives count
+  as one more element, and a definition other than a `<use>` target does not count when it
+  is used once. Beyond that a `<use>` or `<tref>` is not drawn, and an element is drawn
+  without the marker, pattern, mask, clip path or filter. The SVG pictures inside a document
+  may create as many again together; later ones are not drawn. `maxCreatedElements` changes
+  the number. Each limit reports one Error
+  issue, so a file that is nested too deep throws with `strict = true`.
+- Drawing many SVG pictures inside one document no longer keeps the projected tree of each
+  in the document cache, where 40 large ones filled a heap of 512 MB.
 - A `feTurbulence` with a very high `numOctaves` draws the picture that 20 octaves give,
   instead of failing or losing parts of it.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
@@ -140,6 +145,11 @@ any artifact publishing happen separately.
   an element with a developer `@Composable` painted at the element's place in the
   template's paint order and clipped like a raster image there; unrelated
   mutations skip the slot's recomposition.
+- **`maxCreatedElements`** sets how many elements references may create, on every function
+  that draws or measures: `VektorPipeline.renderTree` and `intrinsicBounds`, the
+  `VektorRasterizer` functions, `Vektor` and `rememberSvgPainter`. The default of 20,000
+  is enough for a chart of 10,000 points with a marker on each or for 6,600 letters that
+  reuse a glyph; a dense page exported from a PDF may need more.
 - **Headless rasterization** — `VektorRasterizer.rasterize(...)` → `ImageBitmap` and
   `rasterizeToPng(...)` → `ByteArray`, callable from a plain `main()` with no
   Compose runtime.

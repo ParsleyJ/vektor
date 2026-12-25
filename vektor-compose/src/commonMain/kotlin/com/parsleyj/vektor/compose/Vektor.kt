@@ -49,6 +49,7 @@ import com.parsleyj.vektor.compose.internal.inbound.publishedFrame
 import com.parsleyj.vektor.compose.internal.inbound.rememberSvgPointerModifier
 import com.parsleyj.vektor.compose.internal.inbound.withView
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.description
 import com.parsleyj.vektor.core.geometry.Affine
@@ -127,6 +128,8 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
  *   so an instance created inline in composition re-projects the document on
  *   every recomposition.
  * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
+ * @param maxCreatedElements how many elements the references of [document] may create together, and the
+ *   SVG pictures inside it as many again; see [DEFAULT_MAX_CREATED_ELEMENTS].
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
  *   so a callback swapped mid-load still receives that load's issues.
@@ -188,6 +191,7 @@ public fun Vektor(
     contentDescription: String? = null,
     assetResolver: AssetResolver = DefaultAssetResolver,
     fontResolver: FontResolver? = null,
+    maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
     onIssue: (SvgIssue) -> Unit = {},
     viewState: VektorViewState = rememberVektorViewState(),
     inputTargets: Set<String> = emptySet(),
@@ -229,8 +233,8 @@ public fun Vektor(
     val currentOnIssue by rememberUpdatedState(onIssue)
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
     if (fontResolver != null) {
-        LaunchedEffect(document, fontResolver) {
-            reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
+        LaunchedEffect(document, fontResolver, maxCreatedElements) {
+            reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document, maxCreatedElements).tree, fontResolver, liveOnIssue)
         }
     }
     // One seam: load + project, async. Seeded with the synchronous projection
@@ -241,7 +245,7 @@ public fun Vektor(
     // else, so a resize
     // never re-projects. The font resolver joins the keys only when the last
     // load rasterized a nested-SVG <image>.
-    val prepared by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
+    val prepared by producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
     val viewBox = prepared.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
@@ -587,6 +591,7 @@ public fun Vektor(
  *   — see the Gotchas above.
  * @param unknown policy for elements outside the supported SVG subset
  *   (default [UnknownPolicy.Drop]).
+ * @param maxCreatedElements how many elements references may create; see [Vektor] document overload.
  * @param onIssue receiver for parse and render [SvgIssue]s. Defaults to dropping them.
  *   Use [rememberSvgIssues] to collect into an observable list.
  * @param debug overlays a debug/inspector layer when non-`null`; forwarded to the
@@ -614,6 +619,7 @@ public fun Vektor(
     fontResolver: FontResolver? = null,
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
+    maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
     onIssue: (SvgIssue) -> Unit = {},
     viewState: VektorViewState = rememberVektorViewState(),
     inputTargets: Set<String> = emptySet(),
@@ -651,6 +657,7 @@ public fun Vektor(
                 contentDescription = contentDescription,
                 assetResolver = assetResolver,
                 fontResolver = fontResolver,
+                maxCreatedElements = maxCreatedElements,
                 onIssue = currentOnIssue,
                 viewState = viewState,
                 inputTargets = inputTargets,

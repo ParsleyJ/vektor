@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.Severity
@@ -52,6 +53,7 @@ import com.parsleyj.vektor.render.internal.di.nestedSvgParser
 import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
+import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
@@ -75,7 +77,8 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
  * Threading/ownership: the shared `Default` instance keeps an internally
  * synchronized LRU cache of up to 64 projected trees
  * (`DocumentProjectionCache`, keyed by document identity), so documents
- * stay strongly referenced until evicted. Concurrent calls on one
+ * stay strongly referenced until evicted. The trees of SVG pictures inside
+ * a document are not kept. Concurrent calls on one
  * instance are safe provided the documents and the caller-supplied
  * resolvers are. All instances together draw one text at a time, because
  * Compose's text layout is not thread-safe; everything else runs in
@@ -130,6 +133,8 @@ public open class VektorRasterizer internal constructor(
      *   handles `data:` URIs only; [chain] a custom resolver in front or
      *   behind for files/network.
      * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
+     * @param maxCreatedElements how many elements the references of [document] may create together, and the
+     *   SVG pictures inside it as many again; see [DEFAULT_MAX_CREATED_ELEMENTS].
      * @param onIssue receiver for runtime [SvgIssue]s (unresolved
      *   references, undecodable images, …). Defaults to dropping them. Still fires
      *   live as each issue is emitted; the same issues are also collected into the
@@ -147,6 +152,7 @@ public open class VektorRasterizer internal constructor(
         viewId: String? = null,
         assetResolver: AssetResolver = DataUriAssetResolver(),
         fontResolver: FontResolver? = null,
+        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
         imageDecoder: ImageDecoder? = null,
     ): RasterizeResult {
@@ -178,12 +184,15 @@ public open class VektorRasterizer internal constructor(
         }
         // Prepare-time, once per call (never inside the draw block), through
         // the projection cache; the dropped-effect diagnosis runs on hit and miss.
-        val cacheKey = DocProjectionKey(document = document, resolverToken = assetResolver, viewport = null)
+        val cacheKey =
+            DocProjectionKey(document = document, resolverToken = assetResolver, viewport = null, maxCreatedElements = maxCreatedElements)
         val tree =
             RenderKoin.reuseProjection(projectionCache, cacheKey, fontResolver, collector::report) ?: run {
                 // SVG-in-image: the default decoder falls back to
                 // parsing + off-screen rasterizing SVG payloads, recursion-guarded.
-                val svgDecoder = svgAwareDecoder(this, DefaultImageDecoder, assetResolver, fontResolver, seen = emptySet())
+                val pictures = EmbeddedPictureCount(maxCreatedElements, collector::report)
+                val svgDecoder =
+                    svgAwareDecoder(this, DefaultImageDecoder, assetResolver, fontResolver, seen = emptySet(), pictures)
                 val loaded = loadAssets(document, assetResolver, imageDecoder ?: svgDecoder, collector::report)
                 val store =
                     ProjectionStore(
@@ -192,7 +201,7 @@ public open class VektorRasterizer internal constructor(
                         dependsOnFonts = svgDecoder.decodedSvg,
                         fontResolver = fontResolver,
                     )
-                RenderKoin.projectDocument(loaded, treeProjector, collector::report, store)
+                RenderKoin.projectDocument(loaded, treeProjector, maxCreatedElements, collector::report, store)
             }
         val measurer = RenderKoin.headlessTextMeasurement.measurer()
         if (measurer == null && tree.containsText()) {
@@ -244,6 +253,7 @@ public open class VektorRasterizer internal constructor(
         padding: PaddingValues = PaddingValues(0.dp),
         assetResolver: AssetResolver = DataUriAssetResolver(),
         fontResolver: FontResolver? = null,
+        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterize(
@@ -254,6 +264,7 @@ public open class VektorRasterizer internal constructor(
             padding = padding,
             assetResolver = assetResolver,
             fontResolver = fontResolver,
+            maxCreatedElements = maxCreatedElements,
             onIssue = onIssue,
         ).bitmap.encode(format, quality)
 
@@ -279,6 +290,7 @@ public open class VektorRasterizer internal constructor(
         padding: PaddingValues = PaddingValues(0.dp),
         assetResolver: AssetResolver = DataUriAssetResolver(),
         fontResolver: FontResolver? = null,
+        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterize(
@@ -289,6 +301,7 @@ public open class VektorRasterizer internal constructor(
             padding = padding,
             assetResolver = assetResolver,
             fontResolver = fontResolver,
+            maxCreatedElements = maxCreatedElements,
             onIssue = onIssue,
         ).bitmap.encode(ImageFormat.PNG)
 
@@ -321,6 +334,7 @@ public open class VektorRasterizer internal constructor(
      *   (not caught here — propagates to the caller).
      * @param unknown policy for elements outside the supported SVG subset
      *   (default [UnknownPolicy.Drop]).
+     * @param maxCreatedElements how many elements references may create; see [rasterize].
      * @param onIssue receiver for parse and render [com.parsleyj.vektor.core.SvgIssue]s
      *   as they are emitted. Defaults to dropping them.
      * @return a [RasterizeResult] whose [RasterizeResult.issues] lists parse issues
@@ -337,6 +351,7 @@ public open class VektorRasterizer internal constructor(
         fontResolver: FontResolver? = null,
         strict: Boolean = false,
         unknown: UnknownPolicy = UnknownPolicy.Drop,
+        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
     ): RasterizeResult {
         val parsed = parser.parse(xml, strict = strict, unknown = unknown)
@@ -353,6 +368,7 @@ public open class VektorRasterizer internal constructor(
                 padding = padding,
                 assetResolver = assetResolver,
                 fontResolver = fontResolver,
+                maxCreatedElements = maxCreatedElements,
                 onIssue = onIssue,
             )
         // Parse issues prepend render issues (causal order).
@@ -385,6 +401,7 @@ public open class VektorRasterizer internal constructor(
      * @param strict if `true`, throws [IllegalArgumentException] on the first parse error.
      * @param unknown policy for elements outside the supported SVG subset
      *   (default [UnknownPolicy.Drop]).
+     * @param maxCreatedElements how many elements references may create; see [rasterize].
      * @param onIssue receiver for parse and render [com.parsleyj.vektor.core.SvgIssue]s.
      *   Defaults to dropping them.
      * @return the encoded image as a byte array.
@@ -404,6 +421,7 @@ public open class VektorRasterizer internal constructor(
         fontResolver: FontResolver? = null,
         strict: Boolean = false,
         unknown: UnknownPolicy = UnknownPolicy.Drop,
+        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterizeSvg(
@@ -416,6 +434,7 @@ public open class VektorRasterizer internal constructor(
             fontResolver = fontResolver,
             strict = strict,
             unknown = unknown,
+            maxCreatedElements = maxCreatedElements,
             onIssue = onIssue,
         ).bitmap.encode(format, quality)
 
@@ -431,8 +450,10 @@ public open class VektorRasterizer internal constructor(
      * inside a nested-SVG `<image>` is rasterized at load time with it, and
      * [PreparedSvg.dependsOnFontResolver] reports whether that happened. Text in
      * [document] itself resolves fonts at draw time ([PreparedSvg.draw]). Font
-     * misses inside a nested SVG are not reported (the inner rasterize's issues
-     * are dropped, like its other issues).
+     * misses inside a nested SVG are not reported (of the inner rasterize's issues
+     * only the errors are passed on).
+     *
+     * [maxCreatedElements] limits what references create, as in [rasterize].
      *
      * Also the seam where the platform's silent filter degradation is surfaced:
      * [reportDroppedEffectPrimitives] names any filter primitive the
@@ -446,10 +467,12 @@ public open class VektorRasterizer internal constructor(
         resolver: AssetResolver,
         onIssue: (SvgIssue) -> Unit = {},
         fontResolver: FontResolver? = null,
+        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
     ): PreparedSvg {
-        val decoder = svgAwareDecoder(this, DefaultImageDecoder, resolver, fontResolver, seen = emptySet())
+        val pictures = EmbeddedPictureCount(maxCreatedElements, onIssue)
+        val decoder = svgAwareDecoder(this, DefaultImageDecoder, resolver, fontResolver, seen = emptySet(), pictures)
         val loaded = loadAssets(document, resolver, decoder, onIssue)
-        val tree = RenderKoin.projectDocument(loaded, treeProjector, onIssue, store = null)
+        val tree = RenderKoin.projectDocument(loaded, treeProjector, maxCreatedElements, onIssue, store = null)
         return PreparedSvg(this, loaded.root.viewBox, tree, loaded, dependsOnFontResolver = decoder.decodedSvg)
     }
 
@@ -460,13 +483,16 @@ public open class VektorRasterizer internal constructor(
      * paint nothing until the `suspend` [prepareSvg] swaps in the loaded version
      * once its asset load completes.
      *
+     * [maxCreatedElements] limits what references create, as in [rasterize].
+     *
      * @see prepareSvg
      */
     public fun prepareSvgUnloaded(
         document: SvgDocument,
+        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
     ): PreparedSvg {
-        val tree = RenderKoin.projectDocument(document, treeProjector, onIssue, store = null)
+        val tree = RenderKoin.projectDocument(document, treeProjector, maxCreatedElements, onIssue, store = null)
         return PreparedSvg(this, document.root.viewBox, tree, document)
     }
 
@@ -491,6 +517,9 @@ public open class VektorRasterizer internal constructor(
     ) {
         treeRenderer.draw(scope, tree, textMeasurer, fontResolver, slotPainter, initialAmbientScale)
     }
+
+    /** This rasterizer for the pictures inside a document: [pictures] counts them and takes the place of the cache. */
+    internal fun forPictures(pictures: EmbeddedPictureCount): VektorRasterizer = VektorRasterizer(parser, pipeline, treeRenderer, pictures)
 
     /** The default rasterizer, wired from the `:vektor-render` Koin module. */
     public companion object Default : VektorRasterizer(
