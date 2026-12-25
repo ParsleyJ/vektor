@@ -318,7 +318,15 @@ internal class BasicShapesProjectGeometry(
                 // child's node-local transform, in child-to-root order
                 // (Affine.times applies the right operand first). The stored
                 // Renderable.ctm stays node-local — this product is never stored.
-                val projectedChildren = node.children.mapNotNull { project(it, ctx, parentCtm * it.transform, visited) }
+                val projectedChildren =
+                    node.children.mapNotNull {
+                        project(
+                            it,
+                            ctx,
+                            parentCtm * ctmOf(it, ctx.doc.root.viewBox),
+                            visited,
+                        )
+                    }
                 // Prune empty containers under an active viewport: all children
                 // culled → the subtree has nothing to render. On the no-cull
                 // path (None) the empty container is still emitted, so culling

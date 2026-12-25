@@ -703,7 +703,7 @@ internal object TextFlattening {
         }
         return TextPathPlacement(
             path = svgPath.d,
-            pathTransform = svgPath.transform,
+            pathTransform = ctmOf(svgPath, doc.root.viewBox),
             startOffset = startOffset,
         )
     }

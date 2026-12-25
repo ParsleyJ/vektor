@@ -263,6 +263,7 @@ internal object MaskProjection {
         scope: ProjectionScope,
     ): List<Renderable> =
         maskNode.children.mapNotNull { child ->
-            scope.lower(child.withTransform(contentCtm * child.transform), nextVisited, ProjectionMode.Rendered)
+            val placed = child.withFoldedOrigin(scope.rootViewBox)
+            scope.lower(placed.withTransform(contentCtm * placed.transform), nextVisited, ProjectionMode.Rendered)
         }
 }

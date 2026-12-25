@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.internal.domain.issueValue
@@ -251,7 +252,7 @@ internal class InliningExpandUses : ExpandUses {
         val outerTransform = use.transform * Affine.translate(use.x, use.y)
         return when (target) {
             is SvgGraphic -> {
-                inlineShape(use, target, outerTransform)
+                inlineShape(use, target, outerTransform, doc.root.viewBox)
             }
 
             is SvgG -> {
@@ -337,7 +338,7 @@ internal class InliningExpandUses : ExpandUses {
                     }
 
                     is SvgGraphic -> {
-                        inlineShape(use, expanded, outerTransform)
+                        inlineShape(use, expanded, outerTransform, doc.root.viewBox)
                     }
 
                     is SvgG,
@@ -417,21 +418,26 @@ internal class InliningExpandUses : ExpandUses {
      * Inline a graphics-leaf target: the clone carries the use's
      * NodeId, the fully composed transform (`outerTransform` over the
      * target's own), and the use's style folded under the graphic's own
-     * ([foldUseLayer]). Total over [SvgGraphic] — no unreachable arms.
+     * ([foldUseLayer]). Each transform turns around its own origin, so
+     * both origins are folded into the transform. Total over [SvgGraphic]
+     * — no unreachable arms.
      */
     private fun inlineShape(
         use: SvgUse,
         target: SvgGraphic,
         outerTransform: Affine,
-    ): SvgGraphic =
-        when (target) {
+        viewBox: Rect?,
+    ): SvgGraphic {
+        val transform = pivotedCtm(use.style, outerTransform, viewBox) * pivotedCtm(target.style, target.transform, viewBox)
+        val style = target.style.foldUseLayer(use.style).withoutTransformOrigin()
+        return when (target) {
             is SvgCircle -> {
                 target.copy(
                     nodeId = use.nodeId,
                     id = use.id,
                     data = use.data,
-                    transform = outerTransform * target.transform,
-                    style = target.style.foldUseLayer(use.style),
+                    transform = transform,
+                    style = style,
                 )
             }
 
@@ -440,8 +446,8 @@ internal class InliningExpandUses : ExpandUses {
                     nodeId = use.nodeId,
                     id = use.id,
                     data = use.data,
-                    transform = outerTransform * target.transform,
-                    style = target.style.foldUseLayer(use.style),
+                    transform = transform,
+                    style = style,
                 )
             }
 
@@ -450,8 +456,8 @@ internal class InliningExpandUses : ExpandUses {
                     nodeId = use.nodeId,
                     id = use.id,
                     data = use.data,
-                    transform = outerTransform * target.transform,
-                    style = target.style.foldUseLayer(use.style),
+                    transform = transform,
+                    style = style,
                 )
             }
 
@@ -460,8 +466,8 @@ internal class InliningExpandUses : ExpandUses {
                     nodeId = use.nodeId,
                     id = use.id,
                     data = use.data,
-                    transform = outerTransform * target.transform,
-                    style = target.style.foldUseLayer(use.style),
+                    transform = transform,
+                    style = style,
                 )
             }
 
@@ -470,8 +476,8 @@ internal class InliningExpandUses : ExpandUses {
                     nodeId = use.nodeId,
                     id = use.id,
                     data = use.data,
-                    transform = outerTransform * target.transform,
-                    style = target.style.foldUseLayer(use.style),
+                    transform = transform,
+                    style = style,
                 )
             }
 
@@ -480,8 +486,8 @@ internal class InliningExpandUses : ExpandUses {
                     nodeId = use.nodeId,
                     id = use.id,
                     data = use.data,
-                    transform = outerTransform * target.transform,
-                    style = target.style.foldUseLayer(use.style),
+                    transform = transform,
+                    style = style,
                 )
             }
 
@@ -490,8 +496,8 @@ internal class InliningExpandUses : ExpandUses {
                     nodeId = use.nodeId,
                     id = use.id,
                     data = use.data,
-                    transform = outerTransform * target.transform,
-                    style = target.style.foldUseLayer(use.style),
+                    transform = transform,
+                    style = style,
                 )
             }
 
@@ -500,8 +506,8 @@ internal class InliningExpandUses : ExpandUses {
                     nodeId = use.nodeId,
                     id = use.id,
                     data = use.data,
-                    transform = outerTransform * target.transform,
-                    style = target.style.foldUseLayer(use.style),
+                    transform = transform,
+                    style = style,
                 )
             }
 
@@ -510,11 +516,12 @@ internal class InliningExpandUses : ExpandUses {
                     nodeId = use.nodeId,
                     id = use.id,
                     data = use.data,
-                    transform = outerTransform * target.transform,
-                    style = target.style.foldUseLayer(use.style),
+                    transform = transform,
+                    style = style,
                 )
             }
         }
+    }
 
     /**
      * The symbol's viewport box: the use's declared `width`/`height`,
