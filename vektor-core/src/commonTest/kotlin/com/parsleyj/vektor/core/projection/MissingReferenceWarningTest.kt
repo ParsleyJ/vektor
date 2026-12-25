@@ -1,0 +1,42 @@
+package com.parsleyj.vektor.core.projection
+
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.MaskValue
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.testsupport.svgDocOf
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** A clip path, mask or marker that is not in the document is left out with one warning for each use. */
+class MissingReferenceWarningTest {
+    @Test
+    fun aMissingReferenceIsReported() {
+        for (entry in STYLES) {
+            assertEquals(listOf(messageFor(entry.key)), messagesOf(entry.value), entry.key)
+        }
+    }
+
+    private fun messagesOf(style: Style): List<String> {
+        val issues = mutableListOf<SvgIssue>()
+        val line = Build.line(x1 = 0f, y1 = 0f, x2 = 9f, y2 = 9f, style = style)
+        // The rect has the id: the reference finds an element, but not one of the kind it needs.
+        val doc = svgDocOf(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "x"), Build.g(children = persistentListOf(line)))
+        VektorPipeline.renderTree(doc, onIssue = { issue -> issues += issue })
+        return issues.map { issue -> issue.message }
+    }
+}
+
+private fun messageFor(property: String): String = "$property reference url(#x) could not be resolved; element renders without it"
+
+private val STYLES =
+    mapOf(
+        "clip-path" to Style(clipPath = ClipPathValue.Ref("x")),
+        "mask" to Style(mask = MaskValue.Ref("x")),
+        "marker-start" to Style(markerStart = "x"),
+        "marker-mid" to Style(markerMid = "x"),
+        "marker-end" to Style(markerEnd = "x"),
+    )
