@@ -658,7 +658,7 @@ internal class ParseContext(
         if (lengths.size < tokens.size) {
             recordIssue(
                 Severity.Warning,
-                "could not parse $name=\"${pull.attribute(name).orEmpty().issueValue()}\"; using the first ${lengths.size} value(s)",
+                "could not parse ${quoted(name)}; using the first ${lengths.size} value(s)",
                 source = currentLoc(),
             )
         }
@@ -709,10 +709,9 @@ internal class ParseContext(
         value: Float,
     ) {
         if (value < 0f) {
-            val quoted = pull.attribute(name)?.let { """$name="${it.issueValue()}"""" } ?: name
             recordIssue(
                 Severity.Warning,
-                "negative $quoted; element will not render",
+                "negative ${quoted(name)}; element will not render",
                 source = currentLoc(),
             )
         }
@@ -931,6 +930,9 @@ internal class ParseContext(
         }
     }
 
+    /** The attribute [name] and its text as a warning quotes them; the name alone when it is not there. */
+    private fun quoted(name: String): String = pull.attribute(name)?.let { """$name="${it.issueValue()}"""" } ?: name
+
     private fun viewportLength(axis: ViewportAxis): Float? =
         currentViewport()?.let { viewport ->
             when (axis) {
@@ -950,14 +952,14 @@ internal class ParseContext(
         if (resolved.size < lengths.size) {
             recordIssue(
                 Severity.Warning,
-                "$name=\"${pull.attribute(name).orEmpty().issueValue()}\" needs a viewport size, which the document does not give; treating as unset",
+                "${quoted(name)} needs a viewport size, which the document does not give; treating as unset",
                 source = currentLoc(),
             )
         }
         if (resolved.any { it.unit == LengthUnit.EM || it.unit == LengthUnit.EX }) {
             recordIssue(
                 Severity.Warning,
-                "$name=\"${pull.attribute(name).orEmpty().issueValue()}\" is measured with the default font size, not the one of the element",
+                "${quoted(name)} is measured with the default font size, not the one of the element",
                 source = currentLoc(),
             )
         }
