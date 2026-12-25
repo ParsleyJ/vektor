@@ -32,6 +32,7 @@ private const val ANGLE_UNIT_RAD: String = "rad"
 private const val ANGLE_UNIT_TURN: String = "turn"
 private const val ANGLE_UNIT_GRAD: String = "grad"
 private const val PERCENT_SUFFIX: String = "%"
+private const val NUMBER_CHARACTERS: String = "0123456789+-.eE"
 private const val ARGUMENT_WHITESPACE_PATTERN: String = "\\s+"
 private val ARGUMENT_WHITESPACE: Regex = Regex(ARGUMENT_WHITESPACE_PATTERN)
 private const val ALPHA_ARG_INDEX: Int = 3
@@ -182,25 +183,41 @@ internal fun parseFunctionArgs(
     }
 }
 
+/** [text] as a finite CSS number; `toFloatOrNull` alone also accepts `1f`, `0x1p3` and, as infinity, `1e999`. */
+private fun parseNumber(text: String): Float? =
+    if (text.trim().all { it in NUMBER_CHARACTERS }) {
+        finiteOrNull(text.toFloatOrNull())
+    } else {
+        null
+    }
+
+// A Float on JS keeps double precision, so judge the 32-bit value.
+private fun finiteOrNull(value: Float?): Float? =
+    if (value != null && Float.fromBits(value.toRawBits()).isFinite()) {
+        value
+    } else {
+        null
+    }
+
 internal fun parseColorChannel(arg: String): Float? =
     if (arg.endsWith(PERCENT_SUFFIX)) {
-        arg.dropLast(1).toFloatOrNull()?.let { it / PERCENT_SCALE }
+        parsePercent(arg)
     } else {
-        arg.toFloatOrNull()?.let { it / CHANNEL_MAX }
+        parseNumber(arg)?.let { it / CHANNEL_MAX }
     }
 
 internal fun parseAlpha(arg: String): Float? =
     if (arg.endsWith(PERCENT_SUFFIX)) {
-        arg.dropLast(1).toFloatOrNull()?.let { it / PERCENT_SCALE }
+        parsePercent(arg)
     } else {
-        arg.toFloatOrNull()
+        parseNumber(arg)
     }
 
 internal fun parsePercent(arg: String): Float? {
     if (!arg.endsWith(PERCENT_SUFFIX)) {
         return null
     }
-    return arg.dropLast(1).toFloatOrNull()?.let { it / PERCENT_SCALE }
+    return parseNumber(arg.dropLast(1))?.let { it / PERCENT_SCALE }
 }
 
 internal fun parseHue(arg: String): Float? {
@@ -208,17 +225,19 @@ internal fun parseHue(arg: String): Float? {
         when {
             arg.endsWith(ANGLE_UNIT_DEG) -> arg.removeSuffix(ANGLE_UNIT_DEG)
 
-            arg.endsWith(ANGLE_UNIT_RAD) -> return arg.removeSuffix(ANGLE_UNIT_RAD).toFloatOrNull()?.let {
-                it * DEGREES_PER_HALF_TURN / kotlin.math.PI.toFloat()
+            arg.endsWith(ANGLE_UNIT_RAD) -> return parseNumber(arg.removeSuffix(ANGLE_UNIT_RAD))?.let {
+                finiteOrNull(it * DEGREES_PER_HALF_TURN / kotlin.math.PI.toFloat())
             }
 
-            arg.endsWith(ANGLE_UNIT_TURN) -> return arg.removeSuffix(ANGLE_UNIT_TURN).toFloatOrNull()?.let { it * DEGREES_PER_TURN }
+            arg.endsWith(ANGLE_UNIT_TURN) -> return parseNumber(arg.removeSuffix(ANGLE_UNIT_TURN))?.let {
+                finiteOrNull(it * DEGREES_PER_TURN)
+            }
 
-            arg.endsWith(ANGLE_UNIT_GRAD) -> return arg.removeSuffix(ANGLE_UNIT_GRAD).toFloatOrNull()?.let { it * DEGREES_PER_GRAD }
+            arg.endsWith(ANGLE_UNIT_GRAD) -> return parseNumber(arg.removeSuffix(ANGLE_UNIT_GRAD))?.let { it * DEGREES_PER_GRAD }
 
             else -> arg
         }
-    return numStr.toFloatOrNull()
+    return parseNumber(numStr)
 }
 
 private data class Rgb(

@@ -345,7 +345,7 @@ Every production field-level `var`, mutable collection, lock or cache outside a 
 | Owner (file:line) | Members | Category | Lifetime |
 | --- | --- | --- | --- |
 | `DocumentScope`, `ContainerScope`, `TextScope`, `GradientScope` (`build/BuildDsl.kt:39,92,132,179`); `PathScope` (`build/PathBuild.kt:33`); `TransformScope` (`build/TransformBuild.kt:11`); `StyleScope` (`build/StyleBuild.kt:24`) | one var or list each | scratch | One DSL block |
-| `CharCursor` (`parser/internal/inbound/svg/xml/CharCursor.kt:18`), `SpecificityAccumulator` (`CssCascade.kt:52`), `StyleCascadeFolder` (`CssCascade.kt:315`), `SelectorScanner` (`CssStyleSheet.kt:397`), `StopStyleAccumulator` (`GradientPatternHandlers.kt:282`), `SolidColorStyleAccumulator` (`GradientPatternHandlers.kt:356`) | vars | scratch | Per parse / selector / element |
+| `CharCursor` (`parser/internal/inbound/svg/xml/CharCursor.kt:10`), `SpecificityAccumulator` (`CssCascade.kt:52`), `StyleCascadeFolder` (`CssCascade.kt:315`), `SelectorScanner` (`CssStyleSheet.kt:397`), `StopStyleAccumulator` (`GradientPatternHandlers.kt:282`), `SolidColorStyleAccumulator` (`GradientPatternHandlers.kt:356`) | vars | scratch | Per parse / selector / element |
 | `ParseContext` (`parser/internal/inbound/svg/handlers/ParseContext.kt:107`) | 121, 128, 131, 132, 144, 145, 164, 175-177 | scratch | One per `SvgParser` (per document) |
 | `XmlPull` (`parser/internal/inbound/svg/xml/XmlPull.kt:59`) | 62-108 | scratch | Per parse |
 

@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
 import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.parser.internal.inbound.svg.xml.CharCursor
 import kotlin.math.PI
 
 private const val MATRIX_ARGUMENT_COUNT = 6
@@ -9,7 +8,6 @@ private const val MATRIX_D_INDEX = 3
 private const val MATRIX_TRANSLATE_X_INDEX = 4
 private const val MATRIX_TRANSLATE_Y_INDEX = 5
 private const val ROTATE_ABOUT_POINT_ARGUMENT_COUNT = 3
-private const val NUMBER_SIGN_DECIMAL_AND_EXPONENT = "+-.eE"
 
 /**
  * Parse the SVG `transform=` attribute mini-language into a single
@@ -17,7 +15,9 @@ private const val NUMBER_SIGN_DECIMAL_AND_EXPONENT = "+-.eE"
  *
  * Grammar (SVG 1.1 §7.6 / SVG2): a comma-wsp separated list of
  * `matrix(6) | translate(1|2) | scale(1|2) | rotate(1|3) | skewX(1) |
- * skewY(1)` calls. Function names are case-sensitive; angles are in
+ * skewY(1)` calls. Arguments may also be packed as in path data
+ * (`10-20`, `.5.5`): SVG 1.1 asks for a separator, CSS Transforms does
+ * not. Function names are case-sensitive; angles are in
  * degrees (converted to radians here — [Affine] factories take
  * radians). The list composes with the leftmost call outermost:
  * `translate(10) rotate(45)` ≡ `Affine.translate(10,0) * Affine.rotate(…)`,
@@ -143,24 +143,7 @@ private fun degreesToRadians(degrees: Float): Float = degrees / DEGREES_PER_HALF
  */
 private class TransformScanner(
     s: String,
-) : CharCursor(s) {
-    /**
-     * Consume `wsp* [","] wsp*` — the separator between arguments.
-     * Returns `false` when MORE than one comma is found (`"10,,20"` is
-     * malformed). A zero-length separator is accepted.
-     */
-    fun skipCommaWsp(): Boolean {
-        skipWsp()
-        if (!atEnd && s[i] == ',') {
-            i++
-            skipWsp()
-            if (!atEnd && s[i] == ',') {
-                return false
-            }
-        }
-        return true
-    }
-
+) : SvgNumberScanner(s) {
     /** Read a run of ASCII letters — a transform function name. */
     fun readFunctionName(): String? {
         val start = i
@@ -175,43 +158,18 @@ private class TransformScanner(
     }
 
     /**
-     * Read `wsp* number (comma-wsp number)* wsp* ")"`, returning the
-     * argument list. Returns `null` on a malformed number, a missing
-     * closing paren, an empty argument list, or a doubled comma.
+     * Read `wsp* number (comma-wsp? number)* wsp* ")"`, returning the
+     * argument list, or `null` when a number or the closing paren is
+     * missing. A comma must be followed by a number.
      */
     fun readArguments(): List<Float>? {
         val args = mutableListOf<Float>()
         skipWsp()
         while (true) {
-            if (atEnd) {
-                return null
-            }
-            if (s[i] == ')') {
-                i++
-                return args.ifEmpty { null }
-            }
-            val value = readNumber() ?: return null
-            args.add(value)
-            if (!skipCommaWsp()) {
-                return null
+            args.add(readNumber() ?: return null)
+            if (!skipCommaWsp() && consume(')')) {
+                return args
             }
         }
-    }
-
-    /**
-     * Read one float token: the longest run of characters from the SVG
-     * number charset (sign, digits, decimal point, exponent), validated
-     * by [String.toFloatOrNull]. `"10-20"` scans as one token and fails
-     * validation — transform arguments require comma-wsp separation.
-     */
-    private fun readNumber(): Float? {
-        val start = i
-        while (!atEnd && (s[i].isDigit() || s[i] in NUMBER_SIGN_DECIMAL_AND_EXPONENT)) {
-            i++
-        }
-        if (i == start) {
-            return null
-        }
-        return s.substring(start, i).toFloatOrNull()
     }
 }

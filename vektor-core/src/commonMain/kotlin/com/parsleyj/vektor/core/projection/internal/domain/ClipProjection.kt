@@ -195,25 +195,15 @@ internal object ClipProjection {
                         )
                 }
 
-                // Containers, images, and text are invalid inside
-                // <clipPath> as we model it (children are restricted
-                // to shapes) — skipped. A slot-matched clip child is
-                // likewise ignored: a composable cannot contribute clip
-                // geometry, so it lenient-drops like the others.
-                is Container -> {
-                    Unit
-                }
-
-                is ImageLike -> {
-                    Unit
-                }
-
-                is TextLike -> {
-                    Unit
-                }
-
-                is SlotMarker -> {
-                    Unit
+                // Only shapes clip: containers, images and text are skipped
+                // with a warning. A slot-matched clip child is ignored without
+                // one: a composable cannot contribute clip geometry.
+                is Container,
+                is ImageLike,
+                is TextLike,
+                is SlotMarker,
+                -> {
+                    reportSkippedClipChild(child, lowered, refId, scope)
                 }
 
                 null -> {

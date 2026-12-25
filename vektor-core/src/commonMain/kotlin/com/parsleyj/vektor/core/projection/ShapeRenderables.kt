@@ -68,13 +68,13 @@ public data class PathLike(
     val visible: Boolean = true,
     /**
      * Resolved `paint-order`: the sequence in which the renderer paints this
-     * shape's fill, stroke, and markers. Defaults to the canonical
+     * shape's fill and stroke. Defaults to the canonical
      * `FILL, STROKE, MARKERS` order so pre-existing `PathLike(...)` / `copy`
      * / `withCtm` call sites remain source-compatible.
      *
-     * **Known limitation:** the [PaintOrderSlot.MARKERS] arm is inert — markers are
-     * not yet implemented, so that slot paints nothing; only
-     * the relative order of fill and stroke is observable.
+     * The [PaintOrderSlot.MARKERS] slot paints nothing here: a shape with markers
+     * projects to a [Container] that holds the markers as siblings of the shape,
+     * with fill and stroke in two [PathLike]s when the markers come between them.
      */
     val paintOrder: ImmutableList<PaintOrderSlot> =
         persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS),
