@@ -84,6 +84,8 @@ any artifact publishing happen separately.
   colours are now treated like any other unreadable value. One such coordinate used to make
   the whole group around it disappear without a warning, and one such number in a filter
   (`brightness(NaN)`, `<feFuncR slope="NaN">`) used to end drawing with an exception.
+- With `primitiveUnits="objectBoundingBox"`, a point light or a spot light is measured from the
+  corner of the bounding box, no longer from the origin of the drawing.
 - Every number that a filter primitive reads now gives a warning when it is unreadable.
   Before, `feColorMatrix`, `feFuncR`, `feFuncG`, `feFuncB`, `feFuncA`, `feGaussianBlur`,
   `feMorphology`, `feTurbulence` and `feConvolveMatrix` used their defaults in silence. An

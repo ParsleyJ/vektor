@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
 import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
@@ -66,6 +67,12 @@ internal fun primitiveToSpec(
             ctx.bbox.height
         } else {
             1f
+        }
+    val origin =
+        if (obb) {
+            Point(ctx.bbox.x, ctx.bbox.y)
+        } else {
+            Point(0f, 0f)
         }
     val fDiag =
         if (obb) {
@@ -186,7 +193,7 @@ internal fun primitiveToSpec(
                     surfaceScale = primitive.surfaceScale,
                     diffuseConstant = primitive.diffuseConstant,
                     lightingColor = primitive.lightingColor,
-                    light = scaleLight(light, fx, fy, fDiag),
+                    light = scaleLight(light, origin, fx, fy, fDiag),
                 )
             }
         }
@@ -208,7 +215,7 @@ internal fun primitiveToSpec(
                     specularConstant = primitive.specularConstant,
                     specularExponent = primitive.specularExponent.coerceAtMost(MAX_SPECULAR_EXPONENT),
                     lightingColor = primitive.lightingColor,
-                    light = scaleLight(light, fx, fy, fDiag),
+                    light = scaleLight(light, origin, fx, fy, fDiag),
                 )
             }
         }
@@ -296,13 +303,14 @@ private fun imageToSpec(
 }
 
 /**
- * Scale a light source's user-space positions for
- * `primitiveUnits="objectBoundingBox"`: x by the bbox
- * width, y by its height, z by the spec diagonal. [LightSource.Distant]
- * is angles-only and passes through.
+ * The position of a light source in user space for
+ * `primitiveUnits="objectBoundingBox"`: x and y are fractions of the bounding
+ * box, from its corner; z is a length, scaled by the spec diagonal.
+ * [LightSource.Distant] is angles-only and passes through.
  */
 private fun scaleLight(
     light: LightSource,
+    origin: Point,
     fx: Float,
     fy: Float,
     fDiag: Float,
@@ -314,19 +322,19 @@ private fun scaleLight(
 
         is LightSource.Point -> {
             LightSource.Point(
-                (light.x * fx).drawableCoordinate(),
-                (light.y * fy).drawableCoordinate(),
+                (origin.x + light.x * fx).drawableCoordinate(),
+                (origin.y + light.y * fy).drawableCoordinate(),
                 (light.z * fDiag).drawableCoordinate(),
             )
         }
 
         is LightSource.Spot -> {
             light.copy(
-                x = (light.x * fx).drawableCoordinate(),
-                y = (light.y * fy).drawableCoordinate(),
+                x = (origin.x + light.x * fx).drawableCoordinate(),
+                y = (origin.y + light.y * fy).drawableCoordinate(),
                 z = (light.z * fDiag).drawableCoordinate(),
-                pointsAtX = (light.pointsAtX * fx).drawableCoordinate(),
-                pointsAtY = (light.pointsAtY * fy).drawableCoordinate(),
+                pointsAtX = (origin.x + light.pointsAtX * fx).drawableCoordinate(),
+                pointsAtY = (origin.y + light.pointsAtY * fy).drawableCoordinate(),
                 pointsAtZ = (light.pointsAtZ * fDiag).drawableCoordinate(),
             )
         }
