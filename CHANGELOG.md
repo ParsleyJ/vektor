@@ -144,6 +144,19 @@ any artifact publishing happen separately.
 - `overflow` from a `<style>` rule decides whether a nested `<svg>` clips its content.
 - Text, images and groups in a `<clipPath>` are still skipped, now with one warning for each
   of them that names the element and the clip.
+- Coordinates and stroke lengths (`stroke-width`, `stroke-dasharray`, `stroke-dashoffset`) now read
+  `mm`, `cm`, `in`, `pt` and `pc`, at 96 user units per inch. A shape with `x="10mm"` used to be drawn
+  at 0, and one with `width="10mm"` not at all, both without a warning.
+- `<use>` and `<image>` now read units and percentages in `x`, `y`, `width` and `height`, such as
+  `<image width="100%">`. Before, only bare numbers counted.
+- `x`, `y`, `dx` and `dy` of text now read units, `px` included, and percentages. Before, `x="10px"`
+  counted as 0 without a warning. A list with an unreadable value still keeps the values before it, now
+  with a warning.
+- `em` and `ex` in coordinates count as if the font size were 16, with a warning. Before, they counted
+  as unset, without one.
+- A percentage in a document without a `viewBox` or a size still counts as unset, now with a warning.
+- Units may be written in upper case, such as `10MM`. A space before the unit, as in `10 mm`, now makes
+  the length unreadable, and so does a unit after `stroke-miterlimit`, both as in browsers.
 
 ### Added — core capabilities
 

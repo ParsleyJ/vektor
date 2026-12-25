@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
 import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParser
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumber
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseAbsoluteLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPaint
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
 
@@ -11,7 +11,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
  *
  * Carries no opinion about whether [property] is a known name or [value] is
  * well-formed; both are passed directly to the per-property coercion
- * functions (e.g. [parseSvgPaint], [parseSvgNumber]).
+ * functions (e.g. [parseSvgPaint], [parseAbsoluteLength]).
  */
 internal data class StyleDeclaration(
     val property: String,

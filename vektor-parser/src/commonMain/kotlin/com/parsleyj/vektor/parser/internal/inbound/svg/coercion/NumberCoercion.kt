@@ -13,8 +13,8 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.CharCursor
 // An attribute-level numeric value parses through exactly ONE of these, picked
 // by the grammar the attribute accepts — do not add another float parser:
 //   * parseSvgFloat   — bare `<number>`, no units (filter-primitive numerics).
-//   * parseSvgNumber  — `<number>` with the `px` alias only (geometry
-//                       presentation attributes).
+//   * parseAbsoluteLength — `<length>` in user units, without `%`/`em`/`ex`
+//                       (stroke lengths, geometry in style sheets).
 //   * parseSvgLength  — full `<length>` with units (%/px/pt/pc/mm/cm/in/em/ex).
 //   * parseSvgOpacity — `<alpha-value>`: number or percentage, clamped [0, 1].
 //   * parseSvgAngle   — bare degrees or a number with deg/rad/grad/turn.
@@ -126,8 +126,8 @@ private fun parseNumberToken(token: String): Float? {
  *
  * Used for the unitless numeric attributes (filter-primitive scalars such as
  * `stdDeviation`, `surfaceScale`, `k1..k4`, light-source coordinates). For
- * the `px`-alias form use [parseSvgNumber]; for full units use
- * [parseSvgLength]. See the tier map above.
+ * lengths use [parseAbsoluteLength] or [parseSvgLength]. See the tier map
+ * above.
  */
 internal fun parseSvgFloat(raw: String): Float? = parseNumberToken(raw.trim())
 
@@ -152,23 +152,32 @@ private const val ANGLE_UNIT_DEG: String = "deg"
 private const val ANGLE_UNIT_RAD: String = "rad"
 private const val ANGLE_UNIT_GRAD: String = "grad"
 private const val ANGLE_UNIT_TURN: String = "turn"
-private const val PX_SUFFIX = "px"
 
 /**
- * Parse a presentation-attribute number that may carry a `px` suffix.
+ * Parse a length whose size needs neither a font nor a viewport, in user
+ * units: a bare number, `px` or a physical unit at 96 per inch.
  *
- * Accepts a plain float (`"3"`, `"-1.5"`, `"0.25"`) or the same with a
- * trailing `px` (`"3px"`) — `px` is treated as a 1:1 user-unit alias.
- * Any other unit (`em`, `%`, `pt`, …) → `null`; the caller warns and
- * leaves the attribute unset.
- *
- * Distinct from [parseSvgFloat] (bare numbers only) and [parseSvgLength]
- * (full unit grammar) — see the tier map above [parseSvgFloat].
- *
- * @return the value in user units, or `null` if unparseable or an
- *   unsupported unit suffix is present.
+ * `em`, `ex`, `%` and anything unreadable → `null`; the caller warns and
+ * leaves the attribute unset. See the tier map above.
  */
-internal fun parseSvgNumber(raw: String): Float? = parseNumberToken(raw.trim().removeSuffix(PX_SUFFIX))
+internal fun parseAbsoluteLength(raw: String): Float? {
+    val length = parseSvgLength(raw) ?: return null
+    return when (length.unit) {
+        LengthUnit.USER,
+        LengthUnit.PX,
+        LengthUnit.PT,
+        LengthUnit.PC,
+        LengthUnit.MM,
+        LengthUnit.CM,
+        LengthUnit.IN,
+        -> length.resolve(DEFAULT_LENGTH_CONTEXT)
+
+        LengthUnit.EM,
+        LengthUnit.EX,
+        LengthUnit.PERCENT,
+        -> null
+    }
+}
 
 /**
  * Parse an opacity-valued attribute (`fill-opacity`, `stroke-opacity`,
@@ -237,21 +246,11 @@ private fun splitAngleUnit(s: String): Pair<String, String> {
     return s.substring(0, unitStart) to s.substring(unitStart)
 }
 
-/**
- * SVG `<length>` unit suffixes paired with their [LengthUnit], in
- * match order. Iterated by [parseSvgLength]; the first suffix that the
- * trimmed value ends with wins. A bare number (no suffix) is
- * [LengthUnit.USER].
- *
- * The order is load-bearing: matching is a first-`endsWith`-wins scan,
- * so do not reorder the entries or convert this to a `Map`. A `Map`
- * cannot express suffix matching (lookup is by key equality, not
- * suffix), and reordering changes which suffix wins for any value whose
- * tail matches more than one entry.
- */
-private val LENGTH_UNITS: List<Pair<String, LengthUnit>> =
-    listOf(
-        "%" to LengthUnit.PERCENT,
+/** The unit suffixes of an SVG `<length>`, in lower case. */
+private val LENGTH_UNITS: Map<String, LengthUnit> =
+    mapOf(
+        "" to LengthUnit.USER,
+        PERCENT_SUFFIX to LengthUnit.PERCENT,
         "px" to LengthUnit.PX,
         "pt" to LengthUnit.PT,
         "pc" to LengthUnit.PC,
@@ -262,45 +261,37 @@ private val LENGTH_UNITS: List<Pair<String, LengthUnit>> =
         "ex" to LengthUnit.EX,
     )
 
-private val DEFAULT_LENGTH_CONTEXT = LengthContext(viewportRefLength = DEFAULT_FONT_SIZE, fontSize = DEFAULT_FONT_SIZE)
+/** Sizes for a length read where the font and the viewport of its element aren't known. */
+private val DEFAULT_LENGTH_CONTEXT =
+    LengthContext(viewportRefLength = DEFAULT_FONT_SIZE, fontSize = DEFAULT_FONT_SIZE)
 
 /**
- * Parse an SVG `<length>` value: a number with an optional unit
- * suffix (`%`, `px`, `pt`, `pc`, `mm`, `cm`, `in`, `em`, `ex`). A bare
- * number is a user-space coordinate. Returns `null` on anything else, and
- * on a length too large to hold in user units (`1e38in`), taking the default
- * font size for `em` and `ex`. A larger font or viewport can still overflow later.
+ * Parse an SVG `<length>` value: a number and, directly after it, an
+ * optional unit (`%`, `px`, `pt`, `pc`, `mm`, `cm`, `in`, `em`, `ex`) in
+ * lower or upper case. A bare number is a user-space coordinate. Returns
+ * `null` on anything else, a space before the unit included, as browsers do,
+ * and on a length too large to hold in user units (`1e38in`), taking the
+ * default font size for `em`/`ex` and leaving a percentage to its caller.
  *
- * The widest tier of the number parsers — see the tier map above
- * [parseSvgFloat]; use the narrower [parseSvgNumber] / [parseSvgFloat]
- * when the attribute's grammar does not admit units.
+ * Use the narrower [parseAbsoluteLength] / [parseSvgFloat] when the grammar
+ * excludes units — see the tier map above.
  */
 internal fun parseSvgLength(raw: String): Length? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty()) {
-        return null
+    val unitStart = trimmed.indexOfLast { it.isDigit() || it == '.' } + 1
+    val unit = LENGTH_UNITS[trimmed.substring(unitStart).lowercase()] ?: return null
+    val number = parseNumberToken(trimmed.substring(0, unitStart)) ?: return null
+    val length = Length(number, unit)
+    return if (finiteOrNull(length.resolve(DEFAULT_LENGTH_CONTEXT)) == null) {
+        null
+    } else {
+        length
     }
-    for (entry in LENGTH_UNITS) {
-        val suffix = entry.first
-        val unit = entry.second
-        if (trimmed.endsWith(suffix)) {
-            val num = parseSvgFloat(trimmed.dropLast(suffix.length)) ?: return null
-            val length = Length(num, unit)
-            return if (finiteOrNull(length.resolve(DEFAULT_LENGTH_CONTEXT)) == null) {
-                null
-            } else {
-                length
-            }
-        }
-    }
-    val num = parseNumberToken(trimmed) ?: return null
-    return Length(num, LengthUnit.USER)
 }
 
 /**
- * First number of a whitespace/comma-separated list — `<text>`/`<tspan>`
- * x/y/dx/dy accept LISTS (per-glyph positioning); the parser honours the first
- * value only.
+ * First number of a whitespace/comma-separated list, for the filter
+ * attributes that take one or two numbers and are read as one.
  */
 internal fun parseSvgFirstNumber(raw: String): Float? =
     raw
@@ -311,7 +302,7 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
 
 /**
  * Full whitespace/comma-separated number list — `<text>`/`<tspan>`
- * `x`/`y`/`dx`/`dy`/`rotate` per-character lists. Parsing stops
+ * `rotate` per-character list. Parsing stops
  * at the first unparseable token (best-effort prefix, mirroring SVG's
  * error-recovery for list attributes); an empty/blank attribute yields an
  * empty list. The first entry always agrees with [parseSvgFirstNumber].

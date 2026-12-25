@@ -28,7 +28,7 @@ internal const val PARSER_DOMAIN_PATH: String =
 
 private const val DOMAIN_KEY_PREFIX: String = "domain/"
 
-private val attributeReaders: Set<String> = setOf("readAttr", "readCoordAttr", "readLengthAttr", "warnIfNegative")
+private val attributeReaders: Set<String> = setOf("readAttr", "readCoordAttr", "readCoordListAttr", "readLengthAttr", "warnIfNegative")
 
 // Inline the wire name at direct XML reads; defaults, values and computed names are still checked.
 private val attributeFiles: Set<String> =
@@ -282,7 +282,7 @@ private fun isParserDataRow(
         }
 
         "coercion/NumberCoercion/LENGTH_UNITS" -> {
-            table.calleeExpression?.text == "listOf" && pair?.left == literal &&
+            table.calleeExpression?.text == "mapOf" && pair?.left == literal &&
                 pair.operationReference.text == "to" && pair.right?.text?.startsWith("LengthUnit.") == true
         }
 

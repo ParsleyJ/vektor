@@ -19,7 +19,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 private const val FILTER_FUNCTION_PATTERN = """([\w-]+)\(([^)]*)\)"""
-private const val CSS_REFERENCE_DPI = 96f
 private const val DROP_SHADOW_LENGTHS_WITH_BLUR = 3
 private const val GRAYSCALE_FUNCTION = "grayscale"
 private const val SEPIA_FUNCTION = "sepia"
@@ -405,12 +404,12 @@ private fun parseDropShadowColor(tokens: List<String>): Color.Resolved {
 // ---------------------------------------------------------------------------
 
 /**
- * A [LengthContext] at 96 dpi with zero viewport-reference length and zero
+ * A [LengthContext] with zero viewport-reference length and zero
  * font size, used to resolve physical units (mm, cm, in, pt, pc) for
  * CSS filter-function length arguments where no layout context is available.
  * Relative units (`em`, `ex`, `%`) resolve to 0 against this context.
  */
-private val FILTER_LENGTH_CTX = LengthContext(viewportRefLength = 0f, fontSize = 0f, dpi = CSS_REFERENCE_DPI)
+private val FILTER_LENGTH_CTX = LengthContext(viewportRefLength = 0f, fontSize = 0f)
 
 /**
  * Parse a CSS `<length>` token to user units at 96 dpi.
