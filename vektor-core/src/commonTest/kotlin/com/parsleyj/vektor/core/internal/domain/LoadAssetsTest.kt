@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
@@ -91,15 +90,18 @@ class LoadAssetsTest {
         }
 
     @Test
-    fun `a failed read rethrows the source's exception`() =
+    fun `a failed read leaves its image unresolved and the warning says why`() =
         runTest {
-            val failure = IllegalStateException("disk gone")
-            val source = AssetSource { flowOf(AssetRead.Failed(failure)) }
-            val thrown =
-                assertFailsWith<IllegalStateException> {
-                    LoadAssets()(documentWith("a.png", "tile.png", "fe.png", "b.png"), source, FakeCodec()) {}
-                }
-            assertSame(failure, thrown)
+            val source = AssetSource { flowOf(AssetRead.Failed(IllegalStateException("disk gone"))) }
+            assertEquals(
+                listOf(
+                    "image href 'a.png' did not resolve (disk gone); leaving unresolved",
+                    "image href 'b.png' did not resolve (disk gone); leaving unresolved",
+                    "image href 'tile.png' did not resolve (disk gone); leaving unresolved",
+                    "feImage href 'fe.png' did not resolve (disk gone); primitive disabled",
+                ),
+                warningsOf(documentWith("a.png", "tile.png", "fe.png", "b.png"), source),
+            )
         }
 
     @Test
@@ -127,40 +129,36 @@ class LoadAssetsTest {
     @Test
     fun `a first failure wins over a later throw of the source`() =
         runTest {
-            val failure = IllegalStateException("disk gone")
             val source =
                 AssetSource {
                     flow {
-                        emit(AssetRead.Failed(failure))
+                        emit(AssetRead.Failed(IllegalStateException("disk gone")))
                         throw IllegalArgumentException("after the first read")
                     }
                 }
-            val thrown =
-                assertFailsWith<IllegalStateException> {
-                    LoadAssets()(singleImage(), source, FakeCodec()) {}
-                }
-            assertSame(failure, thrown)
+            assertEquals(
+                listOf("image href 'a.png' did not resolve (disk gone); leaving unresolved"),
+                warningsOf(singleImage(), source),
+            )
         }
 
     @Test
-    fun `a cancellation of the source before any read keeps its identity`() =
+    fun `a cancellation of the source is a failed read while the load is active`() =
         runTest {
-            val cancellation = CancellationException("source cancelled")
-            val source = AssetSource { flow<AssetRead> { throw cancellation } }
-            val thrown =
-                assertFailsWith<CancellationException> {
-                    LoadAssets()(singleImage(), source, FakeCodec()) {}
-                }
-            assertSame(cancellation, thrown)
+            val source = AssetSource { flow<AssetRead> { throw CancellationException("source cancelled") } }
+            assertEquals(
+                listOf("image href 'a.png' did not resolve (source cancelled); leaving unresolved"),
+                warningsOf(singleImage(), source),
+            )
         }
 
     @Test
-    fun `a source that completes without a read fails as first does`() =
+    fun `a source that completes without a read is a failed read`() =
         runTest {
-            val source = AssetSource { emptyFlow() }
-            assertFailsWith<NoSuchElementException> {
-                LoadAssets()(singleImage(), source, FakeCodec()) {}
-            }
+            assertEquals(
+                listOf("image href 'a.png' did not resolve (Expected at least one element); leaving unresolved"),
+                warningsOf(singleImage(), AssetSource { emptyFlow() }),
+            )
         }
 
     @Test
@@ -169,6 +167,15 @@ class LoadAssetsTest {
             val doc = SvgDocument.fromRoot(Build.svg(viewBox = null, children = persistentListOf()))
             assertSame(doc, LoadAssets()(doc, FakeSource(found = emptySet()), FakeCodec()) {})
         }
+
+    private suspend fun warningsOf(
+        doc: SvgDocument,
+        source: AssetSource,
+    ): List<String> {
+        val issues = mutableListOf<SvgIssue>()
+        LoadAssets()(doc, source, FakeCodec()) { issues += it }
+        return issues.map { it.message }
+    }
 
     private fun singleImage(): SvgDocument =
         SvgDocument.fromRoot(

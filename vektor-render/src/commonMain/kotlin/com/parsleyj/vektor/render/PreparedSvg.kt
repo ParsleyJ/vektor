@@ -39,8 +39,8 @@ public class PreparedSvg internal constructor(
     // headless rasterize adoption that consumes it is a FOLLOW-UP.
     internal val resolved: SvgDocument,
     /**
-     * True when loading rasterized at least one nested-SVG `<image>`, so the
-     * [tree] holds bitmaps drawn with the `fontResolver` given to
+     * True when loading rasterized at least one nested-SVG `<image>`, or failed
+     * while doing so: the [tree] then depends on the `fontResolver` given to
      * [VektorRasterizer.prepareSvg]. Only then does a resolver change need a new
      * [VektorRasterizer.prepareSvg]; otherwise the resolver acts at draw time alone.
      */

@@ -1,7 +1,7 @@
-public final class com/parsleyj/vektor/compose/ComposableSingletons$SlotKt {
-	public static final field INSTANCE Lcom/parsleyj/vektor/compose/ComposableSingletons$SlotKt;
+public final class com/parsleyj/vektor/compose/ComposableSingletons$VektorKt {
+	public static final field INSTANCE Lcom/parsleyj/vektor/compose/ComposableSingletons$VektorKt;
 	public fun <init> ()V
-	public final fun getLambda$1080829931$com_parsleyj_vektor_compose ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-341562354$com_parsleyj_vektor_compose ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/parsleyj/vektor/compose/ContentFitKt {

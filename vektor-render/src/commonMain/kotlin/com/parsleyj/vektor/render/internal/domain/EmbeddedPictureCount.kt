@@ -30,12 +30,16 @@ private const val BYTES_PER_ELEMENT: Int = 64
  *
  * [limit] is the number of elements that each picture may create, and all of
  * them together. When they create more, one Error goes to [onIssue] and the
- * later ones are not drawn.
+ * later ones are not drawn. [onLoadFailure] gets the warning for each image
+ * inside the pictures whose loading threw.
  */
 internal class EmbeddedPictureCount(
     public val limit: Int = DEFAULT_MAX_CREATED_ELEMENTS,
     private val onIssue: (SvgIssue) -> Unit = {},
+    private val onLoadFailure: (SvgIssue) -> Unit = onIssue,
 ) : DocumentProjectionCache {
+    override val keepsTrees: Boolean = false
+
     private val payloads = mutableSetOf<Int>()
     private val errors = mutableSetOf<String>()
     private var createdElements = 0L
@@ -53,6 +57,11 @@ internal class EmbeddedPictureCount(
         if (issue.severity == Severity.Error && errors.add(issue.message)) {
             onIssue(SvgIssue(Severity.Error, "in an embedded SVG picture: ${issue.message}", source = null))
         }
+    }
+
+    /** Passes on the warning about an image inside a picture whose loading threw. */
+    public fun reportLoadFailure(issue: SvgIssue) {
+        onLoadFailure(issue)
     }
 
     /** Always `null`: every picture is projected. */

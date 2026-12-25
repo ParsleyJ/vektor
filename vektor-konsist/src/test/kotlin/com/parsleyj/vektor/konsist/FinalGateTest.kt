@@ -4,14 +4,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Checks the end-state package layout of ADR-0035 on the real repository for the library modules
+ * Checks the package layout of ADR-0035 on the real repository for the library modules
  * (those with an API dump): main code under `<area>.internal` lives only in the `domain`, `inbound`,
  * `outbound` and `di` role packages. The gate also rejects main-source top-level `internal` declarations
  * in packages without an `internal` segment: they belong under a role package. Finally, every
  * top-level directory with an API dump and a build script must be a scanned module.
- *
- * Code not yet moved into a role package fails this check, so the default `:vektor-konsist:test`
- * excludes this class. Run it with `./gradlew :vektor-konsist:finalGateTest`.
  */
 public class FinalGateTest {
     @Test

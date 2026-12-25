@@ -10,11 +10,13 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSData
+import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLSession
 import platform.Foundation.dataTaskWithURL
 import platform.posix.memcpy
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /** Fetches `http(s)` image bytes via NSURLSession. */
 @OptIn(ExperimentalForeignApi::class)
@@ -25,14 +27,15 @@ class HttpAssetResolver : AssetResolver {
         }
         val url = NSURL.URLWithString(href) ?: return null
         return suspendCancellableCoroutine { cont ->
-            val task = NSURLSession.sharedSession.dataTaskWithURL(url) { data, _, error ->
-                cont.resume(
-                    if (error != null || data == null) {
-                        null
-                    } else {
-                        data.toByteArray()
-                    },
-                )
+            val task = NSURLSession.sharedSession.dataTaskWithURL(url) { data, response, error ->
+                val status = (response as? NSHTTPURLResponse)?.statusCode
+                if (error != null || data == null) {
+                    cont.resumeWithException(IllegalStateException(error?.localizedDescription ?: "no data"))
+                } else if (status != null && status !in 200L..299L) {
+                    cont.resumeWithException(IllegalStateException("HTTP $status"))
+                } else {
+                    cont.resume(data.toByteArray())
+                }
             }
             cont.invokeOnCancellation { task.cancel() }
             task.resume()

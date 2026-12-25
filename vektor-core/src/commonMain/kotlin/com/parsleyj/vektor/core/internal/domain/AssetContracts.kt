@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * Each collection of [bytes] emits exactly one [AssetRead] and completes.
  * Completing without an emission breaks the contract; callers treat it as
- * an error, not as [AssetRead.Missing]. Cancellation propagates and is
+ * a failed read, not as [AssetRead.Missing]. Cancellation propagates and is
  * never reported as [AssetRead.Failed].
  */
 internal fun interface AssetSource {

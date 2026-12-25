@@ -1,0 +1,69 @@
+package com.parsleyj.vektor.render.headless
+
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.model.SvgDocument
+import kotlinx.coroutines.runBlocking
+import java.lang.ref.WeakReference
+import kotlin.test.Test
+import kotlin.test.assertNull
+
+/**
+ * The cache of the shared `VektorRasterizer` outlives every caller, so what it
+ * keeps after a drawing with an SVG picture must not lead back to the caller's
+ * `onIssue`: that callback can hold a whole screen.
+ */
+class IssueCallbackReleaseTest {
+    private val resolver = AssetResolver { NESTED_SVG.encodeToByteArray() }
+
+    @Test
+    fun `rasterize lets go of onIssue`() {
+        assertReleased { document, onIssue ->
+            VektorRasterizer.rasterize(document, IntSize(8, 8), assetResolver = resolver, onIssue = onIssue)
+        }
+    }
+
+    @Test
+    fun `prepareSvg lets go of onIssue`() {
+        assertReleased { document, onIssue ->
+            VektorRasterizer.prepareSvg(document, resolver, onIssue = onIssue)
+        }
+    }
+
+    private fun assertReleased(load: suspend (SvgDocument, (SvgIssue) -> Unit) -> Unit) {
+        val caller = loadForNewCaller(load)
+        repeat(20) {
+            if (caller.get() != null) {
+                System.gc()
+                Thread.sleep(20)
+            }
+        }
+        assertNull(caller.get(), "the caller is still reachable")
+    }
+
+    /** In its own function, so that no local variable of the test keeps the caller alive. */
+    private fun loadForNewCaller(load: suspend (SvgDocument, (SvgIssue) -> Unit) -> Unit): WeakReference<Caller> {
+        val caller = Caller()
+        runBlocking {
+            load(VektorParser.parse(OUTER_SVG).doc, caller::report)
+        }
+        return WeakReference(caller)
+    }
+}
+
+private class Caller {
+    private val issues = mutableListOf<SvgIssue>()
+
+    fun report(issue: SvgIssue) {
+        issues += issue
+    }
+}
+
+private const val OUTER_SVG =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><image href="a.svg" width="8" height="8"/></svg>"""
+
+private const val NESTED_SVG =
+    """<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"""

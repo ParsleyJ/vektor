@@ -44,6 +44,21 @@ class EmbeddedPictureLimitsTest {
     }
 
     @Test
+    fun `pictures count as well when an image inside them fails to load`() {
+        val pictures =
+            (0 until PICTURES).joinToString(
+                "",
+            ) { embedded(fanOut(id = it) + """<image width="8" height="8" href="$BROKEN"/>""", column = 0) }
+        val resolver =
+            AssetResolver { href ->
+                check(href != BROKEN) { "offline" }
+                DataUriAssetResolver().resolve(href)
+            }
+
+        assertEquals(1, errorsOf(pictures, resolver).size)
+    }
+
+    @Test
     fun `a document is drawn again with the limit of the second call`() {
         val document = runBlocking { VektorParser.parse(document("""<path id="p" d="M0 0H8V8H0Z"/><use href="#p"/>""")).doc }
         val errors =
@@ -81,6 +96,7 @@ class EmbeddedPictureLimitsTest {
     }
 }
 
+private const val BROKEN = "broken.png"
 private const val CELL = 8
 private const val PICTURES = 8
 private const val ICONS = 200

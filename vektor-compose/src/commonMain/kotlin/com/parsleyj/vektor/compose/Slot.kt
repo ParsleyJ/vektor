@@ -2,14 +2,8 @@ package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import com.parsleyj.vektor.compose.internal.inbound.SlotBox
-import com.parsleyj.vektor.compose.internal.inbound.SlotEntry
-import com.parsleyj.vektor.compose.internal.inbound.SlotHost
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
 
 /**
  * Where a slot sits in the template's paint order. Ids are SVG `id` attributes. A placement
@@ -117,27 +111,3 @@ public sealed interface VektorSlotScope {
         content: @Composable () -> Unit,
     )
 }
-
-/** The one [VektorSlotScope]: each [Slot] emits a [SlotBox] into the enclosing [SlotHost]. */
-internal object DefaultVektorSlotScope : VektorSlotScope {
-    @Composable
-    override fun Slot(
-        key: Any,
-        placement: SlotPlacement,
-        geometry: () -> SlotGeometry?,
-        order: Int,
-        clipping: SlotClipping,
-        modifier: Modifier,
-        content: @Composable () -> Unit,
-    ) {
-        androidx.compose.runtime.key(key) {
-            val markerId = remember { NodeId.mint() }
-            val layer = rememberGraphicsLayer()
-            val entry = SlotEntry(key, markerId, placement, geometry, order, clipping, layer)
-            SlotBox(entry, modifier, content)
-        }
-    }
-}
-
-/** The default `slots` lambda: declares nothing, so [Vektor] keeps its canvas-only path. */
-internal val NoSlots: @Composable VektorSlotScope.() -> Unit = {}

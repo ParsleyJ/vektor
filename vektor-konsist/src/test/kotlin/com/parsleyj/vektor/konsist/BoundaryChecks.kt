@@ -36,7 +36,8 @@ internal fun exceptionHandlers(source: Source): List<Finding> =
             if (isBroad &&
                 source.path !in broadCatchBoundaries &&
                 !isNestedSvgParseBoundary(source, clause, type) &&
-                !isResolverReadBoundary(source, clause, type)
+                !isResolverReadBoundary(source, clause, type) &&
+                !isAssetFailureBoundary(source, clause, type)
             ) {
                 Finding(clause, "broad-catch", type)
             } else {
@@ -109,6 +110,32 @@ private fun isResolverReadBoundary(
         ).substringAfterLast('.') == "CancellationException" &&
         cancellationBody.singleOrNull()?.text == "throw ${cancellation.catchParameter?.name}" &&
         body.singleOrNull()?.text == "AssetRead.Failed(${clause.catchParameter?.name})"
+}
+
+internal const val ASSET_LOADING_PATH: String =
+    "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/internal/domain/LoadImage.kt"
+
+private fun isAssetFailureBoundary(
+    source: Source,
+    clause: KtCatchClause,
+    type: String,
+): Boolean {
+    // An application's resolver or decoder can throw anything, a browser error (no Exception on JS) included, and
+    // every failure is an unresolved image. Errors are rethrown first. The catch also takes a
+    // CancellationException, so before anything else it must end with the caller when that is cancelled.
+    // A warning sent inside the try would turn a failing onIssue into a failed image.
+    if (source.path != ASSET_LOADING_PATH || type != "Throwable") {
+        return false
+    }
+    val function = clause.getStrictParentOfType<KtNamedFunction>() ?: return false
+    val attempt = clause.parent as? KtTryExpression ?: return false
+    val firstCatch = attempt.catchClauses.first().text
+    val firstStatement = (clause.catchBody as? KtBlockExpression)?.statements?.firstOrNull()
+    return function.fqName?.asString() == "com.parsleyj.vektor.core.internal.domain.loadImage" &&
+        firstCatch.replace(Regex("\\s+"), " ") == "catch (error: Error) { throw error }" &&
+        importedName(source, "Error") == "Error" &&
+        listOf("warn(", "onIssue(").none { it in attempt.tryBlock.text } &&
+        firstStatement?.text == "currentCoroutineContext().ensureActive()"
 }
 
 internal fun coroutineGlobals(source: Source): List<Finding> =

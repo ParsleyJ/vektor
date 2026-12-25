@@ -15,9 +15,7 @@ import org.khronos.webgl.get
 class HttpAssetResolver : AssetResolver {
     override suspend fun resolve(href: String): ByteArray? {
         val response = window.fetch(href).await()
-        if (!response.ok) {
-            return null
-        }
+        check(response.ok) { "HTTP ${response.status}" }
         val buffer: ArrayBuffer = response.arrayBuffer().await()
         val view = Int8Array(buffer)
         return ByteArray(view.length) { i -> view[i] }
@@ -35,6 +33,6 @@ import com.parsleyj.vektor.compose.Vektor
 Vektor(doc, assetResolver = DataUriAssetResolver().chain(HttpAssetResolver()))
 ```
 
-> Cross-origin image hosts must send permissive CORS headers, or `fetch` rejects
-> and the resolver returns `null` (VeKTor then leaves the `<image>` unresolved and
-> records a warning via `onIssue`).
+> Cross-origin image hosts must send permissive CORS headers, or `fetch` rejects, as
+> it does on an offline page. The resolver needs no `catch`: VeKTor then leaves the
+> `<image>` unresolved and records a warning with the browser's error via `onIssue`.

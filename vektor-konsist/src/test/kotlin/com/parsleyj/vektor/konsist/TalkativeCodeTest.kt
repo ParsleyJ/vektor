@@ -765,6 +765,56 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-15 accepts the asset failure catch only when it checks the caller is active first`() {
+        val accepted =
+            """
+            package com.parsleyj.vektor.core.internal.domain
+
+            private suspend fun loadImage(resolver: AssetResolver, decoder: ImageDecoder, warn: (String) -> Unit): DecodedImage? {
+                var problem = NOT_RESOLVED
+                val decoded =
+                    try {
+                        val bytes = resolver.resolve(href)
+                        currentCoroutineContext().ensureActive()
+                        if (bytes == null) {
+                            null
+                        } else {
+                            problem = NOT_DECODED
+                            decoder.decode(bytes)
+                        }
+                    } catch (error: Error) {
+                        throw error
+                    } catch (error: Throwable) {
+                        currentCoroutineContext().ensureActive()
+                        warn("the image failed")
+                        return null
+                    }
+                return decoded
+            }
+            """
+        assertEquals(emptyList(), broadCatches(accepted))
+        assertEquals(listOf("Throwable"), broadCatches(accepted, path = "vektor-core/src/commonMain/kotlin/Probe.kt"))
+
+        val warning = "warn(\"the image failed\")"
+        val check = "currentCoroutineContext().ensureActive()\n                        $warning"
+        val rejected =
+            mapOf(
+                "no check" to accepted.replace(check, warning),
+                "check after the warning" to accepted.replace(check, "$warning; currentCoroutineContext().ensureActive()"),
+                "swallowed Error" to accepted.replace("throw error", "return null"),
+                "no catch for Error" to
+                    accepted.replace("catch (error: Error) {\n                        throw error\n                    } ", ""),
+                "another function" to accepted.replace("fun loadImage", "fun other"),
+                "a warning in the try" to accepted.replace("decoder.decode(bytes)", "warn(problem)"),
+                "an issue in the try" to accepted.replace("decoder.decode(bytes)", "onIssue(issue)"),
+            )
+        for (case in rejected) {
+            assertTrue(case.value != accepted, "${case.key}: the fixture did not change")
+            assertEquals(listOf("Throwable"), broadCatches(case.value), case.key)
+        }
+    }
+
+    @Test
     public fun `K-17 distinguishes ambient randomness from injected randomness`() {
         val source =
             fixture(
@@ -1406,6 +1456,11 @@ private fun fixture(text: String): Source =
 private fun renderMain(text: String): Source = fixture(text).copy(path = "$RENDER_MAIN/Fixture.kt")
 
 private fun sampleMain(text: String): Source = fixture(text).copy(path = "$SAMPLES_MODULE/src/commonMain/kotlin/Fixture.kt")
+
+private fun broadCatches(
+    text: String,
+    path: String = ASSET_LOADING_PATH,
+): List<String> = exceptionHandlers(fixture(text).copy(path = path)).filter { it.reason == "broad-catch" }.map { it.identity }
 
 private fun verify(
     rule: String,

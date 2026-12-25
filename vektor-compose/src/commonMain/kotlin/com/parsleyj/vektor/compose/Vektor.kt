@@ -19,6 +19,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
@@ -34,6 +35,8 @@ import com.parsleyj.vektor.compose.internal.inbound.FlashRect
 import com.parsleyj.vektor.compose.internal.inbound.LinkOverlayBox
 import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
 import com.parsleyj.vektor.compose.internal.inbound.NANOS_PER_MILLI
+import com.parsleyj.vektor.compose.internal.inbound.SlotBox
+import com.parsleyj.vektor.compose.internal.inbound.SlotEntry
 import com.parsleyj.vektor.compose.internal.inbound.SlotHost
 import com.parsleyj.vektor.compose.internal.inbound.SlotIssueReporter
 import com.parsleyj.vektor.compose.internal.inbound.TemplateTapBox
@@ -126,7 +129,8 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
  *   handles `data:` URIs only; chain a custom resolver for files/network.
  *   Pass a remembered/stable instance: the resolver keys the prepared memo,
  *   so an instance created inline in composition re-projects the document on
- *   every recomposition.
+ *   every recomposition. When it throws, that image is left out and a warning
+ *   to [onIssue] says why; it is asked again once [document] or the resolver changes.
  * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
  * @param maxCreatedElements how many elements the references of [document] may create together, and the
  *   SVG pictures inside it as many again; see [DEFAULT_MAX_CREATED_ELEMENTS].
@@ -454,6 +458,7 @@ public fun Vektor(
                     fit = fit,
                     reporter = reporter,
                     tapTargets = tapTargets,
+                    slotScope = DefaultVektorSlotScope,
                     taps = {
                         for (link in links) {
                             key(link) {
@@ -670,3 +675,27 @@ public fun Vektor(
         }
     }
 }
+
+/** The one [VektorSlotScope]: each [Slot] emits a [SlotBox] into the enclosing [SlotHost]. */
+private object DefaultVektorSlotScope : VektorSlotScope {
+    @Composable
+    override fun Slot(
+        key: Any,
+        placement: SlotPlacement,
+        geometry: () -> SlotGeometry?,
+        order: Int,
+        clipping: SlotClipping,
+        modifier: Modifier,
+        content: @Composable () -> Unit,
+    ) {
+        androidx.compose.runtime.key(key) {
+            val markerId = remember { NodeId.mint() }
+            val layer = rememberGraphicsLayer()
+            val entry = SlotEntry(key, markerId, placement, geometry, order, clipping, layer)
+            SlotBox(entry, modifier, content)
+        }
+    }
+}
+
+/** The default `slots` lambda: declares nothing, so [Vektor] keeps its canvas-only path. */
+private val NoSlots: @Composable VektorSlotScope.() -> Unit = {}

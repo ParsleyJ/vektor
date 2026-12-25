@@ -25,11 +25,8 @@ class HttpAssetResolver(
         }
         return withContext(Dispatchers.IO) {
             client.newCall(Request.Builder().url(href).build()).execute().use { response ->
-                if (!response.isSuccessful) {
-                    null
-                } else {
-                    response.body?.bytes()
-                }
+                check(response.isSuccessful) { "HTTP ${response.code}" }
+                response.body?.bytes()
             }
         }
     }
@@ -48,3 +45,7 @@ Vektor(doc, assetResolver = DataUriAssetResolver().chain(HttpAssetResolver()))
 
 > Returning `null` for non-HTTP schemes lets a *later* resolver in the chain handle
 > `file://`, `content://`, or app-resource hrefs. Add those branches as needed.
+
+> The resolver needs no `catch`: when OkHttp throws an `IOException` offline, or
+> `Request.Builder().url(…)` rejects an invalid address, VeKTor leaves that picture
+> out and reports the exception as a warning via `onIssue`.

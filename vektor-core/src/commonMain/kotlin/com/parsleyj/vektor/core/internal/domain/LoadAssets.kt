@@ -31,10 +31,6 @@ import com.parsleyj.vektor.core.model.internal.domain.setAttrInternal
 import com.parsleyj.vektor.core.model.internal.domain.withChildren
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.FlowCollector
 
 /**
  * Resolves every [ImageRef.Unresolved] image reference in a document: bytes
@@ -48,8 +44,9 @@ import kotlinx.coroutines.flow.FlowCollector
  *   pattern tiles, then raster `feImage` primitives, one read per unresolved
  *   reference, repeated hrefs included.
  * - A missing read or an undecodable payload leaves the reference
- *   unresolved and reports a [Severity.Warning] [SvgIssue].
- * - A failed read rethrows the source's exception unchanged.
+ *   unresolved and reports a [Severity.Warning] [SvgIssue]. So does an
+ *   exception of the source or the codec; the warning then says why.
+ * - A cancelled caller ends cancelled, and an [Error] passes through.
  * - A document with nothing to resolve is returned reference-equal.
  */
 internal class LoadAssets {
@@ -144,16 +141,10 @@ private suspend inline fun resolveImages(
     var out = doc
     for (entry in images) {
         val href = entry.href
-        val bytes = readBytes(source, href)
-        if (bytes == null) {
-            onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
-            continue
-        }
-        val decoded = codec.decode(bytes)
-        if (decoded == null) {
-            onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
-            continue
-        }
+        val decoded =
+            loadImage(href, source, codec) { problem ->
+                onIssue(SvgIssue(Severity.Warning, "image href '$href' $problem; leaving unresolved", null))
+            } ?: continue
         out =
             out.setAttrInternal(
                 entry.nodeId,
@@ -214,54 +205,6 @@ private suspend inline fun resolveFilterImages(
 }
 
 /**
- * Read the bytes behind [href] with one collection of [source]: the found
- * bytes, `null` when the source does not handle [href], or the source's
- * failure rethrown unchanged.
- *
- * **Gotcha:** a read that ends after the load was cancelled surfaces as a
- * [kotlinx.coroutines.CancellationException], never as bytes or a failure.
- */
-private suspend inline fun readBytes(
-    source: AssetSource,
-    href: String,
-): ByteArray? {
-    val sink = FirstRead()
-    try {
-        source.bytes(href).collect(sink)
-    } catch (abort: CancellationException) {
-        if (abort !== sink.abort) {
-            throw abort
-        }
-        currentCoroutineContext().ensureActive()
-    }
-    val read = sink.read ?: throw NoSuchElementException("Expected at least one element")
-    return when (read) {
-        is AssetRead.Found -> read.bytes
-        AssetRead.Missing -> null
-        is AssetRead.Failed -> throw read.reason
-    }
-}
-
-/**
- * Takes the first [AssetRead] of one collection and aborts the upstream, as
- * `first()` does: the abort is a [CancellationException], and only the one
- * this collector threw counts as its own.
- */
-internal class FirstRead : FlowCollector<AssetRead> {
-    public var read: AssetRead? = null
-        private set
-    public var abort: CancellationException? = null
-        private set
-
-    override suspend fun emit(value: AssetRead) {
-        read = value
-        val signal = flowAbort()
-        abort = signal
-        throw signal
-    }
-}
-
-/**
  * Resolve every raster (non-`#fragment`) [FilterPrimitive.Image] in
  * [primitives] through [source]/[codec]. Failures warn
  * via [onIssue] and leave the primitive [ImageRef.Unresolved] (the
@@ -285,16 +228,10 @@ private suspend fun resolveFeImagePrimitives(
                 return@map primitive
             }
             val href = primitive.href
-            val bytes = readBytes(source, href)
-            if (bytes == null) {
-                onIssue(SvgIssue(Severity.Warning, "feImage href '$href' did not resolve; primitive disabled", null))
-                return@map primitive
-            }
-            val decoded = codec.decode(bytes)
-            if (decoded == null) {
-                onIssue(SvgIssue(Severity.Warning, "feImage href '$href' resolved but did not decode; primitive disabled", null))
-                return@map primitive
-            }
+            val decoded =
+                loadImage(href, source, codec) { problem ->
+                    onIssue(SvgIssue(Severity.Warning, "feImage href '$href' $problem; primitive disabled", null))
+                } ?: return@map primitive
             changed = true
             primitive.copy(image = ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
         }
@@ -406,15 +343,9 @@ private suspend fun resolveTileImage(
             is ImageRef.Resolved -> return node
             is ImageRef.Unresolved -> ref.href
         }
-    val bytes = readBytes(source, href)
-    if (bytes == null) {
-        onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
-        return node
-    }
-    val decoded = codec.decode(bytes)
-    if (decoded == null) {
-        onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
-        return node
-    }
+    val decoded =
+        loadImage(href, source, codec) { problem ->
+            onIssue(SvgIssue(Severity.Warning, "image href '$href' $problem; leaving unresolved", null))
+        } ?: return node
     return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize))
 }

@@ -100,7 +100,8 @@ internal object RenderKoin {
 /**
  * An [SvgAwareImageDecoder] over [platform] whose nested documents parse
  * with [rasterizer]'s parser and rasterize through [nestedSvgRasterizer],
- * with [seen] as the recursion guard. It runs the shared
+ * with [seen] as the recursion guard; [pictures] counts what they create and
+ * passes on their issues. It runs the shared
  * [RenderKoin.resolveNestedSvg] and builds its rasterizer port through
  * [nestedSvgRasterizerFactory].
  */
@@ -109,18 +110,18 @@ internal fun svgAwareDecoder(
     platform: ImageDecoder,
     resolver: AssetResolver,
     fontResolver: FontResolver?,
-    seen: Set<Int>,
-    pictures: EmbeddedPictureCount = EmbeddedPictureCount(),
+    pictures: EmbeddedPictureCount,
+    seen: Set<Int> = emptySet(),
 ): SvgAwareImageDecoder =
     SvgAwareImageDecoder(
         rasterizer,
         platform,
         resolver,
-        fontResolver,
         RenderKoin.resolveNestedSvg,
         nestedSvgRasterizerFactory,
+        pictures,
+        fontResolver = fontResolver,
         seen = seen,
-        pictures = pictures,
     )
 
 /** The one stateless [NestedSvgRasterizerFactory]: every decoder builds its port through [nestedSvgRasterizer]. */
@@ -141,8 +142,8 @@ internal fun nestedSvgRasterizer(
     platform: ImageDecoder,
     resolver: AssetResolver,
     fontResolver: FontResolver?,
-    pictures: EmbeddedPictureCount = EmbeddedPictureCount(),
+    pictures: EmbeddedPictureCount,
 ): NestedSvgRasterizer =
     VektorNestedSvgRasterizer(rasterizer, resolver, fontResolver, pictures) { seen ->
-        svgAwareDecoder(rasterizer, platform, resolver, fontResolver, seen, pictures)
+        svgAwareDecoder(rasterizer, platform, resolver, fontResolver, pictures, seen)
     }

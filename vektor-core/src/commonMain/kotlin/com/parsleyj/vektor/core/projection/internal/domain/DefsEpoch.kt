@@ -30,8 +30,9 @@ import kotlinx.collections.immutable.persistentMapOf
 
 /**
  * Derive a document-wide definition epoch — a coarse integer that changes
- * whenever any `<clipPath>`, `<linearGradient>`, or `<radialGradient>`
- * definition in [doc] changes. Used as the [ProjectionKey.defsEpoch] axis.
+ * whenever any `<clipPath>`, `<mask>`, `<linearGradient>`, `<radialGradient>`,
+ * `<pattern>`, `<solidColor>`, `<filter>` or `<marker>` definition in [doc]
+ * changes. Used as the [ProjectionKey.defsEpoch] axis.
  *
  * Walks the document once, hashing every definition node encountered via
  * [combineDefHashes]. A mutated definition produces a new node value with
@@ -60,8 +61,8 @@ private class DefsEpochAccumulator {
     private var combined: Int = 0
 
     /**
-     * Fold [node] into the epoch if it is a definition node (`<clipPath>`,
-     * `<linearGradient>`, `<radialGradient>`); silently ignore all others.
+     * Fold [node] into the epoch if it is a definition node; silently ignore
+     * all others.
      * The exhaustive `when` ensures a new definition type forces a compile-time
      * decision about whether it should affect the epoch.
      */

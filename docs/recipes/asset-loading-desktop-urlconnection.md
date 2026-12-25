@@ -7,6 +7,7 @@ blocking read in `Dispatchers.IO`.
 import com.parsleyj.vektor.core.AssetResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
 import java.net.URI
 
 /** Fetches `http(s)` image bytes with the JDK's built-in URL handling. */
@@ -16,12 +17,11 @@ class HttpAssetResolver : AssetResolver {
             return null
         }
         return withContext(Dispatchers.IO) {
-            runCatching {
-                URI(href).toURL().openConnection().apply {
-                    connectTimeout = 10_000
-                    readTimeout = 10_000
-                }.getInputStream().use { it.readBytes() }
-            }.getOrNull()
+            val connection = URI(href).toURL().openConnection() as HttpURLConnection
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            check(connection.responseCode in 200..299) { "HTTP ${connection.responseCode}" }
+            connection.inputStream.use { it.readBytes() }
         }
     }
 }

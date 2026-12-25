@@ -54,17 +54,25 @@ internal class VektorNestedSvgRasterizer(
         width: Int,
         height: Int,
         seen: Set<Int>,
-    ): ImageRef.Key =
-        BitmapKey(
+    ): ImageRef.Key {
+        val failures = LoadFailures()
+        return BitmapKey(
             rasterizer
                 .rasterize(
                     doc,
                     IntSize(width, height),
-                    assetResolver = resolver,
+                    assetResolver = failures.watch(resolver),
                     fontResolver = fontResolver,
                     maxCreatedElements = pictures.limit,
-                    onIssue = pictures::report,
-                    imageDecoder = nestedDecoder(seen),
+                    onIssue = { issue ->
+                        if (failures.takeUnreported()) {
+                            pictures.reportLoadFailure(issue)
+                        } else {
+                            pictures.report(issue)
+                        }
+                    },
+                    imageDecoder = failures.watch(nestedDecoder(seen)),
                 ).bitmap,
         )
+    }
 }

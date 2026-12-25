@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.render.internal.di.nestedSvgRasterizer
 import com.parsleyj.vektor.render.internal.di.renderModule
 import com.parsleyj.vektor.render.internal.di.renderNestedSvgModule
+import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
 import kotlinx.coroutines.test.runTest
@@ -41,7 +42,7 @@ class NestedSvgModuleGraphTest {
                     NESTED.encodeToByteArray(),
                     emptySet(),
                     parser,
-                    nestedSvgRasterizer(rasterizer, secondPlatform, second, null),
+                    nestedSvgRasterizer(rasterizer, secondPlatform, second, null, EmbeddedPictureCount()),
                 ),
             )
 
@@ -53,7 +54,12 @@ class NestedSvgModuleGraphTest {
             assertEquals(listOf("second"), secondPlatform.payloads)
 
             assertNotNull(
-                firstResolve(NESTED.encodeToByteArray(), emptySet(), parser, nestedSvgRasterizer(rasterizer, firstPlatform, first, null)),
+                firstResolve(
+                    NESTED.encodeToByteArray(),
+                    emptySet(),
+                    parser,
+                    nestedSvgRasterizer(rasterizer, firstPlatform, first, null, EmbeddedPictureCount()),
+                ),
             )
 
             assertEquals(listOf("file:a.png"), first.hrefs)

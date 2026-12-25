@@ -20,6 +20,10 @@ import com.parsleyj.vektor.core.projection.Renderable
  * must disable the cache or use a fresh document instance.
  */
 internal interface DocumentProjectionCache {
+    /** Whether [put] keeps the tree for a later [get]. The tree of a document that is not loaded whole must not be kept. */
+    public val keepsTrees: Boolean
+        get() = true
+
     /**
      * Return the cached tree for [key], or `null` on a miss. An entry stored
      * with `dependsOnFonts = true` hits only when [fontResolver] `equals` the
