@@ -17,6 +17,29 @@ warning says why. A timeout inside the resolver is such a failure too, and so is
 exception from an `ImageDecoder` or while drawing an SVG picture. Only cancelling the
 caller ends the load.
 
+## Files from unknown sources
+
+A small file can ask for a very large drawing: a `<use>` of a group of `<use>`
+multiplies with every level, and markers, patterns, masks, clip paths, `<tref>`
+and `feImage` do the same. All functions that draw take `maxCreatedElements`,
+the number of elements that these references may create together:
+
+```kotlin
+Vektor(doc, maxCreatedElements = 100_000)
+```
+
+The default, 20,000, is enough for a chart of 10,000 points with a marker on
+each, or for 6,600 letters that are each a `<use>` of a glyph. A dense page
+exported from a PDF may need a higher value. When a document asks for more, the
+rest of it is still drawn, and `onIssue` gets one `Severity.Error` that names
+the setting. SVG pictures in `<image>` elements may create the same number again,
+all of them together.
+
+What a file writes itself is not limited, so limit the size of the files that
+you accept, too, and of what your `AssetResolver` returns.
+
+## Recipes
+
 Complete, runnable `AssetResolver` recipes per platform:
 
 - [Android (Coil)](recipes/asset-loading-android-coil.md)

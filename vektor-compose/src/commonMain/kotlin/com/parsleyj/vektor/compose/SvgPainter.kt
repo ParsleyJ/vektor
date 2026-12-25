@@ -22,6 +22,7 @@ import com.parsleyj.vektor.compose.internal.inbound.composeContentFit
 import com.parsleyj.vektor.compose.internal.inbound.intrinsicSizeOf
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -103,6 +104,8 @@ private class SvgPainter(
  *   When it throws, that image is left out and a warning to [onIssue] says why;
  *   it is asked again once [document] or the resolver changes.
  * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
+ * @param maxCreatedElements how many elements the references of [document] may create together, and the
+ *   SVG pictures inside it as many again; see [DEFAULT_MAX_CREATED_ELEMENTS].
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via
  *   [androidx.compose.runtime.rememberUpdatedState], so a callback swapped
@@ -116,6 +119,7 @@ public fun rememberSvgPainter(
     alignment: Alignment = Alignment.Center,
     assetResolver: AssetResolver = DefaultAssetResolver,
     fontResolver: FontResolver? = null,
+    maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
     onIssue: (SvgIssue) -> Unit = {},
 ): Painter {
     val currentOnIssue by rememberUpdatedState(onIssue)
@@ -123,12 +127,12 @@ public fun rememberSvgPainter(
     // suspended across an onIssue swap still reports to the live callback
     // (same contract as [Vektor]).
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
-    val preparation by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
+    val preparation by producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
     val prepared = preparation.prepared
     if (fontResolver != null) {
-        LaunchedEffect(document, fontResolver) {
+        LaunchedEffect(document, fontResolver, maxCreatedElements) {
             // Not the bare document, for the same reason as in [Vektor].
-            val tree = VektorRasterizer.prepareSvgUnloaded(preparation.source).tree
+            val tree = VektorRasterizer.prepareSvgUnloaded(preparation.source, maxCreatedElements).tree
             reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
         }
     }

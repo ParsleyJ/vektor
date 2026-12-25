@@ -29,6 +29,7 @@ import com.parsleyj.vektor.compose.internal.inbound.VektorInstrumentation
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
 import com.parsleyj.vektor.compose.rememberSvgPainter
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -79,7 +80,7 @@ internal class DocumentChangeTest {
             var document by mutableStateOf(narrow)
             val seen = mutableListOf<String>()
             setContent {
-                val drawing by producePreparedSvg(document, assets, null, {})
+                val drawing by producePreparedSvg(document, assets, null, DEFAULT_MAX_CREATED_ELEMENTS, {})
                 seen += "${document.root.viewBox?.width} drawn as ${drawing.prepared.viewBox?.width}"
             }
             waitForIdle()

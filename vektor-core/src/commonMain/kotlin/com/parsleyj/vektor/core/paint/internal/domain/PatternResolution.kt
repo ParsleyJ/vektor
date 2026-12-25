@@ -166,7 +166,7 @@ private fun isSingular(map: Affine): Boolean = map.a * map.d - map.c * map.b == 
  * First-set-wins merge of [start]'s attribute chain down its [SvgPattern.href]
  * links. Mirrors the gradient [mergeChain] idiom.
  */
-private fun mergePatternChain(
+internal fun mergePatternChain(
     doc: SvgDocument,
     start: SvgPattern,
 ): SvgPattern {

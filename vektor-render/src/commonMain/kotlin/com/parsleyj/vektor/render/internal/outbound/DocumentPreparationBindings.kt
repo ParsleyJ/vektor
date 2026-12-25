@@ -13,8 +13,9 @@ internal class PipelineTreeProjector(
 ) : TreeProjector {
     override fun project(
         document: SvgDocument,
+        maxCreatedElements: Int,
         onIssue: (SvgIssue) -> Unit,
-    ): List<Renderable> = pipeline.renderTree(document, onIssue = onIssue)
+    ): List<Renderable> = pipeline.renderTree(document, maxCreatedElements = maxCreatedElements, onIssue = onIssue)
 }
 
 /** [DroppedEffectReporter] over this platform's [reportDroppedEffectPrimitives]. */

@@ -59,7 +59,6 @@ internal actual fun renderWithEffect(
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    val nodes = effect.nodes
     val skiaRect =
         SkiaRect.makeLTRB(
             l = bounds.x,
@@ -86,32 +85,78 @@ internal actual fun renderWithEffect(
     // Single-node feFlood fast path: a GENERATOR that paints
     // the bounds rect directly with the flood colour and returns, without a
     // saveLayer and without drawing the source.
-    val soleNode = nodes.singleOrNull()
+    val soleNode = effect.nodes.singleOrNull()
     val soleOp = soleNode?.op
     if (soleOp is RenderEffectSpec.Flood) {
-        val skCanvas = scope.drawContext.canvas.skiaCanvas
-        val c = soleOp.color
-        // Element opacity multiplies the GENERATED flood directly — for a
-        // uniform fill this is arithmetically identical to the post-filter
-        // group-alpha layer the general path opens, without the layer cost.
-        val floodPaint =
-            SkiaPaint().apply {
-                color = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
-            }
         // An authored primitive subregion (F3, SVG §15.7.5) bounds the flood;
         // otherwise it fills the whole filter region ([bounds]).
-        val floodBounds = soleNode.subregion ?: bounds
-        val floodRect =
-            SkiaRect.makeLTRB(
-                l = floodBounds.x,
-                t = floodBounds.y,
-                r = floodBounds.x + floodBounds.width,
-                b = floodBounds.y + floodBounds.height,
-            )
-        skCanvas.drawRect(floodRect, floodPaint)
+        drawFlood(scope, soleOp, soleNode.subregion ?: bounds, opacity)
         return
     }
 
+    val composed = composedFilter(scope, bounds, effect, drawNodes)
+    if (composed == null) {
+        // The whole chain lowered to a pass-through (e.g. a single disabled
+        // blur/morphology reading SourceGraphic): draw unfiltered, preserving
+        // the earlier disable-guard behaviour — but still honour the
+        // element's group opacity, which is this seam's responsibility.
+        withGroupAlphaLayer(scope, skiaRect, opacity, drawChildren)
+        return
+    }
+
+    val skCanvas = scope.drawContext.canvas.skiaCanvas
+    // The group-alpha layer is UNBOUNDED (null bounds): a colour filter that
+    // affects transparent black (e.g. a feFuncA table mapping 0 → 1, or a
+    // gamma with an offset) paints the whole clip at the filter layer's
+    // restore, well beyond [bounds] — a bounds hint on the enclosing layer
+    // would crop that halo away (caught by feComponentTransfer/mixed-types).
+    withGroupAlphaLayer(scope, layerRect = null, opacity) {
+        val filterPaint = SkiaPaint().apply { imageFilter = composed }
+        skCanvas.saveLayer(skiaRect, filterPaint)
+        try {
+            scope.drawChildren()
+        } finally {
+            skCanvas.restore()
+        }
+    }
+}
+
+private fun drawFlood(
+    scope: DrawScope,
+    flood: RenderEffectSpec.Flood,
+    floodBounds: Rect,
+    opacity: Float,
+) {
+    val skCanvas = scope.drawContext.canvas.skiaCanvas
+    val c = flood.color
+    // Element opacity multiplies the GENERATED flood directly — for a
+    // uniform fill this is arithmetically identical to the post-filter
+    // group-alpha layer the general path opens, without the layer cost.
+    val floodPaint =
+        SkiaPaint().apply {
+            color = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
+        }
+    val floodRect =
+        SkiaRect.makeLTRB(
+            l = floodBounds.x,
+            t = floodBounds.y,
+            r = floodBounds.x + floodBounds.width,
+            b = floodBounds.y + floodBounds.height,
+        )
+    skCanvas.drawRect(floodRect, floodPaint)
+}
+
+/**
+ * [effect] as one filter, or `null` when it changes nothing. A function of its own, so that what it needs
+ * is off the stack while the children are drawn: groups with filters may be nested deeply.
+ */
+private fun composedFilter(
+    scope: DrawScope,
+    bounds: Rect,
+    effect: FilterGraphSpec,
+    drawNodes: DrawScope.(List<Renderable>) -> Unit,
+): ImageFilter? {
+    val nodes = effect.nodes
     // Lower the graph: memoize each node's composed ImageFilter, front-to-back.
     // `null` means "the layer source" (SourceGraphic) — Skia's convention for
     // an absent input — so a disabled node whose input is SourceGraphic memoizes
@@ -175,32 +220,7 @@ internal actual fun renderWithEffect(
                 lowered
             }
     }
-    val composed = memo[nodes.size - 1]
-
-    if (composed == null) {
-        // The whole chain lowered to a pass-through (e.g. a single disabled
-        // blur/morphology reading SourceGraphic): draw unfiltered, preserving
-        // the earlier disable-guard behaviour — but still honour the
-        // element's group opacity, which is this seam's responsibility.
-        withGroupAlphaLayer(scope, skiaRect, opacity, drawChildren)
-        return
-    }
-
-    val skCanvas = scope.drawContext.canvas.skiaCanvas
-    // The group-alpha layer is UNBOUNDED (null bounds): a colour filter that
-    // affects transparent black (e.g. a feFuncA table mapping 0 → 1, or a
-    // gamma with an offset) paints the whole clip at the filter layer's
-    // restore, well beyond [bounds] — a bounds hint on the enclosing layer
-    // would crop that halo away (caught by feComponentTransfer/mixed-types).
-    withGroupAlphaLayer(scope, layerRect = null, opacity) {
-        val filterPaint = SkiaPaint().apply { imageFilter = composed }
-        skCanvas.saveLayer(skiaRect, filterPaint)
-        try {
-            scope.drawChildren()
-        } finally {
-            skCanvas.restore()
-        }
-    }
+    return memo[nodes.size - 1]
 }
 
 /**

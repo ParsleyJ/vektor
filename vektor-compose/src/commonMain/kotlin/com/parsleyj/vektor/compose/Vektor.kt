@@ -55,6 +55,7 @@ import com.parsleyj.vektor.compose.internal.inbound.publishedFrame
 import com.parsleyj.vektor.compose.internal.inbound.rememberSvgPointerModifier
 import com.parsleyj.vektor.compose.internal.inbound.withView
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.description
 import com.parsleyj.vektor.core.geometry.Affine
@@ -133,6 +134,8 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
  *   every recomposition. When it throws, that image is left out and a warning
  *   to [onIssue] says why; it is asked again once [document] or the resolver changes.
  * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
+ * @param maxCreatedElements how many elements the references of [document] may create together, and the
+ *   SVG pictures inside it as many again; see [DEFAULT_MAX_CREATED_ELEMENTS].
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
  *   so a callback swapped mid-load still receives that load's issues.
@@ -196,6 +199,7 @@ public fun Vektor(
     contentDescription: String? = null,
     assetResolver: AssetResolver = DefaultAssetResolver,
     fontResolver: FontResolver? = null,
+    maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
     onIssue: (SvgIssue) -> Unit = {},
     viewState: VektorViewState = rememberVektorViewState(),
     inputTargets: Set<String> = emptySet(),
@@ -240,14 +244,14 @@ public fun Vektor(
     // composition that brings the document, without the pictures that are still loading, and
     // replaced when their load ends. Keyed on what it depends on and nothing else, so a resize
     // never re-projects.
-    val preparation by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
+    val preparation by producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
     val prepared = preparation.prepared
     val viewBox = prepared.viewBox
     if (fontResolver != null) {
-        LaunchedEffect(document, fontResolver) {
+        LaunchedEffect(document, fontResolver, maxCreatedElements) {
             // Projects the source already on screen: projecting the bare document here would leave the
             // issues of its unresolved pictures in the projection memo, and the load would not give them.
-            val tree = VektorRasterizer.prepareSvgUnloaded(preparation.source).tree
+            val tree = VektorRasterizer.prepareSvgUnloaded(preparation.source, maxCreatedElements).tree
             reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
         }
     }
@@ -603,6 +607,7 @@ public fun Vektor(
  *   — see the Gotchas above.
  * @param unknown policy for elements outside the supported SVG subset
  *   (default [UnknownPolicy.Drop]).
+ * @param maxCreatedElements how many elements references may create; see [Vektor] document overload.
  * @param onIssue receiver for parse and render [SvgIssue]s. Defaults to dropping them.
  *   Use [rememberSvgIssues] to collect into an observable list.
  * @param debug overlays a debug/inspector layer when non-`null`; forwarded to the
@@ -630,6 +635,7 @@ public fun Vektor(
     fontResolver: FontResolver? = null,
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
+    maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
     onIssue: (SvgIssue) -> Unit = {},
     viewState: VektorViewState = rememberVektorViewState(),
     inputTargets: Set<String> = emptySet(),
@@ -671,6 +677,7 @@ public fun Vektor(
                     contentDescription = contentDescription,
                     assetResolver = assetResolver,
                     fontResolver = fontResolver,
+                    maxCreatedElements = maxCreatedElements,
                     onIssue = currentOnIssue,
                     viewState = viewState,
                     inputTargets = inputTargets,

@@ -44,6 +44,7 @@ private class LoadStamp(
     val document: SvgDocument,
     val assetResolver: AssetResolver,
     val fontResolver: FontResolver?,
+    val maxCreatedElements: Int,
     val pictures: PictureLoad,
     val result: PreparedDocument,
 ) {
@@ -51,8 +52,10 @@ private class LoadStamp(
         document: SvgDocument,
         assetResolver: AssetResolver,
         fontResolver: FontResolver?,
+        maxCreatedElements: Int,
     ): Boolean =
-        this.document === document && this.assetResolver == assetResolver &&
+        this.document === document && this.maxCreatedElements == maxCreatedElements &&
+            this.assetResolver == assetResolver &&
             (!pictures.dependsOnFontResolver || this.fontResolver == fontResolver)
 
     /**
@@ -104,8 +107,8 @@ private fun isSamePicture(
  * decoded for the same references are already in it, so an edit keeps them on screen.
  *
  * An unchanged document is projected once, plus once for each load that changes its pictures. The
- * load re-runs on a [document] or [assetResolver] change, and until it ends the state keeps its
- * value. A [fontResolver] change re-runs it only when the last load rasterized a nested-SVG
+ * load re-runs on a [document], [assetResolver] or [maxCreatedElements] change, and until it ends the
+ * state keeps its value. A [fontResolver] change re-runs it only when the last load rasterized a nested-SVG
  * `<image>` ([PictureLoad.dependsOnFontResolver]). Text in the document itself resolves fonts at
  * draw time, so for any other document the resolver only repaints.
  *
@@ -117,6 +120,7 @@ internal fun producePreparedSvg(
     document: SvgDocument,
     assetResolver: AssetResolver,
     fontResolver: FontResolver?,
+    maxCreatedElements: Int,
     onIssue: (SvgIssue) -> Unit,
 ): State<PreparedDocument> {
     val lastLoad: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
@@ -128,37 +132,40 @@ internal fun producePreparedSvg(
             null
         }
     val state: MutableState<PreparedDocument> =
-        remember(document) {
-            mutableStateOf(firstProjection(document, assetResolver, lastLoad.value, onIssue, instrumentation))
+        remember(document, maxCreatedElements) {
+            val last = lastLoad.value
+            mutableStateOf(
+                if (last != null && last.document === document && last.maxCreatedElements == maxCreatedElements) {
+                    last.result
+                } else {
+                    val source = document.withPictures(last?.picturesFor(document, assetResolver).orEmpty())
+                    firstProjection(source, maxCreatedElements, onIssue, instrumentation)
+                },
+            )
         }
-    LaunchedEffect(document, assetResolver, fontKey) {
-        if (lastLoad.value?.sameInputs(document, assetResolver, fontResolver) == true) {
+    LaunchedEffect(document, assetResolver, fontKey, maxCreatedElements) {
+        if (lastLoad.value?.sameInputs(document, assetResolver, fontResolver, maxCreatedElements) == true) {
             return@LaunchedEffect
         }
-        val pictures = PictureLoad(assetResolver, fontResolver, onIssue)
+        val pictures = PictureLoad(assetResolver, fontResolver, maxCreatedElements, onIssue)
         val loaded = loadAssets(document, pictures, pictures, onIssue)
-        val result = finishLoad(state.value, loaded, onIssue, instrumentation)
+        val result = finishLoad(state.value, loaded, maxCreatedElements, onIssue, instrumentation)
         state.value = result
-        lastLoad.value = LoadStamp(document, assetResolver, fontResolver, pictures, result)
+        lastLoad.value = LoadStamp(document, assetResolver, fontResolver, maxCreatedElements, pictures, result)
     }
     return state
 }
 
-/** The projection of [document] before its load; the result of [lastLoad] if that loaded this very document. */
+/** The projection of [source], a document before its load. */
 private fun firstProjection(
-    document: SvgDocument,
-    assetResolver: AssetResolver,
-    lastLoad: LoadStamp?,
+    source: SvgDocument,
+    maxCreatedElements: Int,
     onIssue: (SvgIssue) -> Unit,
     instrumentation: VektorInstrumentation?,
 ): PreparedDocument {
-    if (lastLoad != null && lastLoad.document === document) {
-        return lastLoad.result
-    }
-    val source = document.withPictures(lastLoad?.picturesFor(document, assetResolver).orEmpty())
     val issues = mutableListOf<SvgIssue>()
     instrumentation?.countProjection()
-    val prepared = VektorRasterizer.prepareSvgUnloaded(source, issues::add)
+    val prepared = VektorRasterizer.prepareSvgUnloaded(source, maxCreatedElements, issues::add)
     issues.forEach(onIssue)
     return PreparedDocument(source, prepared, isLoaded = false, reported = issues)
 }
@@ -172,6 +179,7 @@ private fun firstProjection(
 private fun finishLoad(
     current: PreparedDocument,
     loaded: SvgDocument,
+    maxCreatedElements: Int,
     onIssue: (SvgIssue) -> Unit,
     instrumentation: VektorInstrumentation?,
 ): PreparedDocument {
@@ -180,7 +188,7 @@ private fun finishLoad(
     }
     val issues = mutableListOf<SvgIssue>()
     instrumentation?.countProjection()
-    val prepared = VektorRasterizer.prepareSvgUnloaded(loaded, issues::add)
+    val prepared = VektorRasterizer.prepareSvgUnloaded(loaded, maxCreatedElements, issues::add)
     val repeated = current.reported.toMutableList()
     val unreported = issues.filterNot(repeated::remove)
     unreported.forEach(onIssue)

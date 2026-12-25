@@ -20,7 +20,8 @@ import org.koin.dsl.module
 /**
  * Default bindings for the three [SvgDocument] projection stages run by
  * [VektorPipeline.renderTree], in order: [ExpandUses] → [CascadeStyle] →
- * [ProjectGeometry]. Each is uniformly `(input, IssueSink) -> output`
+ * [ProjectGeometry]. The limit on references before the last one is a function
+ * without collaborators and has no binding. Each is uniformly `(input, IssueSink) -> output`
  * (the default bindings are the real walkers, not identity stubs).
  *
  * [ToCanvas] is deliberately NOT bound here — it is not a projection

@@ -6,6 +6,7 @@ import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.symbol
 import com.parsleyj.vektor.build.use
+import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -22,6 +23,7 @@ import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.projection.internal.domain.Expansion
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
@@ -33,20 +35,22 @@ import com.parsleyj.vektor.testsupport.subtree
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-private const val BASE_LIMIT = 75_000
+private const val DEFAULT_LIMIT = 20_000
 private const val MAX_LEVELS = 256
 private const val FAN_OUT = 10
-private const val SHEET_USES = 775
-private const val SHEET_SHAPES = 100
+private const val LETTERS = 6_600
+private const val SHEET_USES = 20
+private const val SHEET_SHAPES = 8
 
 /**
  * A few hundred bytes of `<use>` can ask for more elements, or for a deeper
- * tree, than a device can hold. [InliningExpandUses] stops at a depth and at a
- * number of created elements that grows with the document, says so once, and
- * keeps what it has.
+ * tree, than a device can hold. [InliningExpandUses] stops at a depth and at
+ * the number of created elements the caller allows, says so once, and keeps what
+ * it has.
  */
 class UseExpansionLimitsTest {
     @Test
@@ -54,20 +58,20 @@ class UseExpansionLimitsTest {
         val doc = fanOut(levels = 5)
         val issues = IssueRecorder()
         val created = InliningExpandUses()(doc, issues).allNodes().size - doc.allNodes().size
-        issues.assertSingleError("${limitOf(doc)}")
-        assertTrue(created in BASE_LIMIT / 2..limitOf(doc), "created $created elements")
+        issues.assertSingleError(ELEMENT_ERROR)
+        assertTrue(created in DEFAULT_LIMIT / 2..DEFAULT_LIMIT, "created $created elements")
     }
 
     @Test
     fun `a large group is counted before it is copied`() {
         val doc =
             svgDoc {
-                defs { g(id = "large") { repeat(10_000) { unitRect() } } }
+                defs { g(id = "large") { repeat(2_000) { unitRect() } } }
                 repeat(10) { use(href = "#large") }
             }
         val issues = IssueRecorder()
         val out = InliningExpandUses()(doc, issues)
-        issues.assertSingleError("${limitOf(doc)}")
+        issues.assertSingleError(ELEMENT_ERROR)
         assertEquals(9, out.root.children.size - 1, "the tenth copy does not fit")
     }
 
@@ -76,49 +80,48 @@ class UseExpansionLimitsTest {
         val issues = IssueRecorder()
         val doc = fanOut(levels = 6, hasTarget = false)
         InliningExpandUses()(doc, issues)
-        issues.assertAny(severity = Severity.Error, messageContains = "${limitOf(doc)}")
-        assertTrue(issues.issues.size <= limitOf(doc), "reported ${issues.issues.size} issues")
+        issues.assertAny(severity = Severity.Error, messageContains = ELEMENT_ERROR)
+        assertTrue(issues.issues.size <= DEFAULT_LIMIT, "reported ${issues.issues.size} issues")
     }
 
     @Test
-    fun `an icon sheet with thousands of references is expanded whole`() {
-        val uses = BASE_LIMIT / 12 + 1
+    fun `a page of 6600 letters that are references is expanded whole`() {
         val doc =
             svgDoc {
-                defs { symbol(id = "icon") { repeat(8) { unitRect() } } }
-                repeat(uses) { use(href = "#icon", x = it.toFloat(), width = 1f, height = 1f) }
+                defs { symbol(id = "glyph", style = Style(overflow = Overflow.VISIBLE)) { unitRect() } }
+                repeat(LETTERS) { use(href = "#glyph", x = it.toFloat()) }
             }
-        assertWhole(doc, created = uses * 12)
+        val issues = IssueRecorder()
+        InliningExpandUses()(doc, issues)
+        issues.assertNone()
     }
 
     @Test
-    fun `a plot with one reference per data point is expanded whole`() {
+    fun `a reference is charged for each element it creates`() {
+        val group =
+            svgDoc {
+                defs { g(id = "roads") { repeat(SHEET_SHAPES) { unitRect() } } }
+                repeat(2) { use(href = "#roads") }
+            }
+        assertCreates(group, elements = 2 * (SHEET_SHAPES + 2))
+        assertCreates(symbolSheet(Style(overflow = Overflow.VISIBLE)), elements = SHEET_USES * (SHEET_SHAPES + 2))
+        // with the clip path for the viewport of each and the rectangle in it
+        assertCreates(symbolSheet(Style()), elements = SHEET_USES * (SHEET_SHAPES + 4))
+    }
+
+    @Test
+    fun `a caller sets the limit for drawing and for measuring`() {
         val doc =
             svgDoc {
                 defs { rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "mark") }
-                repeat(BASE_LIMIT + 1) { use(href = "#mark") }
+                repeat(3) { use(href = "#mark", x = it.toFloat()) }
             }
-        assertWhole(doc, created = BASE_LIMIT + 1)
-    }
-
-    @Test
-    fun `a large group drawn twice is expanded whole`() {
-        val roads = BASE_LIMIT / 2
-        val doc =
-            svgDoc {
-                defs { g(id = "roads") { repeat(roads) { unitRect() } } }
-                repeat(2) { use(href = "#roads") }
-            }
-        assertWhole(doc, created = 2 * (roads + 2))
-    }
-
-    @Test
-    fun `a symbol is charged for a viewport clip only when it has one`() {
-        assertWhole(symbolSheet(Style(overflow = Overflow.VISIBLE)), created = SHEET_USES * (SHEET_SHAPES + 2))
-        val clipped = symbolSheet(Style())
         val issues = IssueRecorder()
-        InliningExpandUses()(clipped, issues)
-        issues.assertSingleError("${limitOf(clipped)}")
+        assertEquals(2, paths(VektorPipeline.renderTree(doc, maxCreatedElements = 2, onIssue = issues::report)))
+        issues.assertSingleError("more than 2 elements (maxCreatedElements)")
+        assertEquals(2f, VektorPipeline.intrinsicBounds(doc, maxCreatedElements = 2).width)
+        assertEquals(3f, VektorPipeline.intrinsicBounds(doc).width)
+        assertFailsWith<IllegalArgumentException> { VektorPipeline.renderTree(doc, maxCreatedElements = -1) }
     }
 
     @Test
@@ -154,7 +157,7 @@ class UseExpansionLimitsTest {
         InliningExpandUses()(doc, issues)
         issues.assertCount(2, "each limit is reported once")
         issues.assertAny(severity = Severity.Error, messageContains = "$MAX_LEVELS")
-        issues.assertAny(severity = Severity.Error, messageContains = "${limitOf(doc)}")
+        issues.assertAny(severity = Severity.Error, messageContains = ELEMENT_ERROR)
     }
 
     @Test
@@ -174,7 +177,7 @@ class UseExpansionLimitsTest {
         val second = IssueRecorder()
         assertEquals(1, paths(VektorPipeline.renderTree(doc, onIssue = first::report)))
         assertEquals(1, paths(VektorPipeline.renderTree(doc, onIssue = second::report)))
-        first.assertAny(severity = Severity.Error, messageContains = "${limitOf(doc)}")
+        first.assertAny(severity = Severity.Error, messageContains = ELEMENT_ERROR)
         assertEquals(first.issues, second.issues)
 
         val afterEdit = IssueRecorder()
@@ -199,34 +202,30 @@ private fun fanOut(
         use(href = "#u0")
     }
 
-/** [SHEET_USES] references to a symbol that fit into the limit without a viewport clip each, and not with one. */
+/** [SHEET_USES] references to a symbol of [SHEET_SHAPES] shapes. */
 private fun symbolSheet(style: Style): SvgDocument =
     svgDoc {
         defs { symbol(id = "icon", style = style) { repeat(SHEET_SHAPES) { unitRect() } } }
         repeat(SHEET_USES) { use(href = "#icon", width = 1f, height = 1f) }
     }
 
-/** The documented limit: a base, four per written reference and two per element of the source. */
-private fun limitOf(doc: SvgDocument): Int {
-    val nodes = doc.allNodes()
-    return BASE_LIMIT + 4 * nodes.filterIsInstance<SvgUse>().size + 2 * nodes.size
-}
+private const val ELEMENT_ERROR = "more than $DEFAULT_LIMIT elements"
 
-/** Expands [doc], whose references create [created] elements, more than [BASE_LIMIT], without an issue. */
-private fun assertWhole(
+/** The references of [doc] create [elements] elements: it is expanded whole with that limit, and not with one less. */
+private fun assertCreates(
     doc: SvgDocument,
-    created: Int,
+    elements: Int,
 ) {
     val issues = IssueRecorder()
-    val out = InliningExpandUses()(doc, issues)
+    val out = InliningExpandUses().expand(Expansion(doc, IssueSink(issues::report), elements))
     issues.assertNone()
-    assertEquals(
-        created,
+    val created =
         out.root.children
             .drop(1)
-            .sumOf { it.subtree().size },
-    )
-    assertTrue(created > BASE_LIMIT)
+            .sumOf { it.subtree().size }
+    assertEquals(elements, created)
+    InliningExpandUses().expand(Expansion(doc, IssueSink(issues::report), elements - 1))
+    issues.assertSingleError("more than ${elements - 1} elements")
 }
 
 private fun IssueRecorder.assertSingleError(messagePart: String) {

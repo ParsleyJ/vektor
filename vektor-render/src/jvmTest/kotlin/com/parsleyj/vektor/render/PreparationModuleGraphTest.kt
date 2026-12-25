@@ -48,7 +48,7 @@ class PreparationModuleGraphTest {
         assertSame(firstReuse, secondReuse)
 
         val projected =
-            secondProject(doc, secondProjector, {}, ProjectionStore(secondCache, key, dependsOnFonts = false, fontResolver = null))
+            secondProject(doc, secondProjector, LIMIT, {}, ProjectionStore(secondCache, key, dependsOnFonts = false, fontResolver = null))
 
         assertSame(secondTree, projected)
         assertEquals(0, firstProjector.calls)
@@ -56,7 +56,7 @@ class PreparationModuleGraphTest {
         assertNull(firstReuse(firstCache, key, null) {})
         assertSame(secondTree, secondReuse(secondCache, key, null) {})
 
-        firstProject(doc, firstProjector, {}, ProjectionStore(firstCache, key, dependsOnFonts = false, fontResolver = null))
+        firstProject(doc, firstProjector, LIMIT, {}, ProjectionStore(firstCache, key, dependsOnFonts = false, fontResolver = null))
 
         assertEquals(1, firstProjector.calls)
         assertEquals(1, secondProjector.calls)
@@ -64,6 +64,8 @@ class PreparationModuleGraphTest {
         assertSame(secondTree, secondReuse(secondCache, key, null) {})
     }
 }
+
+private const val LIMIT = 7
 
 /** Counts project calls and answers each with [tree]. */
 private class RecordingProjector(
@@ -73,6 +75,7 @@ private class RecordingProjector(
 
     override fun project(
         document: SvgDocument,
+        maxCreatedElements: Int,
         onIssue: (SvgIssue) -> Unit,
     ): List<Renderable> {
         calls++

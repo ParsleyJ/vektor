@@ -13,10 +13,27 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.internal.domain.ExpandUses
+import com.parsleyj.vektor.core.projection.internal.domain.Expansion
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ToCanvas
 import com.parsleyj.vektor.core.projection.internal.domain.ViewportBucket
+import com.parsleyj.vektor.core.projection.internal.domain.limitReferences
 import com.parsleyj.vektor.core.style.internal.domain.CascadeStyle
+
+/**
+ * How many elements the references of a document may create unless a call sets `maxCreatedElements`.
+ *
+ * `<use>`, markers, patterns, masks, clip paths, `<tref>` and `feImage` copy what they refer to, and copies
+ * of copies multiply: a file of one kilobyte can ask for millions of elements. When a document asks for more
+ * than the limit, one [Severity.Error] issue says so and what would go over it is not drawn; the rest is.
+ *
+ * Every element of a copy counts, and so do the groups around it; a marker, pattern, mask, clip path or filter
+ * that is used once does not count. The default is enough for a chart of 10,000 points with a marker on each,
+ * or for 6,600 letters that are each a `<use>` of a glyph. A dense page exported from a PDF may need a higher value.
+ *
+ * What a file writes itself does not count: for files from unknown sources, limit the file size as well.
+ */
+public const val DEFAULT_MAX_CREATED_ELEMENTS: Int = 20_000
 
 /**
  * The `:vektor-core` pipeline: projects an [SvgDocument] into viewBox-space
@@ -46,8 +63,8 @@ public open class VektorPipeline internal constructor(
      * children. Future grouping containers (e.g. `<g>`) preserve this structure.
      *
      * **Canonical stage order:** [ExpandUses] (1) → [CascadeStyle] (2) →
-     * [ProjectGeometry] (3), encoded HERE and only here — the Koin module binds
-     * the stage implementations but not their order. Each stage interface's
+     * [ProjectGeometry] (3), with [limitReferences] in front of the last, encoded HERE and
+     * only here — the Koin module binds the stage implementations but not their order. Each stage interface's
      * KDoc states its precondition; calling a stage directly (as
      * stage-isolation tests do) skips the upstream guarantees. The violations
      * fail soft but loud: stage 3 reports a Warning [SvgIssue] when a raw
@@ -69,6 +86,8 @@ public open class VektorPipeline internal constructor(
      *   view under a *different* bucket is always recomputed — never served a
      *   stale culled `null`. The bucket is a strict superset of the raw viewport,
      *   so the cull can only over-include, never wrongly drop a visible node.
+     * @param maxCreatedElements How many elements the references of [document] may create together;
+     *   see [DEFAULT_MAX_CREATED_ELEMENTS].
      * @param onIssue Receiver for runtime [SvgIssue]s raised under the
      *   lenient-runtime contract (use cycles, unresolved references); the
      *   default discards them.
@@ -80,12 +99,13 @@ public open class VektorPipeline internal constructor(
     public fun renderTree(
         document: SvgDocument,
         viewport: Rect? = null,
+        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
     ): List<Renderable> {
-        val sink = IssueSink(onIssue)
-        val expanded = expandUses(document, sink)
-        val cascaded = cascadeStyle(expanded, sink)
-        return projectGeometry(cascaded, viewport, sink)
+        val expansion = Expansion(document, IssueSink(onIssue), maxCreatedElements)
+        val expanded = expandUses.expand(expansion)
+        val cascaded = cascadeStyle(expanded, expansion.onIssue)
+        return projectGeometry(limitReferences(cascaded, expansion), viewport, expansion.onIssue)
     }
 
     /**
@@ -97,10 +117,14 @@ public open class VektorPipeline internal constructor(
      * glyphs, so the bounds may under-report text extents.
      *
      * @param document The document to project and measure.
+     * @param maxCreatedElements The limit that the document is drawn with; see [DEFAULT_MAX_CREATED_ELEMENTS].
      * @return The projected content bounds, or `Rect(0, 0, 0, 0)` for an empty document.
      */
-    public fun intrinsicBounds(document: SvgDocument): Rect =
-        renderTree(document).fold(Rect(0f, 0f, 0f, 0f)) { acc, renderable ->
+    public fun intrinsicBounds(
+        document: SvgDocument,
+        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+    ): Rect =
+        renderTree(document, maxCreatedElements = maxCreatedElements).fold(Rect(0f, 0f, 0f, 0f)) { acc, renderable ->
             val mapped = mappedBounds(renderable)
             if (acc.isEmpty) {
                 mapped

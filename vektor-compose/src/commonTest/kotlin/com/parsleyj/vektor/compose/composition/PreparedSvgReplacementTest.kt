@@ -8,21 +8,27 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.compose.internal.inbound.PreparedDocument
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Document replacement in `producePreparedSvg`: what the prepared value
@@ -42,7 +48,7 @@ internal class PreparedSvgReplacementTest {
             val resolver = GatedResolver(isCancellable = true)
             val document = mutableStateOf(DOCUMENT_A)
             val holder = StateHolder()
-            setContent { holder.state = producePreparedSvg(document.value, resolver, null, {}) }
+            setContent { holder.state = producePreparedSvg(document.value, resolver, null, DEFAULT_MAX_CREATED_ELEMENTS, {}) }
             waitForIdle()
             assertEquals("A unloaded", holder.label())
 
@@ -63,7 +69,7 @@ internal class PreparedSvgReplacementTest {
             val resolver = GatedResolver(isCancellable = true)
             val document = mutableStateOf(DOCUMENT_A)
             val holder = StateHolder()
-            setContent { holder.state = producePreparedSvg(document.value, resolver, null, {}) }
+            setContent { holder.state = producePreparedSvg(document.value, resolver, null, DEFAULT_MAX_CREATED_ELEMENTS, {}) }
             waitForIdle()
 
             document.value = DOCUMENT_B
@@ -85,7 +91,7 @@ internal class PreparedSvgReplacementTest {
             val resolver = GatedResolver(isCancellable = false)
             val document = mutableStateOf(DOCUMENT_A)
             val holder = StateHolder()
-            setContent { holder.state = producePreparedSvg(document.value, resolver, null, {}) }
+            setContent { holder.state = producePreparedSvg(document.value, resolver, null, DEFAULT_MAX_CREATED_ELEMENTS, {}) }
             waitForIdle()
 
             document.value = DOCUMENT_B
@@ -101,13 +107,36 @@ internal class PreparedSvgReplacementTest {
             assertEquals(DOCUMENT_B, document.value)
             assertEquals(listOf(GATED_HREF), resolver.calls)
         }
+
+    @Test
+    fun `a raised element limit draws the document again`() =
+        runComposeUiTest {
+            val limit = mutableStateOf(1)
+            val issues = mutableListOf<SvgIssue>()
+            val holder = StateHolder()
+            val resolver = DataUriAssetResolver()
+            setContent { holder.state = producePreparedSvg(COPIES, resolver, null, limit.value, issues::add) }
+            waitForIdle()
+            assertEquals(2, holder.shapes())
+            assertTrue(issues.isNotEmpty() && issues.all { it.severity == Severity.Error }, "$issues")
+
+            issues.clear()
+            limit.value = 2
+            waitForIdle()
+            assertEquals(3, holder.shapes())
+            assertEquals(emptyList(), issues)
+        }
 }
 
 /** Receives the prepared state from composition so the test can read it. */
 private class StateHolder {
     var state: State<PreparedDocument>? = null
 
-    fun label(): String = label(requireNotNull(state) { "content not composed" }.value)
+    fun label(): String = label(prepared())
+
+    fun shapes(): Int = shapes(prepared().prepared.tree)
+
+    private fun prepared(): PreparedDocument = requireNotNull(state) { "content not composed" }.value
 }
 
 /**
@@ -154,6 +183,9 @@ private fun imageState(preparation: PreparedDocument): String {
 private fun images(nodes: List<Renderable>): List<ImageLike> =
     nodes.filterIsInstance<ImageLike>() + nodes.filterIsInstance<Container>().flatMap { images(it.children) }
 
+private fun shapes(tree: List<Renderable>): Int =
+    tree.filterIsInstance<PathLike>().size + tree.filterIsInstance<Container>().sumOf { shapes(it.children) }
+
 private const val GATED_HREF = "gate://a"
 
 private const val A_WIDTH = 10f
@@ -175,5 +207,14 @@ private val DOCUMENT_B: SvgDocument =
     Build.document {
         svg(viewBox = Rect(0f, 0f, B_WIDTH, B_WIDTH)) {
             rect(x = 0f, y = 0f, width = B_WIDTH, height = B_WIDTH)
+        }
+    }
+
+/** A shape and two references to it. */
+private val COPIES: SvgDocument =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, A_WIDTH, A_WIDTH)) {
+            rect(x = 0f, y = 0f, width = A_WIDTH, height = A_WIDTH, id = "r")
+            repeat(2) { use(href = "#r") }
         }
     }

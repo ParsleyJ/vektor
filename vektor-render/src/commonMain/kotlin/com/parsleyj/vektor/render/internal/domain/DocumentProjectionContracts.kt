@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.internal.domain
 
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
@@ -19,6 +20,10 @@ import com.parsleyj.vektor.core.projection.Renderable
  * must disable the cache or use a fresh document instance.
  */
 internal interface DocumentProjectionCache {
+    /** Whether [put] keeps the tree for a later [get]. The tree of a document that is not loaded whole must not be kept. */
+    public val keepsTrees: Boolean
+        get() = true
+
     /**
      * Return the cached tree for [key], or `null` on a miss. An entry stored
      * with `dependsOnFonts = true` hits only when [fontResolver] `equals` the
@@ -60,6 +65,8 @@ internal interface DocumentProjectionCache {
  *   share one cache entry.
  * @property decoderToken the caller's image decoder, or `null` for the default
  *   one. Compared like [resolverToken].
+ * @property maxCreatedElements the limit the projection ran with: a higher one
+ *   can give a larger tree.
  *
  * The `FontResolver` is deliberately NOT a key axis: only trees whose load
  * rasterized a nested SVG depend on it, which is known after loading, so
@@ -70,4 +77,5 @@ internal data class DocProjectionKey(
     val resolverToken: Any,
     val viewport: Rect?,
     val decoderToken: Any? = null,
+    val maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
 )

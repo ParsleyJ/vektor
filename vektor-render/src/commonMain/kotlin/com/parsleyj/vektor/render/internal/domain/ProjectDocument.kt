@@ -23,14 +23,18 @@ import com.parsleyj.vektor.core.projection.Renderable
 internal class ProjectDocument(
     private val droppedEffects: DroppedEffectReporter,
 ) {
-    /** Project [document] through [projector], store the tree in [store] when given, and report issues through [onIssue]. */
+    /**
+     * Project [document] through [projector] with at most [maxCreatedElements] from references, store the
+     * tree in [store] when given, and report issues through [onIssue].
+     */
     public operator fun invoke(
         document: SvgDocument,
         projector: TreeProjector,
+        maxCreatedElements: Int,
         onIssue: (SvgIssue) -> Unit,
         store: ProjectionStore?,
     ): List<Renderable> {
-        val tree = projector.project(document, onIssue)
+        val tree = projector.project(document, maxCreatedElements, onIssue)
         if (store != null) {
             store.cache.put(store.key, tree, dependsOnFonts = store.dependsOnFonts, fontResolver = store.fontResolver)
         }

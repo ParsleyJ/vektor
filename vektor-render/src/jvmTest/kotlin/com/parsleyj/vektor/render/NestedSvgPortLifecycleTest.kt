@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
+import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,7 +32,7 @@ class NestedSvgPortLifecycleTest {
             }
         val rasterizer = VektorRasterizer.Default
         val parser = rasterizer.nestedParser
-        val decoder = svgAwareDecoder(rasterizer, RasterOnly, resolver, fontResolver = null, onIssue = {})
+        val decoder = svgAwareDecoder(rasterizer, RasterOnly, resolver, fontResolver = null, EmbeddedPictureCount())
 
         runBlocking {
             assertSame(RasterOnly.image, decoder.decode(RasterOnly.bytes))

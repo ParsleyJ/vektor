@@ -87,10 +87,14 @@ private const val LEVELS_TO_CONTENT: Int = 2
  * order is stated once at [com.parsleyj.vektor.core.VektorPipeline.renderTree].
  */
 internal fun interface ExpandUses {
+    /** Rewrites the document of [expansion] within its limits. */
+    public fun expand(expansion: Expansion): SvgDocument
+
+    /** Rewrites [doc] within the limits it has by itself. */
     public operator fun invoke(
         doc: SvgDocument,
         onIssue: IssueSink,
-    ): SvgDocument
+    ): SvgDocument = expand(Expansion(doc, onIssue))
 }
 
 /**
@@ -130,12 +134,10 @@ internal fun interface ExpandUses {
  *   that would reach deeper dropped, the others expanded.
  */
 internal class InliningExpandUses : ExpandUses {
-    override fun invoke(
-        doc: SvgDocument,
-        onIssue: IssueSink,
-    ): SvgDocument {
+    override fun expand(expansion: Expansion): SvgDocument {
+        val doc = expansion.doc
         val newChildren =
-            expandChildren(doc.root.children, Expansion(doc, onIssue), emptySet(), TOP_LEVEL)
+            expandChildren(doc.root.children, expansion, emptySet(), TOP_LEVEL)
                 ?: return doc
         return SvgDocument.fromRoot(doc.root.copy(children = newChildren))
     }

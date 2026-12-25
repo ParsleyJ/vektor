@@ -6,8 +6,8 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.NestedParse
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
@@ -37,18 +37,18 @@ internal class VektorNestedSvgParser(
  * [NestedSvgRasterizer] over a [VektorRasterizer]: assets inside the nested
  * document resolve through [resolver], text through [fontResolver], and
  * images through the decoder [nestedDecoder] builds for the grown recursion
- * guard. The raster rides in a [BitmapKey].
- *
- * [onIssue] gets the warning for each image inside the nested document whose
- * loading threw; the document's other issues are dropped.
+ * guard. [pictures] counts what the document creates and gets its issues.
+ * The raster rides in a [BitmapKey].
  */
 internal class VektorNestedSvgRasterizer(
-    private val rasterizer: VektorRasterizer,
+    rasterizer: VektorRasterizer,
     private val resolver: AssetResolver,
     private val fontResolver: FontResolver?,
-    private val onIssue: (SvgIssue) -> Unit,
+    private val pictures: EmbeddedPictureCount,
     private val nestedDecoder: (Set<Int>) -> ImageDecoder,
 ) : NestedSvgRasterizer {
+    private val rasterizer: VektorRasterizer = rasterizer.forPictures(pictures)
+
     override suspend fun rasterize(
         doc: SvgDocument,
         width: Int,
@@ -58,15 +58,17 @@ internal class VektorNestedSvgRasterizer(
         val failures = LoadFailures()
         return BitmapKey(
             rasterizer
-                .uncached()
                 .rasterize(
                     doc,
                     IntSize(width, height),
                     assetResolver = failures.watch(resolver),
                     fontResolver = fontResolver,
+                    maxCreatedElements = pictures.limit,
                     onIssue = { issue ->
                         if (failures.takeUnreported()) {
-                            onIssue(issue)
+                            pictures.reportLoadFailure(issue)
+                        } else {
+                            pictures.report(issue)
                         }
                     },
                     imageDecoder = failures.watch(nestedDecoder(seen)),

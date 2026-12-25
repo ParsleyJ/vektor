@@ -58,10 +58,11 @@ private val LOADING_PICTURE: DecodedImage = DecodedImage(width = 0, height = 0, 
 internal class PictureLoad(
     private val assetResolver: AssetResolver,
     fontResolver: FontResolver?,
+    maxCreatedElements: Int,
     onIssue: (SvgIssue) -> Unit,
 ) : AssetResolver,
     ImageDecoder {
-    private val svgDecoder: ImageDecoder = VektorRasterizer.imageDecoder(assetResolver, onIssue, fontResolver)
+    private val svgDecoder: ImageDecoder = VektorRasterizer.imageDecoder(assetResolver, onIssue, fontResolver, maxCreatedElements)
     private val decoded: MutableMap<String, DecodedImage> = mutableMapOf()
     private var lastHref: String = ""
 
