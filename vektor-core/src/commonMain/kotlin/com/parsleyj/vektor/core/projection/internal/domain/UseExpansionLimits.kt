@@ -48,8 +48,8 @@ internal const val MAX_EXPANDED_LEVELS: Int = 256
 
 /**
  * How many parts count as one more element. A part is a point, a character, a
- * gradient stop or a filter primitive: each becomes an object of its own for
- * every copy, so 10,000 copies of a polygon of 2,000 points fill a heap of
+ * gradient stop, a filter primitive or a link between gradients or patterns
+ * that is followed: each becomes an object of its own for every copy, so 10,000 copies of a polygon of 2,000 points fill a heap of
  * 512 MB. The commands of a path are shared between its copies and are no parts.
  */
 private const val PARTS_PER_ELEMENT: Int = 8
@@ -222,18 +222,18 @@ private fun wrapped(
 
 internal fun extentOf(node: SvgNode): Extent =
     when (node) {
-        is SvgContainer -> around(node.children.map(::extentOf))
+        is SvgContainer -> around(node.children.map(::extentOf), partsOf(node.style))
 
         is SvgPattern -> around(node.tile.map(::extentOf))
 
-        is SvgText -> around(node.runs.map(::runExtent))
+        is SvgText -> around(node.runs.map(::runExtent), partsOf(node.style))
 
-        // charged for when it is expanded itself
-        is SvgUse -> NO_ELEMENT
+        // the rest is charged when it is expanded itself
+        is SvgUse -> partsExtent(partsOf(node.style))
 
-        is SvgPolygon -> leaf(node.points.size)
+        is SvgPolygon -> leaf(node.points.size + partsOf(node.style))
 
-        is SvgPolyline -> leaf(node.points.size)
+        is SvgPolyline -> leaf(node.points.size + partsOf(node.style))
 
         is SvgLinearGradient -> leaf(node.stops.size)
 
@@ -247,6 +247,8 @@ internal fun extentOf(node: SvgNode): Extent =
         is SvgLine,
         is SvgPath,
         is SvgImage,
+        -> leaf(partsOf(node.style))
+
         is SvgSolidColor,
         is SvgView,
         is SvgTitle,
@@ -264,12 +266,16 @@ private fun runExtent(run: SvgTextRun): Extent =
         is SvgTextRun.TextPath -> around(run.runs.map(::runExtent))
     }
 
-private fun leaf(parts: Int): Extent = Extent(elements = 1, levelsBelow = 0, parts = parts.toLong())
+/** One element with [parts] and nothing in it. */
+internal fun leaf(parts: Int): Extent = Extent(elements = 1, levelsBelow = 0, parts = parts.toLong())
 
-/** One element holding [content]. */
-private fun around(content: List<Extent>): Extent =
+/** One element with [parts], holding [content]. */
+private fun around(
+    content: List<Extent>,
+    parts: Int = 0,
+): Extent =
     Extent(
         elements = 1 + content.sumOf { it.elements },
         levelsBelow = content.maxOfOrNull { it.levelsBelow + 1 } ?: 0,
-        parts = content.sumOf { it.parts },
+        parts = parts + content.sumOf { it.parts },
     )

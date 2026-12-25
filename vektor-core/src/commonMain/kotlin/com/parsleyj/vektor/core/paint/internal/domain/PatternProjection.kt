@@ -47,6 +47,7 @@ import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.withCtm
+import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
@@ -113,6 +114,10 @@ private fun projectTileChild(
     visited: Set<String>,
 ): Renderable? =
     when (node) {
+        is SvgStylable if node.style.display == Display.None -> {
+            null
+        }
+
         is SvgRect -> {
             projectTileRect(node, doc, onIssue, visited)
         }
