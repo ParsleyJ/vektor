@@ -291,6 +291,8 @@ any artifact publishing happen separately.
   shape once.
 - A hidden shape (`visibility` hidden or collapse) no longer draws its markers.
 - With a viewport, `transform-origin` counts when deciding whether an element is in view.
+- A `transform` on the root `<svg>` counts too, there and for the width of a
+  `non-scaling-stroke`.
 - `paint-order` honours the position of `markers` in all six orders, also between fill
   and stroke.
 - Bounding-box units of a mask on a filtered element measure the element without the

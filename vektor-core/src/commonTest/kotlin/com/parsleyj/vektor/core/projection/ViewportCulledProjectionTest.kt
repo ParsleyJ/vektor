@@ -32,6 +32,7 @@ import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TransformOrigin
+import com.parsleyj.vektor.core.style.VectorEffect
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.set
@@ -449,6 +450,25 @@ class ViewportCulledProjectionTest {
         }
     }
 
+    @Test
+    fun `a transform on the root element counts for what is in view and for a non-scaling stroke`() {
+        val fromRight = Affine(a = 0.5f, b = 0f, c = 0f, d = 0.5f, e = -100f, f = 0f)
+        val movedIn = Build.rect(210f, 10f, 30f, 30f, style = HAIRLINE)
+        val movedOut = Build.rect(10f, 10f, 30f, 30f, style = HAIRLINE)
+        val onRoot = Build.svg(viewBox = VIEW, children = persistentListOf(movedIn, movedOut)).copy(transform = fromRight)
+        val onGroup =
+            Build.svg(
+                viewBox = VIEW,
+                children = persistentListOf(Build.g(persistentListOf(movedIn, movedOut), transform = fromRight)),
+            )
+
+        val shapes = VektorPipeline.renderTree(Build.document(onRoot), viewport = VIEW).flatMap { node -> shapesIn(node) }
+        val inGroup = VektorPipeline.renderTree(Build.document(onGroup), viewport = VIEW).flatMap { node -> shapesIn(node) }
+
+        assertEquals(listOf(movedIn.nodeId), shapes.map { shape -> shape.nodeId })
+        assertEquals(inGroup, shapes)
+    }
+
     /**
      * Run [doc] through the full cascade/expand/project pipeline with
      * a specific [cache] and optional [viewport], built by constructor so the
@@ -477,6 +497,27 @@ class ViewportCulledProjectionTest {
 // =============================================================================
 // File-level private helpers (no local funs, no closures over mutable var)
 // =============================================================================
+
+private val VIEW: Rect = Rect(0f, 0f, 100f, 100f)
+
+private val HAIRLINE: Style =
+    Style(
+        stroke = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+        strokeWidth = 1f,
+        vectorEffect = VectorEffect.NonScalingStroke,
+    )
+
+private fun shapesIn(node: Renderable): List<PathLike> =
+    when (node) {
+        is PathLike -> listOf(node)
+
+        is Container -> node.children.flatMap { child -> shapesIn(child) }
+
+        is ImageLike,
+        is TextLike,
+        is SlotMarker,
+        -> emptyList()
+    }
 
 /** The lower right 30 units of a 100 unit canvas, behind a mask that holds [content]. */
 private fun maskedLowerRight(content: SvgNode): SvgDocument =

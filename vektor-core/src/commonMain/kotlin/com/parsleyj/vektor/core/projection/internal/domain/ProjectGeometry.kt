@@ -160,12 +160,12 @@ internal class BasicShapesProjectGeometry(
                     // so the bucket never wrongly culls a node in-viewport).
                     viewportBucket = ViewportCulling.bucketFor(viewport),
                 ),
-                // The accumulated parent CTM for the root is identity; each
+                // The accumulated CTM starts with the root's own transform; each
                 // container multiplies in its child's node-local transform.
                 // Used for the cull test and the non-scaling stroke width —
                 // never stored on a Renderable, so the toCanvas/render
                 // contract is untouched.
-                Affine.identity(),
+                ctmOf(doc.root, doc.root.viewBox),
                 emptySet(),
             ),
         )
