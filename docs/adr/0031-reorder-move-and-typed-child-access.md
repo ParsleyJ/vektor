@@ -36,3 +36,11 @@ or beneath the moved node.
 - `move` re-indexes the whole document through `fromRoot`, as `append` and
   `remove` already do. It is O(n) in the document size, not O(depth), and this is
   accepted until a demo needs better.
+
+## Amendment — 2026-12-24
+
+The decisions above are kept as written, with one more rejected case: a move that
+would put a node beneath itself. That is possible beyond "at or beneath the moved
+node" when the document holds a node twice, once in the moved subtree and once as
+the target. `append` and `replace` reject the same case. The parent entries would form a circle,
+so that a lookup by `NodeId` would never reach the root.
