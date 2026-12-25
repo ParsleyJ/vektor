@@ -75,6 +75,10 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- `rememberSvgPainter` no longer loads the document again on every frame when its caller
+  makes a new `AssetResolver` in each composition, as in
+  `rememberSvgPainter(document, assetResolver = MyResolver())`. A finished load now only
+  draws the painter again; it no longer recomposes the caller.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid

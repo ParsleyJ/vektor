@@ -2,6 +2,8 @@ package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -30,18 +32,23 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
 /**
  * Compose [Painter] adapter that draws a prepared [SvgDocument] through
  * VeKTor's draw pipeline. Intended to be created only by [rememberSvgPainter].
+ *
+ * [preparation] is read while drawing and measuring, never in the composition of
+ * the caller: a finished load would compose the caller again, and one that makes
+ * a new resolver each time would then load the document without end.
  */
 private class SvgPainter(
-    private val prepared: PreparedSvg,
+    private val preparation: State<PreparedSvg>,
     private val contentScale: ContentScale,
     private val alignment: Alignment,
     private val layoutDirection: LayoutDirection,
     private val textMeasurer: TextMeasurer?,
     private val fontResolver: FontResolver?,
 ) : Painter() {
-    override val intrinsicSize: Size = intrinsicSizeOf(prepared.viewBox)
+    override val intrinsicSize: Size by derivedStateOf { intrinsicSizeOf(preparation.value.viewBox) }
 
     override fun DrawScope.onDraw() {
+        val prepared = preparation.value
         val fit =
             composeContentFit(
                 viewBox = prepared.viewBox,
@@ -125,10 +132,10 @@ public fun rememberSvgPainter(
             reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
         }
     }
-    val prepared by producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
+    val preparation = producePreparedSvg(document, assetResolver, fontResolver, liveOnIssue)
     val textMeasurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
-    return remember(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {
-        SvgPainter(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver)
+    return remember(preparation, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {
+        SvgPainter(preparation, contentScale, alignment, layoutDirection, textMeasurer, fontResolver)
     }
 }

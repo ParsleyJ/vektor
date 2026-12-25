@@ -3,6 +3,8 @@ package com.parsleyj.vektor.compose.internal.inbound
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -51,8 +53,10 @@ internal fun producePreparedSvg(
 ): State<PreparedSvg> {
     val stamp: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
     val instrumentation = LocalVektorInstrumentation.current
+    // Derived, so that a finished load composes the caller again only when the answer changes.
+    val dependsOnFontResolver by remember { derivedStateOf { stamp.value?.dependsOnFontResolver == true } }
     val fontKey =
-        if (stamp.value?.dependsOnFontResolver == true) {
+        if (dependsOnFontResolver) {
             fontResolver
         } else {
             null
