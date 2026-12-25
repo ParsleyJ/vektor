@@ -93,3 +93,23 @@ continue to pass.
   `paintOrder` is null in `Style.INITIAL` and unset nodes stay null through
   the cascade, the copy-on-write identity test continues to hold without
   fixture changes.
+
+## Amendment — 2026-12-24
+
+The decisions above are kept as written. Two of their statements no longer
+hold: the MARKERS slot is no longer inert, and markers follow `paint-order`.
+
+### Decision 3 — Markers are placed by the projection
+
+A shape with markers projects to one `Container` that stands for the element
+(ADR-0016, amendment). Its children follow the resolved sequence: the slots
+before `MARKERS` in one `PathLike`, the marker instances, then the slots after
+`MARKERS` in a second `PathLike`. So fill and stroke are split in two parts only
+when the markers come between them. `drawShape` itself never paints a marker:
+its `MARKERS` arm stays empty.
+
+The container and both parts carry the shape's node id. Transform, clip,
+opacity, blend mode, mask and filter sit on the container or around it, so each
+applies once to fill, stroke and markers together. Hit testing reports the id
+once (ADR-0032, amendment), and a slot on the element takes the place of all of
+its parts.

@@ -64,6 +64,11 @@ any artifact publishing happen separately.
 - **Content bounds moved to `VektorPipeline`** — replace `document.intrinsicBounds()`
   with `VektorPipeline.intrinsicBounds(document)` or call it on an injected pipeline
   to measure that pipeline's projection (ADR-0030).
+- **`ResolvedPaint.Pattern.tile` includes the scale of `patternTransform`** — the
+  matrices of the children now contain it, as they already contained the size of the
+  bounding box for `patternContentUnits="objectBoundingBox"`. An app with its own
+  renderer must no longer apply that scale to the children. The KDoc of `tile` defines
+  the coordinate system.
 
 ### Fixed
 
@@ -101,6 +106,34 @@ any artifact publishing happen separately.
   `x="3e38%"`, which used to make the group around it disappear without a warning.
 - A very large hue rotation, such as `hue-rotate(3e38deg)`, and a gamma transfer function
   with `amplitude="0"` and a negative `exponent` no longer end drawing with an exception.
+- Data URIs preserve unescaped emoji and other characters outside the Basic Multilingual Plane.
+- `viewport-fill` with a gradient or a pattern now paints the viewport. Before, it painted
+  nothing, and a gradient or pattern in bounding-box units also gave a misleading warning.
+- `mix-blend-mode` on a group that also has a `filter` is no longer ignored.
+- `mix-blend-mode` now works on `<image>` and `<text>`, and on any element that also has a
+  `filter` or a `mask`. Before, it was ignored there.
+- `clip-path` on a shape, text or image with a `filter` now cuts the filter's result. Before,
+  the element was clipped first, and a blur or a shadow reached beyond the clip. The `opacity`
+  of a filtered image or text now applies after the filter, too.
+- The content of a `<pattern>` tile is now drawn like the rest of the document. Text,
+  `clip-path`, `mask`, `filter`, markers, `paint-order`, `mix-blend-mode`, `display`,
+  `visibility` and `transform-origin` in a tile were silently ignored before.
+- Pattern content now inherits `fill`, `font-size`, `color` and the other inherited
+  properties from the groups around it, inside and outside the `<pattern>`. Before, it
+  started from the initial values, so a shape in `<g fill="red">` was black.
+- Pattern content now has the right size under a `patternTransform` that scales or skews.
+  Before, it was too small for its tile or cut off. The content of a tile larger than
+  8192 pixels per side is no longer cut off either.
+- On Skiko targets, pattern tiles that do not fall on whole pixels are now smoothed, so
+  lines along the edges of such tiles keep their thickness. The check uses the pattern's
+  own position and transform and the average scale of its ancestors. It does not see the
+  rotation or offset of an ancestor. Under an uneven scale, such as `scale(2,1)` or
+  `preserveAspectRatio="none"`, it can also smooth tiles that do fall on whole pixels.
+- `patternTransform` now acts in user space on a pattern with
+  `patternUnits="objectBoundingBox"`, the default, as in Chrome and resvg, although the
+  text of the standard puts it inside the bounding box. Before, it acted there:
+  `translate(5,0)` moved the tiles by five box widths, and a rotation skewed them in a box
+  that is not square. `ResolvedPaint.Pattern.transform` holds the new order.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid
@@ -123,6 +156,35 @@ any artifact publishing happen separately.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
   - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
+
+- Percentages of a `<mask>` or `<pattern>` in `userSpaceOnUse` units measure the viewport the
+  definition stands in: the nearest nested `<svg>`, else the root's `viewBox` or absolute size.
+  A mask with `width="100%"` no longer cuts the element, and such a pattern no longer
+  draws nothing. Percentages are still written back as authored.
+- A `<mask>` in `userSpaceOnUse` units without `x`, `y`, `width` or `height` no longer follows the
+  box of the masked element: its region starts at -10% and is 120% large, both of the viewport's
+  size, measured from the origin of the user space.
+- `append`, `replace` and `move` throw an `IllegalArgumentException` instead of putting a node beneath
+  itself. Lookups in such a document ran until the memory was full.
+- `move` finds and places nodes correctly in a document that holds a node twice.
+- The width of a `non-scaling-stroke` inside a mask now follows the element's own transform.
+- A shape and its markers are drawn as one element: `transform`, `opacity`, `mask`,
+  `clip-path` and `filter` of the shape now cover its markers, and a slot that replaces
+  the shape replaces its markers too.
+- Markers are no longer cut inside a group with `opacity` or a filter, nor dropped when
+  the shape is outside the drawn viewport, and a shape with markers no longer has bounds
+  that reach to the origin. Bounding-box units and slot boxes leave markers out.
+- The tap area of a shape with markers includes its markers, and `hitTestAll` reports the
+  shape once.
+- A hidden shape (`visibility` hidden or collapse) no longer draws its markers.
+- With a viewport, `transform-origin` counts when deciding whether an element is in view.
+- `paint-order` honours the position of `markers` in all six orders, also between fill
+  and stroke.
+- Bounding-box units of a mask on a filtered element measure the element without the
+  spread of its filter.
+- `overflow` from a `<style>` rule decides whether a nested `<svg>` clips its content.
+- Text, images and groups in a `<clipPath>` are still skipped, now with one warning for each
+  of them that names the element and the clip.
 
 ### Added — core capabilities
 
@@ -190,7 +252,7 @@ any artifact publishing happen separately.
 - Accessibility: `<title>`, `<desc>`, `<metadata>` parsed and retained (not drawn).
 - Masking: `<mask>` (luminance + alpha, `maskUnits`/`maskContentUnits`, `mask-type`).
 - Patterns: `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`,
-  `href` inheritance, `viewBox`).
+  `href` inheritance).
 - Markers: `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`,
   `refX`/`refY`, and `overflow` clip.
 - Filters: `<filter>` applying a single primitive — `feGaussianBlur`,

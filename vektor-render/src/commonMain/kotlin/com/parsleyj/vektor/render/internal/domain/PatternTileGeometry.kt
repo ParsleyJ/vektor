@@ -1,0 +1,79 @@
+package com.parsleyj.vektor.render.internal.domain
+
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.round
+
+private const val MAX_TILE_PX = 8192
+
+/** Float noise allowed around a whole number of pixels, in pixels. */
+private const val PIXEL_NOISE = 0.01f
+
+/**
+ * How one pattern tile maps onto its bitmap, and the bitmap onto the painted shape.
+ *
+ * @property localMatrix bitmap pixels to the painted shape's user space.
+ * @property isOnWholePixels whether each bitmap pixel covers exactly one device
+ *   pixel. Smoothing such a tile would only move its colour edges by Float noise.
+ *   The answer rests on the average scale of the ancestors. Their rotation, offset
+ *   and uneven scale are not known here.
+ */
+internal data class PatternTileGeometry(
+    val bitmapWidth: Int,
+    val bitmapHeight: Int,
+    val contentScaleX: Float,
+    val contentScaleY: Float,
+    val localMatrix: Affine,
+    val isOnWholePixels: Boolean,
+)
+
+/**
+ * The projected children span the transformed edge lengths before device scaling.
+ * For bounding-box units [tileRect] contains fractions; the column lengths of
+ * [transform] already include the host dimensions. Fit each edge to the actual
+ * pixel count, including rounding and the per-side cap. The shader maps that
+ * whole bitmap back to the original tile, keeping its repeat period unchanged.
+ */
+internal fun patternTileGeometry(
+    tileRect: Rect,
+    transform: Affine,
+    renderScale: Float,
+): PatternTileGeometry {
+    val width = tileRect.width * hypot(transform.a, transform.b)
+    val height = tileRect.height * hypot(transform.c, transform.d)
+    // One more pixel for Float noise would blur a tile that needs no smoothing.
+    val bitmapWidth = ceil(width * renderScale - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
+    val bitmapHeight = ceil(height * renderScale - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
+    val localMatrix =
+        transform *
+            Affine.translate(tileRect.x, tileRect.y) *
+            Affine.scale(tileRect.width / bitmapWidth, tileRect.height / bitmapHeight)
+    return PatternTileGeometry(
+        bitmapWidth = bitmapWidth,
+        bitmapHeight = bitmapHeight,
+        contentScaleX = bitmapWidth / width,
+        contentScaleY = bitmapHeight / height,
+        localMatrix = localMatrix,
+        isOnWholePixels =
+            (Affine.scale(renderScale, renderScale) * localMatrix).isWholePixelMap(bitmapWidth, bitmapHeight),
+    )
+}
+
+/**
+ * Whether a [width] x [height] bitmap keeps its size and lands on whole pixels,
+ * possibly mirrored or turned by a quarter. The errors count over the whole
+ * bitmap: half a pixel is little per pixel of a wide tile, but shifts its seams.
+ */
+private fun Affine.isWholePixelMap(
+    width: Int,
+    height: Int,
+): Boolean {
+    val offset = abs(e - round(e)) + abs(f - round(f))
+    val upright = (abs(abs(a) - 1f) + abs(b)) * width + (abs(c) + abs(abs(d) - 1f)) * height
+    val turned = (abs(a) + abs(abs(b) - 1f)) * width + (abs(abs(c) - 1f) + abs(d)) * height
+    return offset + min(upright, turned) <= PIXEL_NOISE
+}

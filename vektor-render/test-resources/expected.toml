@@ -598,11 +598,11 @@
 #   stroke-invalid.svg     94.86  [90,95) → floor 92
 #   trailing-data.svg      94.86  [90,95) → floor 92
 #   stroke.svg             94.97  [90,95) → floor 92  (CONFIRMED: green-writer value correct)
-#   fill-markers-stroke    95.24  [95,99) → floor 93
-#   stroke-markers-fill    95.25  [95,99) → floor 93
-#   stroke-markers         95.25  [95,99) → floor 93
-#   markers.svg            95.92  [95,99) → floor 93
-#   markers-stroke         95.98  [95,99) → floor 93
+#   fill-markers-stroke    99.99  [99,100] → floor 98  (probed 2026-12-24)
+#   stroke-markers-fill    99.99  [99,100] → floor 98  (probed 2026-12-24)
+#   stroke-markers        100.00  [99,100] → floor 98  (probed 2026-12-24)
+#   markers.svg            99.99  [99,100] → floor 98  (probed 2026-12-24)
+#   markers-stroke         99.99  [99,100] → floor 98  (probed 2026-12-24)
 
 # Tier-2 floor 88 (MARGIN 2, [90,95) bucket): text fixtures — text fill renders,
 # stroke-order on text has no visible effect (text-stroke unimplemented).
@@ -619,13 +619,12 @@
 "painting/paint-order/trailing-data.svg" = 92
 "painting/paint-order/stroke.svg" = 92
 
-# Tier-1 floor 93 (MARGIN 2, [95,99) bucket): marker fixtures scoring 95.24–95.98;
-# explicit "markers" keyword in paint-order; path fill/stroke geometry correct.
-"painting/paint-order/fill-markers-stroke.svg" = 93
-"painting/paint-order/stroke-markers-fill.svg" = 93
-"painting/paint-order/stroke-markers.svg" = 93
-"painting/paint-order/markers.svg" = 93
-"painting/paint-order/markers-stroke.svg" = 93
+# Tier-1 floor 98 (MARGIN 1, [99,100] bucket): explicit "markers" keyword in paint-order.
+"painting/paint-order/markers.svg" = 98
+"painting/paint-order/markers-stroke.svg" = 98
+"painting/paint-order/fill-markers-stroke.svg" = 98
+"painting/paint-order/stroke-markers-fill.svg" = 98
+"painting/paint-order/stroke-markers.svg" = 98
 
 # --- painting/overflow (PAI-8 #183) — all fixtures are <marker>-based; deferred to PAI-9 ---
 #
@@ -1675,9 +1674,8 @@
 #   definitions. Requires <use> inside tile resolution; out of scope.
 #   TODO(#71 follow-up).
 #
-# Deferred (display=none-on-child, pattern-on-text):
-#   display=none inside tile children and pattern-on-text both require
-#   features outside the model. TODO(#71 follow-up).
+# Deferred (pattern-on-text):
+#   requires features outside the model. TODO(#71 follow-up).
 
 # Graduated (probe sweep 2026-06-21):
 #   ≥ 99   → Tier-1 MARGIN 1 → floor 98
@@ -1713,8 +1711,10 @@
 "paint-servers/pattern/transform-and-patternTransform.svg" = 96
 # patternUnits=objectBoundingBox-with-percent: 99.43421 → floor 98.
 "paint-servers/pattern/patternUnits=objectBoundingBox-with-percent.svg" = 98
+# patternUnits=userSpaceOnUse-with-percent: live 96.03 → floor 94
+"paint-servers/pattern/patternUnits=userSpaceOnUse-with-percent.svg" = 94
 
-# Graduated by fixing double-bbox-translate in projectTileChildren contentCtm.
+# Graduated by fixing double-bbox-translate in the contentCtm of the tile children.
 # patternContentUnits=objectBoundingBox: 98.99517 → floor 96 (MARGIN 2, [95,99) bucket).
 "paint-servers/pattern/patternContentUnits=objectBoundingBox.svg" = 96
 # nested-objectBoundingBox: 93.55869 → floor 90 (MARGIN 3, < 95 bucket).
@@ -1731,11 +1731,16 @@
 # invalid-patternUnits-and-patternContentUnits: 99.99932 → floor 98 (MARGIN 1, ≥ 99 bucket).
 "paint-servers/pattern/invalid-patternUnits-and-patternContentUnits.svg" = 98
 
+# Graduated by fitting the tile content to the size of the transformed tile. Before,
+# the content ignored the scale of patternTransform and was too small for its tile.
+# tiny-pattern-upscaled: 99.78987 → floor 98 (MARGIN 1, ≥ 99 bucket).
+"paint-servers/pattern/tiny-pattern-upscaled.svg" = 98
+
+# Graduated by projecting tile children like the rest of the document, `display` included.
+# display=none-on-child: 99.9968 → floor 98 (MARGIN 1, ≥ 99 bucket).
+"paint-servers/pattern/display=none-on-child.svg" = 98
+
 # Remaining "fail" sentinels: scored < 90 — not yet passing.
-# tiny-pattern-upscaled: 1×1 tile scaled up; scored < 90.
-"paint-servers/pattern/tiny-pattern-upscaled.svg" = "fail"
-# patternUnits=userSpaceOnUse-with-percent: percent units on pattern attributes; scored < 90.
-"paint-servers/pattern/patternUnits=userSpaceOnUse-with-percent.svg" = "fail"
 # overflow=visible: tile content bleeds outside tile bounds; scored < 90.
 "paint-servers/pattern/overflow=visible.svg" = "fail"
 
@@ -1750,12 +1755,8 @@
 # TODO(#71 follow-up): graduate when <use>-in-tile resolution lands.
 "paint-servers/pattern/children-via-xlink-href.svg" = "skip"
 
-# Deferred — display:none on tile child (display prop not in the model).
-# TODO(#71 follow-up).
-"paint-servers/pattern/display=none-on-child.svg" = "skip"
-
-# Deferred — text child in tile (textMeasurer=null in headless tile render).
-# TODO(#71 follow-up): supply textMeasurer for text-in-pattern.
+# Text child in tile: drawn, but SSIM cannot tell. The text is black on a transparent
+# background, and both have a luma of zero, so the score is the same with and without it.
 "paint-servers/pattern/text-child.svg" = "skip"
 
 # --- filters/feGaussianBlur -------------------------------------------
@@ -1974,8 +1975,8 @@
 #   on-clippath-objectBoundingBox.svg (34.74),
 #   on-gradient-object-bounding-box.svg (95.09),
 #   on-gradient-user-space-on-use.svg (95.55),
-#   on-pattern-object-bounding-box.svg (100.00),
-#   on-pattern-user-space-on-use.svg (77.81),
+#   on-pattern-object-bounding-box.svg (63.41),
+#   on-pattern-user-space-on-use.svg (79.79),
 #   on-text-path.svg (96.01).
 #   These apply transform-origin to clipPath/gradient/pattern/textPath
 #   transforms (not the element transform attribute) — documented follow-up.

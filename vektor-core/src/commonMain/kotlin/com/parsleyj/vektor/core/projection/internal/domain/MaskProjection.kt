@@ -73,11 +73,12 @@ internal object MaskProjection {
      *   [MaskResolution.Masked].
      *
      * **Region computation:** when `x`/`y`/`width`/`height` are absent on
-     * the `<mask>`, the SVG default `−10%..120%` outset of [targetBounds]
-     * is used for BOTH [MaskUnits] modes (matching the resvg oracle). When
-     * present, [MaskUnits.OBJECT_BOUNDING_BOX] interprets values as
-     * fractions of the bbox; [MaskUnits.USER_SPACE_ON_USE] uses absolute
-     * user-space values (`%` resolves against the bbox axis length).
+     * the `<mask>`, they stand for `−10%` and `120%`, the same as if these were
+     * written out (SVG 1.1 §14.4). [MaskUnits.OBJECT_BOUNDING_BOX] interprets
+     * values as fractions of [targetBounds]; [MaskUnits.USER_SPACE_ON_USE] uses
+     * absolute user-space values, whose `%` measures the viewport the `<mask>`
+     * stands in (see [viewportAround]). In a document without a viewport,
+     * [targetBounds] takes its place, and a `%` position counts from its corner.
      *
      * **Content CTM:** when `maskContentUnits=objectBoundingBox`, a
      * `translate(bx,by)·scale(bw,bh)` CTM is composed into each child's
@@ -117,7 +118,10 @@ internal object MaskProjection {
         }
         val maskNode = scope.doc.maskById(refId) ?: return MaskResolution.None
         val nextVisited = visited + refId
-        val region = computeRegion(maskNode, targetBounds, fontSize)
+        val viewport =
+            scope.doc.viewportAround(maskNode.nodeId)?.let { size -> Rect(0f, 0f, size.width, size.height) }
+                ?: targetBounds
+        val region = computeRegion(maskNode, targetBounds, viewport, fontSize)
         val contentCtm = computeContentCtm(maskNode.maskContentUnits, targetBounds)
         val renderables = lowerMaskChildren(maskNode, nextVisited, contentCtm, scope)
         if (renderables.isEmpty()) {
@@ -129,18 +133,25 @@ internal object MaskProjection {
     }
 
     /**
-     * Compute the mask clipping region rect in user space. Absent dimensions
-     * fall back to the `−10%..120%` outset for BOTH unit modes (per resvg).
+     * Compute the mask clipping region rect in user space. What percentages
+     * measure, [targetBounds] or [viewport] depending on the units, is also what
+     * the `−10%` and `120%` of absent dimensions are taken of.
      */
     private fun computeRegion(
         maskNode: SvgMask,
         targetBounds: Rect,
+        viewport: Rect,
         fontSize: Float,
     ): Rect {
-        val defaultX = targetBounds.x - DEFAULT_REGION_OUTSET * targetBounds.width
-        val defaultY = targetBounds.y - DEFAULT_REGION_OUTSET * targetBounds.height
-        val defaultW = DEFAULT_REGION_SIZE * targetBounds.width
-        val defaultH = DEFAULT_REGION_SIZE * targetBounds.height
+        val reference =
+            when (maskNode.maskUnits) {
+                MaskUnits.OBJECT_BOUNDING_BOX -> targetBounds
+                MaskUnits.USER_SPACE_ON_USE -> viewport
+            }
+        val defaultX = reference.x - DEFAULT_REGION_OUTSET * reference.width
+        val defaultY = reference.y - DEFAULT_REGION_OUTSET * reference.height
+        val defaultW = DEFAULT_REGION_SIZE * reference.width
+        val defaultH = DEFAULT_REGION_SIZE * reference.height
         return when (maskNode.maskUnits) {
             MaskUnits.OBJECT_BOUNDING_BOX -> {
                 val rx = resolveRegionLengthObb(maskNode.x, targetBounds.width, targetBounds.x, defaultX, fontSize)
@@ -151,10 +162,10 @@ internal object MaskProjection {
             }
 
             MaskUnits.USER_SPACE_ON_USE -> {
-                val rx = resolveRegionLengthUser(maskNode.x, targetBounds.width, defaultX, fontSize)
-                val ry = resolveRegionLengthUser(maskNode.y, targetBounds.height, defaultY, fontSize)
-                val rw = resolveRegionSizeUser(maskNode.width, targetBounds.width, defaultW, fontSize)
-                val rh = resolveRegionSizeUser(maskNode.height, targetBounds.height, defaultH, fontSize)
+                val rx = resolveRegionLengthUser(maskNode.x, viewport.width, viewport.x, defaultX, fontSize)
+                val ry = resolveRegionLengthUser(maskNode.y, viewport.height, viewport.y, defaultY, fontSize)
+                val rw = resolveRegionSizeUser(maskNode.width, viewport.width, defaultW, fontSize)
+                val rh = resolveRegionSizeUser(maskNode.height, viewport.height, defaultH, fontSize)
                 Rect(x = rx, y = ry, width = rw, height = rh)
             }
         }
@@ -201,16 +212,22 @@ internal object MaskProjection {
 
     /**
      * Resolve a region position [length] in user-space units. `%`
-     * resolves against [axisLength]; absent → [default].
+     * resolves against [axisLength], from [origin] on; absent → [default].
      */
     private fun resolveRegionLengthUser(
         length: Length?,
         axisLength: Float,
+        origin: Float,
         default: Float,
         fontSize: Float,
     ): Float {
         length ?: return default
-        return length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
+        val resolved = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
+        return if (length.unit == LengthUnit.PERCENT) {
+            origin + resolved
+        } else {
+            resolved
+        }
     }
 
     /**

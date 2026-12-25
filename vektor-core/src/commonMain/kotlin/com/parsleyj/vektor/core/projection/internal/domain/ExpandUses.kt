@@ -282,13 +282,10 @@ internal class InliningExpandUses : ExpandUses {
                     )
                 // A symbol establishes a VIEWPORT: content outside the
                 // (width × height) box is clipped unless overflow:visible.
-                // ExpandUses runs PRE-cascade, so read the symbol's OWN
-                // authored overflow (target.style.overflow): null/HIDDEN/
-                // AUTO/SCROLL all clip; only an explicit VISIBLE suppresses
-                // the clip. Known limitation: because this reads own pre-cascade
-                // style, an overflow:visible delivered via a `<style>` CSS
-                // selector rule (not a bare attribute or inline style="") is
-                // NOT honored here; bare-attribute and inline paths are.
+                // overflow is not inherited, so the symbol's own style decides;
+                // the parser has already applied attributes, inline style and
+                // `<style>` rules to it. null/HIDDEN/AUTO/SCROLL all clip; only
+                // an explicit VISIBLE suppresses the clip.
                 // Synthesized as a regular clipPath node +
                 // reference so projection needs no special case; a clip-path
                 // already on the use chains through the synthetic

@@ -134,7 +134,8 @@ not `Style.INITIAL`. Unit-test-only acceptance (ADR-0013).
 
 Non-inherited (SVG Tiny 1.2 §11.12); **root `<svg>` only** for now. The
 `Container` render-tree node carries an opacity-folded `viewportFill` paint and
-a `viewportRect`; the renderer fills that rect before drawing children. `null`
+a `viewportRect`; the renderer fills that rect before drawing children. Any
+paint works, and the rect is the bounding box of a gradient or pattern. `null`
 is the initial value *by design* (no non-null encoding of `none`).
 Unit-test-only acceptance (ADR-0013).
 
@@ -149,9 +150,10 @@ custom fixture for parse+index, unit tests for the `viewId` path (ADR-0013).
 ### `<mask>` (ADR-0014)
 
 Both coverage modes (`luminance` default per BT.709, `alpha`) and both unit
-systems (`maskUnits` / `maskContentUnits`); compositing order filter (inner) →
-mask (outer); re-entrant mask refs resolve to "no mask". Full spec, platform
-compositing strategies, and the consequence table: **ADR-0014**.
+systems (`maskUnits` / `maskContentUnits`); compositing order filter → opacity →
+mask → blend mode → clip, for a `<g>` and for any other element; re-entrant
+mask refs resolve to "no mask". Full spec, platform compositing strategies, and
+the consequence table: **ADR-0014**.
 **Known fidelity gap:** luminance masks over gradient / partial-alpha
 content score ~89–94 SSIM (VeKTor renders gradients in linear light but
 evaluates mask luminance in sRGB); affected fixtures skip with reasons in

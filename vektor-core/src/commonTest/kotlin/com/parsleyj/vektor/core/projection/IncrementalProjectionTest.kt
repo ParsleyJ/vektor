@@ -10,6 +10,7 @@ import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -17,10 +18,12 @@ import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.docWithPattern
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
@@ -40,11 +43,13 @@ import com.parsleyj.vektor.replace
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.asPathLike
+import com.parsleyj.vektor.testsupport.node
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.fail
@@ -474,6 +479,18 @@ class IncrementalProjectionTest {
     // The referencing rect's subtree ref is untouched. A correct implementation
     // re-projects the rect; a broken one (constant defsEpoch=0) returns stale.
     // -------------------------------------------------------------------------
+
+    @Test
+    fun `defsEpoch invalidation - patternTransform edit is reflected after definition replacement`() {
+        val cache = ProjectionCache()
+        val doc = docWithPattern(tileChildren = listOf(Build.rect(x = 0f, y = 0f, width = 5f, height = 5f)))
+        val before = projectWith(cache, doc)
+        val pattern = assertIs<SvgPattern>(doc.node("pat"))
+        val edited = doc.replace(pattern.nodeId, pattern.copy(patternTransform = Affine.scale(2f, 3f)))
+        val after = projectWith(cache, edited)
+        assertNotEquals(before, after, "the edit must reach the filled rect")
+        assertEquals(projectFresh(edited), after, "cached re-projection vs fresh projection")
+    }
 
     @Test
     fun `defsEpoch invalidation - clip-path definition change is reflected after definition replacement`() {

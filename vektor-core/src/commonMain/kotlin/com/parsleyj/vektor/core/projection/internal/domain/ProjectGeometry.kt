@@ -40,6 +40,7 @@ import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
@@ -117,7 +118,8 @@ internal fun interface ProjectGeometry {
  * instead of re-walked — O(depth)
  * re-projection on a single-knob `doc.set` instead of O(N). This is the
  * *subtree memo*, the intra-tree level beneath `ToCanvas`'s *canvas memo*.
- * The clip-internal recursion (non-empty `visited`) is NOT memoized.
+ * The recursion inside a reference (non-empty `visited`: clip, mask, marker,
+ * pattern tile) is NOT memoized.
  */
 internal class BasicShapesProjectGeometry(
     private val cache: ProjectionCache = ProjectionCache(),
@@ -169,17 +171,37 @@ internal class BasicShapesProjectGeometry(
         )
 
     /**
+     * Project the content of a `<pattern>` [tile] through the same walk as the
+     * document, with [contentCtm] composed onto each child.
+     *
+     * [ReferenceResolution.visited] holds the pattern's own id, so a tile that
+     * reaches its pattern again ends at the cycle guard, and the walk bypasses
+     * the memo: nothing reads the context's defs epoch.
+     */
+    internal fun projectTile(
+        tile: List<SvgNode>,
+        contentCtm: Affine,
+        references: ReferenceResolution,
+    ): List<Renderable> {
+        val ctx = ProjectionContext(references.doc, references.onIssue, defsEpoch = 0, ViewportBucket.None)
+        // Tile coordinates start at (0,0). For bounding-box units the box origin
+        // is already in ResolvedPaint.Pattern.transform; adding it here would
+        // shift the children a second time and could clip the entire tile.
+        return tile
+            .mapNotNull { child -> project(child, ctx, contentCtm * child.transform, references.visited) }
+            .map { child -> child.withCtm(contentCtm * child.ctm) }
+    }
+
+    /**
      * The recursion entry consulted at EVERY node. [visited] is the set of
-     * clipPath ids on the CURRENT clip-reference resolution chain — empty
-     * everywhere except inside [ClipProjection]'s child lowering, where it
-     * guards against reference cycles.
+     * ids on the CURRENT reference resolution chain — empty on the document's
+     * own walk — and guards against reference cycles.
      *
      * The `visited == ∅` walk routes through the per-subtree memo ([cache]):
      * an unchanged container subtree short-circuits at its top
-     * without descending — the O(depth) win. The clip-internal recursion
-     * (non-empty [visited]) bypasses the cache and always recomputes (rare,
-     * shallow, and its key would need [visited] in it — out of scope, plan
-     * §0.4).
+     * without descending — the O(depth) win. The recursion inside a
+     * reference (non-empty [visited]) bypasses the cache and always recomputes
+     * (rare, shallow, and its key would need [visited] in it).
      */
     private fun project(
         node: SvgNode,
@@ -241,9 +263,13 @@ internal class BasicShapesProjectGeometry(
             // Viewport active: gate on the bucket before the expensive body.
             is ViewportBucket.Cell -> {
                 if (ViewportCulling.isCulled(node, parentCtm, bucket)) {
+                    return null
+                }
+                val drawn = projectNode(node, ctx, parentCtm, visited)
+                if (drawn != null && ViewportCulling.isMarkedShapeCulled(node, drawn, parentCtm, bucket)) {
                     null
                 } else {
-                    projectNode(node, ctx, parentCtm, visited)
+                    drawn
                 }
             }
         }
@@ -318,7 +344,7 @@ internal class BasicShapesProjectGeometry(
                 // child's node-local transform, in child-to-root order
                 // (Affine.times applies the right operand first). The stored
                 // Renderable.ctm stays node-local — this product is never stored.
-                val projectedChildren = node.children.mapNotNull { project(it, ctx, parentCtm * it.transform, visited) }
+                val projectedChildren = node.children.mapNotNull { project(it, ctx, parentCtm * ctmOf(it, scope.rootViewBox), visited) }
                 // Prune empty containers under an active viewport: all children
                 // culled → the subtree has nothing to render. On the no-cull
                 // path (None) the empty container is still emitted, so culling
@@ -410,13 +436,13 @@ internal class BasicShapesProjectGeometry(
 }
 
 /**
- * The tail shared by all seven shape-leaf arms of the dispatch: wrap the
- * projected [geometry] in its post-effects chain (filter, then mask), then
- * append any `marker-*` instances.
+ * The tail shared by all seven shape-leaf arms of the dispatch: join the
+ * projected [geometry] with its `marker-*` instances, then wrap the result in
+ * the post-effects chain (filter, then mask), so the effects cover the markers.
  *
  * The arms differ ONLY in which [ShapeProjection] builder produced
- * [geometry] — every one of them then applies the same two wraps in the same
- * order, and both wraps need the same [style], [scope] and [mode]. Keeping
+ * [geometry] — every one of them then applies the same steps in the same
+ * order, and all steps need the same [style], [scope] and [mode]. Keeping
  * that tail in one place is what stops a new shape arm from silently shipping
  * without markers, or with mask applied before filter.
  *
@@ -428,7 +454,14 @@ private fun projectShapeLeaf(
     geometry: PathLike?,
     scope: ProjectionScope,
     mode: ProjectionMode,
-): Renderable? = EffectWrapping.withMarkers(EffectWrapping.wrap(style, geometry, scope, mode), geometry, style, scope, mode)
+): Renderable? =
+    EffectWrapping.wrap(
+        style = style,
+        raw = EffectWrapping.withMarkers(geometry, style, scope, mode),
+        scope = scope,
+        mode = mode,
+        referenceBounds = geometry?.localBounds,
+    )
 
 /**
  * Geometry lowering for `<text>` into a [TextLike] (folded from the
