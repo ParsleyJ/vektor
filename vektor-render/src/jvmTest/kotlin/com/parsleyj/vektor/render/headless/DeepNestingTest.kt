@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 private const val LEVELS = 5_000
 private const val MAX_LEVELS = 256
 private const val SMALL_STACK_BYTES = 1L shl 20
+private const val READING_STACK_BYTES = 640L shl 10
 private const val RECT = """<rect width="9" height="9"/>"""
 
 /**
@@ -30,6 +31,12 @@ internal class DeepNestingTest {
     @Test
     fun `a dropped unknown element may be nested to any depth`() {
         assertEquals("0 error", outcome(nested("<unknown>", "</unknown>", LEVELS), UnknownPolicy.Drop))
+    }
+
+    @Test
+    fun `the deepest tree is read on a part of that stack`() {
+        val svg = """<svg xmlns="http://www.w3.org/2000/svg">${nested("<g>", "</g>", MAX_LEVELS - 2)}</svg>"""
+        assertEquals("0 issues", onStackOf(READING_STACK_BYTES) { "${runBlocking { VektorParser.parse(svg) }.issues.size} issues" })
     }
 
     @Test
@@ -72,14 +79,18 @@ private fun nested(
 private fun outcome(
     body: String,
     unknown: UnknownPolicy,
+): String = onStackOf(SMALL_STACK_BYTES) { "${errorsOf(body, unknown).size} error" }
+
+/** The result of [work] on a thread with a stack of [bytes], or what it threw. */
+private fun onStackOf(
+    bytes: Long,
+    work: () -> String,
 ): String {
     var outcome = ""
-    val work =
-        Thread(null, {
-            outcome = runCatching { "${errorsOf(body, unknown).size} error" }.getOrElse { it::class.simpleName.orEmpty() }
-        }, "small-stack", SMALL_STACK_BYTES)
-    work.start()
-    work.join()
+    val thread =
+        Thread(null, { outcome = runCatching(work).getOrElse { it::class.simpleName.orEmpty() } }, "small-stack", bytes)
+    thread.start()
+    thread.join()
     return outcome
 }
 
