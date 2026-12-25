@@ -82,23 +82,24 @@ class FeMorphologyProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "dilate",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.Morphology(
-                                    operator = MorphologyOperator.Dilate,
-                                    radiusX = rx,
-                                    radiusY = ry,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = FilterValue.Ref("dilate")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.Morphology(
+                                                operator = MorphologyOperator.Dilate,
+                                                radiusX = rx,
+                                                radiusY = ry,
+                                            ),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }
@@ -138,23 +139,24 @@ class FeMorphologyProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "erode",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.Morphology(
-                                    operator = MorphologyOperator.Erode,
-                                    radiusX = radius,
-                                    radiusY = radius,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = FilterValue.Ref("erode")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.Morphology(
+                                                operator = MorphologyOperator.Erode,
+                                                radiusX = radius,
+                                                radiusY = radius,
+                                            ),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }
@@ -191,23 +193,24 @@ class FeMorphologyProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "aniso",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.Morphology(
-                                    operator = MorphologyOperator.Dilate,
-                                    radiusX = rx,
-                                    radiusY = ry,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = FilterValue.Ref("aniso")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.Morphology(
+                                                operator = MorphologyOperator.Dilate,
+                                                radiusX = rx,
+                                                radiusY = ry,
+                                            ),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }
@@ -241,23 +244,24 @@ class FeMorphologyProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "zero-morph",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.Morphology(
-                                    operator = MorphologyOperator.Dilate,
-                                    radiusX = 0f,
-                                    radiusY = 0f,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = FilterValue.Ref("zero-morph")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.Morphology(
+                                                operator = MorphologyOperator.Dilate,
+                                                radiusX = 0f,
+                                                radiusY = 0f,
+                                            ),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }

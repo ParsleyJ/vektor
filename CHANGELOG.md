@@ -91,6 +91,15 @@ any artifact publishing happen separately.
   a negative or very large filter region with `feTile`. A gradient that cannot be drawn
   paints nothing, with a warning; dashes that cannot be added up make a solid line; a
   negative `width` or `height` of a filter or filter primitive counts as 0.
+- Nothing of a `<filter>` is drawn outside its region any more, as in browsers. A filter without
+  `x`, `y`, `width` and `height` has one too, 10% larger than the shape on each side: a wide
+  blur or a far shadow now needs a larger region. The CSS filter functions have no region.
+- Filters, masks and the clip path of a group measure the bounding box without strokes. For a
+  straight line that box has no area, so a filter or mask in bounding box units hides the line,
+  with a warning; `userSpaceOnUse` units show it.
+- Percentages of a filter region in `userSpaceOnUse` units measure the nearest `<svg>`.
+- With `primitiveUnits="objectBoundingBox"`, a point light or a spot light is measured from the
+  corner of the bounding box, no longer from the origin of the drawing.
 - Data URIs preserve unescaped emoji and other characters outside the Basic Multilingual Plane.
 - `viewport-fill` with a gradient or a pattern now paints the viewport. Before, it painted
   nothing, and a gradient or pattern in bounding-box units also gave a misleading warning.

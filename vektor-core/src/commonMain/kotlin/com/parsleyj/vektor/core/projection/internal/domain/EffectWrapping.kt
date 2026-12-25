@@ -57,21 +57,20 @@ internal object EffectWrapping {
      * Returns `null` when [raw] is `null` (degenerate / culled shape) and when the mask is empty:
      * no coverage, so the element draws nothing.
      *
-     * [referenceBounds] is the box that bounding-box units of the mask and the
-     * filter resolve against. It differs from the box of [raw] when [raw] holds
-     * markers: they are drawn with the element but are not part of its geometry.
+     * Bounding-box units of the mask and the filter measure the geometry of [raw], without its
+     * stroke and markers ([objectBoundingBox]).
      */
     internal fun wrap(
         style: Style,
         raw: Renderable?,
         scope: ProjectionScope,
         mode: ProjectionMode,
-        referenceBounds: Rect? = raw?.localBounds,
     ): Renderable? {
-        if (raw == null || referenceBounds == null || mode == ProjectionMode.ClipSilhouette) {
+        if (raw == null || mode == ProjectionMode.ClipSilhouette) {
             return raw
         }
         val resolved = style.resolved()
+        val referenceBounds = raw.objectBoundingBox() ?: raw.localBounds
         val effect = FilterProjection.project(scope, style.filter, subjectBounds = referenceBounds)
         val mask =
             when (val resolution = MaskProjection.project(scope, style.mask, referenceBounds, fontSize = resolved.fontSize)) {

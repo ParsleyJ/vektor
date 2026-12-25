@@ -460,7 +460,6 @@ private fun projectShapeLeaf(
         raw = EffectWrapping.withMarkers(geometry, style, scope, mode),
         scope = scope,
         mode = mode,
-        referenceBounds = geometry?.localBounds,
     )
 
 /**

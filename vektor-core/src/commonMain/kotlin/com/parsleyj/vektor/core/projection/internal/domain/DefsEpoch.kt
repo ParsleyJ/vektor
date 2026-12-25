@@ -120,7 +120,7 @@ internal class DefsEpoch(
  *
  * [doc] is the document the projection reads: uses expanded, styles cascaded.
  * A target therefore carries its inherited style. Of a target's ancestors a
- * reader looks at the viewport only, and only for a `<mask>` or a `<pattern>`:
+ * reader looks at the viewport only, and only for a `<mask>`, a `<pattern>` or a `<filter>`:
  * the walk carries it down.
  *
  * Over-invalidation is safe: a change of an unrelated definition, or of a part
@@ -185,7 +185,7 @@ private class DefsEpochAccumulator(
                 addDefinition(node)
             }
 
-            // These two also resolve percentages against the viewport around them.
+            // These two and a filter also resolve percentages against the viewport around them.
             is SvgMask,
             is SvgPattern,
             -> {
@@ -193,7 +193,7 @@ private class DefsEpochAccumulator(
             }
 
             is SvgFilter -> {
-                addDefinition(node)
+                addDefinition(node, viewport)
                 addFragmentTargets(node.primitives)
             }
 

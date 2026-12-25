@@ -1,10 +1,14 @@
 package com.parsleyj.vektor.core.projection
 
+import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.FilterUnits
+import com.parsleyj.vektor.core.model.LightSource
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.internal.domain.FilterProjection
 import com.parsleyj.vektor.core.projection.internal.domain.projectionTestScope
 import com.parsleyj.vektor.core.style.FilterValue
@@ -297,6 +301,51 @@ class FilterGraphResolutionTest {
         assertEquals(50f, offset.dy, "dy scales by bbox height (0.5 × 100)")
     }
 
+    /** @covers SVG11.15.3.02 */
+    @Test
+    fun `primitiveUnits objectBoundingBox measures a light from the corner of the bbox`() {
+        val point = LightSource.Point(x = 0.5f, y = 0.25f, z = 0.1f)
+        val spot =
+            LightSource.Spot(
+                x = 0.5f,
+                y = 0f,
+                z = 0.1f,
+                pointsAtX = 1f,
+                pointsAtY = 0.5f,
+                pointsAtZ = 0f,
+                specularExponent = 1f,
+                limitingConeAngle = null,
+            )
+        val filter =
+            Build.filter(
+                id = "f",
+                primitives =
+                    persistentListOf<FilterPrimitive>(
+                        FilterPrimitive.DiffuseLighting(surfaceScale = 1f, diffuseConstant = 1f, lightingColor = WHITE, light = point),
+                        FilterPrimitive.SpecularLighting(
+                            surfaceScale = 1f,
+                            specularConstant = 1f,
+                            specularExponent = 1f,
+                            lightingColor = WHITE,
+                            light = spot,
+                        ),
+                    ),
+                primitiveUnits = FilterUnits.OBJECT_BOUNDING_BOX,
+            )
+        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(filter)))
+
+        val graph =
+            FilterProjection
+                .project(projectionTestScope(doc), FilterValue.Ref("f"), subjectBounds = Rect(30f, 40f, 100f, 100f))
+                .let(::assertNotNull)
+
+        assertEquals(LightSource.Point(x = 80f, y = 65f, z = 10f), assertIs<RenderEffectSpec.DiffuseLighting>(graph.nodes[0].op).light)
+        assertEquals(
+            spot.copy(x = 80f, y = 40f, z = 10f, pointsAtX = 130f, pointsAtY = 90f, pointsAtZ = 0f),
+            assertIs<RenderEffectSpec.SpecularLighting>(graph.nodes[1].op).light,
+        )
+    }
+
     /** @covers SVG11.15.7.03.01 */
     @Test
     fun `generator subregion default is the whole region not the chained input`() {
@@ -405,6 +454,8 @@ class FilterGraphResolutionTest {
             ).let(::assertNotNull)
     }
 }
+
+private val WHITE: Color.Resolved = Color.Resolved(1f, 1f, 1f, 1f)
 
 /** A minimal empty document for Inline resolution (no index lookups involved). */
 private fun emptyDoc() =

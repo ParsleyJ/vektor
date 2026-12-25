@@ -198,24 +198,25 @@ class FeComponentTransferProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "ct",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.ComponentTransfer(
-                                    r = TransferFunction.Identity,
-                                    g = TransferFunction.Identity,
-                                    b = TransferFunction.Identity,
-                                    a = TransferFunction.Identity,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = 20f,
                         height = 10f,
-                        style = Style(filter = FilterValue.Ref("ct")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.ComponentTransfer(
+                                                r = TransferFunction.Identity,
+                                                g = TransferFunction.Identity,
+                                                b = TransferFunction.Identity,
+                                                a = TransferFunction.Identity,
+                                            ),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }
