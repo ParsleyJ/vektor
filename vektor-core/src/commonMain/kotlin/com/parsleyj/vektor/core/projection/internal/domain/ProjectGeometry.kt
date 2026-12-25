@@ -499,7 +499,7 @@ private fun projectText(
     }
     val resolved = node.style.resolved()
     val anchor = Point(node.x, node.y)
-    val estimate = TextFlattening.estimatedBounds(anchor, runs)
+    val estimate = estimatedTextBounds(anchor, runs, flattened.lengthGroups, resolved.writingMode)
     val clipDefinition =
         when (
             val clip =

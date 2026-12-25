@@ -124,7 +124,7 @@ class LinkActivationDispatchTest {
     // equivalently to a container <a>, proving both share the dispatch
     // path. The text's anchor point (50,50) sits at the CENTRE of its
     // glyph-less estimated bounds by construction (TextProjection /
-    // TextFlattening.estimatedBounds centres the box on the anchor), so a
+    // estimatedTextBounds centres the box on the anchor), so a
     // tap there lands inside the activatable region regardless of font
     // metrics. FAILS today for the same reason as test 3: no overlay
     // dispatches the resolved region to onLinkActivate.

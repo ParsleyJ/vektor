@@ -122,10 +122,10 @@ class TextFlatteningTest {
         assertEquals(Color.Resolved(1f, 0f, 0f, 1f), resolved.fill)
     }
 
-    // ---- estimatedBounds -------------------------------------------------------
+    // ---- estimatedTextBounds -------------------------------------------------------
 
     @Test
-    fun `estimatedBounds is the generous glyph-less box anchored at the pen origin`() {
+    fun `estimatedTextBounds is the generous glyph-less box anchored at the pen origin`() {
         // Two runs: maxFont = 10, width = "ab"(2)*10 + "c"(1)*20 + |dx|(4) = 44.
         val anchor = Point(100f, 50f)
         val runs =
@@ -133,7 +133,7 @@ class TextFlatteningTest {
                 ResolvedTextRun(content = "ab", style = textStyle(fontSize = 10f)),
                 ResolvedTextRun(content = "c", dx = 4f, style = textStyle(fontSize = 20f)),
             )
-        val b: Rect = TextFlattening.estimatedBounds(anchor, runs)
+        val b: Rect = estimatedTextBounds(anchor, runs)
         // Rect(anchor.x - width, anchor.y - 2*maxFont, 2*width, 4*maxFont).
         assertCloseTo(100f - 44f, b.x)
         assertCloseTo(50f - 2f * 20f, b.y)

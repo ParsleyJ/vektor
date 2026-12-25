@@ -38,9 +38,6 @@ import kotlinx.collections.immutable.toPersistentList
 private const val SUB_FRACTION = 0.333f
 private const val SUPER_FRACTION = 0.333f
 
-/** Estimated text box height in em: the 2 em ascent plus the matching 2 em descent. */
-private const val ESTIMATED_TEXT_HEIGHT_EM: Float = 4f
-
 /**
  * Resolve a [BaselineShift] to an upward-positive user-unit scalar using
  * [fontSize] as the declaring element's computed font size.
@@ -181,31 +178,6 @@ internal object TextFlattening {
         val runs: List<ResolvedTextRun>,
         val lengthGroups: kotlinx.collections.immutable.ImmutableList<TextLengthGroup>,
     )
-
-    /**
-     * A deliberately GENEROUS glyph-less estimate of a [TextLike]'s extent
-     * (`2·width × 4·maxFont`, anchored). Core cannot measure (R5); used only
-     * where some box is structurally required: container bounds unions and the
-     * group-alpha saveLayer rect, where an overestimate is safe and an
-     * underestimate clips glyphs.
-     */
-    internal fun estimatedBounds(
-        anchor: Point,
-        runs: List<ResolvedTextRun>,
-    ): Rect {
-        var maxFont = 0f
-        var width = 0f
-        for (run in runs) {
-            maxFont = maxOf(maxFont, run.style.fontSize)
-            width += run.content.length * run.style.fontSize + kotlin.math.abs(run.dx)
-        }
-        return Rect(
-            anchor.x - width,
-            anchor.y - 2f * maxFont,
-            2f * width,
-            ESTIMATED_TEXT_HEIGHT_EM * maxFont,
-        )
-    }
 
     /**
      * Pen controls pending for the NEXT emitted text run: a tspan's x/y/dx/dy
