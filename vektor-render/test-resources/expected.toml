@@ -203,6 +203,7 @@
 # Scores 100; floor 98 (MARGIN 1).
 "shapes/rect/simple-case.svg" = 98
 "shapes/rect/with-child.svg" = 98
+"shapes/rect/mm-values.svg" = 98
 "shapes/rect/missing-width-attribute-processing.svg" = 98
 "shapes/rect/missing-height-attribute-processing.svg" = 98
 "shapes/rect/negative-width-attribute-processing.svg" = 98
@@ -217,9 +218,8 @@
 # rect — "fail" sentinels (unresolvable length units)
 # ---------------------------------------------------------------------------
 
-# Scores 26–49: physical / font-relative / viewport-relative units not
-# implemented (mm, ch, em, ex, q, rem, vw, vh, vmin, vmax).
-"shapes/rect/mm-values.svg" = "fail"
+# Scores 26–69: font-relative / viewport-relative units not implemented
+# (ch, em, ex, q, rem, vw, vh, vmin, vmax).
 "shapes/rect/ch-values.svg" = "fail"
 "shapes/rect/em-values.svg" = "fail"
 "shapes/rect/ex-values.svg" = "fail"
@@ -460,9 +460,11 @@
 # units land (13/16-era). Tier-1 floor 92 (MARGIN 2, [90,95) bucket).
 "painting/stroke-dasharray/em-units.svg" = 92
 
-# Score ≈ 90-94: physical/percent units treated as 0 → solid stroke, near-match.
+# Score 99.95; floor 98 (MARGIN 1).
+"painting/stroke-dasharray/mm-units.svg" = 98
+
+# Score ≈ 90-94: percentages are not supported → solid stroke, near-match.
 # Skip rather than "fail" so the 90-threshold sentinel does not fire.
-"painting/stroke-dasharray/mm-units.svg" = "skip"
 "painting/stroke-dasharray/percent-units.svg" = "skip"
 
 # ---------------------------------------------------------------------------
@@ -472,6 +474,7 @@
 # Score 99.96; Tier-1 floor 98 (MARGIN 1).
 "painting/stroke-dashoffset/default.svg" = 98
 "painting/stroke-dashoffset/em-units.svg" = 98
+"painting/stroke-dashoffset/mm-units.svg" = 98
 "painting/stroke-dashoffset/negative-value.svg" = 98
 "painting/stroke-dashoffset/px-units.svg" = 98
 
@@ -481,10 +484,6 @@
 
 # Score ≈ 88: percent units not implemented; low enough for "fail" sentinel.
 "painting/stroke-dashoffset/percent-units.svg" = "fail"
-
-# Score 92.61: mm unit parsed as 0, giving wrong dashoffset → near-match.
-# Skip rather than "fail" so the 90-threshold sentinel does not fire.
-"painting/stroke-dashoffset/mm-units.svg" = "skip"
 
 # ---------------------------------------------------------------------------
 # painting/stroke-opacity — graduated

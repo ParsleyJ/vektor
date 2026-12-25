@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseAbsoluteLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgAngle
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgBaselineShift
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFirstNumber
@@ -23,7 +24,6 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontStre
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontWeight
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLetterSpacing
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumber
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumberList
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgWordSpacing
@@ -45,7 +45,7 @@ class NumberCoercionTest {
     fun `only complete finite numbers survive unit stripping and list parsing`() {
         for (value in invalid + listOf("1e+", "1-2", ".5.5", "１２", "1２", "1_0")) {
             assertNull(parseSvgFloat(value), value)
-            assertNull(parseSvgNumber("${value}px"), value)
+            assertNull(parseAbsoluteLength("${value}px"), value)
             assertNull(parseSvgLength("${value}em"), value)
             assertNull(parseSvgAngle("${value}deg"), value)
             assertNull(parseSvgOpacity("$value%"), value)
