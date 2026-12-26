@@ -34,7 +34,9 @@ glyphs are symbols that clip, which is their default. A dense page exported from
 a PDF may need a higher value. When a document asks for more, the rest of it is
 still drawn, and `onIssue` gets one `Severity.Error` that names the setting. SVG
 pictures in `<image>` elements share the number with the document around them, and
-a picture that is shown again counts by its size.
+they come first, so a document can lose its own copies to its pictures. A picture
+that is shown again counts by its size: an icon of 2 KB fits about 600 times. Copies
+inside `<defs>` count too, even if nothing draws them.
 
 What a file writes itself is not limited, so limit the size of the files that
 you accept, too, and of what your `AssetResolver` returns.
