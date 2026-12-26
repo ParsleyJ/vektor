@@ -112,6 +112,10 @@ private fun isSamePicture(
  *
  * [onIssue] gets the issues of a projection when it is made and those of a load as it runs, each
  * once. A picture that is still loading gives none.
+ *
+ * The first projection has all of [maxCreatedElements] for the document, the one after a load what
+ * the pictures leave of it. So a document that goes over the limit only together with its pictures
+ * is whole after an edit until its load ends.
  */
 @Composable
 internal fun producePreparedSvg(

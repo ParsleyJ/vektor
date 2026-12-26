@@ -86,8 +86,8 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
  * (`DocumentProjectionCache`, keyed by document identity), so documents
  * stay strongly referenced until evicted. The trees of SVG pictures inside
  * a document are not kept, and neither is one with parts left out for
- * `maxCreatedElements`. Concurrent calls on one instance are safe provided the documents and the caller-supplied
- * resolvers are. All instances together draw one text at a time, because
+ * `maxCreatedElements`. Concurrent calls on one instance are safe provided the
+ * documents and the caller-supplied resolvers are. All instances together draw one text at a time, because
  * Compose's text layout is not thread-safe; everything else runs in
  * parallel. On Skiko targets, Compose text that the application lays out
  * on another thread at the same time is outside that protection and can
@@ -144,14 +144,16 @@ public open class VektorRasterizer internal constructor(
      *   cached, so the next call tries again.
      * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
      * @param maxCreatedElements how many elements the references of [document] and of the SVG pictures inside
-     *   it may create together; see [DEFAULT_MAX_CREATED_ELEMENTS].
+     *   it may create together; see [DEFAULT_MAX_CREATED_ELEMENTS]. A decoder passed as [imageDecoder] counts
+     *   its pictures itself.
      * @param onIssue receiver for runtime [SvgIssue]s (unresolved
      *   references, undecodable or reduced images, …). Defaults to dropping them. Still fires
      *   live as each issue is emitted; the same issues are also collected into the
      *   returned [RasterizeResult.issues]. For an observable channel see
      *   [com.parsleyj.vektor.compose.rememberSvgIssues].
      * @param imageDecoder decodes the bytes of an `<image>`; `null` is the default decoder, which also draws
-     *   SVG pictures. Pass the same instance across calls: another one misses the projection cache.
+     *   SVG pictures. Pass the same instance across calls: one that is not equal to it misses the projection cache, and one that
+     *   is equal must decode alike.
      * @return a [RasterizeResult] carrying the `size.width × size.height` pixel
      *   bitmap and the issues emitted during the render.
      */
@@ -520,7 +522,8 @@ public open class VektorRasterizer internal constructor(
      *   whose loading threw.
      * @param fontResolver supplies blocking fonts by name to the text inside an SVG picture.
      * @param maxCreatedElements limits what the references inside the SVG pictures create, as in
-     *   [rasterize]. One decoder counts all pictures that it decodes, so make one for each load.
+     *   [rasterize]. One decoder counts all pictures that it ever decodes, so make one for each load: one that
+     *   is kept leaves out every repeated picture once the limit is reached.
      */
     public fun imageDecoder(
         resolver: AssetResolver,

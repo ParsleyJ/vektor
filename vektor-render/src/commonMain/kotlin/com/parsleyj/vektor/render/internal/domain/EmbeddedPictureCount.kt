@@ -27,9 +27,15 @@ internal class EmbeddedPictureCount(
     private val payloads = mutableSetOf<Int>()
     private val errors = mutableSetOf<String>()
 
-    /** Whether the picture written as [bytes] may be drawn. The first time is free, because the file wrote it. */
-    public fun admits(bytes: ByteArray): Boolean =
-        payloads.add(bytes.contentHashCode()) || budget.admits(1L + bytes.size / BYTES_PER_ELEMENT, parts = 0, IssueSink(::report))
+    /**
+     * Counts the picture written as [bytes] before it is drawn. The first time is free, because the file wrote it;
+     * one that does not fit any more throws, so that the warning about the image says why it is missing.
+     */
+    public fun count(bytes: ByteArray) {
+        val fits =
+            payloads.add(bytes.contentHashCode()) || budget.admits(1L + bytes.size / BYTES_PER_ELEMENT, parts = 0, IssueSink(::report))
+        check(fits) { "maxCreatedElements is reached" }
+    }
 
     /** Passes on an Error about a picture, each text once: a part of the picture is missing. */
     public fun report(issue: SvgIssue) {
