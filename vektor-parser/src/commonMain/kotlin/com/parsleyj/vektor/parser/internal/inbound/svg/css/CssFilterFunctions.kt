@@ -315,9 +315,8 @@ private fun desugarOpacity(
  * **Gotcha:** `floodOpacity` is always 1.0 (opacity from the color token's
  * own alpha channel only; `drop-shadow` has no separate opacity argument).
  *
- * **Gotcha — `currentColor`:** `currentColor` in the color position resolves
- * to opaque black; the element's computed `color` value is not
- * threaded into the filter parser.
+ * `currentColor` in the color position stays [Color.CurrentColor]: one rule may
+ * serve elements of different colors, so the cascade settles it for each.
  */
 private fun desugarDropShadow(
     args: String,
@@ -327,7 +326,7 @@ private fun desugarDropShadow(
     val tokens = splitArguments(args)
 
     // Separate color token from length tokens. A token is a color if Color.parse accepts it.
-    val resolvedColor = parseDropShadowColor(tokens)
+    val color = parseDropShadowColor(tokens)
     val lengths = tokens.filter { Color.parse(it) == null }
 
     val colorCount = tokens.size - lengths.size
@@ -360,7 +359,7 @@ private fun desugarDropShadow(
         dx = dx,
         dy = dy,
         stdDeviation = blur.coerceAtLeast(0f),
-        floodColor = resolvedColor,
+        floodColor = color,
         floodOpacity = 1f,
     )
 }
@@ -380,21 +379,11 @@ private fun splitArguments(args: String): List<String> {
 // ---------------------------------------------------------------------------
 
 /**
- * Scan [tokens] for the first token accepted by [Color.parse] and return it as
- * a [Color.Resolved]. `currentColor` resolves to opaque black (known limitation:
- * the element's computed `color` is not available here). Returns opaque black if no
- * token parses as a color (the CSS default for `drop-shadow`).
+ * The first of [tokens] that [Color.parse] accepts, or opaque black if no
+ * token parses as a color.
  */
-private fun parseDropShadowColor(tokens: List<String>): Color.Resolved {
-    for (token in tokens) {
-        val parsed = Color.parse(token) ?: continue
-        return when (parsed) {
-            is Color.Resolved -> parsed
-            Color.CurrentColor -> Color.Resolved(0f, 0f, 0f, 1f)
-        }
-    }
-    return Color.Resolved(0f, 0f, 0f, 1f)
-}
+private fun parseDropShadowColor(tokens: List<String>): Color =
+    tokens.firstNotNullOfOrNull { Color.parse(it) } ?: Color.Resolved(0f, 0f, 0f, 1f)
 
 // ---------------------------------------------------------------------------
 // Length helpers

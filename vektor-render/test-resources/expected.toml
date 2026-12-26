@@ -2579,6 +2579,7 @@
 "filters/feDiffuseLighting/diffuseConstant=5.svg" = 90
 "filters/feDiffuseLighting/lighting-color=hsla.svg" = 89
 "filters/feDiffuseLighting/lighting-color=seagreen.svg" = 87
+"filters/feDiffuseLighting/lighting-color=currentColor.svg" = 87
 "filters/feDiffuseLighting/surfaceScale=0.svg" = 88
 "filters/feDiffuseLighting/surfaceScale=1.33.svg" = 88
 "filters/feDiffuseLighting/surfaceScale=5.svg" = 84
@@ -2595,7 +2596,6 @@
 # Graduated by F5 (the linearRGB flip): live 86.32 -> floor 84.
 "filters/feDiffuseLighting/linearRGB-color-interpolation.svg" = 84
 "filters/feDiffuseLighting/complex-transform.svg" = "skip"  # 22.69 - Skia lighting under a rotated CTM diverges
-"filters/feDiffuseLighting/lighting-color=currentColor.svg" = "skip"  # 1.35 - cascaded `color` not visible at filter scope (initial black used)
 #
 # feSpecularLighting (#212):
 "filters/feSpecularLighting/specularExponent=0.svg" = 99
@@ -2824,9 +2824,8 @@
 # sRGB working space vs linearRGB color-interpolation-filters (known limitation).
 "filters/filter-functions/drop-shadow-function-color-as-attribute.svg" = 90
 
-# drop-shadow-function-currentColor: live 92.84. currentColor resolved for shadow colour. [85,95) MARGIN 2 → floor 90.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation).
-"filters/filter-functions/drop-shadow-function-currentColor.svg" = 90
+# drop-shadow-function-currentColor: live 99.91. The shadow has the color of the circle. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-currentColor.svg" = 98
 
 # ---------------------------------------------------------------------------
 # Invalid-in-list sentinels (invalid list → unset; both render unfiltered)

@@ -7,12 +7,14 @@ import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
@@ -108,11 +110,16 @@ internal object FilterProjection {
      *   including `BackgroundImage`/`BackgroundAlpha` (removed from Filter
      *   Effects L1; ADR-0017) and the unsupported `FillPaint`/`StrokePaint`,
      *   which get their own Warning text.
+     *
+     * [currentColor] is the `color` of the filtered element. A primitive takes it
+     * for a `currentColor` the cascade has not settled (a document projected
+     * without one), as gradient stops do.
      */
     internal fun project(
         scope: ProjectionScope,
         filter: FilterValue?,
         subjectBounds: Rect = Rect(0f, 0f, 0f, 0f),
+        currentColor: Color.Resolved = SvgInitialValues.COLOR,
     ): FilterGraphSpec? {
         val doc = scope.doc
         val onIssue = scope.onIssue
@@ -144,6 +151,7 @@ internal object FilterProjection {
                             viewport = viewport,
                             primitiveUnits = svgFilter.primitiveUnits,
                             region = region,
+                            currentColor = currentColor,
                         ),
                         scope,
                         linearRgb = svgFilter.colorInterpolationLinear,
@@ -161,6 +169,7 @@ internal object FilterProjection {
                         viewport = scope.rootViewBox ?: subjectBounds,
                         primitiveUnits = FilterUnits.USER_SPACE_ON_USE,
                         region = null,
+                        currentColor = currentColor,
                     ),
                     scope,
                     // CSS filter functions are defined in sRGB (Filter Effects

@@ -1,0 +1,76 @@
+package com.parsleyj.vektor.parser
+
+import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.testsupport.node
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+/**
+ * Which colour a `currentColor` in a filter primitive is after parsing: the `color` of the primitive, else that of
+ * its filter. The rest is left for the cascade. Each case holds for the four primitives that have a colour.
+ */
+class FilterCurrentColorParseTest {
+    @Test
+    fun `a primitive takes its own color or else the one of its filter`() =
+        assertSameForAll(
+            expected = """<filter><TAG PROPERTY="red"/></filter>""",
+            """<filter color="blue"><TAG color="red" PROPERTY="currentColor"/></filter>""",
+            """<filter color="blue"><TAG style="color:red;PROPERTY:currentColor"/></filter>""",
+            """<style>TAG{color:red;PROPERTY:currentColor}</style><filter color="blue"><TAG/></filter>""",
+            """<filter color="blue"><TAG PROPERTY="currentColor"/></filter><style>TAG{color:red}</style>""",
+            """<filter color="red"><TAG PROPERTY="currentColor"/></filter>""",
+            """<filter style="color:red"><TAG PROPERTY="currentColor"/></filter>""",
+            """<filter color="blue"><TAG PROPERTY="currentColor"/></filter><style>filter{color:red}</style>""",
+            """<filter color="red"><TAG color="currentColor" PROPERTY="currentColor"/></filter>""",
+            """<filter color="red"><TAG color="inherit" PROPERTY="currentColor"/></filter>""",
+        )
+
+    @Test
+    fun `without a color on the two it stays the current colour`() =
+        assertSameForAll(
+            expected = """<filter><TAG PROPERTY="currentColor"/></filter>""",
+            """<g color="red"><filter><TAG PROPERTY="currentColor"/></filter></g>""",
+            """<g color="red"><filter color="currentColor"><TAG PROPERTY="currentColor"/></filter></g>""",
+            """<g color="red"><filter color="inherit"><TAG color="currentColor" PROPERTY="currentColor"/></filter></g>""",
+        )
+
+    @Test
+    fun `an inherited colour is not supported and gives the initial one`() =
+        assertSameForAll(
+            expected = "<filter><TAG/></filter>",
+            """<filter color="red" PROPERTY="red"><TAG color="red" PROPERTY="inherit"/></filter>""",
+        )
+}
+
+private val COLOR_PROPERTIES: Map<String, String> =
+    mapOf(
+        "feFlood" to "flood-color",
+        "feDropShadow" to "flood-color",
+        "feDiffuseLighting" to "lighting-color",
+        "feSpecularLighting" to "lighting-color",
+    )
+
+/** Assert that each of [bodies] parses to the primitives of [expected], for every primitive with a colour. */
+private fun assertSameForAll(
+    expected: String,
+    vararg bodies: String,
+) = runTest {
+    for (entry in COLOR_PROPERTIES) {
+        for (body in bodies) {
+            assertEquals(primitives(expected, entry), primitives(body, entry), "${entry.key}: $body")
+        }
+    }
+}
+
+/** The primitives of the filter in [body], with the names in [property] for `TAG` and `PROPERTY`. */
+private suspend fun primitives(
+    body: String,
+    property: Map.Entry<String, String>,
+): List<FilterPrimitive> {
+    val named = body.replace("<filter", """<filter id="f"""").replace("TAG", property.key).replace("PROPERTY", property.value)
+    return assertIs<SvgFilter>(VektorParser.parse("<svg>$named</svg>").doc.node("f")).primitives
+}

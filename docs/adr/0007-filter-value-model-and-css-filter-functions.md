@@ -157,3 +157,41 @@ with a warning, like any other invalid value.
     would make the inline primitives appear as if they belonged to a
     document-defined `<filter>` element, breaking any tooling that walks
     `elementsById` by element type.
+
+## Amendment — 2026-12-27
+
+The limitation "`currentColor` in `drop-shadow`" above no longer holds, neither
+there nor in `flood-color` and `lighting-color`.
+
+### The colour of a primitive may be the current colour
+
+`DropShadow.floodColor`, `Flood.floodColor`, `DiffuseLighting.lightingColor` and
+`SpecularLighting.lightingColor` are a `Color`, finished or `Color.CurrentColor`,
+as `SvgStop.stopColor` is. The four used to be a `Color.Resolved`, which made the
+parser decide a colour it could not know: `color` may come from a rule or from an
+element around, and one rule may serve elements of different colours.
+
+A `currentColor` is settled as that of a gradient stop is:
+
+1. The parser takes the `color` of the primitive, else that of the `<filter>`.
+   `SvgFilter` has no `color` of its own in the model: nothing needs it later.
+2. The cascade takes the `color` in force where the `<filter>` stands. For a
+   `drop-shadow()` it takes the `color` of the element that has the `filter`.
+3. In a document that is projected without a cascade, the `color` of the
+   filtered element counts.
+
+So an edit of `color` on an element around the filter, or on the element with the
+`drop-shadow()`, shows in the next drawing. The `color` of the primitive and of the
+`<filter>` are not kept in the model and cannot be edited.
+
+The renderer is not touched: `RenderEffectSpec` still carries finished colours.
+
+`inherit` in the two properties is still not supported and gives their initial
+values: the value of the parent is not kept in the model.
+
+**Alternatives considered:**
+
+- *A public `color` on `SvgFilter` too:* rejected. It would let an app edit the
+  colour set on the `<filter>` itself, which nearly nobody needs.
+- *Leaving the limitation:* rejected. The picture has a wrong colour, and nothing
+  says so.

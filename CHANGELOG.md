@@ -116,6 +116,23 @@ any artifact publishing happen separately.
   had no effect and now follows the same rules. A condition that can't be checked, such as
   `(min-resolution: 2dppx)`, skips its rules with a warning. By default a file is read for
   a screen in light mode with the size of the drawing (ADR-0011).
+- **Filter colours can be the current colour** — `FilterPrimitive.DropShadow.floodColor`,
+  `Flood.floodColor`, `DiffuseLighting.lightingColor` and `SpecularLighting.lightingColor`
+  are now a `Color`, as `SvgStop.stopColor` is, and no longer always a `Color.Resolved`.
+  Code that reads one of them has to handle `Color.CurrentColor` too. The parser leaves it
+  when neither the primitive nor its `<filter>` has a `color`, so what counts is the `color`
+  around the filter, or that of the element with the `drop-shadow()`:
+
+  ```kotlin
+  val shadow: Color.Resolved =
+      when (val color = primitive.floodColor) {
+          is Color.Resolved -> color
+          Color.CurrentColor -> colorInForce // the `color` you know for that place
+      }
+  ```
+
+  Code that only builds these primitives stays as it is. Apps and libraries that use them
+  have to be compiled again (ADR-0007).
 
 ### Fixed
 
@@ -239,6 +256,9 @@ any artifact publishing happen separately.
   be read gives one issue instead of two.
 - `drop-shadow()` reads a color that is written as a function, such as `rgba(255, 0, 0, .3)`
   or `hsl(0, 100%, 50%)`. Before, the shadow was black.
+- `currentColor` works in `flood-color`, `lighting-color` and `drop-shadow()`, which drew it
+  black. A primitive takes its own `color`, else that of its `<filter>`, else the one around
+  the filter, and `drop-shadow()` takes the `color` of the element that has it.
 - A `filter` list with text between its functions or without a closing parenthesis, and a
   `drop-shadow()` with a fourth length, a second color or a color that cannot be read, now make
   the whole declaration invalid with a warning. Before, the rest of the value was used.

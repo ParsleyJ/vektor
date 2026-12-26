@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.ClipChild
@@ -127,7 +128,13 @@ internal object EffectWrapping {
     ): Renderable? {
         val resolved = style.resolved()
         val referenceBounds = raw.objectBoundingBox() ?: raw.localBounds
-        val effect = FilterProjection.project(scope, style.filter, subjectBounds = referenceBounds)
+        val effect =
+            FilterProjection.project(
+                scope,
+                style.filter,
+                subjectBounds = referenceBounds,
+                currentColor = PaintProjection.projectColorForCurrentColor(resolved),
+            )
         val mask =
             when (val resolution = MaskProjection.project(scope, style.mask, referenceBounds, fontSize = resolved.fontSize)) {
                 MaskProjection.MaskResolution.None -> null

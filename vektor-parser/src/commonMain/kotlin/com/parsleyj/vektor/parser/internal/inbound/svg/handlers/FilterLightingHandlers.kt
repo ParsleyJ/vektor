@@ -18,13 +18,14 @@ private const val LIGHTING_COLOR_PROPERTY = "lighting-color"
 /**
  * Parse an `<feDiffuseLighting>` or `<feSpecularLighting>` primitive:
  * the surface/reflection constants, `lighting-color`
- * (absent/`currentColor` → opaque white per SVG §15.22 initial), and
- * exactly one light-source child (`feDistantLight`/`fePointLight`/
+ * (absent or `inherit` → opaque white, the SVG §15.22 initial; `currentColor`
+ * as in [parseFeDropShadow], with [filterColor]), and exactly one light-source child (`feDistantLight`/`fePointLight`/
  * `feSpotLight`; the FIRST recognised child wins, later ones are
  * skipped). Consumes children to the matching END tag.
  */
 internal fun parseFeLighting(
     ctx: ParseContext,
+    filterColor: Color?,
     diffuse: Boolean,
 ): FilterPrimitive {
     val io = filterIoAttrs(ctx)
@@ -34,17 +35,8 @@ internal fun parseFeLighting(
     val specularConstant = ctx.readAttr("specularConstant", ::parseSvgFloat) ?: 1f
     val specularExponent = ctx.readAttr("specularExponent", ::parseSvgFloat) ?: 1f
     val lightingColor =
-        when (val c = ctx.readColor(LIGHTING_COLOR_PROPERTY, ctx.readDeclarations())) {
-            is Color.Resolved -> c
-
-            // currentColor resolves to the `color` property, whose initial is
-            // black; the cascaded value is not visible at filter scope (known
-            // limitation, mirrors flood-color).
-            Color.CurrentColor -> Color.Resolved(0f, 0f, 0f, 1f)
-
-            // Absent -> the lighting-color initial, white (SVG 15.22).
-            null -> Color.Resolved(1f, 1f, 1f, 1f)
-        }
+        readColorOrOwn(ctx, LIGHTING_COLOR_PROPERTY, ctx.readDeclarations(), filterColor)
+            ?: Color.Resolved(1f, 1f, 1f, 1f)
     val selfClose = ctx.pull.selfClose
     val light =
         if (selfClose) {

@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
@@ -41,11 +42,12 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
     // color-interpolation-filters: only an explicit sRGB
     // opts out of the linearRGB SVG default (`auto` = linearRGB).
     val colorInterpolationLinear = ctx.pull.attribute("color-interpolation-filters")?.trim() != SRGB_KEYWORD
+    val color = ctx.readColor(COLOR_PROPERTY, ctx.readDeclarations())
     val primitives =
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseFilterPrimitives(ctx, FILTER_ELEMENT)
+            parseFilterPrimitives(ctx, FILTER_ELEMENT, color)
         }
     return Build.filter(
         id,
@@ -74,11 +76,14 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
  * `feSpecularLighting` instead consume their own children through the matching
  * END (like `parseGradientStops`), so the dispatcher must NOT skip for them —
  * doing so would swallow the filter's next sibling.
+ *
+ * [handle] also takes the `color` of the `<filter>`, for a `currentColor` in the
+ * primitive (see [readColorOrOwn]).
  */
 internal class FilterPrimitiveHandler(
     internal val name: String,
     internal val consumesOwnChildren: Boolean = false,
-    internal val handle: (ctx: ParseContext) -> FilterPrimitive,
+    internal val handle: (ctx: ParseContext, filterColor: Color?) -> FilterPrimitive,
 )
 
 /**
@@ -88,29 +93,29 @@ internal class FilterPrimitiveHandler(
  */
 internal val filterPrimitiveHandlersList: List<FilterPrimitiveHandler> =
     listOf(
-        FilterPrimitiveHandler("feGaussianBlur") { ctx -> parseFeGaussianBlur(ctx) },
-        FilterPrimitiveHandler("feDropShadow") { ctx -> parseFeDropShadow(ctx) },
-        FilterPrimitiveHandler("feFlood") { ctx -> parseFeFlood(ctx) },
-        FilterPrimitiveHandler("feColorMatrix") { ctx -> parseFeColorMatrix(ctx) },
-        FilterPrimitiveHandler("feComponentTransfer", consumesOwnChildren = true) { ctx ->
+        FilterPrimitiveHandler("feGaussianBlur") { ctx, _ -> parseFeGaussianBlur(ctx) },
+        FilterPrimitiveHandler("feDropShadow") { ctx, filterColor -> parseFeDropShadow(ctx, filterColor) },
+        FilterPrimitiveHandler("feFlood") { ctx, filterColor -> parseFeFlood(ctx, filterColor) },
+        FilterPrimitiveHandler("feColorMatrix") { ctx, _ -> parseFeColorMatrix(ctx) },
+        FilterPrimitiveHandler("feComponentTransfer", consumesOwnChildren = true) { ctx, _ ->
             parseFeComponentTransfer(ctx)
         },
-        FilterPrimitiveHandler("feOffset") { ctx -> parseFeOffset(ctx) },
-        FilterPrimitiveHandler("feMorphology") { ctx -> parseFeMorphology(ctx) },
-        FilterPrimitiveHandler("feConvolveMatrix") { ctx -> parseFeConvolveMatrix(ctx) },
-        FilterPrimitiveHandler("feBlend") { ctx -> parseFeBlend(ctx) },
-        FilterPrimitiveHandler("feComposite") { ctx -> parseFeComposite(ctx) },
-        FilterPrimitiveHandler("feMerge", consumesOwnChildren = true) { ctx -> parseFeMerge(ctx) },
-        FilterPrimitiveHandler("feDisplacementMap") { ctx -> parseFeDisplacementMap(ctx) },
-        FilterPrimitiveHandler("feTile") { ctx -> parseFeTile(ctx) },
-        FilterPrimitiveHandler(DIFFUSE_LIGHTING_ELEMENT, consumesOwnChildren = true) { ctx ->
-            parseFeLighting(ctx, diffuse = true)
+        FilterPrimitiveHandler("feOffset") { ctx, _ -> parseFeOffset(ctx) },
+        FilterPrimitiveHandler("feMorphology") { ctx, _ -> parseFeMorphology(ctx) },
+        FilterPrimitiveHandler("feConvolveMatrix") { ctx, _ -> parseFeConvolveMatrix(ctx) },
+        FilterPrimitiveHandler("feBlend") { ctx, _ -> parseFeBlend(ctx) },
+        FilterPrimitiveHandler("feComposite") { ctx, _ -> parseFeComposite(ctx) },
+        FilterPrimitiveHandler("feMerge", consumesOwnChildren = true) { ctx, _ -> parseFeMerge(ctx) },
+        FilterPrimitiveHandler("feDisplacementMap") { ctx, _ -> parseFeDisplacementMap(ctx) },
+        FilterPrimitiveHandler("feTile") { ctx, _ -> parseFeTile(ctx) },
+        FilterPrimitiveHandler(DIFFUSE_LIGHTING_ELEMENT, consumesOwnChildren = true) { ctx, filterColor ->
+            parseFeLighting(ctx, filterColor, diffuse = true)
         },
-        FilterPrimitiveHandler(SPECULAR_LIGHTING_ELEMENT, consumesOwnChildren = true) { ctx ->
-            parseFeLighting(ctx, diffuse = false)
+        FilterPrimitiveHandler(SPECULAR_LIGHTING_ELEMENT, consumesOwnChildren = true) { ctx, filterColor ->
+            parseFeLighting(ctx, filterColor, diffuse = false)
         },
-        FilterPrimitiveHandler("feTurbulence") { ctx -> parseFeTurbulence(ctx) },
-        FilterPrimitiveHandler("feImage") { ctx -> parseFeImage(ctx) },
+        FilterPrimitiveHandler("feTurbulence") { ctx, _ -> parseFeTurbulence(ctx) },
+        FilterPrimitiveHandler("feImage") { ctx, _ -> parseFeImage(ctx) },
     )
 
 /** Element-name index over [filterPrimitiveHandlersList], for [parseFilterPrimitives] lookup. */
@@ -127,18 +132,21 @@ internal val filterPrimitiveHandlers: Map<String, FilterPrimitiveHandler> =
  * [FilterPrimitiveHandler.consumesOwnChildren]. An `fe*` element with no table
  * entry produces exactly one [Severity.Info] issue and is skipped.
  *
+ * [filterColor] is the `color` of the filter itself, for the primitives that say `currentColor`.
+ *
  * Unspecified-attribute defaults:
  * - `feDropShadow` dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
  */
 private fun parseFilterPrimitives(
     ctx: ParseContext,
     parentName: String,
+    filterColor: Color?,
 ): List<FilterPrimitive> {
     val primitives = mutableListOf<FilterPrimitive>()
     while (ctx.pull.next() != XmlEvent.EOF) {
         when (ctx.pull.event) {
             XmlEvent.START -> {
-                ctx.readElement { appendFilterPrimitive(ctx, parentName, primitives) }
+                ctx.readElement { appendFilterPrimitive(ctx, parentName, filterColor, primitives) }
             }
 
             XmlEvent.END -> {
@@ -171,6 +179,7 @@ private fun parseFilterPrimitives(
 private fun appendFilterPrimitive(
     ctx: ParseContext,
     parentName: String,
+    filterColor: Color?,
     out: MutableList<FilterPrimitive>,
 ) {
     val handler = filterPrimitiveHandlers[ctx.pull.name]
@@ -185,7 +194,7 @@ private fun appendFilterPrimitive(
         }
         return
     }
-    out += handler.handle(ctx)
+    out += handler.handle(ctx, filterColor)
     if (!handler.consumesOwnChildren && !ctx.pull.selfClose) {
         ctx.skipToMatchingEnd(handler.name)
     }
