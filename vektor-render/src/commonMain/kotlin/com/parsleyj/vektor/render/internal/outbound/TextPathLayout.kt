@@ -1,18 +1,22 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.arcToCubics
 import com.parsleyj.vektor.core.path.frameAtLength
 import com.parsleyj.vektor.core.path.length
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
+import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.TextAnchor
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.atan2
 
 /** Value of a percentage of the path length: 100 percent is the whole path. */
@@ -25,156 +29,254 @@ private const val PERCENT_SCALE: Float = 100f
 /**
  * One glyph placed along a `<textPath>`'s referenced path: where to draw it
  * (in SVG pen space, pre-CTM), how far to rotate it so its baseline is tangent
- * to the path, and the pre-measured Compose layout the draw step uses directly.
+ * to the path, and its measured text, which the draw step uses directly.
  *
  * Produced by [placeGlyphsOnPath] for a run carrying a
- * [ResolvedTextRun.textPath], distinct from the straight-baseline [PlacedRun]:
- * a path-laid run breaks into per-glyph placements because each glyph rides a
- * different point and tangent along the curve. The draw step rotates the glyph
- * by [angleRad] about [point] and offsets it vertically by
- * `layout.firstBaseline`.
+ * [ResolvedTextRun.textPath], distinct from the straight-baseline position of
+ * a [PlacedRun]: a path-laid run breaks into per-glyph placements because each
+ * glyph rides a different point and tangent along the curve. The draw step
+ * rotates the glyph by [angleRad] about [point] and puts its baseline there.
  *
- * Carrying [layout] here avoids a redundant re-measure in the draw step:
+ * Carrying [line] here avoids a redundant re-measure in the draw step:
  * [placeGlyphsOnPath] already measured every glyph to determine its advance
  * and baseline; the draw step consumes the same result rather than calling
  * `measure` a second time per glyph.
  *
- * @property point the glyph's anchor on the path, in SVG pen space (pre-CTM).
- * @property angleRad the path tangent angle at [point], radians, for the
+ * @property point the glyph's anchor in SVG pen space (pre-CTM): on the path,
+ *   or beside it by the `dy` so far.
+ * @property angleRad the path tangent angle at the glyph, radians, for the
  *   per-glyph rotation that keeps the baseline tangent to the curve.
  * @property glyph the single glyph (grapheme) to draw at [point].
- * @property layout the pre-measured Compose layout for [glyph]; [layout.size.width]
- *   is the horizontal advance used to centre the glyph on its mid-advance path
- *   point, and [layout.firstBaseline] is the vertical offset that puts the
- *   baseline on the path arc.
+ * @property line the measured text of [glyph]; its advance centres the glyph on
+ *   its mid-advance path point.
  */
 internal data class PathPlacedGlyph(
     val point: Point,
     val angleRad: Float,
     val glyph: String,
-    val layout: TextLayoutResult,
+    val line: MeasuredLine,
 )
 
 /**
- * Lay a `<textPath>` run's glyphs along its referenced path — PURE: no
- * DrawScope, no canvas, mirroring [layoutText], and like it called under
- * the renderer's text lock.
- *
- * Walks [run]'s content one grapheme at a time, advancing the along-path
- * distance by each glyph's measured width from [placement]'s start offset, and
- * samples the path frame (`PathData.frameAtLength`) at each step to
- * obtain the point and tangent. Glyphs whose advance midpoint falls outside
- * `[0, total]` are dropped (SVG §10.13.3). [measurer] supplies per-glyph
- * widths at [MEASURE_DENSITY].
- *
- * Text-anchor shift is applied once before the per-glyph walk: the full run
- * advance is measured, then [cursor0] = startOffset + anchorShift, where
- * anchorShift is `0` (START), `−width/2` (MIDDLE), or `−width` (END).
+ * The glyphs of each of [node]'s runs that lie on a path, none for the others.
+ * The runs of one `<textPath>` share their placement and are laid out as one line.
  */
-internal fun placeGlyphsOnPath(
-    run: ResolvedTextRun,
-    placement: TextPathPlacement,
-    measurer: TextMeasurer,
-    fontResolver: FontResolver? = null,
-): List<PathPlacedGlyph> {
-    val total = placement.path.length()
-    if (total <= 0f) {
-        return emptyList()
-    }
-    val rawOffset =
-        when (placement.startOffset.unit) {
-            LengthUnit.PERCENT -> {
-                placement.startOffset.value / PERCENT_SCALE * total
+internal fun placeRunsOnPaths(
+    node: TextLike,
+    measurer: LineMeasurer,
+    fontResolver: FontResolver?,
+): List<List<PathPlacedGlyph>> {
+    val glyphs = mutableListOf<List<PathPlacedGlyph>>()
+    while (glyphs.size < node.runs.size) {
+        val rest = node.runs.subList(glyphs.size, node.runs.size)
+        val placement = rest.first().textPath
+        val runs = rest.takeWhile { it.textPath === placement }
+        glyphs +=
+            if (placement == null) {
+                runs.map { emptyList() }
+            } else {
+                val startX =
+                    if (glyphs.isEmpty()) {
+                        node.anchor.x
+                    } else {
+                        0f
+                    }
+                placeGlyphsOnPath(runs, placement, measurer, fontResolver, startX)
             }
-
-            else -> {
-                placement.startOffset.resolve(
-                    LengthContext(
-                        viewportRefLength = total,
-                        fontSize = run.style.fontSize,
-                    ),
-                )
-            }
-        }
-
-    // Measure the full run width to compute the text-anchor shift once.
-    val style = run.style.toComposeTextStyle(fontResolver)
-    val fullLayout =
-        measurer.measure(
-            text = run.style.toComposeAnnotatedString(run.content),
-            style = style,
-            softWrap = false,
-            density = MEASURE_DENSITY,
-            layoutDirection = directionToLayout(run.style.direction),
-        )
-    val runWidth = fullLayout.size.width.toFloat()
-    val anchorShift =
-        when (run.style.textAnchor) {
-            TextAnchor.START -> 0f
-            TextAnchor.MIDDLE -> -runWidth / 2f
-            TextAnchor.END -> -runWidth
-        }
-    val pathTransform = placement.pathTransform
-
-    val walker = GlyphWalker(rawOffset + anchorShift)
-    for (i in run.content.indices) {
-        val glyph = run.content[i].toString()
-        val glyphLayout =
-            measurer.measure(
-                text = AnnotatedString(glyph),
-                style = style,
-                softWrap = false,
-                density = MEASURE_DENSITY,
-                layoutDirection = directionToLayout(run.style.direction),
-            )
-        val adv = glyphLayout.size.width.toFloat()
-        val cursorMid = walker.cursor + adv / 2f
-        if (cursorMid >= 0f && cursorMid <= total) {
-            val t = cursorMid / total
-            val frame = placement.path.frameAtLength(t)
-            val localPoint = frame.point
-            val worldPoint = pathTransform.apply(localPoint)
-            val angleRad = atan2(frame.tangent.y, frame.tangent.x)
-            walker.emit(
-                PathPlacedGlyph(
-                    point = worldPoint,
-                    angleRad = angleRad,
-                    glyph = glyph,
-                    layout = glyphLayout,
-                ),
-            )
-        }
-        walker.advance(adv)
     }
-    return walker.result()
+    return glyphs
 }
 
 /**
- * Per-iteration accumulator for [placeGlyphsOnPath]: tracks the running
- * along-path cursor and collects the emitted [PathPlacedGlyph]s.
+ * Lay the [runs] of one `<textPath>` along its referenced path — PURE: no
+ * DrawScope, no canvas, mirroring [layoutText], and like it called under
+ * the renderer's text lock. Returns the glyphs of each run.
  *
- * Exists to confine per-glyph mutation to private members rather than
- * closed-over `var`s — matching the no-closure-over-mutable-var house rule
- * (mirrors `PenAccumulator` in `TextLayoutHorizontal.kt` and
- * `BoundsAccumulator`).
+ * The path is first brought into the coordinates of the text, so that
+ * distances along it and its angles are those of the drawn path. The text
+ * starts at [placement]'s start offset plus [startX], the `x` of the `<text>`.
+ * One grapheme at a time, the distance along the path grows by the glyph's
+ * measured width; a run's `dx` moves it along the path and its `dy` away from
+ * the path, both for all that follows, and an `x` sets the distance anew from
+ * the start offset. A `y` means nothing here (SVG §10.13.3). The path frame
+ * (`PathData.frameAtLength`) at the middle of each glyph gives its point and
+ * tangent. Glyphs whose middle falls outside the path are dropped.
+ *
+ * As on a straight line, each `x` opens an anchor chunk, shifted as a whole by
+ * the `text-anchor` of its first run: `0` (START), `−width/2` (MIDDLE), or
+ * `−width` (END).
  */
-private class GlyphWalker(
-    startCursor: Float,
+internal fun placeGlyphsOnPath(
+    runs: List<ResolvedTextRun>,
+    placement: TextPathPlacement,
+    measurer: LineMeasurer,
+    fontResolver: FontResolver? = null,
+    startX: Float = 0f,
+): List<List<PathPlacedGlyph>> {
+    val path = placement.path.transformedBy(placement.pathTransform)
+    val total = path.length()
+    if (total <= 0f) {
+        return runs.map { emptyList() }
+    }
+    val origin = placement.startOffset.alongPath(total, fontSize = runs.first().style.fontSize)
+    val pen = PathPen(origin, startX)
+    for (run in runs) {
+        val style = run.style.toComposeTextStyle(fontResolver)
+        val lines =
+            run.content.map { char ->
+                measurer.measure(run.style.toComposeAnnotatedString(char.toString()), style, run.style.direction)
+            }
+        pen.place(run, lines)
+    }
+    return pen.finish().map { it.glyphsOn(path, total) }
+}
+
+/** This `startOffset` in user units, on a path of length [total]. */
+private fun Length.alongPath(
+    total: Float,
+    fontSize: Float,
+): Float =
+    when (unit) {
+        LengthUnit.PERCENT -> value / PERCENT_SCALE * total
+        else -> resolve(LengthContext(viewportRefLength = total, fontSize = fontSize))
+    }
+
+/**
+ * One run on a path: its first glyph starts [start] along the path, and all
+ * stand [away] from it, to the right of its direction.
+ */
+private data class PathRun(
+    val run: ResolvedTextRun,
+    val lines: List<MeasuredLine>,
+    val start: Float,
+    val away: Float,
 ) {
-    var cursor: Float = startCursor
-        private set
-    private val glyphs = mutableListOf<PathPlacedGlyph>()
+    private val starts: List<Float> = lines.runningFold(start) { along, line -> along + line.advance }
+    val end: Float = starts.last()
 
-    /** Advance the cursor by [adv] user units (one glyph's measured advance). */
-    fun advance(adv: Float) {
-        cursor += adv
+    fun glyphsOn(
+        path: PathData,
+        total: Float,
+    ): List<PathPlacedGlyph> =
+        lines.mapIndexedNotNull { i, line ->
+            val middle = starts[i] + line.advance / 2f
+            if (middle in 0f..total) {
+                val frame = path.frameAtLength(middle / total)
+                PathPlacedGlyph(
+                    point = Point(frame.point.x - frame.tangent.y * away, frame.point.y + frame.tangent.x * away),
+                    angleRad = atan2(frame.tangent.y, frame.tangent.x),
+                    glyph = run.content[i].toString(),
+                    line = line,
+                )
+            } else {
+                null
+            }
+        }
+}
+
+/**
+ * Running pen state for [placeGlyphsOnPath], as `PenAccumulator` in
+ * `TextLayoutHorizontal.kt` holds it for a straight line: distances along the
+ * path count from [origin], the start offset.
+ */
+private class PathPen(
+    private val origin: Float,
+    startX: Float,
+) {
+    private var along = origin + startX
+    private var away = 0f
+    private val chunks = mutableListOf<MutableList<PathRun>>()
+
+    fun place(
+        run: ResolvedTextRun,
+        lines: List<MeasuredLine>,
+    ) {
+        if (chunks.isEmpty() || run.x != null) {
+            chunks += mutableListOf<PathRun>()
+        }
+        run.x?.let { along = origin + it }
+        along += run.dx
+        away += run.dy
+        val placed = PathRun(run, lines, along, away)
+        chunks.last() += placed
+        along = placed.end
     }
 
-    /** Append [glyph] to the result list. */
-    fun emit(glyph: PathPlacedGlyph) {
-        glyphs += glyph
-    }
+    /** The runs in order, each moved by the anchor shift of its chunk. */
+    fun finish(): List<PathRun> =
+        chunks.flatMap { chunk ->
+            val width = chunk.last().end - chunk.first().start
+            val anchorShift =
+                when (
+                    chunk
+                        .first()
+                        .run.style.textAnchor
+                ) {
+                    TextAnchor.START -> 0f
+                    TextAnchor.MIDDLE -> -width / 2f
+                    TextAnchor.END -> -width
+                }
+            chunk.map { it.copy(start = it.start + anchorShift) }
+        }
+}
 
-    /** Return the collected glyphs as an immutable snapshot. */
-    fun result(): List<PathPlacedGlyph> = glyphs.toList()
+/** This path with [transform] applied to its points; an arc becomes the cubics that draw it. */
+private fun PathData.transformedBy(transform: Affine): PathData {
+    if (transform == Affine.identity()) {
+        return this
+    }
+    val moved = mutableListOf<PathCommand>()
+    var start = Point(0f, 0f)
+    var pen = start
+    for (command in commands) {
+        when (command) {
+            is PathCommand.MoveTo -> {
+                pen = Point(command.x, command.y)
+                start = pen
+                val to = transform.apply(pen)
+                moved += PathCommand.MoveTo(to.x, to.y)
+            }
+
+            is PathCommand.LineTo -> {
+                pen = Point(command.x, command.y)
+                moved += transform.lineTo(pen)
+            }
+
+            is PathCommand.CubicTo -> {
+                pen = Point(command.x, command.y)
+                moved += transform.cubicTo(command)
+            }
+
+            is PathCommand.QuadTo -> {
+                pen = Point(command.x, command.y)
+                val control = transform.apply(Point(command.x1, command.y1))
+                val to = transform.apply(pen)
+                moved += PathCommand.QuadTo(control.x, control.y, to.x, to.y)
+            }
+
+            is PathCommand.ArcTo -> {
+                val cubics = arcToCubics(pen.x, pen.y, command)
+                pen = Point(command.x, command.y)
+                moved += cubics.map(transform::cubicTo).ifEmpty { listOf(transform.lineTo(pen)) }
+            }
+
+            PathCommand.Close -> {
+                pen = start
+                moved += command
+            }
+        }
+    }
+    return PathData(moved.toPersistentList())
+}
+
+private fun Affine.lineTo(point: Point): PathCommand.LineTo {
+    val to = apply(point)
+    return PathCommand.LineTo(to.x, to.y)
+}
+
+private fun Affine.cubicTo(cubic: PathCommand.CubicTo): PathCommand.CubicTo {
+    val control1 = apply(Point(cubic.x1, cubic.y1))
+    val control2 = apply(Point(cubic.x2, cubic.y2))
+    val to = apply(Point(cubic.x, cubic.y))
+    return PathCommand.CubicTo(control1.x, control1.y, control2.x, control2.y, to.x, to.y)
 }

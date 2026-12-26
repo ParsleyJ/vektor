@@ -5,7 +5,7 @@ import com.parsleyj.vektor.parser.internal.domain.GeometryUpdate
 import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParser
 import com.parsleyj.vektor.parser.internal.inbound.svg.applyCssCascade
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumber
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseAbsoluteLength
 
 internal const val TRANSFORM_PROPERTY: String = "transform"
 
@@ -89,7 +89,7 @@ private fun coerceGeometryUpdate(
     when (property) {
         "rx" -> coerceRadius(raw)?.let { GeometryUpdate.Rx(it.value) }
         "ry" -> coerceRadius(raw)?.let { GeometryUpdate.Ry(it.value) }
-        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { build -> parseSvgNumber(raw)?.let(build) }
+        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { build -> parseAbsoluteLength(raw)?.let(build) }
     }
 
 /**
@@ -106,7 +106,7 @@ private fun coerceRadius(raw: String): CoercedRadius? =
     if (raw.trim() == AUTO_KEYWORD) {
         CoercedRadius(null)
     } else {
-        parseSvgNumber(raw)?.let(::CoercedRadius)
+        parseAbsoluteLength(raw)?.let(::CoercedRadius)
     }
 
 /**

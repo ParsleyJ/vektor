@@ -4,6 +4,8 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
+import com.parsleyj.vektor.core.projection.internal.domain.geometryChildren
+import com.parsleyj.vektor.core.projection.internal.domain.isMarkedShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -75,9 +77,9 @@ public data class SplicedTree(
     val clipChains: Map<NodeId, List<FramedClip>>,
     /**
      * The other markers that are not inserted, in declaration order: the anchor is not in the
-     * tree, is a [SpliceAnchor.TopOf] on a leaf (a node that is not a [Container]), which has no
-     * children to paint above, or is a [SpliceAnchor.Replace] of a [SlotMarker]. A marker in
-     * [consumedAnchors] is not listed here.
+     * tree, is a [SpliceAnchor.TopOf] on a leaf (a node that is not a [Container], or the group
+     * of a shape and its markers), which has no children to paint above, or is a
+     * [SpliceAnchor.Replace] of a [SlotMarker]. A marker in [consumedAnchors] is not listed here.
      */
     val missingAnchors: List<NodeId>,
     /**
@@ -289,8 +291,13 @@ private class MarkerInsertion(
         when (node) {
             is Container -> {
                 val children = rewriteList(node.children, Affine.identity())
-                val appended = topOfSlots.map { slot -> runtimeMarker(slot, Affine.identity()) }
-                node.copy(children = (children + appended).toPersistentList())
+                if (node.isMarkedShape) {
+                    // One element to the caller, as much a leaf as the shape without markers.
+                    node.copy(children = children.toPersistentList())
+                } else {
+                    val appended = topOfSlots.map { slot -> runtimeMarker(slot, Affine.identity()) }
+                    node.copy(children = (children + appended).toPersistentList())
+                }
             }
 
             is PathLike,
@@ -604,11 +611,11 @@ private class PaintWalk(
     }
 }
 
-/** The element's geometry box in its own local space, without stroke; `null` when it has no geometry. */
+/** The element's geometry box in its own local space, without stroke and markers; `null` when it has no geometry. */
 private fun geometryBox(node: Renderable): Rect? =
     when (node) {
         is Container -> {
-            node.children
+            node.geometryChildren
                 .mapNotNull { child -> geometryBox(child)?.let { box -> child.ctm.apply(box) } }
                 .filterNot { box -> box.isEmpty }
                 .reduceOrNull(Rect::union)

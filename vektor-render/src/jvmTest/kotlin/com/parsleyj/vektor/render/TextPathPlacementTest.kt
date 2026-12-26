@@ -11,6 +11,7 @@ import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
 import com.parsleyj.vektor.render.internal.outbound.placeGlyphsOnPath
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.collections.immutable.persistentListOf
@@ -45,10 +46,10 @@ class TextPathPlacementTest {
         val expectedOffset = 5f * (96f / 25.4f)
         val glyphs =
             placeGlyphsOnPath(
-                run = run("A"),
+                runs = listOf(run("A")),
                 placement = placement(Length(5f, LengthUnit.MM)),
                 measurer = measurer(),
-            )
+            ).single()
         assertTrue(glyphs.isNotEmpty(), "at least one glyph placed on the 100-unit path")
         val firstX = glyphs.first().point.x
         // The glyph starts at rawOffset + half its advance width; the offset
@@ -69,10 +70,10 @@ class TextPathPlacementTest {
         val offsetValue = 20f
         val glyphs =
             placeGlyphsOnPath(
-                run = run("A"),
+                runs = listOf(run("A")),
                 placement = placement(Length(offsetValue, LengthUnit.USER)),
                 measurer = measurer(),
-            )
+            ).single()
         assertTrue(glyphs.isNotEmpty(), "at least one glyph placed")
         val firstX = glyphs.first().point.x
         // USER units pass through resolve unchanged; glyph mid ≈ 20 + advance/2
@@ -89,10 +90,10 @@ class TextPathPlacementTest {
         // 10% of total=100 → offset = 10 user units
         val glyphs =
             placeGlyphsOnPath(
-                run = run("A"),
+                runs = listOf(run("A")),
                 placement = placement(Length(10f, LengthUnit.PERCENT)),
                 measurer = measurer(),
-            )
+            ).single()
         assertTrue(glyphs.isNotEmpty(), "at least one glyph placed")
         val firstX = glyphs.first().point.x
         // Glyph mid ≈ 10 + advance/2; expect first glyph to start near x=10
@@ -110,7 +111,7 @@ class TextPathPlacementTest {
             )
         val glyphs =
             placeGlyphsOnPath(
-                run = run("A"),
+                runs = listOf(run("A")),
                 placement =
                     TextPathPlacement(
                         path = zeroPath,
@@ -118,7 +119,7 @@ class TextPathPlacementTest {
                         startOffset = Length(0f, LengthUnit.USER),
                     ),
                 measurer = measurer(),
-            )
+            ).single()
         assertTrue(glyphs.isEmpty(), "zero-length path must produce no glyphs, got $glyphs")
     }
 
@@ -160,5 +161,5 @@ class TextPathPlacementTest {
         )
     }
 
-    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
+    private fun measurer() = LineMeasurer(platformTextMeasurer().let(::assertNotNull))
 }

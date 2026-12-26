@@ -6,11 +6,12 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.LengthAdjust
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFirstNumber
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumberList
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
@@ -19,20 +20,18 @@ private const val TSPAN_ELEMENT = "tspan"
 private const val TREF_ELEMENT = "tref"
 private const val TEXT_PATH_ELEMENT = "textPath"
 internal const val ANCHOR_ELEMENT: String = "a"
-private const val REPEATED_SPACES_PATTERN = " {2,}"
-private val repeatedSpaces: Regex = Regex(REPEATED_SPACES_PATTERN)
 
 // Text handlers (split from ElementHandlers.kt): `<text>` and the
 // text-run cluster it recurses through — `<tspan>`, `<tref>`, `<textPath>`,
-// the inline `<a>` — plus the whitespace collapse and edge trim.
+// the inline `<a>` — plus the collapse of white space over all of them.
 
 /**
  * Parse `<text>`: character data and `<tspan>` children collect
  * into [SvgTextRun]s. `x`/`y`/`dx`/`dy`/`rotate` accept per-character
  * coordinate LISTS per spec: the scalar `x`/`y` fields carry
  * the first value (the pen origin), the full lists ride alongside for the
- * flattener's per-character mode. Leading/trailing whitespace of the
- * whole element is trimmed after the default XML collapse.
+ * flattener's per-character mode. White space collapses over the whole
+ * element, see [WhitespaceCollapser].
  *
  * [name] is the element name the dispatch table matched on, used for the
  * child-run scan and the match key without re-spelling the literal here.
@@ -41,11 +40,11 @@ internal fun parseText(
     ctx: ParseContext,
     name: String,
 ): SvgText {
-    val xs = ctx.readAttr("x", ::parseSvgNumberList) ?: emptyList()
-    val ys = ctx.readAttr("y", ::parseSvgNumberList) ?: emptyList()
-    val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
-    val dys = ctx.readAttr("dy", ::parseSvgNumberList) ?: emptyList()
-    val rotate = ctx.readAttr("rotate", ::parseSvgNumberList) ?: emptyList()
+    val xs = ctx.readCoordListAttr("x", ViewportAxis.HORIZONTAL)
+    val ys = ctx.readCoordListAttr("y", ViewportAxis.VERTICAL)
+    val dxs = ctx.readCoordListAttr("dx", ViewportAxis.HORIZONTAL)
+    val dys = ctx.readCoordListAttr("dy", ViewportAxis.VERTICAL)
+    val rotate = ctx.readListAttr("rotate", ::parseSvgFloat)
     val textLength = ctx.readAttr("textLength", ::parseSvgLength)
     val lengthAdjust =
         when (ctx.pull.attribute("lengthAdjust")?.trim()) {
@@ -57,13 +56,13 @@ internal fun parseText(
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseTextRuns(ctx, name)
+            parseTextRuns(ctx, name, WhitespaceCollapser())
         }
     val node =
         Build.text(
             x = xs.firstOrNull() ?: 0f,
             y = ys.firstOrNull() ?: 0f,
-            runs = trimRunEdges(runs).toPersistentList(),
+            runs = (withoutLastSpace(runs) ?: runs).toPersistentList(),
             style = common.style,
             transform = common.transform,
             id = common.id,
@@ -81,41 +80,39 @@ internal fun parseText(
 
 /**
  * Collect [SvgTextRun]s until the matching end tag. Character
- * data goes through the SVG DEFAULT whitespace collapse
- * (newlines dropped, tabs to spaces, runs of spaces folded);
- * `xml:space="preserve"` is not modeled (documented best-effort).
+ * data goes through [spaces], one for the whole `<text>`; a run that
+ * keeps no character is left out.
  * Non-tspan child elements are skipped with an Info issue.
  */
 private fun parseTextRuns(
     ctx: ParseContext,
     parentName: String,
+    spaces: WhitespaceCollapser,
 ): List<SvgTextRun> {
     val runs = mutableListOf<SvgTextRun>()
     while (ctx.pull.next() != XmlEvent.EOF) {
         when (ctx.pull.event) {
             XmlEvent.TEXT -> {
-                val collapsed = collapseTextWhitespace(ctx.pull.text)
-                if (collapsed.isNotBlank()) {
-                    runs += SvgTextRun.Text(collapsed)
-                }
+                runs.addText(spaces.collapse(ctx.pull.text))
             }
 
             XmlEvent.START -> {
                 when (ctx.pull.name) {
                     TSPAN_ELEMENT -> {
-                        runs += parseTspan(ctx)
+                        runs += parseTspan(ctx, spaces)
                     }
 
                     ANCHOR_ELEMENT -> {
-                        runs += parseInlineAnchor(ctx)
+                        runs += parseInlineAnchor(ctx, spaces)
                     }
 
                     TREF_ELEMENT -> {
                         runs += parseTref(ctx)
+                        spaces.addReferencedText()
                     }
 
                     TEXT_PATH_ELEMENT -> {
-                        runs += parseTextPath(ctx)
+                        runs += parseTextPath(ctx, spaces)
                     }
 
                     else -> {
@@ -148,12 +145,15 @@ private fun parseTextRuns(
     return runs
 }
 
-private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
-    val xs = ctx.readAttr("x", ::parseSvgNumberList) ?: emptyList()
-    val ys = ctx.readAttr("y", ::parseSvgNumberList) ?: emptyList()
-    val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
-    val dys = ctx.readAttr("dy", ::parseSvgNumberList) ?: emptyList()
-    val rotate = ctx.readAttr("rotate", ::parseSvgNumberList) ?: emptyList()
+private fun parseTspan(
+    ctx: ParseContext,
+    spaces: WhitespaceCollapser,
+): SvgTextRun.Tspan {
+    val xs = ctx.readCoordListAttr("x", ViewportAxis.HORIZONTAL)
+    val ys = ctx.readCoordListAttr("y", ViewportAxis.VERTICAL)
+    val dxs = ctx.readCoordListAttr("dx", ViewportAxis.HORIZONTAL)
+    val dys = ctx.readCoordListAttr("dy", ViewportAxis.VERTICAL)
+    val rotate = ctx.readListAttr("rotate", ::parseSvgFloat)
     val textLength = ctx.readAttr("textLength", ::parseSvgLength)
     val lengthAdjust =
         when (ctx.pull.attribute("lengthAdjust")?.trim()) {
@@ -161,12 +161,7 @@ private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
             else -> LengthAdjust.SPACING
         }
     val style = ctx.readStyleAttrs()
-    val runs =
-        if (ctx.pull.selfClose) {
-            emptyList()
-        } else {
-            parseTextRuns(ctx, TSPAN_ELEMENT)
-        }
+    val runs = parsePieces(ctx, TSPAN_ELEMENT, style, spaces)
     return SvgTextRun.Tspan(
         x = xs.firstOrNull(),
         y = ys.firstOrNull(),
@@ -194,10 +189,10 @@ private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
  * in SVG 1.1 and they must NOT leak into the run list.
  */
 private fun parseTref(ctx: ParseContext): SvgTextRun.Tref {
-    val x = ctx.readAttr("x", ::parseSvgFirstNumber)
-    val y = ctx.readAttr("y", ::parseSvgFirstNumber)
-    val dx = ctx.readAttr("dx", ::parseSvgFirstNumber) ?: 0f
-    val dy = ctx.readAttr("dy", ::parseSvgFirstNumber) ?: 0f
+    val x = ctx.readCoordListAttr("x", ViewportAxis.HORIZONTAL).firstOrNull()
+    val y = ctx.readCoordListAttr("y", ViewportAxis.VERTICAL).firstOrNull()
+    val dx = ctx.readCoordListAttr("dx", ViewportAxis.HORIZONTAL).firstOrNull() ?: 0f
+    val dy = ctx.readCoordListAttr("dy", ViewportAxis.VERTICAL).firstOrNull() ?: 0f
     val style = ctx.readStyleAttrs()
     val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX) ?: ""
     if (!ctx.pull.selfClose) {
@@ -230,7 +225,10 @@ private fun parseTref(ctx: ParseContext): SvgTextRun.Tref {
  * currently supported (the conformance fixtures still graduate; resvg largely
  * ignores them too).
  */
-private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
+private fun parseTextPath(
+    ctx: ParseContext,
+    spaces: WhitespaceCollapser,
+): SvgTextRun.TextPath {
     val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX) ?: ""
     val startOffset =
         ctx.readAttr("startOffset", ::parseSvgLength) ?: Length(0f, LengthUnit.USER)
@@ -243,7 +241,7 @@ private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseTextRuns(ctx, TEXT_PATH_ELEMENT)
+            parseTextRuns(ctx, TEXT_PATH_ELEMENT, spaces)
         }
     return SvgTextRun.TextPath(
         href = href,
@@ -267,15 +265,13 @@ private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
  * [SvgTextRun.Tspan.href]; fully supported, no issue recorded
  * for a present or absent href.
  */
-private fun parseInlineAnchor(ctx: ParseContext): SvgTextRun.Tspan {
+private fun parseInlineAnchor(
+    ctx: ParseContext,
+    spaces: WhitespaceCollapser,
+): SvgTextRun.Tspan {
     val href = ctx.readHrefAttr()
     val style = ctx.readStyleAttrs()
-    val runs =
-        if (ctx.pull.selfClose) {
-            emptyList()
-        } else {
-            parseTextRuns(ctx, ANCHOR_ELEMENT)
-        }
+    val runs = parsePieces(ctx, ANCHOR_ELEMENT, style, spaces)
     return SvgTextRun.Tspan(
         x = null,
         y = null,
@@ -287,78 +283,39 @@ private fun parseInlineAnchor(ctx: ParseContext): SvgTextRun.Tspan {
     )
 }
 
-/** SVG default whitespace handling: drop newlines, tab→space, fold space runs. */
-private fun collapseTextWhitespace(raw: String): String =
-    raw
-        .replace("\n", "")
-        .replace("\r", "")
-        .replace('\t', ' ')
-        .replace(repeatedSpaces, " ")
-
-/** Trim the WHOLE element's leading/trailing space (first/last literal run). */
-private fun trimRunEdges(runs: List<SvgTextRun>): List<SvgTextRun> {
-    if (runs.isEmpty()) {
-        return runs
+/**
+ * The runs in the `<[name]>` whose START is current. When its [style] hides them, their white
+ * space collapses for itself: nothing is drawn between the pieces before and after it.
+ * A `display` that a style sheet sets is not known yet, so there a second space can stay.
+ */
+private fun parsePieces(
+    ctx: ParseContext,
+    name: String,
+    style: Style,
+    spaces: WhitespaceCollapser,
+): List<SvgTextRun> =
+    when {
+        ctx.pull.selfClose -> emptyList()
+        style.display == Display.None -> parseTextRuns(ctx, name, WhitespaceCollapser())
+        else -> parseTextRuns(ctx, name, spaces)
     }
-    val out = runs.toMutableList()
-    when (val first = out.first()) {
+
+/** Text beside text is one run: a comment or a skipped element between them draws nothing. */
+private fun MutableList<SvgTextRun>.addText(text: String) {
+    if (text.isEmpty()) {
+        return
+    }
+    when (val last = lastOrNull()) {
         is SvgTextRun.Text -> {
-            val trimmed = first.content.trimStart()
-            if (trimmed.isEmpty()) {
-                out.removeAt(0)
-            } else {
-                out[0] = SvgTextRun.Text(trimmed)
-            }
+            this[lastIndex] = SvgTextRun.Text(last.content + text)
         }
 
-        is SvgTextRun.Tspan -> {
-            Unit
-        }
-
-        // A tref carries no literal edge whitespace of its own (its content
-        // is the referenced target's, pulled at flatten time), so nothing to
-        // trim here — same as Tspan.
-        is SvgTextRun.Tref -> {
-            Unit
-        }
-
-        // A textPath has no literal edge whitespace of its own — its character
-        // data lives in nested child runs laid along the path, not at the
-        // element edge — so nothing to trim here, same as Tspan/Tref.
-        is SvgTextRun.TextPath -> {
-            Unit
+        is SvgTextRun.Tspan,
+        is SvgTextRun.Tref,
+        is SvgTextRun.TextPath,
+        null,
+        -> {
+            add(SvgTextRun.Text(text))
         }
     }
-    if (out.isEmpty()) {
-        return out
-    }
-    when (val last = out.last()) {
-        is SvgTextRun.Text -> {
-            val trimmed = last.content.trimEnd()
-            if (trimmed.isEmpty()) {
-                out.removeAt(out.lastIndex)
-            } else {
-                out[out.lastIndex] = SvgTextRun.Text(trimmed)
-            }
-        }
-
-        is SvgTextRun.Tspan -> {
-            Unit
-        }
-
-        // A tref carries no literal edge whitespace of its own (its content
-        // is the referenced target's, pulled at flatten time), so nothing to
-        // trim here — same as Tspan.
-        is SvgTextRun.Tref -> {
-            Unit
-        }
-
-        // A textPath has no literal edge whitespace of its own — its character
-        // data lives in nested child runs laid along the path, not at the
-        // element edge — so nothing to trim here, same as Tspan/Tref.
-        is SvgTextRun.TextPath -> {
-            Unit
-        }
-    }
-    return out
 }

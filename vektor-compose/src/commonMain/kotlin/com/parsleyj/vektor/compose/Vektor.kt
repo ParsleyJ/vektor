@@ -31,6 +31,7 @@ import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
 import com.parsleyj.vektor.compose.internal.domain.viewZoom
 import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
 import com.parsleyj.vektor.compose.internal.inbound.FlashRect
+import com.parsleyj.vektor.compose.internal.inbound.KEPT_TEXT_LAYOUTS
 import com.parsleyj.vektor.compose.internal.inbound.LinkOverlayBox
 import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
 import com.parsleyj.vektor.compose.internal.inbound.NANOS_PER_MILLI
@@ -245,7 +246,7 @@ public fun Vektor(
     val viewBox = prepared.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
-    val textMeasurer = rememberTextMeasurer()
+    val textMeasurer = rememberTextMeasurer(cacheSize = KEPT_TEXT_LAYOUTS)
     val instrumentation = LocalVektorInstrumentation.current
     val hasSlots = slots !== NoSlots
     // Link activation: the tree scan (anyLink) runs regardless

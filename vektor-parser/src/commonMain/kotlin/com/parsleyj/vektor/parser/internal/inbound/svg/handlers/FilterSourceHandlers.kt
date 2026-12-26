@@ -11,6 +11,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumberLi
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPreserveAspectRatio
 
+private const val BASE_FREQUENCY_ATTRIBUTE = "baseFrequency"
 private const val STITCH_TILES_KEYWORD = "stitch"
 private const val FRACTAL_NOISE_KEYWORD = "fractalNoise"
 
@@ -92,11 +93,7 @@ internal fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
 internal fun parseFeTurbulence(ctx: ParseContext): FilterPrimitive.Turbulence {
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
-    val baseFrequency =
-        ctx.pull
-            .attribute("baseFrequency")
-            ?.let(::parseSvgNumberList)
-            .orEmpty()
+    val baseFrequency = readNumberList(ctx, BASE_FREQUENCY_ATTRIBUTE, ::parseSvgNumberList)
     val fx = baseFrequency.getOrNull(0) ?: 0f
     val fy = baseFrequency.getOrNull(1) ?: fx
     val numOctaves = ctx.readAttr("numOctaves", ::parseSvgFloat)?.toInt() ?: 1

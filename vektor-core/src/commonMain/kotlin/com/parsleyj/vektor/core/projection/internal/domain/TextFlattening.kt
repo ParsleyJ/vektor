@@ -23,6 +23,7 @@ import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.core.style.WritingMode
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
@@ -37,6 +38,9 @@ import kotlinx.collections.immutable.toPersistentList
  */
 private const val SUB_FRACTION = 0.333f
 private const val SUPER_FRACTION = 0.333f
+
+/** A run between two pieces of text that holds nothing else. */
+private const val SPACE: String = " "
 
 /** Estimated text box height in em: the 2 em ascent plus the matching 2 em descent. */
 private const val ESTIMATED_TEXT_HEIGHT_EM: Float = 4f
@@ -78,19 +82,21 @@ internal object TextFlattening {
      * into ordered [ResolvedTextRun]s — each carrying the pen controls of its
      * tspan chain (absolute x/y reset, accumulated dx/dy applied to the chain's
      * FIRST text run) and a fully-folded style (tspan layers replace unset
-     * fields over the parent style). Empty text runs are dropped.
+     * fields over the parent style). Empty text runs are dropped. [start] holds
+     * what the `<text>` itself says about the first run.
      */
     internal fun flatten(
         runs: List<SvgTextRun>,
         rootStyle: Style,
         doc: SvgDocument,
         onIssue: IssueSink,
+        start: PenCarry = PenCarry(),
     ): List<ResolvedTextRun> =
         mutableListOf<ResolvedTextRun>().also {
             flattenRuns(
                 runs,
                 rootStyle,
-                PenCarry(),
+                start,
                 accumulatedShift = 0f,
                 doc,
                 onIssue,
@@ -132,8 +138,12 @@ internal object TextFlattening {
                 text.dyList.size > 1 ||
                 text.rotate.isNotEmpty() ||
                 text.textLength != null
+        val isVertical = text.style.resolved().writingMode != WritingMode.HORIZONTAL_TB
         if (!rootEngages && !anyRunEngagesPerCharacter(text.runs)) {
-            return FlattenedText(flatten(text.runs, text.style, doc, onIssue), persistentListOf())
+            val start = PenCarry(dx = text.dxList.firstOrNull() ?: 0f, dy = text.dyList.firstOrNull() ?: 0f)
+            val runs = flatten(text.runs, text.style, doc, onIssue, start)
+            val spaces = runs.indices.filter { runs[it].content == SPACE }.toSet()
+            return FlattenedText(withoutLineEndSpaces(runs, spaces, isVertical), persistentListOf())
         }
         val rootCtx =
             CharPositioning(
@@ -157,6 +167,7 @@ internal object TextFlattening {
                     )
                 groups.lastIndex
             }
+        val spaces = mutableSetOf<Int>()
         val runs =
             mutableListOf<ResolvedTextRun>().also {
                 flattenRunsPerChar(
@@ -167,13 +178,14 @@ internal object TextFlattening {
                     doc = doc,
                     onIssue = onIssue,
                     out = it,
+                    spaces = spaces,
                     pathPlacement = null,
                     groups = groups,
                     currentGroup = rootGroup,
                     viewportRef = viewportRef,
                 )
             }
-        return FlattenedText(runs, groups.toPersistentList())
+        return FlattenedText(withoutLineEndSpaces(runs, spaces, isVertical), groups.toPersistentList())
     }
 
     /** The per-element flatten result: ordered runs plus the `textLength` groups they index. */
@@ -212,11 +224,11 @@ internal object TextFlattening {
      * attach to the first character inside it, so the walk carries them until a
      * non-empty [SvgTextRun.Text] consumes them.
      */
-    private class PenCarry(
-        var x: Float? = null,
-        var y: Float? = null,
-        var dx: Float = 0f,
-        var dy: Float = 0f,
+    internal class PenCarry(
+        internal var x: Float? = null,
+        internal var y: Float? = null,
+        internal var dx: Float = 0f,
+        internal var dy: Float = 0f,
     )
 
     /**
@@ -272,6 +284,8 @@ internal object TextFlattening {
      * A tspan with EMPTY lists still contributes a context built from its
      * scalar `x`/`y`/`dx`/`dy` (single-entry lists), so single-value tspans
      * keep their reset/shift semantics inside per-character mode.
+     *
+     * [spaces] collects the positions in [out] of the runs that are only a space.
      */
     private fun flattenRunsPerChar(
         runs: List<SvgTextRun>,
@@ -281,6 +295,7 @@ internal object TextFlattening {
         doc: SvgDocument,
         onIssue: IssueSink,
         out: MutableList<ResolvedTextRun>,
+        spaces: MutableSet<Int>,
         resolving: Set<String> = emptySet(),
         pathPlacement: TextPathPlacement? = null,
         groups: MutableList<TextLengthGroup> = mutableListOf(),
@@ -291,6 +306,9 @@ internal object TextFlattening {
         for (run in runs) {
             when (run) {
                 is SvgTextRun.Text -> {
+                    if (run.content == SPACE) {
+                        spaces += out.size
+                    }
                     emitCharacters(run.content, parentStyle, stack, accumulatedShift, out, pathPlacement, currentGroup, href)
                 }
 
@@ -327,6 +345,7 @@ internal object TextFlattening {
                         doc,
                         onIssue,
                         out,
+                        spaces,
                         resolving,
                         pathPlacement,
                         groups,
@@ -393,6 +412,7 @@ internal object TextFlattening {
                         doc,
                         onIssue,
                         out,
+                        spaces,
                         resolving,
                         resolvedPlacement,
                         groups,
@@ -669,7 +689,8 @@ internal object TextFlattening {
      * [TextPathPlacement].
      *
      * On success: returns a [TextPathPlacement] carrying the referenced path's
-     * [PathData], its own [Affine] transform, and the [startOffset]. On
+     * [PathData], its own [Affine] transform about its `transform-origin`,
+     * and the [startOffset]. On
      * resolution failure (empty href, unknown id, or the id refers to a non-path
      * element): emits an [Severity.Info] issue via [onIssue] and returns `null`
      * so child runs fall back to the straight baseline (matching resvg behaviour).
@@ -792,6 +813,40 @@ internal object TextFlattening {
             visible = resolved.visibility == Visibility.Visible,
         )
     }
+}
+
+/**
+ * [runs] without those of the [spaces] that end a line. A file with each line of a text in a `<tspan>`
+ * of its own has white space between the lines, which must not move a centred line nor carry its
+ * underline on. A line ends before a run with a position of its own along the line, and at both ends
+ * of a path. A space that moves the pen, as in an empty line, leaves an empty run with its moves.
+ */
+private fun withoutLineEndSpaces(
+    runs: List<ResolvedTextRun>,
+    spaces: Set<Int>,
+    isVertical: Boolean,
+): List<ResolvedTextRun> =
+    runs.mapIndexedNotNull { i, run ->
+        val next = runs.getOrNull(i + 1)
+        when {
+            i !in spaces || next == null || !endsLine(run, next, isVertical) -> run
+            run.x == null && run.y == null && run.dx == 0f && run.dy == 0f -> null
+            else -> run.copy(content = "")
+        }
+    }
+
+private fun endsLine(
+    run: ResolvedTextRun,
+    next: ResolvedTextRun,
+    isVertical: Boolean,
+): Boolean {
+    val position =
+        if (isVertical) {
+            next.y
+        } else {
+            next.x
+        }
+    return position != null || next.textPath !== run.textPath
 }
 
 /**

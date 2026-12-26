@@ -120,9 +120,9 @@ public sealed interface SvgTextRun {
      * is placed; it is a [Length] so a `%` value resolves against the path's
      * total length (a `startOffset="50%"` starts halfway along the path).
      * [runs] are the nested content runs (literal text and `<tspan>`s); they
-     * INHERIT the on-path placement — their own absolute `x`/`y` resets are
-     * not meaningful on a path and are folded into the along-path advance by
-     * the layout stage.
+     * INHERIT the on-path placement — their `x` is a distance along the path
+     * from [startOffset], their `y` means nothing there, and `dx` and `dy` move
+     * the glyphs along the path and away from it.
      *
      * @property href the bare id of the referenced `<path>` (no leading `#`).
      * @property startOffset distance along the path to the first glyph;

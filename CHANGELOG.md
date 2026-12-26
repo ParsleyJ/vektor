@@ -89,6 +89,32 @@ any artifact publishing happen separately.
   Text in a data URI that is not encoded (SVG or CSS source), or that follows a scheme
   written with CSS escapes, can still show in pieces of up to 60 characters. The names in
   `unsupportedFeatures()` and in the error for an unknown page are cut in the same way.
+- Transforms (also of gradients and patterns) and `points` now read packed numbers such
+  as `10-20` and `.5.5`. Before, the whole transform was ignored and the shape stopped at
+  the packed pair.
+- A comma before the closing parenthesis of a transform, as in `translate(10,)`, now makes
+  the whole transform invalid with a warning, like any other missing number.
+- `NaN`, `Infinity`, numbers too large to hold (`1e999`) and forms that are not SVG
+  numbers (`1f`, `1d`, hexadecimal) in coordinates, lengths, angles, opacities, `viewBox`,
+  `points`, dash lists, transforms, path data, filter primitives, CSS filter functions and
+  colours are now treated like any other unreadable value. One such coordinate used to make
+  the whole group around it disappear without a warning, and one such number in a filter
+  (`brightness(NaN)`, `<feFuncR slope="NaN">`) used to end drawing with an exception.
+- Every number that a filter primitive reads now gives a warning when it is unreadable.
+  Before, `feColorMatrix`, `feFuncR`, `feFuncG`, `feFuncB`, `feFuncA`, `feGaussianBlur`,
+  `feMorphology`, `feTurbulence` and `feConvolveMatrix` used their defaults in silence. An
+  `feConvolveMatrix` whose errors keep the element from rendering warns too. Numbers that
+  are not read, such as the second one of `stdDeviation`, still give no warning.
+- Number lists in filter primitives (`values`, `tableValues`, `radius`, `order` and
+  `kernelMatrix`) are now read when only a tab or a line break separates two numbers, and
+  `targetX` and `targetY` with blanks around the number.
+- Units in CSS `hue-rotate()` are now read in any case, such as `90DEG`.
+- A length whose unit makes it too large to hold, such as `font-size="1e38in"`, is now
+  unreadable too. That font size used to end drawing with an exception. The same goes for a
+  percentage of the viewport in a coordinate or in the geometry of a nested `<svg>`, such as
+  `x="3e38%"`, which used to make the group around it disappear without a warning.
+- A very large hue rotation, such as `hue-rotate(3e38deg)`, and a gamma transfer function
+  with `amplitude="0"` and a negative `exponent` no longer end drawing with an exception.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid
@@ -111,6 +137,83 @@ any artifact publishing happen separately.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
   - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
+- Centred and right-aligned text, several `<tspan>` in a row, `textLength`, vertical text and
+  text on a path are placed by the width of each piece of text with its fraction, no longer
+  rounded up to a whole user unit. The error was visible in drawings with small units. On
+  Android, and in browsers on macOS, iOS and Windows, the width of each letter was rounded as
+  well.
+- Letter spacing no longer pushes upright letters off the column of vertical text.
+- A path is measured once for all letters of a `<textPath>` and for repeated calls of `length`,
+  `pointAtLength`, `tangentAtLength` and `frameAtLength`. A long text on a path with many curves
+  took more than a minute.
+- A space in a text with both `letter-spacing` and `word-spacing` now gets both.
+- On Android 15 and later, a `<tspan>` after a text with letter or word spacing no longer stands too
+  close to it. On older versions the first letter of a text with letter spacing stands at the start
+  of the text instead of half of the spacing after it.
+- On Skiko targets (JVM, iOS, web) text stands on its baseline at every font size, also when
+  the letters come from a fallback font. It was up to about one user unit too high or too low,
+  and the named baselines, the overline and vertical text were placed from the same rounded
+  height. In a font with a line gap the letters also stood too high by half of that gap. On
+  Android text already stood on its baseline, but line heights there are still whole units, so
+  the named baselines, the overline and vertical text can be off by up to about half a unit.
+
+- Percentages of a `<mask>` or `<pattern>` in `userSpaceOnUse` units measure the viewport the
+  definition stands in: the nearest nested `<svg>`, else the root's `viewBox` or absolute size.
+  A mask with `width="100%"` no longer cuts the element, and such a pattern no longer
+  draws nothing. Percentages are still written back as authored.
+- A `<mask>` in `userSpaceOnUse` units without `x`, `y`, `width` or `height` no longer follows the
+  box of the masked element: its region starts at -10% and is 120% large, both of the viewport's
+  size, measured from the origin of the user space.
+- `append`, `replace` and `move` throw an `IllegalArgumentException` instead of putting a node beneath
+  itself. Lookups in such a document ran until the memory was full.
+- `move` finds and places nodes correctly in a document that holds a node twice.
+- The width of a `non-scaling-stroke` inside a mask now follows the element's own transform.
+- A shape and its markers are drawn as one element: `transform`, `opacity`, `mask`,
+  `clip-path` and `filter` of the shape now cover its markers, and a slot that replaces
+  the shape replaces its markers too.
+- Markers are no longer cut inside a group with `opacity` or a filter, nor dropped when
+  the shape is outside the drawn viewport, and a shape with markers no longer has bounds
+  that reach to the origin. Bounding-box units and slot boxes leave markers out.
+- The tap area of a shape with markers includes its markers, and `hitTestAll` reports the
+  shape once.
+- A hidden shape (`visibility` hidden or collapse) no longer draws its markers.
+- With a viewport, `transform-origin` counts when deciding whether an element is in view.
+- `paint-order` honours the position of `markers` in all six orders, also between fill
+  and stroke.
+- Bounding-box units of a mask on a filtered element measure the element without the
+  spread of its filter.
+- `overflow` from a `<style>` rule decides whether a nested `<svg>` clips its content.
+- Text, images and groups in a `<clipPath>` are still skipped, now with one warning for each
+  of them that names the element and the clip.
+- Coordinates and stroke lengths (`stroke-width`, `stroke-dasharray`, `stroke-dashoffset`) now read
+  `mm`, `cm`, `in`, `pt` and `pc`, at 96 user units per inch. A shape with `x="10mm"` used to be drawn
+  at 0, and one with `width="10mm"` not at all, both without a warning.
+- `<use>` and `<image>` now read units and percentages in `x`, `y`, `width` and `height`, such as
+  `<image width="100%">`. Before, only bare numbers counted.
+- `x`, `y`, `dx` and `dy` of text now read units, `px` included, and percentages. Before, `x="10px"`
+  counted as 0 without a warning. A list with an unreadable value still keeps the values before it, now
+  with a warning.
+- `em` and `ex` in coordinates count as if the font size were 16, with a warning. Before, they counted
+  as unset, without one.
+- A percentage in a document without a `viewBox` or a size still counts as unset, now with a warning.
+- Units may be written in upper case, such as `10MM`. A space before the unit, as in `10 mm`, now makes
+  the length unreadable, and so does a unit after `stroke-miterlimit`, both as in browsers.
+- A space between two pieces of text, as in `<tspan>Hello</tspan> <tspan>world</tspan>`, is no longer
+  lost: it is drawn, written, and counts as a character in lists of positions and rotations. White
+  space collapses over the whole text, so no space is doubled where two pieces meet, also around one
+  with `display: none`. Around a `<tref>` to a missing element both spaces stay.
+- A line break in text now separates words like a space, as in browsers. Before, `Hello` and `world` on
+  two lines without other blanks were joined.
+- The pieces of text in one `<textPath>` now follow one another along the path. Before, each `<tspan>`
+  started at the beginning of the path, and so did every letter when `rotate` or a list of positions
+  was set.
+- `x`, `dx` and `dy` now move text on a path: `x` and `dx` along it, `dy` away from it. Word spacing
+  moves the letters there too.
+- Text on a path with a `transform` keeps its spacing and turns with the drawn path, and the
+  `transform-origin` of the path counts. A percentage in `startOffset` is one of the drawn path.
+- A single `dx` or `dy` on `<text>` is no longer ignored.
+- The overline of text smaller than about 12 user units is no longer too thick.
+- A `rotate` value on `<text>` or `<tspan>` that is not a number now gives a warning.
 
 ### Added — core capabilities
 

@@ -125,7 +125,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
 
             is TextLike -> {
                 synchronized(textLock) {
-                    drawTextNode(scope, node, session.textMeasurer, session.fontResolver, session.paths)
+                    drawTextNode(scope, node, session.lineMeasurer, session.fontResolver, session.paths)
                 }
             }
 
@@ -744,17 +744,18 @@ private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
     }
 
 /**
- * One [ComposeCanvasRenderer.draw] pass: the [PathTranslator] it owns and the
- * [textMeasurer], [fontResolver] and [slotPainter] it borrows from the caller.
+ * One [ComposeCanvasRenderer.draw] pass: the [PathTranslator] and [LineMeasurer] it owns
+ * and the [fontResolver], [slotPainter] and text measurer it borrows from the caller.
  * Each pass opens its own, so a draw nested in a slot painter or a pattern tile
  * gets a fresh one; nothing keeps it after the pass returns.
  */
 private class CanvasDrawSession(
-    val textMeasurer: TextMeasurer?,
+    textMeasurer: TextMeasurer?,
     val fontResolver: FontResolver?,
     val slotPainter: SlotPainter?,
 ) {
     val paths: PathTranslator = PathTranslator()
+    val lineMeasurer: LineMeasurer? = textMeasurer?.let(::LineMeasurer)
 }
 
 /**

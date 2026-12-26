@@ -12,6 +12,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ClipRefParse
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.INHERIT_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.NONE_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.isBasicShapeClip
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseAbsoluteLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgAlignmentBaseline
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgBaselineShift
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgBasicShapeClip
@@ -23,6 +24,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDirectio
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDisplay
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDominantBaseline
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFillRule
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontFamily
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontKerning
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontSize
@@ -37,7 +39,6 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLineCap
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLineJoin
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgMaskType
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgMixBlendMode
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumber
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOverflow
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPaint
@@ -85,12 +86,12 @@ internal class StyleAttributeReader(
         listOf(
             paintProp("fill") { s, v -> s.copy(fill = v) },
             paintProp("stroke") { s, v -> s.copy(stroke = v) },
-            styleProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseSvgNumber),
+            styleProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseAbsoluteLength),
             styleProp("stroke-linecap", { s, v -> s.copy(strokeLineCap = v) }, ::parseSvgLineCap),
             styleProp("stroke-linejoin", { s, v -> s.copy(strokeLineJoin = v) }, ::parseSvgLineJoin),
-            styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgNumber),
+            styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgFloat),
             styleProp("stroke-dasharray", { s, v -> s.copy(strokeDashArray = v) }, ::parseSvgDashArray),
-            styleProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseSvgNumber),
+            styleProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseAbsoluteLength),
             styleProp("fill-opacity", { s, v -> s.copy(fillOpacity = v) }, ::parseSvgOpacity),
             styleProp("stroke-opacity", { s, v -> s.copy(strokeOpacity = v) }, ::parseSvgOpacity),
             styleProp("opacity", { s, v -> s.copy(opacity = v) }, ::parseSvgOpacity),

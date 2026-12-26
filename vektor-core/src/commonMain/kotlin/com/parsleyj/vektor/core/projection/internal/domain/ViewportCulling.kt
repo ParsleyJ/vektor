@@ -23,6 +23,7 @@ import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
@@ -31,6 +32,12 @@ import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.path.internal.domain.pathBounds
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.Style
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -84,17 +91,52 @@ internal object ViewportCulling {
      * Nodes for which no cheap geometry bound is available (text, images with
      * auto-dimensions, definitional/a11y nodes) also return `false`
      * (conservative: prefer to project a node that might be off-screen over
-     * incorrectly dropping a visible node).
+     * incorrectly dropping a visible node). So do shapes with markers, whose
+     * reach is only known once they are projected: see [isMarkedShapeCulled].
      */
     internal fun isCulled(
         node: SvgNode,
         parentCtm: Affine,
         bucket: ViewportBucket.Cell,
     ): Boolean {
+        if (node is SvgStylable && node.style.hasMarkers) {
+            return false
+        }
         val localBound = nodeCullBound(node) ?: return false
         return parentCtm.apply(localBound).intersect(bucket.rect) == null
     }
+
+    /**
+     * The decision that [isCulled] leaves open for a shape [node] with markers,
+     * made on [drawn], its projection: `true` when the box around the shape and
+     * its markers falls ENTIRELY outside [bucket]. A marker with text never
+     * culls, because the box of a text is an estimate.
+     */
+    internal fun isMarkedShapeCulled(
+        node: SvgNode,
+        drawn: Renderable,
+        parentCtm: Affine,
+        bucket: ViewportBucket.Cell,
+    ): Boolean {
+        if (node !is SvgStylable || !node.style.hasMarkers || nodeCullBound(node) == null || holdsText(drawn)) {
+            return false
+        }
+        return parentCtm.apply(drawn.localBounds).intersect(bucket.rect) == null
+    }
 }
+
+/** Whether [node] is or holds a text. */
+private fun holdsText(node: Renderable): Boolean =
+    when (node) {
+        is Container -> node.children.any(::holdsText)
+
+        is TextLike -> true
+
+        is PathLike,
+        is ImageLike,
+        is SlotMarker,
+        -> false
+    }
 
 /**
  * The coarse grid cell size used by [quantiseViewport] to snap viewports

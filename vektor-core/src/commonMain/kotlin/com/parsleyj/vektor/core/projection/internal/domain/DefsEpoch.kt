@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgDesc
@@ -20,6 +21,7 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
 import com.parsleyj.vektor.core.model.internal.domain.withData
 import kotlinx.collections.immutable.persistentMapOf
 
@@ -36,7 +38,9 @@ import kotlinx.collections.immutable.persistentMapOf
  * Walks the document once, hashing every definition node encountered via
  * [combineDefHashes]. A mutated definition produces a new node value with
  * a different hash → different epoch → cache miss on any referencing subtree,
- * even when that subtree's own value is stable.
+ * even when that subtree's own value is stable. So does a change of the viewport
+ * that the percentages of a definition measure ([viewportAround]), which belongs to
+ * an ancestor of the definition: the walk carries it down.
  *
  * Over-invalidation (epoch bumps when an unrelated definition changes) is
  * safe: it produces unnecessary recomputation, never stale results.
@@ -45,19 +49,49 @@ import kotlinx.collections.immutable.persistentMapOf
  */
 internal fun computeDefsEpochForDoc(doc: SvgDocument): Int {
     val acc = DefsEpochAccumulator()
-    doc.walk { node -> acc.visit(node) }
+    acc.visitTree(doc.root, MeasuredViewport(rootViewportOf(doc.root)))
     return acc.result()
 }
 
 /**
- * Accumulates a polynomial hash of definition nodes encountered during a
- * [SvgDocument.walk], producing a combined epoch integer via [result].
+ * The viewport around the nodes of a walk. Its hash is worked out once, when the
+ * first definition that measures it asks, and not at all without one.
  *
- * Feed every node via [visit]; call [result] once when the walk is done.
+ * It hashes the size as text. The bits of round floats are mostly zero, so that
+ * different round sizes would often have the same hash.
+ */
+private class MeasuredViewport(
+    size: Size?,
+) {
+    val hash: Int by lazy(LazyThreadSafetyMode.NONE) { size.toString().hashCode() }
+}
+
+/**
+ * Accumulates a polynomial hash of the definition nodes in a tree, and one of
+ * the viewports they measure, producing a combined epoch integer via [result].
+ *
+ * Feed the tree via [visitTree]; call [result] once when the walk is done.
  * Not reusable across walks.
  */
 private class DefsEpochAccumulator {
-    private var combined: Int = 0
+    private var definitions: Int = 0
+    private var viewports: Int = 0
+
+    /** Fold [node] and every node beneath it into the epoch, in document order. [viewport] is the one around [node]. */
+    fun visitTree(
+        node: SvgNode,
+        viewport: MeasuredViewport,
+    ) {
+        visit(node, viewport)
+        val container = node.asContainerOrNull() ?: return
+        val inner = nestedViewportOf(node)?.let(::MeasuredViewport) ?: viewport
+        for (child in container.children) {
+            visitTree(child, inner)
+        }
+    }
+
+    /** Return the combined epoch for all visited definition nodes. */
+    fun result(): Int = combineDefHashes(definitions, viewports)
 
     /**
      * Fold [node] into the epoch if it is a definition node (`<clipPath>`,
@@ -65,7 +99,10 @@ private class DefsEpochAccumulator {
      * The exhaustive `when` ensures a new definition type forces a compile-time
      * decision about whether it should affect the epoch.
      */
-    fun visit(node: SvgNode) {
+    private fun visit(
+        node: SvgNode,
+        viewport: MeasuredViewport,
+    ) {
         when (node) {
             // Definition nodes: a mutation to any of these must bump the epoch so
             // referencing subtrees re-project with the updated definition.
@@ -76,14 +113,22 @@ private class DefsEpochAccumulator {
             // When a new definition type is added, it belongs here so the epoch
             // stays consistent with the cache correctness contract.
             is SvgClipPath,
-            is SvgMask,
             is SvgLinearGradient,
             is SvgRadialGradient,
-            is SvgPattern,
             is SvgFilter,
             is SvgSolidColor,
             is SvgMarker,
-            -> combined = combineDefHashes(combined, defHash(node))
+            -> {
+                definitions = combineDefHashes(definitions, defHash(node))
+            }
+
+            // These two also resolve percentages against the viewport around them.
+            is SvgMask,
+            is SvgPattern,
+            -> {
+                definitions = combineDefHashes(definitions, defHash(node))
+                viewports = VIEWPORTS_HASH_PRIME * viewports + viewport.hash
+            }
 
             // Non-definition nodes: their identity does not affect the epoch.
             // <view> is definitional but NOT a paint/clip/filter definition:
@@ -99,12 +144,11 @@ private class DefsEpochAccumulator {
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
-            -> Unit
+            -> {
+                Unit
+            }
         }
     }
-
-    /** Return the combined epoch for all visited definition nodes. */
-    fun result(): Int = combined
 }
 
 /**
@@ -125,6 +169,12 @@ private fun defHash(node: SvgNode): Int {
 
 /** Multiplier for [combineDefHashes]' polynomial rolling hash. */
 private const val DEFS_HASH_PRIME: Int = 31
+
+/**
+ * Multiplier for the rolling hash of the viewports. Not the 31 that the hash of a
+ * text uses, with which a digit in one viewport could make up for one in another.
+ */
+private const val VIEWPORTS_HASH_PRIME: Int = 1_000_003
 
 /**
  * Fold [hash] into the running epoch [acc] via a polynomial rolling step.
