@@ -172,10 +172,19 @@ any artifact publishing happen separately.
   - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
 - **Text of several lines in a group with `opacity`, `isolation` or `mix-blend-mode`** —
-  only the first line was drawn. The estimated box of a `<text>` now also covers lines
-  and columns placed by `x`, `y`, `dx` and `dy`, `<textPath>`, vertical text,
-  `letter-spacing`, `word-spacing`, `textLength` and `baseline-shift`. Hit tests, slots
-  and links on a `<text>` use the same box.
+  only the first line was drawn. The estimated bounds of a `<text>`, which set the size of
+  the group's layer, now also cover lines and columns placed by `x`, `y`, `dx` and `dy`,
+  `<textPath>`, vertical text, `letter-spacing`, `word-spacing`, `textLength`, `rotate` and
+  `baseline-shift`. Letters that turn after `textLength` stretched them, that negative
+  spacing takes back past the start, or that several `dy` move away from a path are no
+  longer cut off either.
+- **Bounding-box units, slots, hit tests and links on a `<text>`** use a closer box than the
+  one for layers: the letters from the start of each line to the side that `text-anchor` and
+  `direction` give, from the top to the bottom of the letters, each letter still counted as
+  one font size wide. A tap beside or above a text no longer hits it, a clip path, mask or
+  filter in `objectBoundingBox` units no longer covers twice the width, and the slot of a
+  text has this box. `LinkActivation.bounds` still holds the larger one, but a tap activates
+  the link inside the closer box only.
 - **A group layer with something far outside the canvas** — coordinates near the largest
   float gave the layer an infinite size, and the whole group was not drawn.
 - On Android, a group with `opacity` keeps it when its filter changes nothing (a zero blur or

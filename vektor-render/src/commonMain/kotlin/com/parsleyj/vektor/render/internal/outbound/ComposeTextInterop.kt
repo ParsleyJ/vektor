@@ -36,9 +36,7 @@ import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
  * the LAST one in the run. It stands after the glyph; for some fonts Skia
  * puts half of it before the glyph instead. The measured run width is
  * therefore wider than the actual ink by one `letterSpacing` unit.
- * This shifts MIDDLE/END-anchored chunks and inflates the core text
- * bounding-box estimate; the `filter-bbox` fixture is skipped for this
- * reason (known limitation).
+ * This shifts MIDDLE/END-anchored chunks (known limitation).
  */
 internal fun ResolvedTextStyle.toComposeTextStyle(fontResolver: FontResolver? = null): TextStyle {
     val weight = FontWeight(fontWeight)

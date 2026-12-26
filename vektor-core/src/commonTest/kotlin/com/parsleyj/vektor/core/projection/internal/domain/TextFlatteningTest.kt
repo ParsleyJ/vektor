@@ -13,10 +13,11 @@ import com.parsleyj.vektor.core.projection.internal.domain.TextFlattening
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.testsupport.assertCloseTo
+import com.parsleyj.vektor.testsupport.assertRectCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
@@ -125,20 +126,18 @@ class TextFlatteningTest {
     // ---- estimatedTextBounds -------------------------------------------------------
 
     @Test
-    fun `estimatedTextBounds is the generous glyph-less box anchored at the pen origin`() {
-        // Two runs: maxFont = 10, width = "ab"(2)*10 + "c"(1)*20 + |dx|(4) = 44.
+    fun `estimatedTextBounds gives a layer box to both sides of the anchor and a box of the letters`() {
+        // Two runs: the largest font is 20, the length is "ab"(2)*10 + "c"(1)*20 + |dx|(4) = 44.
         val anchor = Point(100f, 50f)
         val runs =
             persistentListOf(
                 ResolvedTextRun(content = "ab", style = textStyle(fontSize = 10f)),
                 ResolvedTextRun(content = "c", dx = 4f, style = textStyle(fontSize = 20f)),
             )
-        val b: Rect = estimatedTextBounds(anchor, runs)
-        // Rect(anchor.x - width, anchor.y - 2*maxFont, 2*width, 4*maxFont).
-        assertCloseTo(100f - 44f, b.x)
-        assertCloseTo(50f - 2f * 20f, b.y)
-        assertCloseTo(2f * 44f, b.width)
-        assertCloseTo(4f * 20f, b.height)
+        val bounds = estimatedTextBounds(anchor, runs)
+        // The length and two of the largest font to each side, and as much above and below the baseline.
+        assertRectCloseTo(Rect(100f - 44f - 40f, 50f - 40f, 2f * (44f + 40f), 2f * 40f), bounds.layer)
+        assertRectCloseTo(Rect(100f, 50f - 20f, 44f, 20f + 6f), bounds.geometry.let(::assertNotNull))
     }
 }
 

@@ -1518,7 +1518,7 @@
 # object-bounding-box filter (feFlood clipped to x/y/w/h fractions) floods a
 # wider region than resvg. Per the spec letter-spacing adds no trailing
 # advance; VeKTor's bbox includes it, collapsing the comparison:
-"text/letter-spacing/filter-bbox.svg" = "skip"  # 43.36 — trailing-spacing inflates bbox; obb filter floods wider than resvg
+"text/letter-spacing/filter-bbox.svg" = "skip"  # 93.71 — the estimated bbox counts each letter as one font size wide; obb filter floods wider than resvg
 
 # --- text/word-spacing (TXT-5 #192) ---
 # Probe sweep 2026-06-26 (issue #87). word-spacing applied as an inter-word

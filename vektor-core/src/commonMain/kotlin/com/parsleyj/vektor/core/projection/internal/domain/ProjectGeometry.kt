@@ -470,9 +470,10 @@ private fun projectShapeLeaf(
  * is the thin layer that turns the flattened runs plus the element's clip
  * into the [TextLike] the renderer consumes.
  *
- * Bounds are the construction-time, glyph-less estimate — core cannot measure
- * glyphs (R5) — which is why `<text>` cannot go through [ShapeProjection]'s
- * `pathLike` assembler and why the viewport cull declines to cull it.
+ * Bounds are the construction-time, glyph-less estimates of [estimatedTextBounds]:
+ * core cannot measure glyphs (R5), which is why `<text>` cannot go through
+ * [ShapeProjection]'s `pathLike` assembler and why the viewport cull declines to
+ * cull it. The clip takes the geometry box, [TextLike.localBounds] the layer box.
  *
  * Project a `<text>` to a [TextLike]: the tspan tree flattens to ordered
  * `ResolvedTextRun`s (via [TextFlattening.flatten]), each carrying the pen
@@ -498,14 +499,14 @@ private fun projectText(
     }
     val resolved = node.style.resolved()
     val anchor = Point(node.x, node.y)
-    val estimate = estimatedTextBounds(anchor, runs, flattened.lengthGroups, resolved.writingMode)
+    val bounds = estimatedTextBounds(anchor, runs, flattened.lengthGroups, resolved.writingMode)
     val clipDefinition =
         when (
             val clip =
                 ClipProjection.project(
                     scope,
                     node.style.clipPath,
-                    estimate,
+                    bounds.geometry ?: bounds.layer,
                     fontSize = resolved.fontSize,
                 )
         ) {
@@ -520,7 +521,7 @@ private fun projectText(
         runs = runs.toPersistentList(),
         textAnchor = resolved.textAnchor,
         writingMode = resolved.writingMode,
-        localBounds = estimate,
+        localBounds = bounds.layer,
         opacity = resolved.opacity,
         clip = clipDefinition,
         lengthGroups = flattened.lengthGroups.toPersistentList(),

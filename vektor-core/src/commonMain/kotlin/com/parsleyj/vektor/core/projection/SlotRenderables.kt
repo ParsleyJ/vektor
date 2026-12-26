@@ -24,8 +24,8 @@ import com.parsleyj.vektor.core.model.SvgNode
  *   accumulates ancestor CTMs as it walks the tree, so the absolute
  *   placement is `fit · …ancestors… · ctm`.
  * - [bounds] is the node-local AABB the slot sizes and clips to — exact
- *   geometry for shapes/images/containers, the generous core estimate
- *   for `<text>` (core cannot measure glyphs — R5).
+ *   geometry for shapes/images/containers, the estimated box of the
+ *   letters for `<text>` (core cannot measure glyphs — R5).
  * - [node] is the POST-EXPANSION source node, carried directly so the
  *   resolver matches against it without an id round-trip (a `<use>`-cloned
  *   slot node has a fresh [NodeId] that no document lookup could resolve);
@@ -53,8 +53,8 @@ public sealed interface SlotUnderlyingKind {
     public data object Geometry : SlotUnderlyingKind
 
     /**
-     * A `<text>` element — [SlotMarker.bounds] is the generous,
-     * glyph-less core estimate (the adapter may re-measure).
+     * A `<text>` element — [SlotMarker.bounds] is the glyph-less core
+     * estimate of the box of its letters (the adapter may re-measure).
      */
     public data object Text : SlotUnderlyingKind
 

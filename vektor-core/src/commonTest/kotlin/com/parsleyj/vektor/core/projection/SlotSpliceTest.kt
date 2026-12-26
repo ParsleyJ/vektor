@@ -631,12 +631,12 @@ class SlotSpliceTest {
         assertEquals(Affine.translate(100f, 0f), result.frames[slotA])
     }
 
-    /** R1: image children contribute `dst` and text children `localBounds` to a group's box. */
+    /** R1: image children contribute `dst` and text children the em boxes of their letters to a group's box. */
     @Test
     fun `replace_group_unions_image_and_text_children`() {
-        val group = group(listOf(image(Rect(20f, 0f, 5f, 5f)), text(Rect(0f, 20f, 8f, 4f))))
+        val group = group(listOf(image(Rect(20f, 0f, 5f, 5f)), text(Point(0f, 20f))))
 
-        assertEquals(Rect(0f, 0f, 25f, 24f), replacedBox(group, group.nodeId))
+        assertEquals(Rect(0f, 0f, 25f, 23f), replacedBox(group, group.nodeId))
     }
 
     /** R1: a leaf replaced alone and the same leaf as a group's only child give the same box. */
@@ -644,7 +644,7 @@ class SlotSpliceTest {
     fun `replace_box_agrees_between_leaf_and_single_child_group`() {
         val stroked = leaf().copy(bounds = Rect(-1f, -1f, 12f, 12f))
         val picture = image(Rect(2f, 3f, 4f, 5f))
-        val label = text(Rect(1f, 1f, 6f, 2f))
+        val label = text(Point(1f, 1f))
 
         for (node in listOf<Renderable>(stroked, picture, label)) {
             val group = group(listOf(node))
@@ -652,7 +652,7 @@ class SlotSpliceTest {
         }
         assertEquals(square, replacedBox(stroked, stroked.nodeId))
         assertEquals(picture.dst, replacedBox(picture, picture.nodeId))
-        assertEquals(label.localBounds, replacedBox(label, label.nodeId))
+        assertEquals(Rect(1f, -9f, 10f, 13f), replacedBox(label, label.nodeId))
         val textResult = listOf<Renderable>(label).spliceSlots(listOf(splice(slotA, SpliceAnchor.Replace(label.nodeId))))
         val textEnvelope = assertIs<Container>(textResult.tree.single())
         assertEquals(SlotUnderlyingKind.Text, assertIs<SlotMarker>(textEnvelope.children.single()).underlyingKind)
@@ -777,11 +777,12 @@ class SlotSpliceTest {
             dst = dst,
         )
 
-    private fun text(bounds: Rect): TextLike =
+    /** An "x" at [anchor]. */
+    private fun text(anchor: Point): TextLike =
         TextLike(
             nodeId = NodeId.mint(),
             ctm = Affine.identity(),
-            anchor = Point(0f, 0f),
+            anchor = anchor,
             runs =
                 persistentListOf(
                     ResolvedTextRun(
@@ -789,7 +790,7 @@ class SlotSpliceTest {
                         style =
                             ResolvedTextStyle(
                                 fontFamily = null,
-                                fontSize = 12f,
+                                fontSize = 10f,
                                 fontWeight = 400,
                                 fontStyle = FontStyle.NORMAL,
                                 textAnchor = TextAnchor.START,
@@ -798,7 +799,7 @@ class SlotSpliceTest {
                     ),
                 ),
             textAnchor = TextAnchor.START,
-            localBounds = bounds,
+            localBounds = Rect(-100f, -100f, 200f, 200f),
         )
 
     private fun splice(

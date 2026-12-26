@@ -37,9 +37,11 @@ public data class TextLengthGroup(
 /**
  * Text content projected from a `<text>` source node.
  *
- * [localBounds] is the generous, GLYPH-LESS core estimate, computed
- * ONCE by the projector at construction (R5: core cannot measure
- * glyphs — the rendering adapter may re-measure at draw time). [anchor]
+ * [localBounds] is the generous, GLYPH-LESS core estimate for layers
+ * and culling, computed ONCE by the projector at construction (R5: core
+ * cannot measure glyphs — the rendering adapter may re-measure at draw
+ * time). It is not the text's bounding box: bounding-box units, slots
+ * and hit tests use a closer estimate of the letters. [anchor]
  * is the pen origin ([SvgText.x]/[SvgText.y], a BASELINE point); [runs]
  * flatten the tspan tree in document order with per-run pen controls
  * and fully-resolved styles. [textAnchor] anchors the first text chunk;
@@ -67,7 +69,8 @@ public data class TextLike(
     /**
      * Generous glyph-less estimate, computed once at projection (core
      * cannot measure glyphs — R5; the rendering adapter may re-measure
-     * at draw time).
+     * at draw time). It is meant to hold everything the text paints and
+     * is often much larger, to both sides of the start of each line.
      */
     override val localBounds: Rect,
     val opacity: Float = 1f,
@@ -161,7 +164,8 @@ public data class ResolvedTextRun(
      * retain) an inline anchor target. The Compose adapter's
      * link-activation collector (`collectLinks` in `vektor-compose`)
      * reads this field; the activation REGION for a linked run is the
-     * enclosing [TextLike.localBounds] (core cannot measure glyphs —
+     * enclosing [TextLike.localBounds], of which only the estimated box
+     * of the text's letters takes taps (core cannot measure glyphs —
      * R5 — so per-run/per-glyph precision is not resolved here; see
      * `collectLinks`'s KDoc for the known coarse-granularity
      * limitation).
@@ -220,9 +224,7 @@ public data class ResolvedTextStyle(
      * **Gotcha:** Compose adds the spacing after EVERY glyph, including the LAST one
      * in the run (trailing-space inclusion). This inflates the measured run width by
      * one `letterSpacing` unit beyond the final glyph's ink, which shifts
-     * MIDDLE/END-anchored chunks rightward and causes the core text bounding-box
-     * estimate to be wider than actual ink. The `filter-bbox` fixture is skipped
-     * for this reason (known limitation).
+     * MIDDLE/END-anchored chunks leftward (known limitation).
      */
     val letterSpacing: Float = 0f,
     /**
