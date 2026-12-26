@@ -390,7 +390,8 @@ any artifact publishing happen separately.
   the length unreadable, and so does a unit after `stroke-miterlimit`, both as in browsers.
 - A space between two pieces of text, as in `<tspan>Hello</tspan> <tspan>world</tspan>`, is no longer
   lost: it is drawn, written, and counts as a character in lists of positions and rotations. White
-  space collapses over the whole text, so no space is doubled where two pieces meet.
+  space collapses over the whole text, so no space is doubled where two pieces meet, also around one
+  with `display: none`. Around a `<tref>` to a missing element both spaces stay.
 - A line break in text now separates words like a space, as in browsers. Before, `Hello` and `world` on
   two lines without other blanks were joined.
 - The pieces of text in one `<textPath>` now follow one another along the path. Before, each `<tspan>`

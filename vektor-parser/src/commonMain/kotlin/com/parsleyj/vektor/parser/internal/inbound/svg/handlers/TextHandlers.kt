@@ -6,7 +6,9 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.LengthAdjust
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
@@ -164,12 +166,7 @@ private fun parseTspan(
             else -> LengthAdjust.SPACING
         }
     val style = ctx.readStyleAttrs()
-    val runs =
-        if (ctx.pull.selfClose) {
-            emptyList()
-        } else {
-            parseTextRuns(ctx, TSPAN_ELEMENT, spaces)
-        }
+    val runs = parsePieces(ctx, TSPAN_ELEMENT, style, spaces)
     return SvgTextRun.Tspan(
         x = xs.firstOrNull(),
         y = ys.firstOrNull(),
@@ -279,12 +276,7 @@ private fun parseInlineAnchor(
 ): SvgTextRun.Tspan {
     val href = ctx.readHrefAttr()
     val style = ctx.readStyleAttrs()
-    val runs =
-        if (ctx.pull.selfClose) {
-            emptyList()
-        } else {
-            parseTextRuns(ctx, ANCHOR_ELEMENT, spaces)
-        }
+    val runs = parsePieces(ctx, ANCHOR_ELEMENT, style, spaces)
     return SvgTextRun.Tspan(
         x = null,
         y = null,
@@ -295,6 +287,23 @@ private fun parseInlineAnchor(
         href = href,
     )
 }
+
+/**
+ * The runs in the `<[name]>` whose START is current. When its [style] hides them, their white
+ * space collapses for itself: nothing is drawn between the pieces before and after it.
+ * A `display` that a style sheet sets is not known yet, so there a second space can stay.
+ */
+private fun parsePieces(
+    ctx: ParseContext,
+    name: String,
+    style: Style,
+    spaces: WhitespaceCollapser,
+): List<SvgTextRun> =
+    when {
+        ctx.pull.selfClose -> emptyList()
+        style.display == Display.None -> parseTextRuns(ctx, name, WhitespaceCollapser())
+        else -> parseTextRuns(ctx, name, spaces)
+    }
 
 /** Text beside text is one run: a comment or a skipped element between them draws nothing. */
 private fun MutableList<SvgTextRun>.addText(text: String) {
@@ -347,7 +356,7 @@ private class WhitespaceCollapser {
     }
 }
 
-/** The collapsed [runs] of a text without a space at the end, or `null` when no character is in them. */
+/** The collapsed [runs] of a text without a space at the end, or `null` when they draw no character. */
 private fun withoutLastSpace(runs: List<SvgTextRun>): List<SvgTextRun>? {
     for (i in runs.indices.reversed()) {
         val ending = endingWithoutSpace(runs[i])
@@ -370,7 +379,11 @@ private fun endingWithoutSpace(run: SvgTextRun): List<SvgTextRun>? =
         }
 
         is SvgTextRun.Tspan -> {
-            withoutLastSpace(run.runs)?.let { listOf(run.copy(runs = it.toPersistentList())) }
+            if (run.style.display == Display.None) {
+                null
+            } else {
+                withoutLastSpace(run.runs)?.let { listOf(run.copy(runs = it.toPersistentList())) }
+            }
         }
 
         is SvgTextRun.TextPath -> {

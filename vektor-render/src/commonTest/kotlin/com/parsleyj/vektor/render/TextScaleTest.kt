@@ -74,6 +74,8 @@ class TextScaleTest {
             val both = draw(1, """$start" word-spacing="4">I I</text>""")
             val shifted = draw(1, """$start">I <tspan dx="4">I</tspan></text>""")
             assertSameExtent(both, shifted, vertical = false, label = "word-spacing vs dx")
+            val split = draw(1, """$start" word-spacing="4"><tspan>I</tspan><tspan> I</tspan></text>""")
+            assertSameExtent(both, split, vertical = false, label = "a run that begins with the space")
         }
 
     /** The first piece's letters run with the line in one half of the cases and against it in the other. */

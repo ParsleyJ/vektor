@@ -196,6 +196,10 @@ private val COLLAPSED: Map<String, String> =
         "Hello <tref href=\"#t\"/> world " to "Hello {t} world",
         "<tspan>\u00a0Hello\u00a0</tspan>\u00a0<tspan>world</tspan>" to "[\u00a0Hello\u00a0]\u00a0[world]",
         " \n " to "",
+        "First <tspan display=\"none\"> x </tspan> Second" to "First [x ]Second",
+        "<a href=\"#t\" style=\"display:none\">x</a> First" to "<x>First",
+        "First <tspan display=\"none\">x</tspan>" to "First[x]",
+        "<tspan display=\"none\">x </tspan>" to "[x ]",
     )
 
 private fun documentWith(body: String): String =
