@@ -25,7 +25,7 @@ primitive is silently skipped and the element draws *unfiltered*.
 |---|---|---|
 | `feGaussianBlur` | exact | **degraded** — `RenderEffect.createBlurEffect` (API ≥ 31, hardware canvas) or three box blurs on the CPU, both close to a Gaussian |
 | `feDropShadow` | exact | **degraded** — composed offset+tint+blend `RenderEffect`, or the same blur as above on the CPU |
-| `feFlood` | exact | exact |
+| `feFlood` | exact | exact, up to the edges of its box (see below) |
 | `feColorMatrix` | exact | exact |
 | `feComponentTransfer` | exact | **no-op** |
 | `feOffset` | exact | **no-op** |
@@ -43,9 +43,9 @@ primitive is silently skipped and the element draws *unfiltered*.
 Primitives outside this list are dropped at **parse** time with an Info issue —
 they never reach either backend.
 
-## Two whole-graph Android gaps
+## Whole-graph Android gaps
 
-Beyond the per-primitive rows, two properties of the graph itself degrade:
+Beyond the per-primitive rows, these properties of the graph itself degrade:
 
 1. **Only the final node is applied.** Android collapses an `in`/`result` chain
    to its last primitive; every earlier node is skipped. A two-node
@@ -54,7 +54,12 @@ Beyond the per-primitive rows, two properties of the graph itself degrade:
 2. **`color-interpolation-filters` is ignored.** The skiko path brackets
    colour-mixing nodes with sRGB↔linearRGB transfer LUTs
    ([ADR-0018](adr/0018-filter-graph-model-and-color-interpolation.md));
-   Android computes in sRGB regardless.
+   Android computes in sRGB regardless. The default is `linearRGB`, so nearly every
+   `feColorMatrix`, and the soft edge of a blur between two colours, has other
+   colours than on skiko unless the file says `sRGB`. No issue reports this.
+3. **The edges of a primitive's box are hard.** Android clips to `x`, `y`, `width`
+   and `height` without anti-aliasing, so a box that does not fall on whole pixels
+   (or is turned) has stepped edges, where skiko draws soft ones.
 
 One rule is *shared*, and is therefore **not** a gap: an in-error
 `feConvolveMatrix` anywhere in the graph (SVG §15.18) suppresses the whole
@@ -62,7 +67,7 @@ element — transparent on both platforms.
 
 ## How the runtime tells you
 
-The degradation is not silent. At **prepare/projection time** — `prepareSvg`,
+A dropped primitive is not silent. At **prepare/projection time** — `prepareSvg`,
 `prepareSvgUnloaded`, `rasterize`, i.e. once per document, never per frame — the
 Android build reports one `SvgIssue(Severity.Warning, …)` per distinct dropped
 primitive through the caller's `onIssue`:

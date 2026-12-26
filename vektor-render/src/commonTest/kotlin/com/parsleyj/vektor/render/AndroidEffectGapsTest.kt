@@ -19,11 +19,13 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
 import com.parsleyj.vektor.render.internal.domain.androidDroppedPrimitiveIssue
 import com.parsleyj.vektor.render.internal.domain.collectAndroidDroppedFilterPrimitives
+import com.parsleyj.vektor.render.internal.domain.finalNodeReadsSourceAlpha
 import com.parsleyj.vektor.render.internal.domain.reportAndroidDroppedFilterPrimitives
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -37,6 +39,20 @@ import kotlin.test.assertTrue
  * exact body the Android `actual` runs.
  */
 class AndroidEffectGapsTest {
+    @Test
+    fun `the final node reads SourceAlpha directly or through nodes that are switched off`() {
+        val direct = FilterNodeSpec(RenderEffectSpec.Blur(4f), persistentListOf(FilterInputSpec.SourceAlpha))
+        val switchedOff = FilterNodeSpec(RenderEffectSpec.Blur(0f), persistentListOf(FilterInputSpec.SourceAlpha))
+        val next = FilterNodeSpec(RenderEffectSpec.Blur(4f), persistentListOf(FilterInputSpec.Node(0)))
+        val leftOut = FilterNodeSpec(RenderEffectSpec.Offset(4f, 0f), persistentListOf(FilterInputSpec.SourceAlpha))
+
+        assertTrue(finalNodeReadsSourceAlpha(FilterGraphSpec(persistentListOf(direct))))
+        assertTrue(finalNodeReadsSourceAlpha(FilterGraphSpec(persistentListOf(switchedOff, next))))
+        assertFalse(finalNodeReadsSourceAlpha(FilterGraphSpec(persistentListOf(direct, next))), "the first blur is left out")
+        assertFalse(finalNodeReadsSourceAlpha(FilterGraphSpec(persistentListOf(leftOut))), "drawn unfiltered")
+        assertFalse(finalNodeReadsSourceAlpha(graphOf(RenderEffectSpec.Blur(4f))))
+    }
+
     // -------------------------------------------------------------------------
     // T1 — Single-node graphs Android renders FAITHFULLY report nothing.
     // -------------------------------------------------------------------------

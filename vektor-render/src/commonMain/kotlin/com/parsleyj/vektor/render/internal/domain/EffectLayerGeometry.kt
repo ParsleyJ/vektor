@@ -14,8 +14,9 @@ internal const val EFFECT_LAYER_MAX_EDGE_PX: Int = 4096
 
 /**
  * Largest area, in device pixels, of an effect layer's backing store
- * (8 Mpx, 32 MiB of ARGB_8888 per bitmap). The offscreen tiers hold up to four
- * such bitmaps at once, so this bounds peak memory.
+ * (8 Mpx, 32 MiB of ARGB_8888 per bitmap), so that peak memory has a bound: a
+ * filter on the CPU holds two such bitmaps and an `IntArray` of the same size at
+ * once, larger by the reach of its blur for a drop shadow, and a mask up to five bitmaps.
  */
 internal const val EFFECT_LAYER_MAX_PIXELS: Int = 8_388_608
 

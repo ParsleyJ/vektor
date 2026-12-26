@@ -2,6 +2,8 @@ package com.parsleyj.vektor.render.internal.domain
 
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
+import com.parsleyj.vektor.core.projection.FilterInputSpec
+import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
@@ -127,7 +129,7 @@ internal fun collectAndroidDroppedFilterPrimitives(tree: List<Renderable>): List
  * pass-through — one arm per `renderVia*` path in `RenderWithEffect.android.kt`
  * (`true` = that path is a RED stub or [AndroidEffectPlan.Unsupported]).
  */
-private fun finalNodeRendersUnfiltered(op: RenderEffectSpec): Boolean =
+internal fun finalNodeRendersUnfiltered(op: RenderEffectSpec): Boolean =
     when (op) {
         // Drawn on every API level.
         is RenderEffectSpec.Blur,
@@ -160,6 +162,37 @@ private fun finalNodeRendersUnfiltered(op: RenderEffectSpec): Boolean =
         is RenderEffectSpec.ImageRaster,
         is RenderEffectSpec.ImageFragment,
         -> true
+    }
+
+/**
+ * Whether the FINAL node of [effect], which must have one, draws the element's alpha (`in="SourceAlpha"`) and not
+ * its colours. A node that renders unfiltered keeps the colours.
+ */
+internal fun finalNodeReadsSourceAlpha(effect: FilterGraphSpec): Boolean {
+    val last = effect.nodes.last()
+    return !finalNodeRendersUnfiltered(last.op) && readsSourceAlpha(effect, last)
+}
+
+/** Android skips the earlier nodes, so an input of [node] counts through those that would change nothing. */
+private fun readsSourceAlpha(
+    effect: FilterGraphSpec,
+    node: FilterNodeSpec,
+): Boolean =
+    when (val input = node.inputs.firstOrNull()) {
+        FilterInputSpec.SourceAlpha -> {
+            true
+        }
+
+        is FilterInputSpec.Node -> {
+            val earlier = effect.nodes[input.index]
+            isDisabledPassThrough(earlier.op) && readsSourceAlpha(effect, earlier)
+        }
+
+        FilterInputSpec.SourceGraphic,
+        null,
+        -> {
+            false
+        }
     }
 
 /**

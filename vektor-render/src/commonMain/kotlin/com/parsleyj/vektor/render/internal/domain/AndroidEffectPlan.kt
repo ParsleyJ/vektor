@@ -38,8 +38,8 @@ internal sealed class AndroidEffectPlan {
 
     /**
      * Software / pre-API-31 path: render the children to an offscreen
-     * `Bitmap`, blur it with a stack-blur + `BlurMaskFilter` drop-shadow
-     * approximation, and composite back. Chosen when the canvas is NOT
+     * `Bitmap`, blur it (or a copy of it, for a drop shadow) with
+     * [gaussianBlur], and composite back. Chosen when the canvas is NOT
      * hardware-accelerated OR API < 31.
      *
      * Carries the same resolved geometry as [RenderNode] so the fallback
@@ -52,12 +52,12 @@ internal sealed class AndroidEffectPlan {
     ) : AndroidEffectPlan()
 
     /**
-     * Fill the filter region with the solid flood colour of an `feFlood`
-     * primitive — the first GENERATOR effect.
+     * Fill the subregion of an `feFlood` primitive, or the filter region where
+     * it has none, with its solid colour — the first GENERATOR effect.
      *
      * Carries no blur radii and no source-dependent geometry: a generator
      * ignores its input and paints a constant-colour rectangle over the bounds.
-     * The platform actual fills the bounds rect with [color] and does NOT draw
+     * The platform actual fills the clipped bounds rect with [color] and does NOT draw
      * the source (see [Flood]'s render path, which is a trivial filled rect — no
      * `RenderEffect` is needed on Android).
      *
@@ -243,7 +243,7 @@ internal fun planAndroidEffect(
 
         is RenderEffectSpec.ColorMatrix -> {
             // Per-pixel colour transform: no blur radii / fallback tier — the
-            // actual applies it via a ColorMatrixColorFilter render effect.
+            // actual puts it into the paint of a layer.
             return AndroidEffectPlan.ColorMatrix(matrix = effect.matrix)
         }
 

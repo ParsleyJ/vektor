@@ -28,15 +28,21 @@ import com.parsleyj.vektor.render.internal.domain.CHANNEL_MAX
 import com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.ShadowGeometry
+import com.parsleyj.vektor.render.internal.domain.blurReach
 import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
 import com.parsleyj.vektor.render.internal.domain.deviceX
 import com.parsleyj.vektor.render.internal.domain.deviceY
 import com.parsleyj.vektor.render.internal.domain.effectLayerGeometry
+import com.parsleyj.vektor.render.internal.domain.finalNodeReadsSourceAlpha
+import com.parsleyj.vektor.render.internal.domain.finalNodeRendersUnfiltered
 import com.parsleyj.vektor.render.internal.domain.gaussianBlur
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
 import com.parsleyj.vektor.render.internal.domain.planAndroidEffect
 import com.parsleyj.vektor.render.internal.domain.triageEffect
 import java.nio.IntBuffer
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.min
 import androidx.compose.ui.graphics.Color as ComposeColor
 
 /** Name given to the offscreen [android.graphics.RenderNode] of an effect layer. */
@@ -114,7 +120,7 @@ internal fun drawEffectLayerContent(
  * - Hardware-accelerated canvas, API ≥ 31: renders via a native
  *   `android.graphics.RenderEffect` attached to a `RenderNode`.
  * - Software canvas or API < 31: renders to an offscreen bitmap, applies a
- *   CPU stack-blur approximation, and composites back at [opacity].
+ *   CPU blur ([gaussianBlur]), and composites back at [opacity].
  *
  * **Graph degradation (documented):** Android applies only the
  * graph's FINAL node — `in`/`result` chains collapse to their last primitive.
@@ -174,7 +180,10 @@ private fun drawUnfiltered(
     }
 }
 
-/** Applies the final primitive of [effect] inside its own subregion, where it has one. */
+/**
+ * Applies the final primitive of [effect] to its input inside its own subregion, where it has one. A primitive
+ * that changes nothing here has no subregion to keep to: the element stays whole.
+ */
 private fun renderCropped(
     scope: DrawScope,
     bounds: Rect,
@@ -183,12 +192,18 @@ private fun renderCropped(
     drawChildren: DrawScope.() -> Unit,
 ) {
     val last = effect.nodes.last()
+    val drawInput: DrawScope.() -> Unit =
+        if (finalNodeReadsSourceAlpha(effect)) {
+            { drawFiltered(this, bounds, ColorFilter.tint(ComposeColor.Black, BlendMode.SrcIn), drawChildren) }
+        } else {
+            drawChildren
+        }
     val crop = last.subregion
-    if (crop == null) {
-        renderFinalNode(scope, bounds, last.op, opacity, drawChildren)
+    if (crop == null || isDisabledPassThrough(last.op) || finalNodeRendersUnfiltered(last.op)) {
+        renderFinalNode(scope, bounds, last.op, opacity, drawInput)
     } else if (crop.width > 0f && crop.height > 0f) {
         scope.clipRect(crop.x, crop.y, crop.x + crop.width, crop.y + crop.height) {
-            renderFinalNode(this, bounds, last.op, opacity, drawChildren)
+            renderFinalNode(this, bounds, last.op, opacity, drawInput)
         }
     }
 }
@@ -256,8 +271,9 @@ private fun renderFinalNode(
 /**
  * Solid-colour generator path (`feFlood`).
  *
- * `feFlood` is a GENERATOR: it ignores its input and fills the filter region with
- * a constant colour, so this path draws a filled rect over [bounds] and does NOT
+ * `feFlood` is a GENERATOR: it ignores its input and fills its own subregion, or the
+ * filter region where it has none, with a constant colour. This path draws a filled
+ * rect over [bounds], which [renderCropped] has clipped to that subregion, and does NOT
  * draw the source ([drawChildren] is intentionally unused). A trivial filled rect
  * — no `RenderEffect` is needed on Android, so this is REAL (not a stub).
  *
@@ -391,8 +407,7 @@ private fun renderViaOffset(
  * `RenderEffect.createRuntimeShaderEffect` (API ≥ 33) is a possible GPU
  * alternative but rarely worth it here.
  *
- * Not implemented yet: renders [drawChildren] UNFILTERED (pass-through), like
- * the pre-API-31 colour-matrix path in [renderViaColorMatrix]. The gap is
+ * Not implemented yet: renders [drawChildren] UNFILTERED (pass-through). The gap is
  * pinned by the Skiko-graded reference render tests.
  *
  * TODO: apply [plan]'s four 256-entry LUTs per channel over an
@@ -428,15 +443,24 @@ private fun renderViaColorMatrix(
     for (i in MATRIX_ROW - 1 until matrix.size step MATRIX_ROW) {
         matrix[i] *= CHANNEL_MAX
     }
-    val paint = Paint().apply { colorFilter = ColorFilter.colorMatrix(ColorMatrix(matrix)) }
     drawUnfiltered(scope, bounds, opacity) {
-        val canvas = drawContext.canvas
-        canvas.saveLayer(bounds.toComposeRect(), paint)
-        try {
-            drawChildren()
-        } finally {
-            canvas.restore()
-        }
+        drawFiltered(this, bounds, ColorFilter.colorMatrix(ColorMatrix(matrix)), drawChildren)
+    }
+}
+
+/** Draws [drawChildren] into a layer that [filter] recolours when it is done. */
+private fun drawFiltered(
+    scope: DrawScope,
+    bounds: Rect,
+    filter: ColorFilter,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    val canvas = scope.drawContext.canvas
+    canvas.saveLayer(bounds.toComposeRect(), Paint().apply { colorFilter = filter })
+    try {
+        scope.drawChildren()
+    } finally {
+        canvas.restore()
     }
 }
 
@@ -556,15 +580,11 @@ private fun androidRenderEffectFor(
  * CPU fallback path — software canvas or API < 31.
  *
  * Renders [drawChildren] to an offscreen [ImageBitmap] sized to [bounds], then:
- * - for a plain blur: applies a separable CPU stack-blur in-place;
- * - for a drop shadow: produces a [BlurMaskFilter]-blurred silhouette in the
- *   flood colour and composites it behind the unfiltered source.
+ * - for a plain blur: blurs it in place with [gaussianBlur];
+ * - for a drop shadow: blurs a copy of it the same way, and composites that in the
+ *   flood colour behind the unfiltered source.
  *
  * The composite is drawn back into [scope] at [opacity].
- *
- * **Gotcha:** the drop-shadow fallback uses a `BlurMaskFilter` silhouette, not
- * a true Gaussian — the result approximates the spec but differs from the
- * RenderNode and Skiko paths near soft edges.
  */
 private fun renderViaOffscreenFallback(
     scope: DrawScope,
@@ -607,7 +627,12 @@ private fun blur(
     bitmap.copyPixelsFromBuffer(IntBuffer.wrap(pixels))
 }
 
-/** Draws the blurred silhouette of [source] in the flood colour, moved by the shadow's offset, and [source] on top. */
+/**
+ * Draws the blurred silhouette of [source] in the flood colour, moved by the shadow's offset, and [source] on top.
+ *
+ * The blur comes first: what the move takes out of the layer still counts for the soft edge of what stays. The
+ * bitmap of the blur is larger than the layer on the side from which the move brings pixels in.
+ */
 private fun drawDropShadowFallback(
     scope: DrawScope,
     geom: EffectLayerGeometry,
@@ -616,13 +641,23 @@ private fun drawDropShadowFallback(
     shadow: ShadowGeometry,
     opacity: Float,
 ) {
-    val result = ImageBitmap(source.width, source.height, ImageBitmapConfig.Argb8888)
-    val canvas = Canvas(result)
-    val tint = Paint().apply { colorFilter = ColorFilter.tint(ComposeColor(shadow.color.toArgb()), BlendMode.SrcIn) }
-    canvas.drawImage(source, Offset(geom.deviceX(shadow.dx), geom.deviceY(shadow.dy)), tint)
-    blur(result.asAndroidBitmap(), geom.deviceX(plan.blurRadiusX), geom.deviceY(plan.blurRadiusY))
-    canvas.drawImage(source, Offset.Zero, Paint())
-    compositeAt(scope, geom, result, opacity)
+    val sigmaX = geom.deviceX(plan.blurRadiusX)
+    val sigmaY = geom.deviceY(plan.blurRadiusY)
+    val dx = geom.deviceX(shadow.dx)
+    val dy = geom.deviceY(shadow.dy)
+    val extraX = min(ceil(abs(dx)).toInt(), blurReach(sigmaX))
+    val extraY = min(ceil(abs(dy)).toInt(), blurReach(sigmaY))
+    val origin = Offset(ceil(dx).coerceIn(0f, extraX.toFloat()), ceil(dy).coerceIn(0f, extraY.toFloat()))
+    val blurred = ImageBitmap(source.width + extraX, source.height + extraY, ImageBitmapConfig.Argb8888)
+    Canvas(blurred).drawImage(source, origin, Paint())
+    blur(blurred.asAndroidBitmap(), sigmaX, sigmaY)
+    val behind =
+        Paint().apply {
+            colorFilter = ColorFilter.tint(ComposeColor(shadow.color.toArgb()), BlendMode.SrcIn)
+            blendMode = BlendMode.DstOver
+        }
+    Canvas(source).drawImage(blurred, Offset(dx, dy) - origin, behind)
+    compositeAt(scope, geom, source, opacity)
 }
 
 /**
