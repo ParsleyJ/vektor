@@ -102,18 +102,13 @@ public sealed interface FilterPrimitive {
      * so renderers receive a single pre-multiplied [Color.Resolved] and need not
      * apply [floodOpacity] again.
      *
-     * The filter region flooded is the SVG default (bbox −10%/+10%), computed at
-     * projection time in `outsetBounds`. The region is a plain FILL with no Skia
+     * It fills its [subregion], or the whole filter region without one. That is a plain FILL with no Skia
      * `ImageFilter` involved — the render seam paints the bounds directly and
      * returns, never calling [drawChildren].
      *
      * **Gotcha:** `flood-color="currentColor"` and `flood-color="inherit"` are
      * unsupported at filter-primitive scope — both resolve to opaque black.
      * Mirrors [DropShadow].
-     *
-     * **Gotcha:** explicit filter-primitive subregion attributes (`x`, `y`,
-     * `width`, `height` on the `<feFlood>` element) are NOT currently honored —
-     * feFlood always fills the default filter region.
      */
     public data class Flood(
         /** Resolved flood colour (before opacity multiplication). */

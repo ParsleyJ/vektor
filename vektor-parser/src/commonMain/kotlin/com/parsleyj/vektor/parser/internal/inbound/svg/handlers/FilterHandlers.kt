@@ -18,15 +18,8 @@ import kotlinx.collections.immutable.toPersistentList
 // lighting, source).
 
 /**
- * Parse `<filter>` (subset). Definitional node resolved by id
- * via `filter="url(#id)"`; only `feGaussianBlur`, `feDropShadow`, `feFlood`,
- * `feColorMatrix`, `feComponentTransfer`, `feOffset`, `feMorphology`, and
- * `feConvolveMatrix` are modeled; every other `fe*` is dropped with one Info
- * issue (see [parseFilterPrimitives]).
- *
- * Filter-region attributes (`x`, `y`, `width`, `height`, `filterUnits`,
- * `primitiveUnits`) are silently ignored — approximation documented in
- * [RenderEffectSpec].
+ * Parse `<filter>`: a definition that `filter="url(#id)"` names, with its region, its
+ * units and its primitives (see [parseFilterPrimitives]).
  */
 internal fun parseFilter(ctx: ParseContext): SvgFilter {
     val id = ctx.readIdAttr()

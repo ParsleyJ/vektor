@@ -32,7 +32,7 @@ internal fun parseFeBlend(ctx: ParseContext): FilterPrimitive.Blend {
             ?.trim()
             ?.ifEmpty { null }
     val mode = ctx.pull.attribute("mode")?.let { parseSvgMixBlendMode(it) } ?: BlendMode.Normal
-    return FilterPrimitive.Blend(mode = mode, input2 = input2, input = io.input, result = io.result)
+    return FilterPrimitive.Blend(mode = mode, input2 = input2, subregion = subregion, input = io.input, result = io.result)
 }
 
 /**
@@ -82,7 +82,7 @@ internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     if (ctx.pull.selfClose) {
-        return FilterPrimitive.Merge(nodeInputs = persistentListOf(), input = io.input, result = io.result)
+        return FilterPrimitive.Merge(nodeInputs = persistentListOf(), subregion = subregion, input = io.input, result = io.result)
     }
     val nodeInputs = mutableListOf<String?>()
     while (ctx.pull.next() != XmlEvent.EOF) {
@@ -133,7 +133,12 @@ internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
         "reached end of input without closing <feMerge>",
         source = ctx.currentLoc(),
     )
-    return FilterPrimitive.Merge(nodeInputs = nodeInputs.toPersistentList(), input = io.input, result = io.result)
+    return FilterPrimitive.Merge(
+        nodeInputs = nodeInputs.toPersistentList(),
+        subregion = subregion,
+        input = io.input,
+        result = io.result,
+    )
 }
 
 /**

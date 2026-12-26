@@ -491,9 +491,8 @@ internal class StyleAttributeReader(
      *   says which function could not be read.
      *
      * **Gotcha — url-prefix dispatch:** only the leading `url(` token determines
-     * the branch. A value that starts with `url(` is always treated as a `Ref`,
-     * even if additional function tokens follow — mixed `url()+function` forms are
-     * not currently composited.
+     * the branch. A list that mixes `url()` with functions is not supported: like
+     * any other value that cannot be read, it leaves the property as it was.
      */
     private fun filterProp(
         cssName: String,

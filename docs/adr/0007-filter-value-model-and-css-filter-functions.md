@@ -112,8 +112,8 @@ behaviour. The whole filter is discarded, not truncated.
 
 **Mixed `url()` + function-list** forms (`url(#f) blur(2px)`) are not currently
 supported; the parser's `url(`-prefix branch handles one form and the function-list
-branch handles the other — a value that starts with `url(` is always treated as
-a `Ref`, never as a mixed list.
+branch handles the other. A mixed list cannot be read by either: it is ignored
+with a warning, like any other invalid value.
 
 ## Consequences
 
@@ -129,11 +129,11 @@ a `Ref`, never as a mixed list.
   adding a new arm breaks all sites at compile time.
 - **Known limitation — multi-function chains (FLT-1, deferred):**
   Only the first primitive of a CSS function chain renders. Fixture pairs
-  that exercise multi-function composition (`grayscale-and-opacity.svg`,
-  `two-drop-shadow-function.svg`) remain deferred pending the FLT-1 DAG.
+  that exercise multi-function composition (`grayscale-and-opacity.svg`)
+  remain deferred pending the FLT-1 DAG.
 - **Known limitation — mixed `url()` + function (FLT-1, deferred):**
-  Values such as `url(#f) blur(2px)` are not composited; the `url(`-prefix
-  takes the `Ref` path exclusively.
+  Values such as `url(#f) blur(2px)` are not composited; the whole value is
+  ignored with a warning.
 - **Known limitation — two-value blur:**
   `blur(<length>)` takes only the first space-separated value; two-value
   `stdDeviation` (anisotropic blur) is not supported.

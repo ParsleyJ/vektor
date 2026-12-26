@@ -6,7 +6,6 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SUFFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
@@ -19,6 +18,11 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
+private const val BLANKS = " \t\n\r\u000C"
+private const val FUNCTION_NAME_ENDS = "($BLANKS"
+private const val FUNCTION_END = ")"
+private const val ARGUMENT_SEPARATORS = ",$BLANKS"
+private const val DROP_SHADOW_OFFSETS = 2
 private const val DROP_SHADOW_LENGTHS_WITH_BLUR = 3
 private const val GRAYSCALE_FUNCTION = "grayscale"
 private const val SEPIA_FUNCTION = "sepia"
@@ -31,6 +35,7 @@ private const val OPACITY_FUNCTION = "opacity"
 /**
  * Desugar a CSS `<filter-function-list>` string into an ordered
  * [ImmutableList] of [FilterPrimitive]s, or `null` on any parse failure.
+ * A [CssScanner] finds where each function ends.
  *
  * Accepted functions: `blur`, `grayscale`, `sepia`, `saturate`, `hue-rotate`,
  * `brightness`, `contrast`, `invert`, `opacity`, `drop-shadow`. Each function
@@ -41,7 +46,8 @@ private const val OPACITY_FUNCTION = "opacity"
  * `hue-rotate` accept `deg`, `rad`, `grad`, `turn`, or a bare number (degrees).
  *
  * Returns `null` for: empty/blank [raw]; an unrecognised function name; a
- * malformed argument in any function. **The entire list is invalidated on the
+ * malformed argument in any function; a function without its closing
+ * parenthesis; text outside of the functions. **The entire list is invalidated on the
  * first failure** — there is no partial result — matching resvg's behaviour.
  * [warn] receives a human-readable description of the failure; it is called
  * before returning `null`.
@@ -60,61 +66,26 @@ internal fun parseCssFilterFunctions(
     sizes: FontSizes = FontSizes(),
     warn: (String) -> Unit,
 ): ImmutableList<FilterPrimitive>? {
-    val trimmed = raw.trim()
-    if (trimmed.isEmpty()) {
-        return null
-    }
-
-    val items = tokenizeFunctionList(trimmed)
-    if (items.isEmpty()) {
-        return null
-    }
-
+    val scanner = CssScanner(raw)
     val primitives = mutableListOf<FilterPrimitive>()
-    for (entry in items) {
-        val name = entry.first
-        val args = entry.second
-        val primitive = desugarFilterFunction(name, args, sizes, warn) ?: return null
-        primitives.add(primitive)
-    }
-    return primitives.toPersistentList()
-}
-
-// ---------------------------------------------------------------------------
-// Tokenizer
-// ---------------------------------------------------------------------------
-
-/**
- * Tokenize a CSS filter-function list string into `(name, args)` pairs.
- *
- * Each item matches `<ident>(<body>)` where `<ident>` is a CSS identifier
- * (letters, digits, hyphens) and `<body>` is anything inside the outer
- * parentheses. Items may be separated by whitespace. An empty list signals
- * that [raw] contains no function tokens; the caller treats this as a failed
- * parse.
- */
-private fun tokenizeFunctionList(raw: String): List<Pair<String, String>> {
-    val functions = mutableListOf<Pair<String, String>>()
-    var pos = 0
     while (true) {
-        val open = raw.indexOf('(', pos)
-        if (open < 0) {
-            return functions
-        }
-        val name = raw.substring(pos, open).takeLastWhile(::isNameCharacter)
-        pos = open + 1
-        if (name.isNotEmpty()) {
-            val close = raw.indexOf(')', pos)
-            if (close < 0) {
-                return functions
+        val name = scanner.readUntil(FUNCTION_NAME_ENDS)
+        val end = scanner.readDelimiter()
+        if (end == '(' && name.isNotEmpty()) {
+            val args = scanner.readUntil(FUNCTION_END)
+            if (scanner.readDelimiter() == null) {
+                warn("${name.issueValue()}(): the closing parenthesis is missing")
+                return null
             }
-            functions += name to raw.substring(pos, close)
-            pos = close + 1
+            primitives += desugarFilterFunction(name, args, sizes, warn) ?: return null
+        } else if (end == '(' || name.isNotEmpty()) {
+            warn("there is text outside of the filter functions")
+            return null
+        } else if (end == null) {
+            return primitives.toPersistentList().ifEmpty { null }
         }
     }
 }
-
-private fun isNameCharacter(char: Char): Boolean = char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char == '_' || char == '-'
 
 // ---------------------------------------------------------------------------
 // Dispatcher
@@ -126,7 +97,7 @@ private fun desugarFilterFunction(
     sizes: FontSizes,
     warn: (String) -> Unit,
 ): FilterPrimitive? =
-    when (name) {
+    when (name.lowercase()) {
         "blur" -> {
             desugarBlur(args, sizes, warn)
         }
@@ -338,8 +309,8 @@ private fun desugarOpacity(
  * Tokens may be comma- or whitespace-separated. The color token is identified
  * by probing each token with [Color.parse]: it may appear before or after the
  * length tokens. The remaining 2 or 3 length tokens are interpreted as
- * `dx dy [blur=0]`. Requires at least `dx` and `dy`; returns `null` and warns
- * if fewer than two length tokens are found or any length fails to parse.
+ * `dx dy [blur=0]`. Returns `null` and warns if there are fewer or more length
+ * tokens, or a second color, or if any length fails to parse.
  *
  * **Gotcha:** `floodOpacity` is always 1.0 (opacity from the color token's
  * own alpha channel only; `drop-shadow` has no separate opacity argument).
@@ -353,19 +324,15 @@ private fun desugarDropShadow(
     sizes: FontSizes,
     warn: (String) -> Unit,
 ): FilterPrimitive.DropShadow? {
-    // Split on commas or whitespace, preserving all tokens.
-    val tokens = args.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
-    if (tokens.size < 2) {
-        warn("drop-shadow(): need at least dx and dy; got '${args.issueValue()}'")
-        return null
-    }
+    val tokens = splitArguments(args)
 
     // Separate color token from length tokens. A token is a color if Color.parse accepts it.
     val resolvedColor = parseDropShadowColor(tokens)
     val lengths = tokens.filter { Color.parse(it) == null }
 
-    if (lengths.size < 2) {
-        warn("drop-shadow(): need at least dx and dy; got '${args.issueValue()}'")
+    val colorCount = tokens.size - lengths.size
+    if (lengths.size !in DROP_SHADOW_OFFSETS..DROP_SHADOW_LENGTHS_WITH_BLUR || colorCount > 1) {
+        warn("drop-shadow(): needs two or three lengths and at most one color")
         return null
     }
 
@@ -396,6 +363,16 @@ private fun desugarDropShadow(
         floodColor = resolvedColor,
         floodOpacity = 1f,
     )
+}
+
+/** The arguments of a function, one of which can be a function itself, such as `rgb(0, 0, 0)`. */
+private fun splitArguments(args: String): List<String> {
+    val scanner = CssScanner(args)
+    val arguments = mutableListOf<String>()
+    do {
+        arguments += scanner.readUntil(ARGUMENT_SEPARATORS)
+    } while (scanner.readDelimiter() != null)
+    return arguments.filter { it.isNotEmpty() }
 }
 
 // ---------------------------------------------------------------------------
