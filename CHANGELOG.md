@@ -381,7 +381,7 @@ any artifact publishing happen separately.
 
 ### Added — core capabilities
 
-- **`VektorRasterizer.imageDecoder(resolver, onIssue, fontResolver)`** — the decoder
+- **`VektorRasterizer.imageDecoder(resolver, onIssue, fontResolver, maxCreatedElements)`** — the decoder
   `prepareSvg` loads pictures with, SVG pictures included, for callers that run
   `loadAssets` themselves.
 - **Hit testing** — `hitTest` and `hitTestAll` on a projected `List<Renderable>` map a

@@ -28,8 +28,8 @@ import kotlin.concurrent.Volatile
  * chain; [ResolveNestedSvg] refuses repeats and over-deep chains. The inner
  * rasterize re-enters through a new decoder carrying the grown set.
  *
- * [pictures] decides whether an SVG payload may be drawn, at any depth, and
- * passes on the issues of the pictures; one that it refuses decodes to `null`.
+ * [pictures] counts every SVG payload before it is drawn, at any depth, and
+ * passes on the issues of the pictures; one that is over the limit throws.
  *
  * SVGZ (gzip) payloads are not decoded — no cross-platform inflater is
  * available in this tier (documented limitation; the fixtures stay
@@ -64,7 +64,7 @@ internal class SvgAwareImageDecoder(
         return resolveNestedSvg(bytes, seen, rasterizer.nestedParser, rasterizerPort()) {
             // set before the drawing, which a throwing font resolver can end
             decodedSvg = true
-            pictures.admits(bytes)
+            pictures.count(bytes)
         }
     }
 
