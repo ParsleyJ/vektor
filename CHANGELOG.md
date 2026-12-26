@@ -361,6 +361,21 @@ any artifact publishing happen separately.
 - A percentage in a document without a `viewBox` or a size still counts as unset, now with a warning.
 - Units may be written in upper case, such as `10MM`. A space before the unit, as in `10 mm`, now makes
   the length unreadable, and so does a unit after `stroke-miterlimit`, both as in browsers.
+- A space between two pieces of text, as in `<tspan>Hello</tspan> <tspan>world</tspan>`, is no longer
+  lost: it is drawn, written, and counts as a character in lists of positions and rotations. White
+  space collapses over the whole text, so no space is doubled where two pieces meet.
+- A line break in text now separates words like a space, as in browsers. Before, `Hello` and `world` on
+  two lines without other blanks were joined.
+- The pieces of text in one `<textPath>` now follow one another along the path. Before, each `<tspan>`
+  started at the beginning of the path, and so did every letter when `rotate` or a list of positions
+  was set.
+- `x`, `dx` and `dy` now move text on a path: `x` and `dx` along it, `dy` away from it. Word spacing
+  moves the letters there too.
+- Text on a path with a `transform` keeps its spacing and turns with the drawn path, and the
+  `transform-origin` of the path counts. A percentage in `startOffset` is one of the drawn path.
+- A single `dx` or `dy` on `<text>` is no longer ignored.
+- The overline of text smaller than about 12 user units is no longer too thick.
+- A `rotate` value on `<text>` or `<tspan>` that is not a number now gives a warning.
 
 ### Added — core capabilities
 

@@ -1,0 +1,74 @@
+package com.parsleyj.vektor.render.headless
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * Pixel evidence for text on a path. A straight horizontal path must draw a text as the same text
+ * without the path, and a path with a `transform` as the same path written in the coordinates of
+ * the text. The font is monospaced: it has no kerning, which text on a path leaves out.
+ */
+class TextPathRenderTest {
+    /** @covers SVG11.10.5.02, SVG11.10.11.02, SVG11.10.13.3.02 */
+    @Test
+    fun `text on a straight path looks as it does without the path`() {
+        val different =
+            STRAIGHT_TEXTS.filter { case ->
+                val attributes = "font-family=\"monospace\" font-size=\"20\" y=\"100\" ${case.key}"
+                val onPath = "<text $attributes><textPath xlink:href=\"#line\">${case.value}</textPath></text>"
+                RenderTestSupport.differingPixels("<text $attributes>${case.value}</text>", LINE + onPath) != 0
+            }
+
+        assertEquals(emptyMap(), different)
+    }
+
+    /** @covers SVG11.10.13.2.01, SVG11.10.13.2.06 */
+    @Test
+    fun `a path with a transform carries text as the path written out`() {
+        val different =
+            TRANSFORMED_PATHS.filter { case ->
+                RenderTestSupport.differingPixels(onPath(case.value), onPath(case.key)) != 0
+            }
+
+        assertEquals(emptyMap(), different)
+    }
+
+    private fun onPath(attributes: String): String =
+        """
+        <defs><path id="p" $attributes/></defs>
+        <text font-family="monospace" font-size="20" text-anchor="middle"><textPath xlink:href="#p" startOffset="50%">Fgh jkl</textPath></text>
+        """.trimIndent()
+}
+
+private const val LINE: String = "<defs><path id=\"line\" d=\"M0 100H400\"/></defs>"
+
+/** The attributes of a `<text>` and its content. */
+private val STRAIGHT_TEXTS: Map<String, String> =
+    mapOf(
+        "" to "Ab<tspan fill=\"red\">cd</tspan>ef",
+        "x=\"20\"" to "Ab<tspan dx=\"30\" dy=\"-20\">cd</tspan>ef",
+        "x=\"40\" dx=\"15\" dy=\"30\"" to "Abc",
+        "x=\"30 90\" dx=\"5 10 15\" dy=\"-10 -20 50\"" to "Abcde",
+        "x=\"10\" rotate=\"0\"" to "A<tspan dx=\"10 20\" dy=\"10 20\">bcd</tspan>ef",
+        "x=\"10\" word-spacing=\"40\"" to "Ab cd ef",
+        "x=\"390\" word-spacing=\"40\" text-anchor=\"end\"" to "Ab cd ef",
+        "x=\"200\" text-anchor=\"middle\" dx=\"30\"" to "Ab<tspan dx=\"50\">cd</tspan>",
+        "x=\"100\" text-anchor=\"middle\"" to "Abc<tspan dy=\"20\">d</tspan><tspan x=\"300\">ef</tspan>gh",
+        "letter-spacing=\"10\"" to "Ab <tspan>cd</tspan>",
+    )
+
+/** The attributes of a path with a `transform`, and of the same path without one. */
+private val TRANSFORMED_PATHS: Map<String, String> =
+    mapOf(
+        "d=\"M0 0H180\" transform=\"translate(200 10) rotate(90)\"" to "d=\"M200 10V190\"",
+        "d=\"M10 40H190\" transform=\"scale(2)\"" to "d=\"M20 80H380\"",
+        "d=\"M10 40Q60 0 110 80T190 40\" transform=\"scale(2)\"" to "d=\"M20 80Q120 0 220 160T380 80\"",
+        "d=\"M0 40L100 100H200\" transform=\"skewX(45)\"" to "d=\"M40 40L200 100H300\"",
+        "d=\"M0 90C50 0 100 0 200 90\" transform=\"skewX(45)\"" to "d=\"M90 90C50 0 100 0 290 90\"",
+        "d=\"M20 0A80 80 0 0 1 180 0\" transform=\"translate(200 0) rotate(90)\"" to "d=\"M200 20A80 80 0 0 1 200 180\"",
+        "d=\"M50 150A75 100 0 0 1 200 150\" transform=\"scale(2 1)\"" to "d=\"M100 150A150 100 0 0 1 400 150\"",
+        "d=\"M-350 150A150 100 0 0 1 -50 150\" transform=\"scale(-1 1)\"" to "d=\"M350 150A150 100 0 0 0 50 150\"",
+        "d=\"M50 20H350V180Z\" transform=\"translate(0 200) scale(1 -1)\"" to "d=\"M50 180H350V20Z\"",
+        "d=\"M110 100H290\" transform=\"rotate(90)\" transform-origin=\"200 100\"" to "d=\"M200 10V190\"",
+        "d=\"M110 100H290\" transform=\"scale(1.5)\" transform-origin=\"center\"" to "d=\"M65 100H335\"",
+    )

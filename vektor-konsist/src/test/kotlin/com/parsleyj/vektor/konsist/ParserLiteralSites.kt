@@ -28,7 +28,8 @@ internal const val PARSER_DOMAIN_PATH: String =
 
 private const val DOMAIN_KEY_PREFIX: String = "domain/"
 
-private val attributeReaders: Set<String> = setOf("readAttr", "readCoordAttr", "readCoordListAttr", "readLengthAttr", "warnIfNegative")
+private val attributeReaders: Set<String> =
+    setOf("readAttr", "readCoordAttr", "readCoordListAttr", "readLengthAttr", "readListAttr", "warnIfNegative")
 
 // Inline the wire name at direct XML reads; defaults, values and computed names are still checked.
 private val attributeFiles: Set<String> =

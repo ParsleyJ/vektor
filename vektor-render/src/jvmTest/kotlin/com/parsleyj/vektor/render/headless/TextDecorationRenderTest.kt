@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextDecoration
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -298,6 +299,14 @@ class TextDecorationRenderTest {
     // =========================================================================
     // Overline: ink above the ascender
     // =========================================================================
+
+    @Test
+    fun `the overline of small text is as thin as its font size asks`() {
+        val large = """<text x="40" y="100" font-size="40" text-decoration="overline">...</text>"""
+        val small = """<g transform="scale(20)"><text x="2" y="5" font-size="2" text-decoration="overline">...</text></g>"""
+
+        assertEquals(0, RenderTestSupport.differingPixels(large, small))
+    }
 
     /** Count pixels in [x0..x1) × [y0..y1) darker than 0.5 luma. */
     private fun PixelMap.inkIn(

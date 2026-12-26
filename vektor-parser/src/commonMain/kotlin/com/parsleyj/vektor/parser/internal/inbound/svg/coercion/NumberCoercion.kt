@@ -290,8 +290,7 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
         ?.let(::parseSvgFloat)
 
 /**
- * Full whitespace/comma-separated number list — `<text>`/`<tspan>`
- * `rotate` per-character list. Parsing stops
+ * Full whitespace/comma-separated number list. Parsing stops
  * at the first unparseable token (best-effort prefix, mirroring SVG's
  * error-recovery for list attributes); an empty/blank attribute yields an
  * empty list. The first entry always agrees with [parseSvgFirstNumber].
