@@ -295,6 +295,9 @@ any artifact publishing happen separately.
   Android, and in browsers on macOS, iOS and Windows, the width of each letter was rounded as
   well.
 - Letter spacing no longer pushes upright letters off the column of vertical text.
+- A space in a text with both `letter-spacing` and `word-spacing` now gets both.
+- On Android 15 and later, a `<tspan>` after a text with letter or word spacing no longer stands too
+  close to it.
 - On Skiko targets (JVM, iOS, web) text stands on its baseline at every font size, also when
   the letters come from a fallback font. It was up to about one user unit too high or too low,
   and the named baselines, the overline and vertical text were placed from the same rounded
