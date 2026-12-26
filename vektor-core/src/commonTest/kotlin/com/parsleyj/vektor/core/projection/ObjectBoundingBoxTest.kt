@@ -110,9 +110,11 @@ class ObjectBoundingBoxTest {
     @Test
     fun `a filter without primitives leaves a straight line drawn and gives no warning`() {
         val issues = mutableListOf<SvgIssue>()
+        val line = Build.line(0f, 10f, 100f, 10f, style = Style(filter = FilterValue.Ref("empty")))
 
-        drawn(Build.g(Build.line(0f, 10f, 100f, 10f, style = Style(filter = FilterValue.Ref("empty")))), onIssue = { issue -> issues += issue })
+        val group = drawn(Build.g(persistentListOf(line)), onIssue = { issue -> issues += issue })
 
+        assertIs<PathLike>(group.children.single())
         assertTrue(issues.isEmpty(), issues.toString())
     }
 
