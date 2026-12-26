@@ -151,7 +151,8 @@ public open class VektorRasterizer internal constructor(
      *   returned [RasterizeResult.issues]. For an observable channel see
      *   [com.parsleyj.vektor.compose.rememberSvgIssues].
      * @param imageDecoder decodes the bytes of an `<image>`; `null` is the default decoder, which also draws
-     *   SVG pictures. Pass the same instance across calls: another one misses the projection cache.
+     *   SVG pictures. Pass the same instance across calls: one that is not equal to it misses the projection cache, and one that
+     *   is equal must decode alike.
      * @return a [RasterizeResult] carrying the `size.width × size.height` pixel
      *   bitmap and the issues emitted during the render.
      */
