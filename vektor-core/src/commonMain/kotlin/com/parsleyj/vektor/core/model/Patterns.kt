@@ -71,7 +71,7 @@ public enum class PatternContentUnits {
  * `overflow` are not supported. A reference to an id defined inside a tile, such
  * as a `<clipPath>` or a gradient, finds nothing.
  * Style on the `<pattern>` element itself, such as `<pattern fill="red">`, is not read; the
- * tile inherits from the elements around it.
+ * tile inherits from the elements around it, also when another pattern takes it over with [href].
  *
  * @property tile the tile template children (NOT document content — not
  *   in the container-tree index; walked separately by [loadAssets] for
