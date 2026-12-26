@@ -67,6 +67,18 @@ class TextScaleTest {
         }
 
     @Test
+    fun letterSpacingStandsAfterEachLetter() =
+        runTest {
+            awaitSkiaRuntime()
+            for (anchor in mapOf("ltr" to "start", "rtl" to "end")) {
+                val start = """<text x="4" y="8" font-size="3" direction="${anchor.key}" text-anchor="${anchor.value}""""
+                val spaced = draw(1, """$start letter-spacing="2">II</text>""")
+                val placed = draw(1, """$start>I<tspan dx="2">I</tspan></text>""")
+                assertSameExtent(placed, spaced, vertical = false, label = "letter-spacing vs dx, ${anchor.key}")
+            }
+        }
+
+    @Test
     fun wordSpacingAddsToLetterSpacing() =
         runTest {
             awaitSkiaRuntime()
