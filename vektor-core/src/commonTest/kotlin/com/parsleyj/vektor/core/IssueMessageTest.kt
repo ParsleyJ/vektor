@@ -66,7 +66,7 @@ class IssueMessageTest {
                         }
                         line(x1 = 0f, y1 = 0f, x2 = 4f, y2 = 4f, style = Style(markerStart = longId))
                     },
-                "non-invertible" to
+                "without a usable inverse" to
                     svgDoc(viewBox = box) {
                         linearGradient(id = longId, gradientTransform = Affine.scale(0f, 0f)) {
                             stop(0f, TestColors.RED)
