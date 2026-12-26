@@ -5,15 +5,17 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.chain
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
  * Pins for SVG-in-`<image>` decoding (ADR-0020): a data-URI
- * SVG payload rasterizes into the image slot, and a self-recursive
- * reference refuses (content-hash guard) instead of looping.
+ * SVG payload rasterizes into the image slot, and two references to a
+ * self-recursive SVG share its guarded rendering.
  */
 class SvgImageDecodingTest {
     /** @covers SVG11.5.7.01 */
@@ -44,20 +46,23 @@ class SvgImageDecodingTest {
     }
 
     @Test
-    fun `a self-recursive svg image refuses and paints nothing`() {
+    fun `repeated self-recursive svg references share their guarded rendering`() {
         // The resolver hands back the SAME svg bytes for every href — a
         // self-recursive chain. The content-hash guard must refuse the
         // re-entry (no stack overflow, no infinite loop) and the outer
         // image resolves with the inner one blank.
         val selfRef =
             """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">""" +
-                """<image width="10" height="10" href="self.svg"/></svg>"""
+                """<image width="10" height="10" href="self.svg"/><image width="10" height="10" href="self.svg"/></svg>"""
         val outer =
             """<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
                 <image x="5" y="5" width="10" height="10" href="self.svg"/>
+                <image x="5" y="5" width="10" height="10" href="self.svg"/>
             </svg>"""
+        val reads = mutableListOf<String>()
         val resolver =
             AssetResolver { href ->
+                reads += href
                 if (href == "self.svg") {
                     selfRef.encodeToByteArray()
                 } else {
@@ -77,6 +82,41 @@ class SvgImageDecodingTest {
         bitmap.readPixels(px)
         val centre = px[20 * bitmap.width + 20]
         val alpha = (centre ushr 24) and 0xFF
+        assertEquals(listOf("self.svg", "self.svg"), reads, "one read in the outer load and one in the guarded inner load")
         assertTrue(alpha == 0, "the guarded recursive chain must bottom out blank; got argb=${centre.toUInt().toString(16)}")
     }
+
+    @Test
+    fun `each nested reference to a failed href reports its warning`() =
+        runBlocking {
+            val inner =
+                """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+                    <image href="broken.png" width="10" height="10"/>
+                    <defs><filter id="f"><feImage href="broken.png"/></filter></defs>
+                </svg>"""
+            val outer =
+                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+                    <image href="inner.svg" width="10" height="10"/>
+                </svg>"""
+            val reads = mutableListOf<String>()
+            val resolver =
+                AssetResolver { href ->
+                    reads += href
+                    if (href == "inner.svg") {
+                        inner.encodeToByteArray()
+                    } else {
+                        error("offline")
+                    }
+                }
+            val issues = mutableListOf<SvgIssue>()
+            VektorRasterizer.prepareSvg(VektorParser.parse(outer).doc, resolver, issues::add)
+            assertEquals(listOf("inner.svg", "broken.png"), reads)
+            assertEquals(
+                listOf(
+                    "image href 'broken.png' did not resolve (offline); leaving unresolved",
+                    "feImage href 'broken.png' did not resolve (offline); primitive disabled",
+                ),
+                issues.map { it.message },
+            )
+        }
 }

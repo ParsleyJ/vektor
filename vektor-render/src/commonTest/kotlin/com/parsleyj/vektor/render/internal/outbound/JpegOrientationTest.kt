@@ -14,6 +14,7 @@ import com.parsleyj.vektor.render.internal.domain.imageTurnFor
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 private const val WIDTH = 32
@@ -62,7 +63,8 @@ class JpegOrientationTest {
 
 /** The ARGB rows of the picture that [bytes] decode to. */
 private fun decode(bytes: ByteArray): List<List<Int>> {
-    val pixels = decodeImageBytes(bytes).let(::assertNotNull).toPixelMap()
+    val image = decodeImageBytes(bytes).let(::assertNotNull)
+    val pixels = assertIs<BitmapKey>(image.key).bitmap.toPixelMap()
     return List(pixels.height) { y -> List(pixels.width) { x -> pixels[x, y].toArgb() } }
 }
 

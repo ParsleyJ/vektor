@@ -162,7 +162,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         if (!node.visible) {
             return
         }
-        val bitmap =
+        val bitmapKey =
             when (val source = node.source) {
                 is ImageRef.Unresolved -> {
                     return
@@ -170,7 +170,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
 
                 is ImageRef.Resolved -> {
                     when (val key = source.key) {
-                        is BitmapKey -> key.bitmap
+                        is BitmapKey -> key
 
                         // A foreign decoder's CustomKey this renderer does
                         // not recognise: reserve the bounds, paint nothing —
@@ -179,19 +179,29 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     }
                 }
             }
+        val bitmap = bitmapKey.bitmap
+        val original = bitmapKey.reducedFrom
+        val width = (original?.width ?: bitmap.width).toFloat()
+        val height = (original?.height ?: bitmap.height).toFloat()
         val dst = node.dst
         val fit =
             Affine.translate(dst.x, dst.y) *
                 viewBoxFit(
-                    Rect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()),
+                    Rect(0f, 0f, width, height),
                     CoreSize(dst.width, dst.height),
                     node.fit,
                 )
+        val bitmapFit =
+            if (original == null) {
+                fit
+            } else {
+                fit * Affine.scale(width / bitmap.width, height / bitmap.height)
+            }
         scope.applyCtm(node.ctm) {
             withClip(node.clip, paths) {
                 withGroupAlpha(node.opacity, node.dst) {
                     clipRect(dst.x, dst.y, dst.x + dst.width, dst.y + dst.height) {
-                        applyCtm(fit) {
+                        applyCtm(bitmapFit) {
                             drawImage(
                                 bitmap,
                                 alpha = 1f,

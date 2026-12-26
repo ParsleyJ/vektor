@@ -11,6 +11,7 @@ any artifact publishing happen separately.
 
 ### Changed — breaking
 
+- `loadAssets` reads and decodes each distinct image href once per call, including failures.
 - **Slots are declared with `Vektor(...) { Slot(...) }`** — the `slotResolver`
   parameter, `SlotResolver`, `slotResolver { }` and `SlotInfo` are removed. Both
   `Vektor` overloads take a trailing `slots: @Composable VektorSlotScope.() -> Unit`;
@@ -75,6 +76,7 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Embedded raster pictures above 16,777,216 pixels use a smaller bitmap and keep their layout size; rendering reports both sizes.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid

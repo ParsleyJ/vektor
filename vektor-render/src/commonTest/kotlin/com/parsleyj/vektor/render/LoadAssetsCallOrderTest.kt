@@ -8,17 +8,18 @@ import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.SvgImage
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * Characterization of [loadAssets] call order: which hrefs reach the resolver
  * and decoder, in what order, and which issues come out, for `<image>` nodes,
  * pattern-tile images and raster `feImage` primitives in one document.
- *
- * These pin current behaviour so a restructuring of the asset step can be
- * checked against it; they do not state goals.
  */
 class LoadAssetsCallOrderTest {
     @Test
@@ -30,15 +31,11 @@ class LoadAssetsCallOrderTest {
 
             loadAssets(doc, TracingResolver(trace), TracingDecoder(trace)) { issues += it }
 
-            // Baseline behaviour, not a goal: a repeated href is fetched and
-            // decoded again for every reference (no per-call memo).
             assertEquals(
                 listOf(
                     "resolve first.png",
                     "decode first.png",
                     "resolve missing.png",
-                    "resolve first.png",
-                    "decode first.png",
                     "resolve undecodable.png",
                     "decode undecodable.png",
                     "resolve tile.png",
@@ -72,6 +69,35 @@ class LoadAssetsCallOrderTest {
                 listOf("resolved 3x2", "unresolved missing.png", "resolved 3x2", "unresolved undecodable.png"),
                 refs,
             )
+        }
+
+    @Test
+    fun `a timed out href is read once per call and each reference warns`() =
+        runTest {
+            val doc =
+                VektorParser
+                    .parse(
+                        """<svg xmlns="http://www.w3.org/2000/svg">
+                    <image href="slow.png"/>
+                    <defs>
+                        <pattern id="p"><image href="slow.png"/></pattern>
+                        <filter id="f"><feImage href="slow.png"/></filter>
+                    </defs>
+                </svg>""",
+                    ).doc
+            val reads = mutableListOf<String>()
+            val resolver =
+                AssetResolver { href ->
+                    reads += href
+                    withTimeout(1) { awaitCancellation() }
+                }
+            repeat(2) {
+                val issues = mutableListOf<SvgIssue>()
+                assertSame(doc, loadAssets(doc, resolver, TracingDecoder(reads)) { issues += it })
+                assertEquals(3, issues.size)
+                assertTrue(issues.all { it.message.contains("Timed out") })
+            }
+            assertEquals(listOf("slow.png", "slow.png"), reads)
         }
 }
 

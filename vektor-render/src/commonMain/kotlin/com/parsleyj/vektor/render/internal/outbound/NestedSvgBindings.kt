@@ -12,6 +12,10 @@ import com.parsleyj.vektor.render.internal.domain.NestedParse
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
 
+private const val ASSET_HREF_LABEL: String = " href '"
+private const val UNRESOLVED_ASSET_SUFFIX: String = "; leaving unresolved"
+private const val DISABLED_PRIMITIVE_SUFFIX: String = "; primitive disabled"
+
 /**
  * [NestedSvgParser] over [parser], a [com.parsleyj.vektor.VektorParser]
  * parse with its default options.
@@ -39,8 +43,8 @@ internal class VektorNestedSvgParser(
  * images through the decoder [nestedDecoder] builds for the grown recursion
  * guard. The raster rides in a [BitmapKey].
  *
- * [onIssue] gets the warning for each image inside the nested document whose
- * loading threw; the document's other issues are dropped.
+ * [onIssue] gets warnings for reductions and loads that threw inside the nested
+ * document; the document's other issues are dropped.
  */
 internal class VektorNestedSvgRasterizer(
     private val rasterizer: VektorRasterizer,
@@ -56,6 +60,7 @@ internal class VektorNestedSvgRasterizer(
         seen: Set<Int>,
     ): ImageRef.Key {
         val failures = LoadFailures()
+        val reportedFailures = mutableSetOf<String>()
         return BitmapKey(
             rasterizer
                 .rasterize(
@@ -64,7 +69,12 @@ internal class VektorNestedSvgRasterizer(
                     assetResolver = failures.watch(resolver),
                     fontResolver = fontResolver,
                     onIssue = { issue ->
-                        if (failures.takeUnreported()) {
+                        val problem = assetProblem(issue)
+                        val firstFailure = failures.takeUnreported()
+                        if (firstFailure && problem != null) {
+                            reportedFailures += problem
+                        }
+                        if (firstFailure || problem in reportedFailures || isPictureReductionIssue(issue)) {
                             onIssue(issue)
                         }
                     },
@@ -72,4 +82,13 @@ internal class VektorNestedSvgRasterizer(
                 ).bitmap,
         )
     }
+}
+
+/** Match repeated load warnings independent of whether the reference was an image or an feImage. */
+private fun assetProblem(issue: SvgIssue): String? {
+    val message = issue.message
+    if (!message.endsWith(UNRESOLVED_ASSET_SUFFIX) && !message.endsWith(DISABLED_PRIMITIVE_SUFFIX)) {
+        return null
+    }
+    return message.substringAfter(ASSET_HREF_LABEL).substringBeforeLast(';')
 }

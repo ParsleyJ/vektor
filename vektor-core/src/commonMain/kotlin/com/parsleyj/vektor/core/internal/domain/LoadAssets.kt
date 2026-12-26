@@ -41,8 +41,8 @@ import kotlinx.collections.immutable.toPersistentList
  *
  * **Behaviour**
  * - Reads `<image>` hrefs in document order, then `<image>` nodes inside
- *   pattern tiles, then raster `feImage` primitives, one read per unresolved
- *   reference, repeated hrefs included.
+ *   pattern tiles, then raster `feImage` primitives. Equal hrefs share a
+ *   read and decode result for this call.
  * - A missing read or an undecodable payload leaves the reference
  *   unresolved and reports a [Severity.Warning] [SvgIssue]. So does an
  *   exception of the source or the codec; the warning then says why.
@@ -54,19 +54,20 @@ internal class LoadAssets {
      * Resolve the image references in [doc], reading bytes from [source],
      * decoding them through [codec] and reporting failures to [onIssue].
      */
-    public suspend inline operator fun invoke(
+    public suspend operator fun invoke(
         doc: SvgDocument,
         source: AssetSource,
         codec: ImageCodec,
-        noinline onIssue: (SvgIssue) -> Unit,
+        onIssue: (SvgIssue) -> Unit,
     ): SvgDocument {
         val images = mutableListOf<PendingImage>()
         val patterns = mutableListOf<SvgPattern>()
         val filters = mutableListOf<SvgFilter>()
         doc.walk { node -> collectAssetNode(node, images, patterns, filters) }
-        val withImages = resolveImages(doc, images, source, codec, onIssue)
-        val withTiles = resolvePatternTiles(withImages, patterns, source, codec, onIssue)
-        return resolveFilterImages(withTiles, filters, source, codec, onIssue)
+        val loads = ImageLoads(source, codec)
+        val withImages = resolveImages(doc, images, loads, onIssue)
+        val withTiles = resolvePatternTiles(withImages, patterns, loads, onIssue)
+        return resolveFilterImages(withTiles, filters, loads, onIssue)
     }
 }
 
@@ -131,18 +132,17 @@ private fun isRasterFeImage(primitive: FilterPrimitive): Boolean =
  * Resolve the document's own `<image>` nodes in [images] order, writing
  * each decoded reference into [doc] by node id.
  */
-private suspend inline fun resolveImages(
+private suspend fun resolveImages(
     doc: SvgDocument,
     images: List<PendingImage>,
-    source: AssetSource,
-    codec: ImageCodec,
-    noinline onIssue: (SvgIssue) -> Unit,
+    loads: ImageLoads,
+    onIssue: (SvgIssue) -> Unit,
 ): SvgDocument {
     var out = doc
     for (entry in images) {
         val href = entry.href
         val decoded =
-            loadImage(href, source, codec) { problem ->
+            loads.resolve(href) { problem ->
                 onIssue(SvgIssue(Severity.Warning, "image href '$href' $problem; leaving unresolved", null))
             } ?: continue
         out =
@@ -165,16 +165,15 @@ private suspend inline fun resolveImages(
  * using the [SvgPattern.Tile] lens, the only path that can mutate tile
  * content through the normal document rewrite API.
  */
-private suspend inline fun resolvePatternTiles(
+private suspend fun resolvePatternTiles(
     doc: SvgDocument,
     patterns: List<SvgPattern>,
-    source: AssetSource,
-    codec: ImageCodec,
-    noinline onIssue: (SvgIssue) -> Unit,
+    loads: ImageLoads,
+    onIssue: (SvgIssue) -> Unit,
 ): SvgDocument {
     var out = doc
     for (pattern in patterns) {
-        val resolvedTile = resolveTileImages(pattern.tile, source, codec, onIssue)
+        val resolvedTile = resolveTileImages(pattern.tile, loads, onIssue)
         if (resolvedTile !== pattern.tile) {
             out = out.setAttrInternal(pattern.nodeId, SvgPattern.Tile, resolvedTile)
         }
@@ -187,16 +186,15 @@ private suspend inline fun resolvePatternTiles(
  * values inside SvgFilter (not container children), so the resolved list is
  * written back whole via the [SvgFilter.Primitives] lens, as pattern tiles are.
  */
-private suspend inline fun resolveFilterImages(
+private suspend fun resolveFilterImages(
     doc: SvgDocument,
     filters: List<SvgFilter>,
-    source: AssetSource,
-    codec: ImageCodec,
-    noinline onIssue: (SvgIssue) -> Unit,
+    loads: ImageLoads,
+    onIssue: (SvgIssue) -> Unit,
 ): SvgDocument {
     var out = doc
     for (filter in filters) {
-        val resolved = resolveFeImagePrimitives(filter.primitives, source, codec, onIssue)
+        val resolved = resolveFeImagePrimitives(filter.primitives, loads, onIssue)
         if (resolved !== filter.primitives) {
             out = out.setAttrInternal(filter.nodeId, SvgFilter.Primitives, resolved)
         }
@@ -206,15 +204,14 @@ private suspend inline fun resolveFilterImages(
 
 /**
  * Resolve every raster (non-`#fragment`) [FilterPrimitive.Image] in
- * [primitives] through [source]/[codec]. Failures warn
+ * [primitives] through [loads]. Failures warn
  * via [onIssue] and leave the primitive [ImageRef.Unresolved] (the
  * projection disables it). Returns the input list reference-equal when
  * nothing resolved.
  */
 private suspend fun resolveFeImagePrimitives(
     primitives: ImmutableList<FilterPrimitive>,
-    source: AssetSource,
-    codec: ImageCodec,
+    loads: ImageLoads,
     onIssue: (SvgIssue) -> Unit,
 ): ImmutableList<FilterPrimitive> {
     var changed = false
@@ -229,7 +226,7 @@ private suspend fun resolveFeImagePrimitives(
             }
             val href = primitive.href
             val decoded =
-                loadImage(href, source, codec) { problem ->
+                loads.resolve(href) { problem ->
                     onIssue(SvgIssue(Severity.Warning, "feImage href '$href' $problem; primitive disabled", null))
                 } ?: return@map primitive
             changed = true
@@ -258,14 +255,13 @@ private suspend fun resolveFeImagePrimitives(
  */
 private suspend fun resolveTileImages(
     nodes: ImmutableList<SvgNode>,
-    source: AssetSource,
-    codec: ImageCodec,
+    loads: ImageLoads,
     onIssue: (SvgIssue) -> Unit,
 ): ImmutableList<SvgNode> {
     var changed = false
     val result =
         nodes.map { node ->
-            val resolved = resolveTileNode(node, source, codec, onIssue)
+            val resolved = resolveTileNode(node, loads, onIssue)
             if (resolved !== node) {
                 changed = true
             }
@@ -291,17 +287,16 @@ private suspend fun resolveTileImages(
  */
 private suspend fun resolveTileNode(
     node: SvgNode,
-    source: AssetSource,
-    codec: ImageCodec,
+    loads: ImageLoads,
     onIssue: (SvgIssue) -> Unit,
 ): SvgNode =
     when (node) {
         is SvgImage -> {
-            resolveTileImage(node, source, codec, onIssue)
+            resolveTileImage(node, loads, onIssue)
         }
 
         is SvgContainer -> {
-            val resolvedChildren = resolveTileImages(node.children, source, codec, onIssue)
+            val resolvedChildren = resolveTileImages(node.children, loads, onIssue)
             if (resolvedChildren !== node.children) {
                 node.withChildren(resolvedChildren)
             } else {
@@ -334,8 +329,7 @@ private suspend fun resolveTileNode(
  */
 private suspend fun resolveTileImage(
     node: SvgImage,
-    source: AssetSource,
-    codec: ImageCodec,
+    loads: ImageLoads,
     onIssue: (SvgIssue) -> Unit,
 ): SvgImage {
     val href =
@@ -344,7 +338,7 @@ private suspend fun resolveTileImage(
             is ImageRef.Unresolved -> ref.href
         }
     val decoded =
-        loadImage(href, source, codec) { problem ->
+        loads.resolve(href) { problem ->
             onIssue(SvgIssue(Severity.Warning, "image href '$href' $problem; leaving unresolved", null))
         } ?: return node
     return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize))

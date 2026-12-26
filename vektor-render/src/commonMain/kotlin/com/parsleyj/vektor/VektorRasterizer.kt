@@ -59,7 +59,9 @@ import com.parsleyj.vektor.render.internal.outbound.LoadFailures
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
 import com.parsleyj.vektor.render.internal.outbound.encodeImage
+import com.parsleyj.vektor.render.internal.outbound.isPictureReductionIssue
 import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives
+import com.parsleyj.vektor.render.internal.outbound.reportReducedPictures
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
@@ -134,7 +136,7 @@ public open class VektorRasterizer internal constructor(
      *   cached, so the next call tries again.
      * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
      * @param onIssue receiver for runtime [SvgIssue]s (unresolved
-     *   references, undecodable images, …). Defaults to dropping them. Still fires
+     *   references, undecodable or reduced images, …). Defaults to dropping them. Still fires
      *   live as each issue is emitted; the same issues are also collected into the
      *   returned [RasterizeResult.issues]. For an observable channel see
      *   [com.parsleyj.vektor.compose.rememberSvgIssues].
@@ -194,12 +196,15 @@ public open class VektorRasterizer internal constructor(
                         assetResolver,
                         fontResolver,
                         onIssue = { issue ->
-                            failures.noteNested()
+                            if (!isPictureReductionIssue(issue)) {
+                                failures.noteNested()
+                            }
                             collector.report(issue)
                         },
                     )
                 val loaded =
                     loadAssets(document, failures.watch(assetResolver), failures.watch(imageDecoder ?: svgDecoder), collector::report)
+                reportReducedPictures(loaded, collector::report)
                 val store =
                     if (failures.hasAny) {
                         null
@@ -451,7 +456,7 @@ public open class VektorRasterizer internal constructor(
      * [PreparedSvg.dependsOnFontResolver] reports whether that happened. Text in
      * [document] itself resolves fonts at draw time ([PreparedSvg.draw]). Font
      * misses inside a nested SVG are not reported (the inner rasterize's issues
-     * are dropped, except the warning for an image whose loading threw).
+     * are dropped, except warnings for oversized pictures and asset loads that threw).
      *
      * Also the seam where the platform's silent filter degradation is surfaced:
      * [reportDroppedEffectPrimitives] names any filter primitive the
@@ -468,6 +473,7 @@ public open class VektorRasterizer internal constructor(
     ): PreparedSvg {
         val decoder = svgAwareDecoder(this, DefaultImageDecoder, resolver, fontResolver, onIssue)
         val loaded = loadAssets(document, resolver, decoder, onIssue)
+        reportReducedPictures(loaded, onIssue)
         val tree = RenderKoin.projectDocument(loaded, treeProjector, onIssue, store = null)
         return PreparedSvg(this, loaded.root.viewBox, tree, loaded, dependsOnFontResolver = decoder.decodedSvg)
     }

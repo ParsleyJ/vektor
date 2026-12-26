@@ -26,7 +26,10 @@ private val orientationTurns: List<ImageTurn> =
 internal data class ImageTurn(
     val isMirrored: Boolean,
     val clockwiseDegrees: Int,
-)
+) {
+    internal val swapsWidthAndHeight: Boolean
+        get() = clockwiseDegrees == QUARTER_TURN || clockwiseDegrees == THREE_QUARTER_TURN
+}
 
 /**
  * The turn that the EXIF [orientation] of a picture asks for, or `null` when it is shown as

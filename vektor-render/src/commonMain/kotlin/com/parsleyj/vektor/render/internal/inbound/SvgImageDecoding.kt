@@ -28,8 +28,8 @@ import kotlin.concurrent.Volatile
  * chain; [ResolveNestedSvg] refuses repeats and over-deep chains. The inner
  * rasterize re-enters through a new decoder carrying the grown set.
  *
- * [onIssue] gets the warning for each image inside a nested SVG whose
- * loading threw; the nested document's other issues are dropped.
+ * [onIssue] gets warnings for reductions and loads that threw inside a nested
+ * SVG; the document's other issues are dropped.
  *
  * SVGZ (gzip) payloads are not decoded — no cross-platform inflater is
  * available in this tier (documented limitation; the fixtures stay
