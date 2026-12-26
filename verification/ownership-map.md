@@ -359,6 +359,7 @@ Every production field-level `var`, mutable collection, lock or cache outside a 
 | `ComposeCanvasRenderer` (`render/internal/outbound/ComposeCanvasRenderer.kt:87`) | `textLock` (68, file-level) | lock | shared | Process-wide |
 | `SvgAwareImageDecoder` (`render/internal/inbound/SvgImageDecoding.kt:38`) | `decodedSvg` (52-54, `@Volatile`), `nestedRasterizer` (56) | vars | scratch (Q7) | One outer load |
 | `PathTranslator` (`render/internal/outbound/PathTranslator.kt:42`) | `cache` (43) | cache | scratch | One draw pass |
+| `LineMeasurer` (`render/internal/outbound/TextMeasure.kt:89`) | `kept` (92), `halfLineGaps` (93) | cache | scratch | One draw pass |
 | In `render/internal/outbound/`: `FamilyList` (`FontMatching.kt:21`), `GroupExtent` (`TextLayoutHorizontal.kt:138`), `PenAccumulator` (`TextLayoutHorizontal.kt:229`), `VerticalPenAccumulator` (`TextLayoutVertical.kt:85`), `GlyphWalker` (`TextPathLayout.kt:161`) | pens, cursors, lists | vars + lists | scratch | Per layout |
 | `IssueCollector` (`VektorRasterizer.kt:680`) | `collected` (683) | list | scratch | Per `rasterize` |
 | `LoadFailures` (`render/internal/outbound/LoadFailures.kt:16`) | `noted` (17), `reported` (18) | vars | scratch | One load; for a nested SVG the document cache keeps it as part of the key's resolver |

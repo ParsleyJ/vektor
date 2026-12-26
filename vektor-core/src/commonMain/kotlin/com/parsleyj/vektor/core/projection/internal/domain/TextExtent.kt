@@ -1,115 +1,367 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
+import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLengthGroup
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.TextPathPlacement
+import com.parsleyj.vektor.core.style.AlignmentBaseline
+import com.parsleyj.vektor.core.style.Direction
+import com.parsleyj.vektor.core.style.DominantBaseline
+import com.parsleyj.vektor.core.style.LengthAdjust
+import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.WritingMode
+import kotlin.math.PI
 import kotlin.math.abs
 
-/** Half the height of the box around a line, in font sizes: one for the glyphs, one to spare. */
-private const val LINE_REACH_EM: Float = 2f
+/** How far the layer box reaches past the pen and the baseline, in font sizes: one for the letter, one to spare. */
+private const val LAYER_REACH_EM: Float = 2f
+
+/** The em box of a letter above and below its baseline, in font sizes. */
+private const val ASCENT_EM: Float = 1f
+private const val DESCENT_EM: Float = 0.3f
+
+/** The width of an "i" or a space, in font sizes: negative spacing takes such letters furthest back. */
+private const val NARROW_LETTER_EM: Float = 0.25f
+
+/** The baselines that the edges of the em box don't give, in font sizes above the alphabetic one. */
+private const val HANGING_EM: Float = 0.8f
+private const val MATHEMATICAL_EM: Float = 0.5f
+private const val MIDDLE_EM: Float = 0.25f
+
+private const val RADIANS_PER_DEGREE: Float = (PI / 180.0).toFloat()
 
 private val NOTHING: Rect = Rect(0f, 0f, 0f, 0f)
 
+/** The two boxes of [estimatedTextBounds], in the space of the text. */
+internal data class TextBounds(
+    /** Meant to hold everything that is painted, and often much larger; [estimatedTextBounds] has the exceptions. */
+    val layer: Rect,
+    /** The best guess at the em boxes of the letters; `null` when there are none. */
+    val geometry: Rect?,
+)
+
 /**
- * A deliberately GENEROUS glyph-less estimate of a [TextLike]'s extent. Core
- * cannot measure (R5); used only where some box is structurally required:
- * container bounds unions and the group-alpha saveLayer rect, where an
- * overestimate is safe and an underestimate clips glyphs.
+ * The boxes of a text with these [runs]. Core cannot measure letters (R5), so both boxes count each as one
+ * font size wide; they follow the pen as the renderer does with measured letters.
  *
- * Every glyph counts as one font size wide. A line reaches that far to both
- * sides of its start, whatever its `text-anchor` and direction are.
+ * [TextBounds.layer] is for places where a box too large costs nothing and one too small cuts letters off. It
+ * is [TextLike.localBounds], which the bounds of a container and so the layer of a group with opacity, blend
+ * mode, mask or filter add up, and which viewport culling, the intrinsic bounds of a document, the debug
+ * overlay, input targets and the region of a link read. It counts every move as one to either side of the
+ * start of its line.
+ *
+ * [TextBounds.geometry] is for places that measure the text. It is [geometryBox], which bounding-box units and
+ * reference boxes of clip paths, masks and filters use, for the text itself and for a group around it, as do
+ * the boxes of slots and hit tests.
+ *
+ * Text on a path takes the box of the whole path, moved out by the size of the letters and their `dy`. Many
+ * letters wider than one font size can be larger than either box, and so can letters that `textLength` stretches
+ * after negative spacing or a new `x` has made their own length small.
  */
 internal fun estimatedTextBounds(
     anchor: Point,
     runs: List<ResolvedTextRun>,
     lengthGroups: List<TextLengthGroup> = emptyList(),
     writingMode: WritingMode = WritingMode.HORIZONTAL_TB,
-): Rect {
-    val extent =
-        TextExtent(
-            anchor = anchor,
-            vertical = writingMode != WritingMode.HORIZONTAL_TB,
-            stretch = lengthGroups.maxOfOrNull { group -> group.targetLength } ?: 0f,
-        )
-    for (run in runs) {
-        extent.add(run)
+): TextBounds {
+    val isVertical = writingMode != WritingMode.HORIZONTAL_TB
+    // Vertical text has no textLength.
+    val groups =
+        if (isVertical || lengthGroups.isEmpty()) {
+            emptyList()
+        } else {
+            measured(lengthGroups, anchor.x, runs)
+        }
+    val extent = TextExtent(anchor, isVertical)
+    runs.forEachIndexed { i, run ->
+        val group = run.groupIn(groups)
+        extent.add(run, stretch = group?.stretch, gap = group?.gapAfter(i) ?: 0f)
     }
-    return extent.box()
+    return extent.bounds()
+}
+
+/** [TextBounds.geometry] of this text: what bounding-box units, slots and hit tests measure. */
+internal fun TextLike.geometryBox(): Rect? = estimatedTextBounds(anchor, runs, lengthGroups, writingMode).geometry
+
+/** The [groups] with the natural length of their [runs] on a line from [start]. */
+private fun measured(
+    groups: List<TextLengthGroup>,
+    start: Float,
+    runs: List<ResolvedTextRun>,
+): List<LengthGroup> {
+    val measured = groups.map(::LengthGroup)
+    var pen = start
+    runs.forEachIndexed { i, run ->
+        pen = (run.x ?: pen) + run.dx
+        val end = pen + run.letters(isVertical = false).advance
+        run.groupIn(measured)?.add(i, from = pen, to = end)
+        pen = end
+    }
+    return measured
+}
+
+/** The runs under one `textLength`, and what it does to them. */
+private class LengthGroup(
+    private val spec: TextLengthGroup,
+) {
+    private var start: Float? = null
+    private var natural = 0f
+    private var count = 0
+    private var last = -1
+
+    /** How much wider each letter gets; `null` when it keeps its width. */
+    val stretch: Float?
+        get() =
+            when (spec.adjust) {
+                LengthAdjust.SPACING -> {
+                    null
+                }
+
+                LengthAdjust.SPACING_AND_GLYPHS -> {
+                    if (natural > 0f) {
+                        spec.targetLength / natural
+                    } else {
+                        null
+                    }
+                }
+            }
+
+    /** The run at [index] is in this group and takes the pen from [from] to [to]. */
+    fun add(
+        index: Int,
+        from: Float,
+        to: Float,
+    ) {
+        val first = start ?: from
+        start = first
+        natural = to - first
+        count++
+        last = index
+    }
+
+    /** The space added after the run at [index]. */
+    fun gapAfter(index: Int): Float =
+        when (spec.adjust) {
+            LengthAdjust.SPACING -> {
+                if (index == last) {
+                    0f
+                } else {
+                    (spec.targetLength - natural) / (count - 1)
+                }
+            }
+
+            LengthAdjust.SPACING_AND_GLYPHS -> {
+                0f
+            }
+        }
+}
+
+private fun ResolvedTextRun.groupIn(groups: List<LengthGroup>): LengthGroup? = lengthGroup?.let(groups::getOrNull)
+
+/**
+ * The letters of a run along the line, from its start: their boxes go from [from] to [to], and the pen moves
+ * on by [advance], which includes the spacing after the last one. They take up [length] at most.
+ */
+private data class Letters(
+    val from: Float,
+    val to: Float,
+    val advance: Float,
+    val length: Float,
+)
+
+/**
+ * Where the letters of this run stand. As in the renderer, the pen never ends before the start of the run,
+ * although negative spacing takes the letters there: back from the start, or on from it when they are read
+ * from right to left. In vertical text that holds for each letter, so none goes back. A word space takes the
+ * place of the letter spacing.
+ */
+private fun ResolvedTextRun.letters(isVertical: Boolean): Letters {
+    val fontSize = style.fontSize
+    var from = 0f
+    var to = 0f
+    var pen = 0f
+    var narrowPen = 0f
+    var length = 0f
+    for (char in content) {
+        from = minOf(from, narrowPen)
+        to = maxOf(to, pen + fontSize)
+        val own =
+            if (char == ' ' && style.wordSpacing != 0f) {
+                style.wordSpacing
+            } else {
+                style.letterSpacing
+            }
+        val spacing =
+            if (isVertical) {
+                own.coerceAtLeast(-NARROW_LETTER_EM * fontSize)
+            } else {
+                own
+            }
+        pen += fontSize + spacing
+        narrowPen += NARROW_LETTER_EM * fontSize + spacing
+        length += fontSize + abs(spacing)
+    }
+    val advance = pen.coerceAtLeast(0f)
+    return when (style.direction) {
+        Direction.LTR -> Letters(from, to, advance, length)
+        Direction.RTL -> Letters(0f, maxOf(to, fontSize - narrowPen), advance, length)
+    }
 }
 
 /**
- * Follows the pen from run to run and collects one box for each stretch of text
- * on one line. "Along" is the direction of writing, "across" the other axis.
+ * Follows the pen from run to run. "Along" is the direction of writing, "across" the other axis. The runs from
+ * one position along the line to the next are a chunk, which `text-anchor` moves as a whole.
  */
 private class TextExtent(
     anchor: Point,
-    private val vertical: Boolean,
-    private val stretch: Float,
+    private val isVertical: Boolean,
 ) {
-    private var start = along(anchor.x, anchor.y)
+    private var pen = along(anchor.x, anchor.y)
     private var line = across(anchor.x, anchor.y)
-    private var length = stretch
-    private var reach = 0f
-    private var finished = NOTHING
+    private var chunk: TextChunk? = null
+    private var path: PathText? = null
+    private var layer = NOTHING
+    private var geometry = NOTHING
 
-    /** The last path text ran on and its box: each character can be a run of its own. */
-    private var path: TextPathPlacement? = null
-    private var pathBox: Rect? = null
-
-    fun add(run: ResolvedTextRun) {
-        val fontSize = run.style.fontSize
-        val placement = run.textPath
-        if (placement != null) {
-            addOnPath(placement, LINE_REACH_EM * fontSize)
-            return
-        }
-        val newLine = (across(run.x, run.y) ?: line) + across(run.dx, run.dy)
-        val newStart = along(run.x, run.y)
-        if (newLine != line || newStart != null) {
-            finished = finished.union(lineBox())
-            reach = 0f
-            line = newLine
-        }
-        if (newStart != null) {
-            start = newStart
-            length = stretch
-        }
-        val spacing = run.style.letterSpacing.coerceAtLeast(0f) + run.style.wordSpacing.coerceAtLeast(0f)
-        length += run.content.length * (fontSize + spacing) + abs(along(run.dx, run.dy))
-        reach = maxOf(reach, LINE_REACH_EM * fontSize, fontSize + abs(run.baselineShift))
-    }
-
-    fun box(): Rect = finished.union(lineBox())
-
-    private fun addOnPath(
-        placement: TextPathPlacement,
-        reach: Float,
-    ) {
-        if (placement !== path) {
-            path = placement
-            pathBox = pathTightBounds(placement.path)?.let { bounds -> placement.pathTransform.apply(bounds) }
-        }
-        val box = pathBox ?: return
-        finished = finished.union(Rect(box.x - reach, box.y - reach, box.width + 2f * reach, box.height + 2f * reach))
-    }
-
-    private fun lineBox(): Rect =
-        if (vertical) {
-            Rect(line - reach, start - length, 2f * reach, 2f * length)
+    /** The em box around the line, in font sizes. A vertical line goes through its middle. */
+    private val ascentEm =
+        if (isVertical) {
+            (ASCENT_EM + DESCENT_EM) / 2f
         } else {
-            Rect(start - length, line - reach, 2f * length, 2f * reach)
+            ASCENT_EM
+        }
+    private val descentEm = ASCENT_EM + DESCENT_EM - ascentEm
+
+    fun add(
+        run: ResolvedTextRun,
+        stretch: Float?,
+        gap: Float,
+    ) {
+        val scale = stretch ?: 1f
+        val position = along(run.x, run.y)
+        val move = along(run.dx, run.dy)
+        pen = position ?: pen
+        val open = chunk
+        val current =
+            if (open == null || position != null) {
+                finishChunk()
+                TextChunk(start = pen, first = pen + move, style = run.style)
+            } else {
+                open
+            }
+        chunk = current
+        pen += move
+        line = (across(run.x, run.y) ?: line) + across(run.dx, run.dy)
+        val letters = run.letters(isVertical)
+        val placement = run.textPath
+        // Vertical text does not follow a path.
+        if (placement != null && !isVertical) {
+            addToPath(run, placement)
+        } else if (run.content.isNotEmpty()) {
+            addToLine(current, run, letters, stretch)
+        }
+        current.length += abs(move) + letters.length * abs(scale) + abs(gap)
+        current.end = pen + letters.advance * scale
+        pen = current.end + gap
+    }
+
+    fun bounds(): TextBounds {
+        finishChunk()
+        return TextBounds(
+            layer = layer.union(geometry),
+            geometry =
+                if (geometry.isEmpty) {
+                    null
+                } else {
+                    geometry
+                },
+        )
+    }
+
+    private fun addToLine(
+        chunk: TextChunk,
+        run: ResolvedTextRun,
+        letters: Letters,
+        stretch: Float?,
+    ) {
+        val fontSize = run.style.fontSize
+        val scale = stretch ?: 1f
+        val baseline =
+            if (isVertical) {
+                line
+            } else {
+                line - run.baselineShift + run.style.baselineEm() * fontSize
+            }
+        val upright =
+            box(
+                from = pen + letters.from * scale,
+                to = pen + letters.to * scale,
+                top = baseline - ascentEm * fontSize,
+                bottom = baseline + descentEm * fontSize,
+            )
+        val turn = Affine.rotate((run.rotate ?: 0f) * RADIANS_PER_DEGREE, along(pen, baseline), across(pen, baseline))
+        chunk.letters = chunk.letters.union(turn.apply(upright))
+        // Among narrow letters, which stretch more than estimated, a wide one gets that much wider.
+        val widest = stretch?.let { maxOf(1f, abs(it) / NARROW_LETTER_EM) } ?: 1f
+        // Letter spacing also moves the letter itself away from the pen.
+        chunk.reach = maxOf(chunk.reach, LAYER_REACH_EM * fontSize * widest + abs(run.style.letterSpacing))
+        chunk.top = minOf(chunk.top, baseline - chunk.reach)
+        chunk.bottom = maxOf(chunk.bottom, baseline + chunk.reach)
+    }
+
+    private fun addToPath(
+        run: ResolvedTextRun,
+        placement: TextPathPlacement,
+    ) {
+        val open = path
+        val current =
+            if (open == null || open.placement !== placement) {
+                PathText(placement)
+            } else {
+                open
+            }
+        path = current
+        current.away += run.dy
+        val box = current.box ?: return
+        val fontSize = run.style.fontSize
+        val away = abs(current.away)
+        geometry = geometry.union(ShapeGeometry.outset(box, fontSize + away))
+        layer = layer.union(ShapeGeometry.outset(box, LAYER_REACH_EM * fontSize + abs(run.style.letterSpacing) + away))
+    }
+
+    private fun finishChunk() {
+        val done = chunk ?: return
+        val shift = done.anchorShift(isVertical)
+        geometry = geometry.union(Affine.translate(along(shift, 0f), across(shift, 0f)).apply(done.letters))
+        val reach = done.length + done.reach
+        if (done.top < done.bottom) {
+            layer = layer.union(box(done.start - reach, done.start + reach, done.top, done.bottom))
+        }
+    }
+
+    private fun box(
+        from: Float,
+        to: Float,
+        top: Float,
+        bottom: Float,
+    ): Rect =
+        if (isVertical) {
+            Rect(top, from, bottom - top, to - from)
+        } else {
+            Rect(from, top, to - from, bottom - top)
         }
 
     private fun <T> along(
         x: T,
         y: T,
     ): T =
-        if (vertical) {
+        if (isVertical) {
             y
         } else {
             x
@@ -119,9 +371,102 @@ private class TextExtent(
         x: T,
         y: T,
     ): T =
-        if (vertical) {
+        if (isVertical) {
             x
         } else {
             y
         }
 }
+
+/** A chunk that begins at [start] and whose first run, moved from there, begins at [first] with [style]. */
+private class TextChunk(
+    val start: Float,
+    private val first: Float,
+    private val style: ResolvedTextStyle,
+) {
+    /** Where the last run ends. */
+    var end: Float = first
+
+    /** How far the pen gets from [start] at most, to either side. */
+    var length: Float = 0f
+
+    /** What the layer adds around the pen, the same on both axes: a letter can turn. */
+    var reach: Float = 0f
+    var top: Float = Float.POSITIVE_INFINITY
+    var bottom: Float = Float.NEGATIVE_INFINITY
+
+    /** The em boxes of the letters, before `text-anchor` moves them. */
+    var letters: Rect = NOTHING
+
+    fun anchorShift(isVertical: Boolean): Float {
+        val runsBack = !isVertical && style.direction == Direction.RTL
+        val endsAtStart =
+            when (style.textAnchor) {
+                TextAnchor.START -> runsBack
+                TextAnchor.MIDDLE -> return (first - end) / 2f
+                TextAnchor.END -> !runsBack
+            }
+        return if (endsAtStart) {
+            first - end
+        } else {
+            0f
+        }
+    }
+}
+
+/** The text of one `<textPath>`: [away] is how far its `dy` have moved the letters from the path. */
+private class PathText(
+    val placement: TextPathPlacement,
+) {
+    val box: Rect? = pathTightBounds(placement.path)?.let(placement.pathTransform::apply)
+    var away: Float = 0f
+}
+
+/** How far below the pen the alphabetic baseline goes to put the chosen one there, in font sizes. */
+private fun ResolvedTextStyle.baselineEm(): Float =
+    when (alignmentBaseline) {
+        AlignmentBaseline.BASELINE -> dominantBaselineEm()
+
+        AlignmentBaseline.ALPHABETIC -> 0f
+
+        AlignmentBaseline.BEFORE_EDGE,
+        AlignmentBaseline.TEXT_BEFORE_EDGE,
+        -> ASCENT_EM
+
+        AlignmentBaseline.AFTER_EDGE,
+        AlignmentBaseline.TEXT_AFTER_EDGE,
+        AlignmentBaseline.IDEOGRAPHIC,
+        -> -DESCENT_EM
+
+        AlignmentBaseline.MIDDLE -> MIDDLE_EM
+
+        AlignmentBaseline.CENTRAL -> (ASCENT_EM - DESCENT_EM) / 2f
+
+        AlignmentBaseline.HANGING -> HANGING_EM
+
+        AlignmentBaseline.MATHEMATICAL -> MATHEMATICAL_EM
+    }
+
+private fun ResolvedTextStyle.dominantBaselineEm(): Float =
+    when (dominantBaseline) {
+        DominantBaseline.AUTO,
+        DominantBaseline.ALPHABETIC,
+        DominantBaseline.USE_SCRIPT,
+        DominantBaseline.NO_CHANGE,
+        DominantBaseline.RESET_SIZE,
+        -> 0f
+
+        DominantBaseline.TEXT_BEFORE_EDGE -> ASCENT_EM
+
+        DominantBaseline.TEXT_AFTER_EDGE,
+        DominantBaseline.IDEOGRAPHIC,
+        -> -DESCENT_EM
+
+        DominantBaseline.MIDDLE -> MIDDLE_EM
+
+        DominantBaseline.CENTRAL -> (ASCENT_EM - DESCENT_EM) / 2f
+
+        DominantBaseline.HANGING -> HANGING_EM
+
+        DominantBaseline.MATHEMATICAL -> MATHEMATICAL_EM
+    }

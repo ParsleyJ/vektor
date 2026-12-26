@@ -18,7 +18,10 @@ import com.parsleyj.vektor.core.projection.TextLike
  * Text hit-testing is therefore coarser than shape hit-testing today: core
  * cannot measure glyphs (R5), so a `<text>` with only PART of its content
  * wrapped in an inline `<a>` reports the WHOLE element's bounds as the
- * activatable region, not just the linked run's glyphs. Per-run/per-glyph
+ * activatable region, not just the linked run's glyphs. Inside [bounds] a
+ * tap activates the link only on the estimated box of the text's letters,
+ * where the text is hit
+ * ([hitTest][com.parsleyj.vektor.core.projection.hitTest]). Per-run/per-glyph
  * precision is a known follow-up (a render-side re-measurement, mirroring
  * how [TextLike]'s own bounds are documented as re-measurable at draw
  * time), not addressed here.
@@ -27,7 +30,7 @@ import com.parsleyj.vektor.core.projection.TextLike
  * [bounds] into canvas pixels.
  *
  * @property href the hyperlink target, after `xlink:href` fallback.
- * @property bounds the node-local AABB the activation region covers.
+ * @property bounds the node-local AABB that holds the activation region.
  * @property ctm the absolute transform placing [bounds] in canvas space.
  */
 @Immutable

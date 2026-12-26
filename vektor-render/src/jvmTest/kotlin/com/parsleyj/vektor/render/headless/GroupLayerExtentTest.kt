@@ -14,11 +14,13 @@ import kotlin.test.assertTrue
 class GroupLayerExtentTest {
     @Test
     fun `a group layer cuts nothing off`() {
-        for (entry in CONTENTS) {
-            val plain = draw(entry.value)
-            assertTrue(plain.any { pixel -> pixel != Color.White }, "${entry.key} draws something")
-            assertEquals(plain, draw("""<g style="isolation:isolate">${entry.value}</g>"""), entry.key)
-        }
+        val cut =
+            CONTENTS.filter { entry ->
+                val plain = draw(entry.value)
+                assertTrue(plain.any { pixel -> pixel != Color.White }, "${entry.key} draws something")
+                plain != draw("""<g style="isolation:isolate">${entry.value}</g>""")
+            }
+        assertEquals(emptySet(), cut.keys)
     }
 
     private fun draw(content: String): List<Color> {
@@ -46,6 +48,39 @@ private val CONTENTS =
         "letter-spacing" to """<text x="4" y="8" font-size="8" letter-spacing="50">ABC</text>""",
         "word-spacing" to """<text x="4" y="8" font-size="8" word-spacing="90">A B</text>""",
         "textLength" to """<text x="4" y="8" font-size="8" textLength="110">ABC</text>""",
+        "textLength on two pieces of a line" to
+            """<text x="4" y="8" font-size="8" rotate="0"><tspan textLength="60">AB</tspan><tspan textLength="55">CD</tspan></text>""",
+        "rotate" to """<text x="100" y="60" font-size="60" rotate="180">MW</text>""",
+        "rotate at the end" to """<text x="127" y="64" font-size="40" rotate="180" text-anchor="end">M</text>""",
+        "rotate and textLength" to
+            """<text x="40" y="12" font-size="16" rotate="90" textLength="130" lengthAdjust="spacingAndGlyphs">M</text>""",
+        "a wide letter between narrow ones, turned and stretched" to
+            """<text x="64" y="120" font-size="8" rotate="-90" textLength="100" lengthAdjust="spacingAndGlyphs">Wiiiii</text>""",
+        "vertical with negative letter-spacing from right to left" to
+            """<text x="100" y="60" font-size="8" writing-mode="tb" direction="rtl" letter-spacing="-40">H</text>""",
+        "vertical with negative letter-spacing from right to left, turned" to
+            """<text x="60" y="80" font-size="8" writing-mode="tb" direction="rtl" letter-spacing="-40" rotate="-90">H</text>""",
+        "stretched letters" to
+            """<text x="4" y="60" font-size="8" font-style="italic" textLength="100" lengthAdjust="spacingAndGlyphs">f</text>""",
+        "negative letter-spacing" to """<text x="120" y="36" font-size="12" letter-spacing="-28">IIIII</text>""",
+        "negative word-spacing" to """<text x="120" y="36" font-size="12" word-spacing="-60">I I I</text>""",
+        "negative letter-spacing at the end" to
+            """<text x="120" y="36" font-size="12" letter-spacing="-28" text-anchor="end">IIIII</text>""",
+        "negative letter-spacing from right to left" to
+            """<text x="4" y="36" font-size="12" letter-spacing="-28" direction="rtl">IIIII</text>""",
+        "text-anchor end" to """<text x="124" y="60" font-size="16" text-anchor="end">WWWWWWW</text>""",
+        "text-anchor end over two lines" to
+            """<text x="124" y="20" font-size="8" text-anchor="end">One<tspan y="60">Two and three</tspan></text>""",
+        "right to left" to """<text x="124" y="60" font-size="16" direction="rtl">WWWWWWW</text>""",
+        "vertical with rotate and spacing" to
+            """<text x="64" y="20" font-size="16" writing-mode="tb" rotate="90" letter-spacing="20">WWW</text>""",
+        "vertical at the end" to """<text x="64" y="124" font-size="16" writing-mode="tb" text-anchor="end">WWWWWWW</text>""",
+        "vertical along a path" to
+            """<path id="q" d="M0 0H1" fill="none"/><text x="100" y="40" font-size="16" writing-mode="tb"><textPath href="#q">WWW</textPath></text>""",
+        "a path and dy" to
+            """<path id="r" d="M4 10H120" fill="none"/><text font-size="8"><textPath href="#r">A<tspan dy="60">B</tspan><tspan dy="40">C</tspan></textPath></text>""",
+        "text after a path" to
+            """<path id="s" d="M4 10H120" fill="none"/><text font-size="8"><textPath href="#s"><tspan dy="90">A</tspan></textPath>After</text>""",
         "one line far outside" to
             """<text x="4" y="8" font-size="8">One<tspan x="3e38">Far</tspan><tspan x="-3e38">Far</tspan><tspan x="4" y="40">Two</tspan></text>""",
         "shapes far outside" to

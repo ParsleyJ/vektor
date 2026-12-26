@@ -39,7 +39,8 @@ public fun List<Renderable>.hitTest(point: Point): NodeId? =
  *   ignored, so a point inside a masked area still hits.
  * - A [Container]'s clip gates its whole subtree. Its viewport rectangle does not, because the
  *   painter never clips to it.
- * - Text hits on the glyph-less [TextLike.localBounds]: it does not measure glyphs.
+ * - Text hits on the estimated box of its letters, which is smaller than [TextLike.localBounds]:
+ *   it does not measure glyphs.
  */
 public fun List<Renderable>.hitTestAll(point: Point): List<NodeId> {
     val hits = mutableListOf<NodeId>()

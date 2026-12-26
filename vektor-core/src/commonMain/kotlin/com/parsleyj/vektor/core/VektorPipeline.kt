@@ -123,8 +123,8 @@ public open class VektorPipeline internal constructor(
      * stroke-aware bounds from this pipeline's [renderTree], mapped through
      * the projected nodes' CTMs. Projection runs without slots or viewport culling.
      *
-     * [TextLike] nodes contribute a glyph-less estimate only: core cannot measure
-     * glyphs, so the bounds may under-report text extents.
+     * [TextLike] nodes contribute their glyph-less [TextLike.localBounds]: core cannot
+     * measure glyphs, so the bounds of a document with text are usually too large.
      *
      * @param document The document to project and measure.
      * @param maxCreatedElements The limit that the document is drawn with; see [DEFAULT_MAX_CREATED_ELEMENTS].
