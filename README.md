@@ -266,6 +266,7 @@ SMIL animation (`<animate>`, …), `<script>`, `<foreignObject>` (use slots inst
 variable fonts, system-font lookup by family name and `@font-face` / web
 (downloadable) fonts — supply a `FontResolver` for named families instead —
 ICC color profiles, `<cursor>`, external stylesheet files,
+percentages in stroke lengths, `rem`, `ch` and viewport units such as `vw`,
 filter primitives outside the set above (dropped at parse time with an Info
 issue).
 

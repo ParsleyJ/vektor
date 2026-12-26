@@ -38,7 +38,7 @@ internal fun <N : SvgNode, V> SvgDocument.setAttrInternal(
         } else {
             lazy { svgIdIndexOf(newRoot) }
         }
-    return SvgDocument(newRoot, parentOf, childIndexOf, svgIds)
+    return SvgDocument(newRoot, parentOf, childIndexOf, svgIds, holdsNodeTwice)
 }
 
 /** Resolves an SVG `id="..."` string to its [NodeId], throwing when absent. */

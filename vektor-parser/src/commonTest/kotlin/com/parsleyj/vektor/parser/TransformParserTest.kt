@@ -200,27 +200,19 @@ class TransformParserTest {
         assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate(10)   \t\n "))
     }
 
-    // ---- CharCursor-base characterization pins ----------------------
-    //
-    // These lock the shared-cursor primitives (skipWsp / atEnd / consume) and
-    // the transform-side forks (longest-run readNumber, doubled-comma error)
-    // across the behaviour-preserving extraction of CharCursor. They must stay
-    // green and mirror the path-side pins where the policies deliberately fork.
+    // ---- packed arguments ---------------------------------------------------
 
     @Test
-    fun `a packed signed token inside args is one invalid token`() {
-        // The transform readNumber takes the LONGEST charset run, so "10-20"
-        // scans as a single token that fails toFloatOrNull — the whole
-        // attribute is invalid. This is the grammar FORK from the path parser,
-        // where "10-20" splits into two numbers.
-        assertNull(parseSvgTransform("translate(10-20)"))
+    fun `packed signs start arguments except inside exponents`() {
+        assertEquals(Affine.translate(10f, -20f), parseSvgTransform("translate(10-20)"))
+        assertEquals(Affine.translate(0.1f, 20f), parseSvgTransform("translate(1e-1+2E+1)"))
+        assertAffineEquals(Affine.rotate(radians(45f), -10f, -10f), parseSvgTransform("rotate(45-10-10)"))
     }
 
     @Test
-    fun `a doubled-dot packed token inside args is one invalid token`() {
-        // Same longest-run rule: "1.5.5" is one token (not 1.5 then .5 as the
-        // path parser splits it) and fails validation.
-        assertNull(parseSvgTransform("translate(1.5.5)"))
+    fun `packed decimals split at the second dot`() {
+        assertEquals(Affine.translate(1.5f, 0.5f), parseSvgTransform("translate(1.5.5)"))
+        assertEquals(Affine.translate(0.5f, 0.5f), parseSvgTransform("matrix(1 0 0 1 .5.5)"))
     }
 
     private fun assertAffineEquals(

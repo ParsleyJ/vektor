@@ -242,7 +242,9 @@ internal object ShapeProjection {
      *   element opacity is GROUP alpha and multiplies the
      *   FILTERED result, so it must not contaminate the paint alphas the
      *   filter reads as SourceGraphic — `EffectWrapping` then hoists
-     *   [PathLike.opacity] onto the effect wrapper for the render seam.
+     *   [PathLike.opacity] onto the effect wrapper for the render seam;
+     * - markers force the carry too: element opacity covers them together with
+     *   the shape, so `EffectWrapping` moves it onto the group of both.
      *
      * When a stroke is present, [bounds] is outset (via
      * [ShapeGeometry.strokeBounds]) by `stroke.width / 2` so the returned
@@ -279,7 +281,7 @@ internal object ShapeProjection {
         val fill = PaintProjection.projectFill(style, scope.doc, bounds, scope.onIssue, scope.visited)
         val stroke = PaintProjection.projectStroke(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.parentCtm)
         val fillPaints = hasFillPaint(fill)
-        val composite = elementOpacity < 1f && (style.filter != null || (fillPaints && stroke != null))
+        val composite = elementOpacity < 1f && (style.filter != null || style.hasMarkers || (fillPaints && stroke != null))
         return PathLike(
             nodeId = node.nodeId,
             ctm = pivotedCtm(style, node.transform, scope.rootViewBox),

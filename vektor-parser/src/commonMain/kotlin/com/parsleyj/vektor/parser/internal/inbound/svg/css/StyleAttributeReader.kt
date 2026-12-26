@@ -10,9 +10,11 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.CSS_URL_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ClipRefParse
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.INHERIT_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.NONE_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.isBasicShapeClip
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseLengthInUserUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgAlignmentBaseline
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgBaselineShift
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgBasicShapeClip
@@ -24,6 +26,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDirectio
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDisplay
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDominantBaseline
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFillRule
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontFamily
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontKerning
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontSize
@@ -38,7 +41,6 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLineCap
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLineJoin
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgMaskType
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgMixBlendMode
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumber
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOverflow
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPaint
@@ -84,12 +86,12 @@ internal class StyleAttributeReader(
         listOf(
             paintProp("fill") { s, v -> s.copy(fill = v) },
             paintProp("stroke") { s, v -> s.copy(stroke = v) },
-            styleProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseSvgNumber),
+            fontRelativeProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseLengthInUserUnits),
             styleProp("stroke-linecap", { s, v -> s.copy(strokeLineCap = v) }, ::parseSvgLineCap),
             styleProp("stroke-linejoin", { s, v -> s.copy(strokeLineJoin = v) }, ::parseSvgLineJoin),
-            styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgNumber),
-            styleProp("stroke-dasharray", { s, v -> s.copy(strokeDashArray = v) }, ::parseSvgDashArray),
-            styleProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseSvgNumber),
+            styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgFloat),
+            fontRelativeProp("stroke-dasharray", { s, v -> s.copy(strokeDashArray = v) }, ::parseSvgDashArray),
+            fontRelativeProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseLengthInUserUnits),
             styleProp("fill-opacity", { s, v -> s.copy(fillOpacity = v) }, ::parseSvgOpacity),
             styleProp("stroke-opacity", { s, v -> s.copy(strokeOpacity = v) }, ::parseSvgOpacity),
             styleProp("opacity", { s, v -> s.copy(opacity = v) }, ::parseSvgOpacity),
@@ -107,7 +109,7 @@ internal class StyleAttributeReader(
             styleProp("mask-type", { s, v -> s.copy(maskType = v) }, ::parseSvgMaskType),
             styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
             styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
-            styleProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
+            fontRelativeProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
             styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),
             styleProp("font-style", { s, v -> s.copy(fontStyle = v) }, ::parseSvgFontStyle),
             styleProp("font-stretch", { s, v -> s.copy(fontStretch = v) }, ::parseSvgFontStretch),
@@ -115,9 +117,9 @@ internal class StyleAttributeReader(
             styleProp("font-kerning", { s, v -> s.copy(fontKerning = v) }, ::parseSvgFontKerning),
             styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
             styleProp("text-decoration", { s, v -> s.copy(textDecoration = v) }, ::parseSvgTextDecoration),
-            styleProp("letter-spacing", { s, v -> s.copy(letterSpacing = v) }, ::parseSvgLetterSpacing),
-            styleProp("word-spacing", { s, v -> s.copy(wordSpacing = v) }, ::parseSvgWordSpacing),
-            styleProp("baseline-shift", { s, v -> s.copy(baselineShift = v) }, ::parseSvgBaselineShift),
+            fontRelativeProp("letter-spacing", { s, v -> s.copy(letterSpacing = v) }, ::parseSvgLetterSpacing),
+            fontRelativeProp("word-spacing", { s, v -> s.copy(wordSpacing = v) }, ::parseSvgWordSpacing),
+            fontRelativeProp("baseline-shift", { s, v -> s.copy(baselineShift = v) }, ::parseSvgBaselineShift),
             // mix-blend-mode + isolation are CSS-only (cssOnly = true): present in
             // the by-name map for `style=""`/CSS, but skipped by
             // readPresentationOnly so a bare attribute never sets them.
@@ -161,7 +163,7 @@ internal class StyleAttributeReader(
             urlRefProp("marker-end") { s, v -> s.copy(markerEnd = v) },
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
             styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
-            styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
+            fontRelativeProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
             // vector-effect: normal presentation attribute (NOT cssOnly).
             styleProp("vector-effect", { s, v -> s.copy(vectorEffect = v) }, ::parseSvgVectorEffect),
             // viewport-fill / viewport-fill-opacity: normal presentation
@@ -178,17 +180,18 @@ internal class StyleAttributeReader(
      * Fold the `style=""` [declarations] of the current element onto the
      * [presentation] style, which they **override** (CSS: a `style`
      * attribute outranks a presentation attribute), and report those that
-     * have no effect. [tag] is as in [DeclarationFolder].
+     * have no effect. [tag] and [sizes] are as in [DeclarationFolder].
      */
     internal fun readInlineOnto(
         presentation: Style,
         declarations: List<StyleDeclaration>,
         tag: String?,
+        sizes: FontSizes = FontSizes(),
     ): Style {
         if (declarations.isEmpty()) {
             return presentation
         }
-        val folder = DeclarationFolder(presentation, tag, this)
+        val folder = DeclarationFolder(presentation, tag, this, sizes)
         for (declaration in declarations) {
             folder.fold(declaration, warn)
         }
@@ -200,7 +203,7 @@ internal class StyleAttributeReader(
      * into a [Style] — no `style=""` folding. The two style surfaces are
      * read separately because they have distinct cascade priority.
      */
-    internal fun readPresentationOnly(): Style {
+    internal fun readPresentationOnly(sizes: FontSizes = FontSizes()): Style {
         var style = Style()
         for (handler in styleHandlers) {
             // CSS-only properties (mix-blend-mode, isolation) have no
@@ -211,7 +214,7 @@ internal class StyleAttributeReader(
                 continue
             }
             val raw = attribute(handler.cssName) ?: continue
-            when (val value = handler.read(raw)) {
+            when (val value = handler.read(raw, sizes)) {
                 is DeclaredValue.StyleChange -> {
                     style = value.applyTo(style)
                 }
@@ -244,12 +247,14 @@ internal class StyleAttributeReader(
     internal fun readDeclaredValue(
         property: String,
         value: String,
-    ): DeclaredValue = lookupStyleHandler(property)?.read?.invoke(value) ?: readNodeLevelValue(property, value)
+        sizes: FontSizes,
+    ): DeclaredValue = lookupStyleHandler(property)?.read?.invoke(value, sizes) ?: readNodeLevelValue(property, value, sizes)
 
     /**
-     * Reads the values of a single presentation property. The caller words
-     * the warning for an unreadable one, so one handler serves presentation
-     * attributes and declarations.
+     * Reads the values of a single presentation property, whose lengths can
+     * need the font sizes of the element. The caller words the warning for an
+     * unreadable one, so one handler serves presentation attributes and
+     * declarations.
      */
     internal class StyleDeclHandler(
         internal val cssName: String,
@@ -263,7 +268,7 @@ internal class StyleAttributeReader(
          * them normally. Defaults to `false` (a normal presentation property).
          */
         internal val cssOnly: Boolean = false,
-        internal val read: (value: String) -> DeclaredValue.OfStyle,
+        internal val read: (value: String, sizes: FontSizes) -> DeclaredValue.OfStyle,
     )
 
     /**
@@ -277,18 +282,33 @@ internal class StyleAttributeReader(
         parse: (String) -> T?,
         cssOnly: Boolean = false,
         clearingKeyword: String? = null,
-    ) = StyleDeclHandler(cssName, cssOnly) { value ->
-        if (clearsProperty(value) || (clearingKeyword != null && value.trim() == clearingKeyword)) {
+    ) = StyleDeclHandler(cssName, cssOnly) { value, _ ->
+        if (value.trim() == clearingKeyword) {
             changeWith(set, null)
         } else {
-            val parsed = parse(value)
-            if (parsed == null) {
-                DeclaredValue.Unreadable()
-            } else {
-                changeWith(set, parsed)
-            }
+            readWith(parse, value, set)
         }
     }
+
+    /** A [styleProp] whose lengths can be measured with the font sizes of the element. */
+    private fun <T> fontRelativeProp(
+        cssName: String,
+        set: (Style, T?) -> Style,
+        parse: (String, FontSizes) -> T?,
+    ) = StyleDeclHandler(cssName) { value, sizes ->
+        readWith({ parse(it, sizes) }, value, set)
+    }
+
+    private fun <T> readWith(
+        parse: (String) -> T?,
+        value: String,
+        set: (Style, T?) -> Style,
+    ): DeclaredValue.OfStyle =
+        if (clearsProperty(value)) {
+            changeWith(set, null)
+        } else {
+            parse(value)?.let { changeWith(set, it) } ?: DeclaredValue.Unreadable()
+        }
 
     /**
      * The `fill`/`stroke` paint handler — like [styleProp], but a `url(#id)`
@@ -298,7 +318,7 @@ internal class StyleAttributeReader(
     private fun paintProp(
         cssName: String,
         set: (Style, Paint?) -> Style,
-    ) = StyleDeclHandler(cssName) { value ->
+    ) = StyleDeclHandler(cssName) { value, _ ->
         if (clearsProperty(value)) {
             changeWith(set, null)
         } else {
@@ -324,7 +344,7 @@ internal class StyleAttributeReader(
     private fun urlRefProp(
         cssName: String,
         set: (Style, String?) -> Style,
-    ) = StyleDeclHandler(cssName) { value ->
+    ) = StyleDeclHandler(cssName) { value, _ ->
         if (clearsProperty(value)) {
             changeWith(set, null)
         } else {
@@ -357,7 +377,7 @@ internal class StyleAttributeReader(
      * normal last-wins cascade (the longhands are registered after this handler).
      */
     private fun markerShorthandProp(cssName: String) =
-        StyleDeclHandler(cssName) { value ->
+        StyleDeclHandler(cssName) { value, _ ->
             if (clearsProperty(value)) {
                 DeclaredValue.StyleChange { it.copy(markerStart = null, markerMid = null, markerEnd = null) }
             } else {
@@ -394,7 +414,7 @@ internal class StyleAttributeReader(
     private fun clipPathProp(
         cssName: String,
         set: (Style, ClipPathValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { value ->
+    ) = StyleDeclHandler(cssName) { value, _ ->
         if (clearsProperty(value)) {
             changeWith(set, null)
         } else if (isBasicShapeClip(value)) {
@@ -438,7 +458,7 @@ internal class StyleAttributeReader(
     private fun maskProp(
         cssName: String,
         set: (Style, MaskValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { value ->
+    ) = StyleDeclHandler(cssName) { value, _ ->
         if (clearsProperty(value)) {
             changeWith(set, null)
         } else {
@@ -478,7 +498,7 @@ internal class StyleAttributeReader(
     private fun filterProp(
         cssName: String,
         set: (Style, FilterValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { value ->
+    ) = StyleDeclHandler(cssName) { value, sizes ->
         if (clearsProperty(value)) {
             changeWith(set, null)
         } else if (value.trim().startsWith(CSS_URL_PREFIX)) {
@@ -499,7 +519,7 @@ internal class StyleAttributeReader(
             changeWith(set, null)
         } else {
             var detail: String? = null
-            val primitives = parseCssFilterFunctions(value) { detail = it }
+            val primitives = parseCssFilterFunctions(value, sizes) { detail = it }
             if (primitives == null) {
                 DeclaredValue.Unreadable(unreadableReason(value, detail))
             } else {

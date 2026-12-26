@@ -203,11 +203,14 @@
 # Scores 100; floor 98 (MARGIN 1).
 "shapes/rect/simple-case.svg" = 98
 "shapes/rect/with-child.svg" = 98
+"shapes/rect/mm-values.svg" = 98
 "shapes/rect/missing-width-attribute-processing.svg" = 98
 "shapes/rect/missing-height-attribute-processing.svg" = 98
 "shapes/rect/negative-width-attribute-processing.svg" = 98
 "shapes/rect/negative-height-attribute-processing.svg" = 98
 "shapes/rect/zero-width-attribute-processing.svg" = 98
+"shapes/rect/em-values.svg" = 98
+"shapes/rect/ex-values.svg" = 98
 "shapes/rect/zero-height-attribute-processing.svg" = 98
 "shapes/rect/zero-rx-attribute-resolving.svg" = 98
 "shapes/rect/zero-ry-attribute-resolving.svg" = 98
@@ -217,12 +220,9 @@
 # rect — "fail" sentinels (unresolvable length units)
 # ---------------------------------------------------------------------------
 
-# Scores 26–49: physical / font-relative / viewport-relative units not
-# implemented (mm, ch, em, ex, q, rem, vw, vh, vmin, vmax).
-"shapes/rect/mm-values.svg" = "fail"
+# Scores 26–69: units that are not implemented
+# (ch, q, rem, vw, vh, vmin, vmax).
 "shapes/rect/ch-values.svg" = "fail"
-"shapes/rect/em-values.svg" = "fail"
-"shapes/rect/ex-values.svg" = "fail"
 "shapes/rect/q-values.svg" = "fail"
 "shapes/rect/rem-values.svg" = "fail"
 "shapes/rect/vw-and-vh-values.svg" = "fail"
@@ -460,9 +460,11 @@
 # units land (13/16-era). Tier-1 floor 92 (MARGIN 2, [90,95) bucket).
 "painting/stroke-dasharray/em-units.svg" = 92
 
-# Score ≈ 90-94: physical/percent units treated as 0 → solid stroke, near-match.
+# Score 99.95; floor 98 (MARGIN 1).
+"painting/stroke-dasharray/mm-units.svg" = 98
+
+# Score ≈ 90-94: percentages are not supported → solid stroke, near-match.
 # Skip rather than "fail" so the 90-threshold sentinel does not fire.
-"painting/stroke-dasharray/mm-units.svg" = "skip"
 "painting/stroke-dasharray/percent-units.svg" = "skip"
 
 # ---------------------------------------------------------------------------
@@ -472,6 +474,7 @@
 # Score 99.96; Tier-1 floor 98 (MARGIN 1).
 "painting/stroke-dashoffset/default.svg" = 98
 "painting/stroke-dashoffset/em-units.svg" = 98
+"painting/stroke-dashoffset/mm-units.svg" = 98
 "painting/stroke-dashoffset/negative-value.svg" = 98
 "painting/stroke-dashoffset/px-units.svg" = 98
 
@@ -481,10 +484,6 @@
 
 # Score ≈ 88: percent units not implemented; low enough for "fail" sentinel.
 "painting/stroke-dashoffset/percent-units.svg" = "fail"
-
-# Score 92.61: mm unit parsed as 0, giving wrong dashoffset → near-match.
-# Skip rather than "fail" so the 90-threshold sentinel does not fire.
-"painting/stroke-dashoffset/mm-units.svg" = "skip"
 
 # ---------------------------------------------------------------------------
 # painting/stroke-opacity — graduated
@@ -598,11 +597,11 @@
 #   stroke-invalid.svg     94.86  [90,95) → floor 92
 #   trailing-data.svg      94.86  [90,95) → floor 92
 #   stroke.svg             94.97  [90,95) → floor 92  (CONFIRMED: green-writer value correct)
-#   fill-markers-stroke    95.24  [95,99) → floor 93
-#   stroke-markers-fill    95.25  [95,99) → floor 93
-#   stroke-markers         95.25  [95,99) → floor 93
-#   markers.svg            95.92  [95,99) → floor 93
-#   markers-stroke         95.98  [95,99) → floor 93
+#   fill-markers-stroke    99.99  [99,100] → floor 98  (probed 2026-12-24)
+#   stroke-markers-fill    99.99  [99,100] → floor 98  (probed 2026-12-24)
+#   stroke-markers        100.00  [99,100] → floor 98  (probed 2026-12-24)
+#   markers.svg            99.99  [99,100] → floor 98  (probed 2026-12-24)
+#   markers-stroke         99.99  [99,100] → floor 98  (probed 2026-12-24)
 
 # Tier-2 floor 88 (MARGIN 2, [90,95) bucket): text fixtures — text fill renders,
 # stroke-order on text has no visible effect (text-stroke unimplemented).
@@ -619,13 +618,12 @@
 "painting/paint-order/trailing-data.svg" = 92
 "painting/paint-order/stroke.svg" = 92
 
-# Tier-1 floor 93 (MARGIN 2, [95,99) bucket): marker fixtures scoring 95.24–95.98;
-# explicit "markers" keyword in paint-order; path fill/stroke geometry correct.
-"painting/paint-order/fill-markers-stroke.svg" = 93
-"painting/paint-order/stroke-markers-fill.svg" = 93
-"painting/paint-order/stroke-markers.svg" = 93
-"painting/paint-order/markers.svg" = 93
-"painting/paint-order/markers-stroke.svg" = 93
+# Tier-1 floor 98 (MARGIN 1, [99,100] bucket): explicit "markers" keyword in paint-order.
+"painting/paint-order/markers.svg" = 98
+"painting/paint-order/markers-stroke.svg" = 98
+"painting/paint-order/fill-markers-stroke.svg" = 98
+"painting/paint-order/stroke-markers-fill.svg" = 98
+"painting/paint-order/stroke-markers.svg" = 98
 
 # --- painting/overflow (PAI-8 #183) — all fixtures are <marker>-based; deferred to PAI-9 ---
 #
@@ -1713,6 +1711,8 @@
 "paint-servers/pattern/transform-and-patternTransform.svg" = 96
 # patternUnits=objectBoundingBox-with-percent: 99.43421 → floor 98.
 "paint-servers/pattern/patternUnits=objectBoundingBox-with-percent.svg" = 98
+# patternUnits=userSpaceOnUse-with-percent: live 96.03 → floor 94
+"paint-servers/pattern/patternUnits=userSpaceOnUse-with-percent.svg" = 94
 
 # Graduated by fixing double-bbox-translate in projectTileChildren contentCtm.
 # patternContentUnits=objectBoundingBox: 98.99517 → floor 96 (MARGIN 2, [95,99) bucket).
@@ -1734,8 +1734,6 @@
 # Remaining "fail" sentinels: scored < 90 — not yet passing.
 # tiny-pattern-upscaled: 1×1 tile scaled up; scored < 90.
 "paint-servers/pattern/tiny-pattern-upscaled.svg" = "fail"
-# patternUnits=userSpaceOnUse-with-percent: percent units on pattern attributes; scored < 90.
-"paint-servers/pattern/patternUnits=userSpaceOnUse-with-percent.svg" = "fail"
 # overflow=visible: tile content bleeds outside tile bounds; scored < 90.
 "paint-servers/pattern/overflow=visible.svg" = "fail"
 
@@ -2695,8 +2693,6 @@
 #
 # Unit gaps:
 #   blur-function-two-values.svg     (live 84.11 — two-value stdDeviation x≠y not supported; <85 → defer)
-#   drop-shadow-function-em-values.svg (live 88.51 — em length units not resolved at CSS filter parse time)
-# em and two-value blur filter-function length units are not resolved at parse time (no layout context).
 #
 # one-invalid-url-in-list.svg (live 86.61): below the "clearly high" threshold for
 # auto-graduation of invalid-in-list sentinels; defer.
@@ -3844,7 +3840,7 @@
 
 # filters/filter-functions — untriaged backlog
 "filters/filter-functions/blur-function-two-values.svg" = "skip"
-"filters/filter-functions/drop-shadow-function-em-values.svg" = "skip"
+"filters/filter-functions/drop-shadow-function-em-values.svg" = 98
 "filters/filter-functions/grayscale-and-opacity.svg" = "skip"
 "filters/filter-functions/nested-filters.svg" = "skip"
 "filters/filter-functions/one-invalid-url-in-list.svg" = "skip"

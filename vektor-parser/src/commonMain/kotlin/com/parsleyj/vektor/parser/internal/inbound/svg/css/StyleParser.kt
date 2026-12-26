@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.internal.domain.GeometryUpdate
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColor
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
@@ -45,7 +46,8 @@ internal sealed interface DeclaredValue {
  *
  * Carries no opinion about whether [property] is a known name or [value] is
  * well-formed. The [value] is read when an element first asks for it, and then
- * kept: a rule can match thousands of elements, and its value can be long.
+ * kept: a rule can match thousands of elements, and its value can be long. Only a
+ * value measured with the font sizes of the element is read for each of them.
  *
  * [followsDataUri] is `true` when a data URI that is not closed properly was cut before this
  * declaration, which can then be a piece of its payload: no warning may quote it.
@@ -60,9 +62,24 @@ internal data class StyleDeclaration(
     private var color: Parsed<Color>? = null
     private var opacity: Parsed<Float>? = null
 
-    /** What the [value] says for an element that has a [Style]; [reader] knows the [property]. */
-    internal fun valueBy(reader: StyleAttributeReader): DeclaredValue =
-        declared ?: reader.readDeclaredValue(property, value).also { declared = it }
+    /** What the [value] says for an element that has a [Style] and these font [sizes]; [reader] knows the [property]. */
+    internal fun valueBy(
+        reader: StyleAttributeReader,
+        sizes: FontSizes,
+    ): DeclaredValue {
+        declared?.let { return it }
+        var isMeasured = false
+        val asked =
+            FontSizes(
+                ofElement = { sizes.own.also { isMeasured = true } },
+                ofParent = { sizes.inherited.also { isMeasured = true } },
+            )
+        val read = reader.readDeclaredValue(property, value, asked)
+        if (!isMeasured) {
+            declared = read
+        }
+        return read
+    }
 
     /** The [value] as a colour, for an element without a [Style]; `null` when it is none. */
     internal fun readColor(): Color? = (color ?: Parsed(parseSvgColor(value)).also { color = it }).value

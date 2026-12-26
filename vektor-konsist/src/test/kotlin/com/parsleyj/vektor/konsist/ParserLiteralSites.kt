@@ -28,7 +28,7 @@ internal const val PARSER_DOMAIN_PATH: String =
 
 private const val DOMAIN_KEY_PREFIX: String = "domain/"
 
-private val attributeReaders: Set<String> = setOf("readAttr", "readCoordAttr", "readLengthAttr", "warnIfNegative")
+private val attributeReaders: Set<String> = setOf("readAttr", "readCoordAttr", "readCoordListAttr", "readLengthAttr", "warnIfNegative")
 
 // Inline the wire name at direct XML reads; defaults, values and computed names are still checked.
 private val attributeFiles: Set<String> =
@@ -52,7 +52,7 @@ private val attributeFiles: Set<String> =
         "handlers/ViewportAttrs",
     )
 private val styleRows: Set<String> =
-    setOf("styleProp", "paintProp", "markerShorthandProp", "urlRefProp", "clipPathProp", "maskProp", "filterProp")
+    setOf("styleProp", "fontRelativeProp", "paintProp", "markerShorthandProp", "urlRefProp", "clipPathProp", "maskProp", "filterProp")
 
 private val decodingFiles: Set<String> =
     setOf(
@@ -89,7 +89,8 @@ private val branchSpellings: Map<String, Set<String>> =
         "handlers/FilterColorHandlers/parseFeComponentTransfer" to setOf("feFuncR", "feFuncG", "feFuncB", "feFuncA"),
         "handlers/FilterColorHandlers/parseTransferFunction" to setOf("identity", "table", "discrete", "linear", "gamma"),
         "handlers/FilterLightingHandlers/parseLightSource" to setOf("feDistantLight", "fePointLight", "feSpotLight"),
-        "coercion/FontCoercion/parseSvgFontSize" to setOf("xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large"),
+        "coercion/FontCoercion/parseSvgFontSize" to
+            setOf("xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "larger", "smaller"),
         "coercion/FontCoercion/parseSvgFontWeight" to setOf("normal", "bold", "bolder", "lighter"),
         "coercion/FontCoercion/parseSvgFontStyle" to setOf("oblique"),
         "coercion/MaskMarkerCoercion/parseSvgOrient" to setOf("auto", "auto-start-reverse"),
@@ -282,7 +283,7 @@ private fun isParserDataRow(
         }
 
         "coercion/NumberCoercion/LENGTH_UNITS" -> {
-            table.calleeExpression?.text == "listOf" && pair?.left == literal &&
+            table.calleeExpression?.text == "mapOf" && pair?.left == literal &&
                 pair.operationReference.text == "to" && pair.right?.text?.startsWith("LengthUnit.") == true
         }
 

@@ -98,10 +98,20 @@ the wrapper is an ordinary `<g>` target.
 - An `overflow: visible` delivered via a `<style>` CSS rule (not a bare
   attribute / inline `style=""`) is not seen — the same pre-cascade
   read limitation as the symbol path.
-- Percent resolution at parse time fixes the viewport reference but
-  keeps the 16px parse-time `font-size` for `em`/`ex` (the #234 trade);
-  font-relative shape coordinates stay out of scope.
+- Percentages and `em`/`ex` resolve at parse time, against the parent viewport
+  and the element's computed font size.
 - The XML-robustness tail of `structure/svg/` (ENTITY references,
   namespace prefixes, encoding, id validation) is parser
   infrastructure, tracked separately from #179 per the issue's scope
   note — explicit skips in `expected.toml` carry the live scores.
+
+## Amendment — 2026-12-24
+
+The decisions above are kept as written. The second known limitation no longer
+holds: an `overflow` that comes from a `<style>` rule is seen. The element's own
+attributes decide about the clip when the wrapper is built, and the author-CSS
+cascade decides again for each wrapper whose style a rule changes, adding or
+removing the middle group.
+
+That limitation also names the symbol path, which never had it: the clip of a
+`<symbol>` is made when its `<use>` is expanded, after the rules have been applied.

@@ -16,7 +16,7 @@ import kotlin.test.assertNull
  *
  * They exercise the internal coercion seam directly (same Gradle
  * module, so `internal` declarations are visible to `commonTest` —
- * the same pattern [StyleParserTest] uses for `parseSvgNumber`). Each
+ * the same pattern [StyleParserTest] uses for `parseLengthInUserUnits`). Each
  * test asserts the full [Length] (value + [LengthUnit]) so any drift in
  * the suffix table, its iteration order, or the numeric/fallback
  * branches is caught.
@@ -107,10 +107,8 @@ class AttributeCoercionLengthTest {
     }
 
     @Test
-    fun `whitespace between the number and the unit is tolerated`() {
-        // The matched-suffix branch re-trims after dropLast(suffix.length),
-        // so a space before the unit still parses.
-        assertEquals(Length(8f, LengthUnit.PT), parseSvgLength("8 pt"))
+    fun `whitespace between the number and the unit is not a length`() {
+        assertNull(parseSvgLength("8 pt"))
     }
 
     @Test

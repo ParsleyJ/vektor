@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
@@ -15,13 +14,13 @@ import kotlinx.collections.immutable.toPersistentList
 /**
  * Parse a `stroke-dasharray` value into its dash lengths.
  *
- * Grammar: floats separated by commas and/or whitespace, each permitted a
- * `px` suffix (delegated to [parseSvgNumber]). Semantics, per the
+ * Grammar: lengths separated by commas and/or whitespace, each read by
+ * [parseLengthInUserUnits]. Semantics, per the
  * minimal-bundle decision:
  * - `"none"` (and the empty/blank string) → an **empty list**, meaning the
  *   stroke is explicitly solid. This is a *valid* result, distinct from the
  *   `null` failure case.
- * - Any **negative** value, or any token that does not parse as a number,
+ * - Any **negative** value, or any token that does not parse as a length,
  *   invalidates the **whole** list → `null` (caller warns; attribute stays
  *   unset, so the cascade/initial value applies).
  * - **Odd** counts are KEPT as authored; the list is doubled when the
@@ -31,7 +30,10 @@ import kotlinx.collections.immutable.toPersistentList
  * @return the parsed dash lengths (possibly empty for solid), or `null`
  *   when any element is negative or unparseable.
  */
-internal fun parseSvgDashArray(raw: String): ImmutableList<Float>? {
+internal fun parseSvgDashArray(
+    raw: String,
+    sizes: FontSizes = FontSizes(),
+): ImmutableList<Float>? {
     val trimmed = raw.trim()
     if (trimmed.isEmpty() || trimmed.equals(NONE_KEYWORD, ignoreCase = true)) {
         return persistentListOf()
@@ -39,7 +41,7 @@ internal fun parseSvgDashArray(raw: String): ImmutableList<Float>? {
     val tokens = trimmed.split(LIST_SEPARATORS).filter { it.isNotEmpty() }
     val result = mutableListOf<Float>()
     for (token in tokens) {
-        val v = parseSvgNumber(token) ?: return null
+        val v = parseLengthInUserUnits(token, sizes) ?: return null
         if (v < 0f) {
             return null
         }

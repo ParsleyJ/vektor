@@ -3,6 +3,8 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.css
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.internal.domain.GeometryUpdate
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueFragment
 
 // CSS cascade (split from CssStyleSheet.kt): specificity, selector
@@ -85,7 +87,7 @@ private fun matches(
     context: ElementContext,
 ): Boolean =
     when (selector) {
-        is CssSelector.Compound -> matchesCompound(selector.compound, context.key, context.precedingSibling)
+        is CssSelector.Compound -> matchesCompound(selector.compound, context)
         is CssSelector.Complex -> matchesSteps(selector, context)
     }
 
@@ -101,15 +103,12 @@ private fun matchesSteps(
     selector: CssSelector.Complex,
     context: ElementContext,
 ): Boolean {
-    val ancestors = context.ancestors
     var step: CssSelector = selector
-    var element: ElementMatchKey? = context.key
-    var precedingSibling = context.precedingSibling
-    var parent = 0
+    var element: ElementContext? = context
     var descendantStep: CssSelector? = null
-    var descendantAncestor = 0
+    var descendantAncestor: ElementContext? = null
     while (true) {
-        if (element != null && matchesCompound(lastCompoundOf(step), element, precedingSibling)) {
+        if (element != null && matchesCompound(lastCompoundOf(step), element)) {
             val passed =
                 when (step) {
                     is CssSelector.Compound -> return true
@@ -118,26 +117,24 @@ private fun matchesSteps(
             step = passed.left
             when (passed.combinator) {
                 CssCombinator.AdjacentSibling -> {
-                    element = precedingSibling
+                    element = element.precedingSibling
                 }
 
                 CssCombinator.Child -> {
-                    element = ancestors.getOrNull(parent++)
+                    element = element.parent
                 }
 
                 CssCombinator.Descendant -> {
+                    element = element.parent
                     descendantStep = step
-                    descendantAncestor = parent
-                    element = ancestors.getOrNull(parent++)
+                    descendantAncestor = element
                 }
             }
         } else {
             step = descendantStep ?: return false
-            descendantAncestor++
-            element = ancestors.getOrNull(descendantAncestor) ?: return false
-            parent = descendantAncestor + 1
+            element = descendantAncestor?.parent ?: return false
+            descendantAncestor = element
         }
-        precedingSibling = null
     }
 }
 
@@ -150,16 +147,13 @@ private fun lastCompoundOf(selector: CssSelector): CssCompoundSelector =
 
 /**
  * Return `true` when all simple-selector [parts][CssCompoundSelector.parts]
- * in [compound] match the element described by [key].
- *
- * [precedingSibling] is needed for pseudo-class matching; that of an ancestor is
- * not known, and is `null`.
+ * in [compound] match [element].
  */
 private fun matchesCompound(
     compound: CssCompoundSelector,
-    key: ElementMatchKey,
-    precedingSibling: ElementMatchKey?,
+    element: ElementContext,
 ): Boolean {
+    val key = element.key
     for (part in compound.parts) {
         val partMatches =
             when (part) {
@@ -168,7 +162,7 @@ private fun matchesCompound(
                 is ClassSelector -> part.className in key.classes
                 is IdSelector -> part.id == key.svgId
                 is AttributeSelector -> key.rawAttributes[part.attr]?.let(part::matchesValue) == true
-                is PseudoClassSelector -> matchesPseudoClass(part, precedingSibling)
+                is PseudoClassSelector -> matchesPseudoClass(part, element)
             }
         if (!partMatches) {
             return false
@@ -178,7 +172,7 @@ private fun matchesCompound(
 }
 
 /**
- * Match a [PseudoClassSelector] against an element after [precedingSibling].
+ * Match a [PseudoClassSelector] against [element].
  *
  * Supported pseudo-classes:
  * - `:first-child` — the element has no preceding sibling.
@@ -187,10 +181,10 @@ private fun matchesCompound(
  */
 private fun matchesPseudoClass(
     selector: PseudoClassSelector,
-    precedingSibling: ElementMatchKey?,
+    element: ElementContext,
 ): Boolean =
     when (selector.name) {
-        "first-child" -> precedingSibling == null
+        "first-child" -> element.precedingSibling == null
         else -> false
     }
 
@@ -258,7 +252,12 @@ internal fun matchAndMerge(
     if (declarations.all { it.isInline && !isNodeLevelProperty(it.declaration.property, key.tag) }) {
         return null
     }
-    val folder = DeclarationFolder(key.presentationStyle, key.tag, reader)
+    val sizes =
+        FontSizes(
+            ofElement = { fontSizeOf(context, rules) },
+            ofParent = { context.parent?.let { fontSizeOf(it, rules) } ?: DEFAULT_FONT_SIZE },
+        )
+    val folder = DeclarationFolder(key.presentationStyle, key.tag, reader, sizes)
     for (cascaded in declarations) {
         val property = cascaded.declaration.property
         when {
@@ -276,12 +275,14 @@ internal fun matchAndMerge(
  * nothing.
  *
  * [tag] is the element's name, or `null` where the node-level properties cannot
- * be set: on a text run, and without the cascade that applies them.
+ * be set: on a text run, and without the cascade that applies them. [sizes] are
+ * the font sizes that its lengths are measured with.
  */
 internal class DeclarationFolder(
     private var style: Style,
     private val tag: String?,
     private val reader: StyleAttributeReader,
+    private val sizes: FontSizes,
 ) {
     private var transform: Affine? = null
     private val geometry = mutableMapOf<String, GeometryUpdate?>()
@@ -294,7 +295,7 @@ internal class DeclarationFolder(
         if (reader.lookupStyleHandler(property) == null && !isNodeLevelProperty(property, tag)) {
             warn("unknown style property '${issueFragment(property, declaration.followsDataUri)}'; skipped")
         } else {
-            when (val value = declaration.valueBy(reader)) {
+            when (val value = declaration.valueBy(reader, sizes)) {
                 is DeclaredValue.StyleChange -> style = value.applyTo(style)
                 is DeclaredValue.Transform -> transform = value.transform
                 is DeclaredValue.Geometry -> geometry[property] = value.update

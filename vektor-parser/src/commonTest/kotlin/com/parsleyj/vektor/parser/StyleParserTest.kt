@@ -5,12 +5,13 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PaintParse
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseLengthInUserUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDashArray
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFillRule
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLineCap
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLineJoin
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumber
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPaint
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
@@ -24,7 +25,7 @@ import kotlin.test.assertNull
 
 /**
  * Unit tests for the pure coercion functions in StyleParser.kt and
- * AttributeCoercion.kt: [parseStyleDeclarations], [parseSvgNumber],
+ * AttributeCoercion.kt: [parseStyleDeclarations], [parseLengthInUserUnits],
  * [parseSvgOpacity], [parseSvgDashArray], [parseSvgLineCap],
  * [parseSvgLineJoin], [parseSvgFillRule], and [parseSvgPaint].
  *
@@ -106,50 +107,50 @@ class StyleParserTest {
     }
 
     // =========================================================================
-    // parseSvgNumber
+    // parseLengthInUserUnits
     // =========================================================================
 
     @Test
     fun `bare integer is parsed to float`() {
-        val v = parseSvgNumber("3")
+        val v = parseLengthInUserUnits("3")
         assertNotNull(v)
         assertEquals(3f, v)
     }
 
     @Test
     fun `negative decimal is parsed correctly`() {
-        val v = parseSvgNumber("-1.5")
+        val v = parseLengthInUserUnits("-1.5")
         assertNotNull(v)
         assertEquals(-1.5f, v)
     }
 
     @Test
     fun `px suffix is stripped and the numeric part is returned`() {
-        val v = parseSvgNumber("3px")
+        val v = parseLengthInUserUnits("3px")
         assertNotNull(v)
         assertEquals(3f, v)
     }
 
     @Test
     fun `leading and trailing whitespace is tolerated`() {
-        val v = parseSvgNumber(" 2 ")
+        val v = parseLengthInUserUnits(" 2 ")
         assertNotNull(v)
         assertEquals(2f, v)
     }
 
     @Test
-    fun `em suffix returns null`() {
-        assertNull(parseSvgNumber("3em"))
+    fun `em suffix takes the font size`() {
+        assertEquals(60f, parseLengthInUserUnits("3em", FontSizes(ofElement = { 20f })))
     }
 
     @Test
     fun `percent suffix returns null`() {
-        assertNull(parseSvgNumber("50%"))
+        assertNull(parseLengthInUserUnits("50%"))
     }
 
     @Test
     fun `non-numeric string returns null`() {
-        assertNull(parseSvgNumber("abc"))
+        assertNull(parseLengthInUserUnits("abc"))
     }
 
     // =========================================================================

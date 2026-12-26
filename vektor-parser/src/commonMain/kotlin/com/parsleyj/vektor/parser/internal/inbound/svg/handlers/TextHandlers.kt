@@ -8,7 +8,6 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFirstNumber
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumberList
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
@@ -41,10 +40,10 @@ internal fun parseText(
     ctx: ParseContext,
     name: String,
 ): SvgText {
-    val xs = ctx.readAttr("x", ::parseSvgNumberList) ?: emptyList()
-    val ys = ctx.readAttr("y", ::parseSvgNumberList) ?: emptyList()
-    val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
-    val dys = ctx.readAttr("dy", ::parseSvgNumberList) ?: emptyList()
+    val xs = ctx.readCoordListAttr("x", ViewportAxis.HORIZONTAL)
+    val ys = ctx.readCoordListAttr("y", ViewportAxis.VERTICAL)
+    val dxs = ctx.readCoordListAttr("dx", ViewportAxis.HORIZONTAL)
+    val dys = ctx.readCoordListAttr("dy", ViewportAxis.VERTICAL)
     val rotate = ctx.readAttr("rotate", ::parseSvgNumberList) ?: emptyList()
     val textLength = ctx.readAttr("textLength", ::parseSvgLength)
     val lengthAdjust =
@@ -157,10 +156,10 @@ private fun parseChildRun(
     }
 
 private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
-    val xs = ctx.readAttr("x", ::parseSvgNumberList) ?: emptyList()
-    val ys = ctx.readAttr("y", ::parseSvgNumberList) ?: emptyList()
-    val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
-    val dys = ctx.readAttr("dy", ::parseSvgNumberList) ?: emptyList()
+    val xs = ctx.readCoordListAttr("x", ViewportAxis.HORIZONTAL)
+    val ys = ctx.readCoordListAttr("y", ViewportAxis.VERTICAL)
+    val dxs = ctx.readCoordListAttr("dx", ViewportAxis.HORIZONTAL)
+    val dys = ctx.readCoordListAttr("dy", ViewportAxis.VERTICAL)
     val rotate = ctx.readAttr("rotate", ::parseSvgNumberList) ?: emptyList()
     val textLength = ctx.readAttr("textLength", ::parseSvgLength)
     val lengthAdjust =
@@ -202,10 +201,10 @@ private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
  * in SVG 1.1 and they must NOT leak into the run list.
  */
 private fun parseTref(ctx: ParseContext): SvgTextRun.Tref {
-    val x = ctx.readAttr("x", ::parseSvgFirstNumber)
-    val y = ctx.readAttr("y", ::parseSvgFirstNumber)
-    val dx = ctx.readAttr("dx", ::parseSvgFirstNumber) ?: 0f
-    val dy = ctx.readAttr("dy", ::parseSvgFirstNumber) ?: 0f
+    val x = ctx.readCoordListAttr("x", ViewportAxis.HORIZONTAL).firstOrNull()
+    val y = ctx.readCoordListAttr("y", ViewportAxis.VERTICAL).firstOrNull()
+    val dx = ctx.readCoordListAttr("dx", ViewportAxis.HORIZONTAL).firstOrNull() ?: 0f
+    val dy = ctx.readCoordListAttr("dy", ViewportAxis.VERTICAL).firstOrNull() ?: 0f
     val style = ctx.readStyleAttrs()
     val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX) ?: ""
     if (!ctx.pull.selfClose) {

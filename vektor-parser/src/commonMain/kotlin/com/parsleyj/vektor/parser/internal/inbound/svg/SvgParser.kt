@@ -31,13 +31,11 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_L
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.SVG_ELEMENT
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CascadeResult
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CssRule
-import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementContext
-import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementMatchKey
-import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.matchAndMerge
 import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.ParseContext
 import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.parseSvg
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
+import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Parses an SVG source string into a [SvgDocument], accumulating
@@ -116,24 +114,7 @@ internal class SvgParser(
             advanceToFirstStart()
             parsedRoot = buildTree()
         }
-        val root = applyDataAttributes(ctx.dataAttrs, parsedRoot)
-        val styled =
-            if (ctx.css == CssPolicy.None) {
-                root
-            } else {
-                applyCssCascade(ctx, root)
-            }
-        // Conditional processing: prune <switch> groups and
-        // failing conditional elements AFTER the CSS cascade, BEFORE the document
-        // is built. Structural pass — unchanged subtrees are kept reference-equal (CoW).
-        val pruned =
-            applyConditionalProcessing(
-                conditionalAttrs = ctx.conditionalAttrs,
-                switchGroups = ctx.switchGroups,
-                systemLanguages = ctx.systemLanguages,
-                root = styled,
-            )
-        return finalize(Build.document(pruned))
+        return finalize(Build.document(finishTree(ctx, parsedRoot, ctx.cssRules)))
     }
 
     private fun advanceToFirstStart() {
@@ -170,7 +151,46 @@ internal class SvgParser(
 }
 
 /**
- * Apply the author CSS rules accumulated in [ctx] to every stylable node
+ * Run the steps between the tree build and the document on the [tile] of the
+ * `<pattern>` at the cursor. They are due before the pattern is built: later,
+ * its content is out of reach, since it is no part of the document's tree.
+ */
+internal fun finishTile(
+    ctx: ParseContext,
+    tile: List<SvgNode>,
+): List<SvgNode> =
+    if (tile.isEmpty()) {
+        tile
+    } else {
+        finishTree(ctx, Build.svg(viewBox = null, children = tile.toPersistentList()), ctx.rulesToTake()).children
+    }
+
+/** Write the `data-*` attributes and the winning [rules] onto [root], then prune what its conditional attributes rule out. */
+private fun finishTree(
+    ctx: ParseContext,
+    root: SvgSvg,
+    rules: List<CssRule>,
+): SvgSvg {
+    val withData = applyDataAttributes(ctx.dataAttrs, root)
+    val styled =
+        if (ctx.css == CssPolicy.None) {
+            withData
+        } else {
+            applyCssCascade(ctx, withData, rules)
+        }
+    // Conditional processing: prune <switch> groups and
+    // failing conditional elements AFTER the CSS cascade, BEFORE the document
+    // is built. Structural pass — unchanged subtrees are kept reference-equal (CoW).
+    return applyConditionalProcessing(
+        conditionalAttrs = ctx.conditionalAttrs,
+        switchGroups = ctx.switchGroups,
+        systemLanguages = ctx.systemLanguages,
+        root = styled,
+    )
+}
+
+/**
+ * Apply the author CSS [rules] to every stylable node
  * in [root], returning a rewritten tree.
  *
  * Non-[SvgStylable] nodes (accessibility nodes: `<title>`, `<desc>`,
@@ -185,39 +205,26 @@ internal class SvgParser(
  * - [CascadeResult.geometry] → per-shape geometry lenses via [applyCascadeUpdates]
  *   (the cascade already coerced each declaration to a typed [GeometryUpdate]).
  *
- * Walks the tree with structural context (ancestor stack + preceding-sibling
- * tracking) so that complex selectors (`>`, `+`, descendant, `:first-child`,
- * `[attr]`) can be evaluated correctly.
+ * What selectors see of a node, its position included, was recorded while its
+ * element was read ([ParseContext.elementContexts]).
  *
- * Returns [root] unchanged when both [ParseContext.cssRules] and
- * [ParseContext.matchKeys] are empty (no `<style>` blocks were parsed, or no
+ * Returns [root] unchanged when both [rules] and
+ * [ParseContext.elementContexts] are empty (no `<style>` blocks were parsed, or no
  * stylable elements were encountered). Unchanged nodes are kept as-is
  * (structural sharing / CoW invariant).
  */
 internal fun applyCssCascade(
     ctx: ParseContext,
     root: SvgSvg,
+    rules: List<CssRule>,
 ): SvgSvg {
-    val rules = ctx.cssRules
-    if (rules.isEmpty() && ctx.matchKeys.isEmpty()) {
+    if (rules.isEmpty() && ctx.elementContexts.isEmpty()) {
         return root
     }
 
     // Collect the full cascade updates in a first structural walk, then apply.
     val updates = mutableListOf<NodeCascadeUpdate>()
-    val warn: (String) -> Unit = { msg ->
-        ctx.recordIssue(Severity.Warning, msg, source = null)
-    }
-    collectCascadeUpdates(
-        node = root,
-        rules = rules,
-        matchKeys = ctx.matchKeys,
-        reader = ctx.styleReader,
-        warn = warn,
-        ancestors = emptyList(),
-        precedingSibling = null,
-        out = updates,
-    )
+    collectCascadeUpdates(ctx, root, rules, updates)
 
     if (updates.isEmpty()) {
         return root
@@ -226,66 +233,32 @@ internal fun applyCssCascade(
     return applyCascadeUpdates(root, updates)
 }
 
-/**
- * Walk [node] and all its descendants, building [ElementContext]s and
- * collecting cascade updates into [out].
- *
- * [ancestors] is the ancestor stack with the nearest ancestor first (the
- * parent's [ElementMatchKey] at index 0). [precedingSibling] is the
- * [ElementMatchKey] of the immediately preceding sibling, or `null` when
- * the node is the first child of its parent.
- *
- * A file-level private fun (not a local fun) per the house rule.
- */
+/** Walk [node] and all its descendants, collecting cascade updates into [out]. */
 private fun collectCascadeUpdates(
+    ctx: ParseContext,
     node: SvgNode,
     rules: List<CssRule>,
-    matchKeys: Map<NodeId, ElementMatchKey>,
-    reader: StyleAttributeReader,
-    warn: (String) -> Unit,
-    ancestors: List<ElementMatchKey>,
-    precedingSibling: ElementMatchKey?,
     out: MutableList<NodeCascadeUpdate>,
 ) {
     when (node) {
         is SvgContainer -> {
-            val key = collectStylableUpdates(node, rules, matchKeys, reader, warn, ancestors, precedingSibling, out)
-            // Recurse into children, tracking ancestor stack and preceding-sibling key.
-            val childAncestors =
-                if (key != null) {
-                    listOf(key) + ancestors
-                } else {
-                    ancestors
-                }
-            var prevSiblingKey: ElementMatchKey? = null
+            collectStylableUpdates(ctx, node, rules, out)
             for (child in node.children) {
-                collectCascadeUpdates(
-                    node = child,
-                    rules = rules,
-                    matchKeys = matchKeys,
-                    reader = reader,
-                    warn = warn,
-                    ancestors = childAncestors,
-                    precedingSibling = prevSiblingKey,
-                    out = out,
-                )
-                // Only nodes recorded in matchKeys (stylable CSS-active) advance the
-                // preceding-sibling pointer; non-stylable children keep prevSiblingKey.
-                prevSiblingKey = matchKeys[child.nodeId] ?: prevSiblingKey
+                collectCascadeUpdates(ctx, child, rules, out)
             }
         }
 
         is SvgGraphic -> {
-            collectStylableUpdates(node, rules, matchKeys, reader, warn, ancestors, precedingSibling, out)
+            collectStylableUpdates(ctx, node, rules, out)
         }
 
         is SvgUse -> {
-            collectStylableUpdates(node, rules, matchKeys, reader, warn, ancestors, precedingSibling, out)
+            collectStylableUpdates(ctx, node, rules, out)
         }
 
         // Non-stylable nodes (a11y, filter, gradients, pattern, solidColor, view)
         // have no Style for rules to change. Gradients, solidColor and filter
-        // primitives took theirs while they were read.
+        // primitives took theirs while they were read, as did pattern content.
         is SvgFilter,
         is SvgGradient,
         is SvgPattern,
@@ -301,27 +274,18 @@ private fun collectCascadeUpdates(
 }
 
 /**
- * Collect style/transform/geometry cascade updates for one [SvgStylable] node.
- * Returns the [ElementMatchKey] for [node] so container callers can use it as
- * the ancestor entry for their children; returns `null` when no key exists
- * (css=None path, or a node that was never recorded).
- *
- * A file-level private fun (not local) per the house rule; called by
- * [collectCascadeUpdates] for both containers and graphics/use leaves.
+ * Collect style/transform/geometry cascade updates for one [SvgStylable] node;
+ * none when it has no recorded context.
  */
 private fun collectStylableUpdates(
+    ctx: ParseContext,
     node: SvgStylable,
     rules: List<CssRule>,
-    matchKeys: Map<NodeId, ElementMatchKey>,
-    reader: StyleAttributeReader,
-    warn: (String) -> Unit,
-    ancestors: List<ElementMatchKey>,
-    precedingSibling: ElementMatchKey?,
     out: MutableList<NodeCascadeUpdate>,
-): ElementMatchKey? {
-    val key = matchKeys[node.nodeId] ?: return null
-    val context = ElementContext(key = key, ancestors = ancestors, precedingSibling = precedingSibling)
-    val result = matchAndMerge(rules = rules, context = context, reader = reader, warn = warn) ?: return key
+) {
+    val context = ctx.elementContexts[node.nodeId] ?: return
+    val result =
+        matchAndMerge(rules, context, ctx.styleReader) { msg -> ctx.recordIssue(Severity.Warning, msg, source = null) } ?: return
 
     // Style change (CoW: only add update when actually different).
     if (result.style != node.style) {
@@ -338,8 +302,6 @@ private fun collectStylableUpdates(
     if (result.geometry.isNotEmpty()) {
         out.add(NodeCascadeUpdate.GeometryChange(node.nodeId, result.geometry))
     }
-
-    return key
 }
 
 /**

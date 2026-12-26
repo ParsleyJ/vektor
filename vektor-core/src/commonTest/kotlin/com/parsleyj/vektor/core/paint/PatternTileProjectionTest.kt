@@ -104,6 +104,29 @@ class PatternTileProjectionTest {
         assertEquals(20f, pattern.tileRect.width, "tileRect.width must equal 20u")
         assertEquals(15f, pattern.tileRect.height, "tileRect.height must equal 15u")
     }
+
+    @Test
+    fun `userSpaceOnUse percentages measure the viewport`() {
+        val doc =
+            docWithPattern(
+                x = Length(5f, LengthUnit.PERCENT),
+                y = Length(5f, LengthUnit.PERCENT),
+                width = Length(50f, LengthUnit.PERCENT),
+                height = Length(50f, LengthUnit.PERCENT),
+                patternUnits = PatternUnits.USER_SPACE_ON_USE,
+            )
+        val pattern = assertIs<ResolvedPaint.Pattern>(resolvePat(doc).paint)
+        assertEquals(Rect(10f, 5f, 100f, 50f), pattern.tileRect, "half of the 200 by 100 viewBox")
+    }
+
+    @Test
+    fun `objectBoundingBox percentages stay fractions of the box`() {
+        val half = Length(50f, LengthUnit.PERCENT)
+        val doc = docWithPattern(width = half, height = half, patternUnits = PatternUnits.OBJECT_BOUNDING_BOX)
+        val pattern = assertIs<ResolvedPaint.Pattern>(resolvePat(doc).paint)
+        assertEquals(Rect(0f, 0f, 0.5f, 0.5f), pattern.tileRect)
+    }
+
     // =========================================================================
     // 10. Tile <image> and expanded <use> in projectTileChild
     // =========================================================================

@@ -241,9 +241,13 @@ internal class BasicShapesProjectGeometry(
             // Viewport active: gate on the bucket before the expensive body.
             is ViewportBucket.Cell -> {
                 if (ViewportCulling.isCulled(node, parentCtm, bucket)) {
+                    return null
+                }
+                val drawn = projectNode(node, ctx, parentCtm, visited)
+                if (drawn != null && ViewportCulling.isMarkedShapeCulled(node, drawn, parentCtm, bucket)) {
                     null
                 } else {
-                    projectNode(node, ctx, parentCtm, visited)
+                    drawn
                 }
             }
         }
@@ -318,7 +322,7 @@ internal class BasicShapesProjectGeometry(
                 // child's node-local transform, in child-to-root order
                 // (Affine.times applies the right operand first). The stored
                 // Renderable.ctm stays node-local — this product is never stored.
-                val projectedChildren = node.children.mapNotNull { project(it, ctx, parentCtm * it.transform, visited) }
+                val projectedChildren = node.children.mapNotNull { project(it, ctx, parentCtm * ctmOf(it, scope.rootViewBox), visited) }
                 // Prune empty containers under an active viewport: all children
                 // culled → the subtree has nothing to render. On the no-cull
                 // path (None) the empty container is still emitted, so culling
@@ -410,13 +414,13 @@ internal class BasicShapesProjectGeometry(
 }
 
 /**
- * The tail shared by all seven shape-leaf arms of the dispatch: wrap the
- * projected [geometry] in its post-effects chain (filter, then mask), then
- * append any `marker-*` instances.
+ * The tail shared by all seven shape-leaf arms of the dispatch: join the
+ * projected [geometry] with its `marker-*` instances, then wrap the result in
+ * the post-effects chain (filter, then mask), so the effects cover the markers.
  *
  * The arms differ ONLY in which [ShapeProjection] builder produced
- * [geometry] — every one of them then applies the same two wraps in the same
- * order, and both wraps need the same [style], [scope] and [mode]. Keeping
+ * [geometry] — every one of them then applies the same steps in the same
+ * order, and all steps need the same [style], [scope] and [mode]. Keeping
  * that tail in one place is what stops a new shape arm from silently shipping
  * without markers, or with mask applied before filter.
  *
@@ -428,7 +432,14 @@ private fun projectShapeLeaf(
     geometry: PathLike?,
     scope: ProjectionScope,
     mode: ProjectionMode,
-): Renderable? = EffectWrapping.withMarkers(EffectWrapping.wrap(style, geometry, scope, mode), geometry, style, scope, mode)
+): Renderable? =
+    EffectWrapping.wrap(
+        style = style,
+        raw = EffectWrapping.withMarkers(geometry, style, scope, mode),
+        scope = scope,
+        mode = mode,
+        referenceBounds = geometry?.localBounds,
+    )
 
 /**
  * Geometry lowering for `<text>` into a [TextLike] (folded from the

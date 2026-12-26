@@ -133,11 +133,8 @@ declare `viewBox`.
   Only the default `view-box` reference is implemented. `fill-box`,
   `stroke-box`, and `content-box` (element bounding-box variants) are not
   supported; authoring an explicit `transform-box` override is ignored.
-- **Known limitation — `em`/font-relative lengths:**
-  `resolveAxis` uses a hard-coded `fontSize = 16f` when constructing its
-  `LengthContext`. `em`/`ex` origin lengths therefore resolve against the
-  CSS `medium` default, not the element's actual computed font size. A
-  threaded font context is needed; deferred.
+- **`em`/font-relative lengths:** the parser turns `em`/`ex` origin lengths into
+  user units with the element's computed font size.
 - **Known limitation — nested viewports:**
   The pivot always resolves against the root `<svg>` viewBox. An element
   inside a nested `<svg>` or behind an intervening `<g transform>` does

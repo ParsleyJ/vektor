@@ -197,6 +197,48 @@ class BasicShapesParseTest {
     // ---- polygon / polyline ------------------------------------------------
 
     @Test
+    fun `packed coordinates preserve every point`() =
+        runTest {
+            val result =
+                VektorParser.parse(
+                    """<svg>
+                        <polygon points="0 0 60 0 60 60 40-0 0 60"/>
+                        <polyline points=".5.5 1e-2-3"/>
+                    </svg>""",
+                )
+            val children = result.doc.root.children
+            assertEquals(
+                listOf(Point(0f, 0f), Point(60f, 0f), Point(60f, 60f), Point(40f, -0f), Point(0f, 60f)),
+                assertIs<SvgPolygon>(children[0]).points,
+            )
+            assertEquals(listOf(Point(0.5f, 0.5f), Point(0.01f, -3f)), assertIs<SvgPolyline>(children[1]).points)
+            assertTrue(result.issues.isEmpty(), result.issues.toString())
+        }
+
+    /** @covers SVG11.9.6.01 */
+    @Test
+    fun `broken or odd packed points keep complete pairs and warn once`() =
+        runTest {
+            for (tail in listOf("3", "3-", "3 4px", "3 4e+", "3 1.2x5 6")) {
+                val result = VektorParser.parse("""<svg><polyline points="1-2 $tail"/></svg>""")
+                val polyline = assertIs<SvgPolyline>(result.doc.root.children[0])
+                assertEquals(listOf(Point(1f, -2f)), polyline.points, tail)
+                val issue = result.issues.single()
+                assertEquals(Severity.Warning, issue.severity)
+                assertEquals("malformed points list; rendering the first 1 point(s)", issue.message)
+            }
+        }
+
+    @Test
+    fun `extra commas between points are skipped`() =
+        runTest {
+            val result = VektorParser.parse("""<svg><polyline points=",1-2,,3 , 4,"/></svg>""")
+            val polyline = assertIs<SvgPolyline>(result.doc.root.children[0])
+            assertEquals(listOf(Point(1f, -2f), Point(3f, 4f)), polyline.points)
+            assertTrue(result.issues.isEmpty(), result.issues.toString())
+        }
+
+    @Test
     fun `parses polyline points`() =
         runTest {
             val polyline =

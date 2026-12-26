@@ -88,7 +88,7 @@ The overflow clip is applied **directly as a `ClipDefinition`** on the projected
 The reason: projection-time synthetic `SvgG` nodes are never registered in the
 `SvgDocument` id indexes (`markerById`, `clipPathById`), so the document lookup
 path cannot see them. `MarkerProjection.expandTagged` returns the clip box as the
-third member of its result triples; `maybeExpandMarkers` applies it directly using
+third member of its result triples; `expandMarkers` applies it directly using
 `ShapeGeometry.sharpRectPath`.
 
 This default-hidden behaviour is what the resvg fixtures
@@ -122,11 +122,11 @@ drifts arrowheads off their vertices (regression fixed 2026-07-01; guarded by
 
 ### 5 — `<clipPath>` children suppress marker expansion
 
-Markers are skipped when projecting `<clipPath>` children. The `applyFilter`
-flag (already used to suppress mask and filter wraps for clip children) also gates
-`withMarkersExpanded`: when `applyFilter = false`, `withMarkersExpanded` returns
-`shapeRenderable` unchanged. This matches SVG spec §14: `<clipPath>` children
-contribute only silhouette geometry; markers (like filter and mask) have no effect.
+Markers are skipped when projecting `<clipPath>` children. The projection mode
+`ClipSilhouette` (already used to suppress mask and filter wraps for clip children) also
+gates `withMarkers`: in that mode it returns the shape unchanged. This matches SVG spec
+§14: `<clipPath>` children contribute only silhouette geometry; markers (like filter and
+mask) have no effect.
 
 ### 6 — `marker-*` are inherited style properties
 
@@ -163,3 +163,19 @@ field on `Style`.
   sentinel to distinguish the two states.
 - **MID vertices at a two-vertex path are empty.** `markerVertices()` returns no
   MID entries for a two-point path (indices 1..size-2 is empty when size ≤ 2).
+
+## Amendment — 2026-12-24
+
+The decisions above are kept as written. Decision 1 did not say how the shape and
+its markers belong together:
+
+- **One container per marked shape.** `withMarkers` puts the shape and its markers into
+  one `Container` under the shape's own node id, before the mask and filter wraps. The
+  container takes over the shape's transform, clip, opacity and blend mode, so all of
+  them cover the markers too. Its children follow `paint-order` (ADR-0008, amendment).
+- **Two boxes.** The container's bounds include the markers: they are what is painted,
+  and viewport culling uses them. The element's bounding box does not: bounding-box units
+  of a mask, filter, clip path or paint, on the shape or on a group around it, and the box
+  of a slot leave the markers out.
+- **A hidden shape draws no markers.** `visibility` hidden or collapse, its own or
+  inherited, hides the markers with the shape, whatever the marker's content says.

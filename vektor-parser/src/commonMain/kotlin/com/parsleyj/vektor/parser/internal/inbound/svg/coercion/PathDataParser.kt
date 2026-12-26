@@ -2,7 +2,6 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.parser.internal.inbound.svg.xml.CharCursor
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
@@ -362,65 +361,10 @@ private fun pathDone(out: List<PathCommand>): PathDataParse = PathDataParse(Path
  */
 private class PathScanner(
     s: String,
-) : CharCursor(s) {
+) : SvgNumberScanner(s) {
     fun peekIsLetter(): Boolean = !atEnd && (s[i] in 'a'..'z' || s[i] in 'A'..'Z')
 
     fun readLetter(): Char = s[i++]
-
-    /** Consume `wsp* [","] wsp*` — at most one comma. */
-    fun skipCommaWsp() {
-        skipWsp()
-        if (!atEnd && s[i] == ',') {
-            i++
-            skipWsp()
-        }
-    }
-
-    /**
-     * Read one SVG number by grammar — `sign? (digits frac? | frac)
-     * exponent?` — NOT by charset run, so packed forms split correctly:
-     * a second `.` or a sign starts the next number (`1.5.5`, `10-20`).
-     */
-    fun readNumber(): Float? {
-        val start = i
-        if (!atEnd && (s[i] == '+' || s[i] == '-')) {
-            i++
-        }
-        var sawDigit = false
-        while (!atEnd && s[i].isDigit()) {
-            i++
-            sawDigit = true
-        }
-        if (!atEnd && s[i] == '.') {
-            i++
-            while (!atEnd && s[i].isDigit()) {
-                i++
-                sawDigit = true
-            }
-        }
-        if (!sawDigit) {
-            i = start
-            return null
-        }
-        if (!atEnd && (s[i] == 'e' || s[i] == 'E')) {
-            val expStart = i
-            i++
-            if (!atEnd && (s[i] == '+' || s[i] == '-')) {
-                i++
-            }
-            var expDigit = false
-            while (!atEnd && s[i].isDigit()) {
-                i++
-                expDigit = true
-            }
-            // A bare `e` with no digits is not an exponent — leave it
-            // for the caller (it will fail as an unknown command).
-            if (!expDigit) {
-                i = expStart
-            }
-        }
-        return s.substring(start, i).toFloatOrNull()
-    }
 
     /** Read [count] comma-wsp-separated numbers, or `null` if any fails. */
     fun readNumbers(count: Int): FloatArray? {

@@ -3,11 +3,9 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.NestedSvgViewport
 import com.parsleyj.vektor.core.model.SvgDefs
@@ -15,18 +13,15 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.Overflow
-import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
+import com.parsleyj.vektor.parser.internal.domain.clippedToViewport
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.SVG_ELEMENT
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.toUserUnits
 import com.parsleyj.vektor.viewportG
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
-
-private const val NESTED_VIEWPORT_CLIP_ID_PREFIX = "__vektor-nested-svg-viewport-"
 
 /** The most groups [buildNestedSvgWrapper] puts between a nested `<svg>` and its children. */
 private const val NESTED_SVG_INNER_LEVELS = 2
@@ -63,16 +58,16 @@ private const val NESTED_SVG_INNER_LEVELS = 2
  */
 internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
     val parent = ctx.currentViewport()
-    val xAttr = ctx.readLengthAttr("x")
-    val yAttr = ctx.readLengthAttr("y")
-    val widthAttr = ctx.readLengthAttr("width")
-    val heightAttr = ctx.readLengthAttr("height")
+    val xAttr = ctx.readLengthAttr("x", parent?.width)
+    val yAttr = ctx.readLengthAttr("y", parent?.height)
+    val widthAttr = ctx.readLengthAttr("width", parent?.width)
+    val heightAttr = ctx.readLengthAttr("height", parent?.height)
     val viewBox = readViewBoxAttr(ctx)
     val par = readPreserveAspectRatioAttr(ctx)
-    val originX = resolveViewportLength(xAttr, parent?.width) ?: 0f
-    val originY = resolveViewportLength(yAttr, parent?.height) ?: 0f
-    val width = resolveViewportLength(widthAttr, parent?.width) ?: parent?.width
-    val height = resolveViewportLength(heightAttr, parent?.height) ?: parent?.height
+    val originX = inUserUnits(xAttr) ?: 0f
+    val originY = inUserUnits(yAttr) ?: 0f
+    val width = inUserUnits(widthAttr) ?: parent?.width
+    val height = inUserUnits(heightAttr) ?: parent?.height
     val sizeAuthored = widthAttr != null || heightAttr != null
     val disabled = sizeAuthored && (width == null || height == null || width <= 0f || height <= 0f)
     val viewport =
@@ -128,10 +123,8 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
  * `clip-path` on it would be wiped. The middle group is invisible to
  * the cascade.
  *
- * The clip is suppressed when the size was not authored (no authored size,
- * matching resvg) or `overflow:visible` (pre-cascade authored overflow,
- * same known limitation as the symbol path: CSS-delivered overflow is
- * not seen).
+ * [clippedToViewport] decides on the clip from the element's own attributes;
+ * the cascade decides again when a rule changes the style.
  */
 private fun buildNestedSvgWrapper(
     children: PersistentList<SvgNode>,
@@ -142,57 +135,25 @@ private fun buildNestedSvgWrapper(
     viewport: NestedSvgViewport?,
 ): SvgG {
     val inner = Build.g(children, transform = fit)
-    val outerTransform = common.transform * Affine.translate(originX, originY)
-    // overflow:auto behaves as VISIBLE on SVG viewport elements (SVG 2
-    // §14.3.3; resvg structure/svg/nested-svg-with-overflow-auto agrees) —
-    // only the unset default / hidden / scroll clip.
-    val overflowClips = common.style.overflow != Overflow.VISIBLE && common.style.overflow != Overflow.AUTO
-    if (viewport == null || !viewport.sizeAuthored || !overflowClips) {
-        return Build.viewportG(
-            persistentListOf(inner),
-            style = common.style,
-            transform = outerTransform,
-            id = common.id,
-            viewport = viewport,
-        )
-    }
-    val clipRect = Build.rect(x = 0f, y = 0f, width = viewport.size.width, height = viewport.size.height)
-    val clipId = "$NESTED_VIEWPORT_CLIP_ID_PREFIX${clipRect.nodeId}"
-    val clipNode = Build.clipPath(children = persistentListOf(clipRect), id = clipId)
-    val viewportG =
-        Build.g(
-            persistentListOf(clipNode, inner),
-            style = Style(clipPath = ClipPathValue.Ref(clipId)),
-        )
     return Build.viewportG(
-        persistentListOf(viewportG),
+        persistentListOf(clippedToViewport(inner, viewport, common.style.overflow)),
         style = common.style,
-        transform = outerTransform,
+        transform = common.transform * Affine.translate(originX, originY),
         id = common.id,
         viewport = viewport,
     )
 }
 
 /**
- * Resolve a nested-`<svg>` geometry [length] against one axis of the
- * parent viewport: `%` scales [parentRef] (`null` ref → unresolvable →
- * `null`); user units and `px` pass through; physical units resolve at
- * 96 dpi; font-relative units use the 16px parse-time default (the same
- * trade as the other parse-time resolution sites).
+ * The [length], already measured with the font size, in user units; `null` for a percentage, which here is
+ * always one without a viewport to measure it with.
  */
-private fun resolveViewportLength(
-    length: Length?,
-    parentRef: Float?,
-): Float? {
-    if (length == null) {
-        return null
+private fun inUserUnits(length: Length?): Float? =
+    if (length == null || length.unit == LengthUnit.PERCENT) {
+        null
+    } else {
+        length.toUserUnits { DEFAULT_FONT_SIZE }
     }
-    if (length.unit == LengthUnit.PERCENT) {
-        val ref = parentRef ?: return null
-        return length.value / PERCENT_SCALE * ref
-    }
-    return length.resolve(LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE))
-}
 
 /**
  * The document-root `<svg>`. Called directly from `SvgParser.parse()`, NOT
@@ -209,9 +170,10 @@ internal fun parseSvg(ctx: ParseContext): SvgSvg {
     // to keep warning ordering unchanged.
     val viewBox = readViewBoxAttr(ctx)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
-    val width = ctx.readLengthAttr("width")
-    val height = ctx.readLengthAttr("height")
-    val rootViewport = rootViewportSize(viewBox, width, height)
+    // `em` stays in the model, as it was written; only its viewport is measured here.
+    val width = ctx.readAttr("width", ::parseSvgLength)
+    val height = ctx.readAttr("height", ::parseSvgLength)
+    val rootViewport = rootViewportSize(viewBox, width?.let(ctx::measuredWithFont), height?.let(ctx::measuredWithFont))
     rootViewport?.let(ctx::pushViewport)
     val svg =
         ctx.parseContainer(SVG_ELEMENT) { children, common ->
@@ -243,24 +205,8 @@ private fun rootViewportSize(
     if (viewBox != null) {
         return Size(viewBox.width, viewBox.height)
     }
-    val w =
-        width
-            ?.let {
-                if (it.unit != LengthUnit.PERCENT) {
-                    it
-                } else {
-                    null
-                }
-            }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE))
-    val h =
-        height
-            ?.let {
-                if (it.unit != LengthUnit.PERCENT) {
-                    it
-                } else {
-                    null
-                }
-            }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE))
+    val w = inUserUnits(width)
+    val h = inUserUnits(height)
     if (w == null || h == null || w <= 0f || h <= 0f) {
         return null
     }

@@ -21,6 +21,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPatternU
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgSpreadMethod
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
+import com.parsleyj.vektor.parser.internal.inbound.svg.finishTile
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
@@ -111,7 +112,8 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
  * collects the tile template children via [ParseContext.parseContainerChildren]
  * (the children-only collector — a pattern is a bare [SvgPattern] leaf, NOT
  * an [com.parsleyj.vektor.core.model.SvgContainer], so the children land in the
- * [SvgPattern.tile] field rather than on a container surface).
+ * [SvgPattern.tile] field rather than on a container surface). [finishTile]
+ * then applies style sheet rules, `data-*` and conditional attributes to them.
  *
  * Every attribute is read onto the node even where resolution does not yet
  * consume it, so the parsed model is complete and assertable. Tile children
@@ -132,7 +134,7 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            ctx.parseContainerChildren("pattern")
+            finishTile(ctx, ctx.parseContainerChildren("pattern"))
         }
     return Build.pattern(
         id = id,

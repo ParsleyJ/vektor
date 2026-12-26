@@ -3,8 +3,10 @@ package com.parsleyj.vektor.parser
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.projection.Container
@@ -16,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -78,6 +81,23 @@ class SharedRuleValueTest {
                 )
 
             assertEquals(listOf(triangle(width = 10f, height = 8f), triangle(width = 30f, height = 20f)), shapes.map(::clipCommandsOf))
+        }
+
+    @Test
+    fun `a rule in em is measured with the font size of each element`() =
+        runTest {
+            val css = "rect{stroke-width:2em;filter:blur(1em);rx:1em}text{font-size:2em}"
+            val content =
+                "<rect font-size='10'/><rect font-size='20'/>" +
+                    "<g font-size='5'><text>a</text></g><g font-size='7'><text>b</text></g>"
+            val children = parse("<style>$css</style>$content").doc.root.children
+            val rects = children.filterIsInstance<SvgRect>()
+            val texts = children.filterIsInstance<SvgG>().flatMap { it.children }.filterIsInstance<SvgText>()
+
+            assertEquals(listOf(20f, 40f), rects.map { it.style.strokeWidth })
+            assertEquals(listOf(10f, 20f), rects.map { it.rx })
+            assertNotEquals(rects[0].style.filter, rects[1].style.filter)
+            assertEquals(listOf(10f, 14f), texts.map { it.style.fontSize })
         }
 
     @Test

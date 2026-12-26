@@ -258,19 +258,19 @@ private val ELEMENTS =
 
 /** The attributes whose bad value a message quotes, without the style properties. */
 private const val ATTRIBUTES =
-    "azimuth clipPathUnits cx cy diffuseConstant dx dy elevation flood-color flood-opacity fr fx fy gradientTransform " +
-        "gradientUnits height k1 k2 k3 k4 lighting-color limitingConeAngle markerHeight markerUnits markerWidth " +
-        "maskContentUnits maskUnits numOctaves offset orient patternContentUnits patternTransform patternUnits pointsAtX " +
-        "pointsAtY pointsAtZ preserveAspectRatio r refX refY rx ry scale seed solid-color solid-opacity specularConstant " +
-        "specularExponent spreadMethod startOffset stdDeviation stop-color stop-opacity surfaceScale textLength transform " +
-        "viewBox width x x1 x2 y y1 y2 z"
+    "azimuth bias clipPathUnits cx cy diffuseConstant divisor dx dy elevation flood-color flood-opacity fr fx fy " +
+        "gradientTransform gradientUnits height k1 k2 k3 k4 lighting-color limitingConeAngle markerHeight markerUnits " +
+        "markerWidth maskContentUnits maskUnits numOctaves offset orient patternContentUnits patternTransform " +
+        "patternUnits pointsAtX pointsAtY pointsAtZ preserveAspectRatio r radius refX refY rx ry scale seed solid-color " +
+        "solid-opacity specularConstant specularExponent spreadMethod startOffset stdDeviation stop-color stop-opacity " +
+        "surfaceScale textLength transform values viewBox width x x1 x2 y y1 y2 z"
 
 /** The attributes that take any value or that no message quotes. */
 private const val SILENT_ATTRIBUTES =
-    "amplitude baseFrequency bias class color-interpolation-filters d data-page divisor edgeMode exponent filterUnits href " +
-        "id in in2 intercept kernelMatrix lengthAdjust method mode operator order points preserveAlpha primitiveUnits radius " +
-        "requiredExtensions requiredFeatures result rotate side slope spacing stitchTiles systemLanguage tableValues targetX " +
-        "targetY type values xChannelSelector xlink:href yChannelSelector"
+    "amplitude baseFrequency class color-interpolation-filters d data-page edgeMode exponent filterUnits href id in " +
+        "in2 intercept kernelMatrix lengthAdjust method mode operator order points preserveAlpha primitiveUnits " +
+        "requiredExtensions requiredFeatures result rotate side slope spacing stitchTiles systemLanguage tableValues " +
+        "targetX targetY type xChannelSelector xlink:href yChannelSelector"
 
 /** The style properties whose bad value a message quotes, as an attribute and in a declaration. */
 private const val STYLE_PROPERTIES =
