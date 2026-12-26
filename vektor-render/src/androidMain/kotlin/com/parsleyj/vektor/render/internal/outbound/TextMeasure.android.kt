@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.internal.outbound
 
+import android.os.Build
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -17,3 +18,5 @@ internal actual val platformTextStyle: PlatformTextStyle? = null
 internal actual fun lineTop(selection: Rect): Float = 0f
 
 internal actual fun halfLineGap(emptyText: () -> TextLayoutResult): Float = 0f
+
+internal actual val isSpacingCutAtLineEnds: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
