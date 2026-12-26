@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RenderNode
 import android.media.ExifInterface
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.unit.IntSize
@@ -47,7 +46,7 @@ class LargePictureAndroidTest {
             val drawn = VektorRasterizer.rasterize(doc, IntSize(40, 50), assetResolver = AssetResolver { jpeg }, onIssue = { issues += it })
             assertTrue(Color.red(drawn.bitmap.asAndroidBitmap().getPixel(10, 10)) > 200)
             assertTrue(Color.blue(drawn.bitmap.asAndroidBitmap().getPixel(10, 40)) > 200)
-            assertTrue(issues.single().message.contains("4000×5000 to 2000×2500"))
+            assertTrue(issues.single().message.contains("4000 × 5000 pixels is drawn from a copy of 2000 × 2500"))
         }
 
     @Test
@@ -66,15 +65,9 @@ class LargePictureAndroidTest {
             val decoded = DefaultImageDecoder.decode(bytes).let(::assertNotNull)
             val bitmap = androidBitmap(decoded)
             assertEquals(12000, bitmap.width)
-            val node = RenderNode("Panorama")
-            node.setPosition(0, 0, 120, 10)
-            val recording = node.beginRecording()
-            try {
-                println("RecordingCanvas maximum bitmap width: ${recording.maximumBitmapWidth}; panorama: ${bitmap.width}")
-                recording.drawBitmap(bitmap, null, android.graphics.Rect(0, 0, 120, 10), null)
-            } finally {
-                node.endRecording()
-            }
+            val drawn = hardwarePicture { it.drawBitmap(bitmap, null, android.graphics.Rect(0, 0, 200, 200), null) }
+            assertEquals(Color.RED, drawn.getPixel(50, 100))
+            assertEquals(Color.BLUE, drawn.getPixel(150, 100))
         }
 }
 
