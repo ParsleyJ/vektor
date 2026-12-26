@@ -25,8 +25,9 @@ constructor injection in **ADR-0030** (`docs/adr/`).
 Inside an area's `internal` package, code is grouped by role (**ADR-0035**):
 a **use case** is a stateless `internal` class with one `operator fun invoke`
 in `<area>.internal.domain`; **inbound** adapters (`.internal.inbound`)
-translate caller input into use-case calls; **outbound** ports and their
-implementations (`.internal.outbound`) do I/O and platform work. Dependencies
+translate caller input into use-case calls; **outbound** adapters
+(`.internal.outbound`) implement the ports `domain` declares, for I/O and
+platform work; `.internal.di` holds the module's Koin wiring. Dependencies
 point inward: inbound → domain ← outbound.
 
 Visibility is **explicit**: every library module compiles with

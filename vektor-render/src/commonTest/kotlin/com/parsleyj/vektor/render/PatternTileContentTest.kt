@@ -68,6 +68,15 @@ class PatternTileContentTest {
             assertEquals(Color.Blue, pixels[10, 10])
             assertEquals(Color.Green, pixels[10, 40])
         }
+
+    @Test
+    fun aPatternInAReusedGroupKeepsItsOwnColourForOthers() =
+        runTest {
+            val tile = """<rect width="60" height="60"/>"""
+            val pattern = """<pattern id="p" width="60" height="60" patternUnits="userSpaceOnUse">$tile</pattern>"""
+            val reuse = """<use href="#s" fill="#f00"/><symbol id="s">$pattern</symbol>"""
+            assertEquals(Color.Black, draw("""$reuse<rect width="120" height="60" fill="url(#p)"/>""")[10, 10])
+        }
 }
 
 private const val TILE = 60

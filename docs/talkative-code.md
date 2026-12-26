@@ -202,25 +202,23 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   word (colour, fill, stroke, background, hex, rgb) precedes it on the same line;
   otherwise it counts as a reference. Production main findings cannot be baselined.
 - **K-19 (VeKTor extension):** Role packages follow ADR-0035 by package name. A
-  package segment `internal.domain`, `internal.inbound` or `internal.outbound`
-  gives the role; the lowercase segment after `inbound`/`outbound` names one
-  adapter. Domain code may not import or fully qualify an adapter package or a
+  package segment `internal.domain`, `internal.inbound`, `internal.outbound` or
+  `internal.di` gives the role; the lowercase segment after `inbound`/`outbound`
+  names one adapter. Domain code may not import or fully qualify an adapter package or a
   platform, UI, DI or I/O namespace (`android.`, `androidx.`, `org.jetbrains.compose.`,
   `org.koin.`, Skia/Skiko, `java.io.`/`nio.`/`net.`, `javax.`, `kotlinx.browser.`,
-  `platform.`). An adapter may not name another adapter. The dependency rule runs
-  in the default test; the two layout checks below are the opt-in final gate.
-  The final gate covers the end-state layout of library modules (those with
-  an API dump): every main-source package with
-  an `internal` segment continues with `domain`, `inbound` or `outbound` right
-  after it (deeper subpackages of a role package are fine), so nothing lives
-  directly in `<area>.internal` or in another `<area>.internal.<x>`. A second
-  final-gate check reports every main-source top-level `internal` declaration in
-  a package without an `internal` segment, so `internal` code in a public package
-  (e.g. `com.parsleyj.vektor.render`) must move under a role package too.
-  Application, harness and tooling modules are out of scope. Unmoved code
-  still fails it, so `./gradlew :vektor-konsist:test` runs only its fixtures and
-  excludes `FinalGateTest`; run the real-repository check with
-  `./gradlew :vektor-konsist:finalGateTest`. It has no baseline.
+  `platform.`). An adapter may not name another adapter. `di` may name anything;
+  no other role may name `di`. Main code names `org.koin.` only from `di`, and
+  names `di` from outside the roles only in a package without an `internal`
+  segment.
+  `FinalGateTest` checks the layout of the library modules (those with an API
+  dump): every main-source package with an `internal` segment continues with
+  `domain`, `inbound`, `outbound` or `di` right after it (deeper subpackages of a
+  role package are fine), so nothing lives directly in `<area>.internal` or in
+  another `<area>.internal.<x>`. It also reports every main-source top-level
+  `internal` declaration in a package without an `internal` segment, and every
+  library with an API dump that is not scanned. Application, harness and tooling
+  modules are out of scope. It has no baseline.
 - **K-20 (VeKTor extension):** Every cross-module edge is declared in the edge
   manifest. See the section below.
 

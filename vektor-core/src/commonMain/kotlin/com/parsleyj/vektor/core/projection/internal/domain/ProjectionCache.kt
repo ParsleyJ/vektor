@@ -171,9 +171,9 @@ internal class ProjectionCache(
  *   An unmodified node always produces the same post-cascade value → hit
  *   across document instances that share it.
  *
- * - [defsEpoch] — a document-wide integer that changes whenever any
- *   `<clipPath>`, `<linearGradient>`, or `<radialGradient>` definition
- *   changes (see [computeDefsEpochForDoc]). Ensures a referencing subtree
+ * - [defsEpoch] — a document-wide integer that changes whenever any clip
+ *   path, mask, paint server, filter or marker definition changes (see
+ *   [computeDefsEpochForDoc]). Ensures a referencing subtree
  *   that stays value-equal misses when only its referenced definition
  *   changed. Over-invalidation (epoch bumps for unrelated defs) is safe.
  *

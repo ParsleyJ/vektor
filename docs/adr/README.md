@@ -15,7 +15,7 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
 - [0030](0030-module-classes-and-constructor-injection.md) — One public class
   per module, constructor injection, Mokkery mocks in tests
 - [0035](0035-role-subpackages-inside-internal.md) — Role subpackages inside
-  `internal` (`domain` / `inbound` / `outbound`), inward dependencies,
+  `internal` (`domain` / `inbound` / `outbound` / `di`), inward dependencies,
   `invoke` use cases
 
 ## Build DSL

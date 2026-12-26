@@ -1,6 +1,9 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.render.internal.domain.AndroidEffectPlan
+import com.parsleyj.vektor.render.internal.domain.planAndroidEffect
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertIs
@@ -29,6 +32,7 @@ class AndroidEffectPlanColorMatrixTest {
         val plan =
             planAndroidEffect(
                 effect = spec,
+                bounds = Rect(0f, 0f, 16f, 4f),
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
@@ -49,6 +53,7 @@ class AndroidEffectPlanColorMatrixTest {
         val plan =
             planAndroidEffect(
                 effect = spec,
+                bounds = Rect(0f, 0f, 16f, 4f),
                 hardwareAccelerated = false,
                 apiLevel = 24,
             )
@@ -64,6 +69,7 @@ class AndroidEffectPlanColorMatrixTest {
         val plan =
             planAndroidEffect(
                 effect = spec,
+                bounds = Rect(0f, 0f, 16f, 4f),
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
