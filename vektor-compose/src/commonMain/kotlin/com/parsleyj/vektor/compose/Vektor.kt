@@ -575,6 +575,10 @@ public fun Vektor(
  * overload's threading rules. This overload retains the immutable [SvgDocument].
  * To apply edits, parse separately and pass each new snapshot to the document overload.
  *
+ * The media conditions in [svg] are checked against a screen in light mode. For dark mode, print or a size of
+ * your own, call [VektorParser.parse] with `css = CssPolicy.Inline(media = …)` and pass its document to the
+ * document overload.
+ *
  * **Gotchas:**
  * - Renders an empty box on the first composition frame while the initial parse is
  *   in flight; the document appears on the next frame after parsing completes.

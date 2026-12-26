@@ -19,6 +19,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZ
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.SVG_ELEMENT
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.toUserUnits
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.withSizeOf
 import com.parsleyj.vektor.viewportG
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -162,7 +163,8 @@ private fun inUserUnits(length: Length?): Float? =
  * Seeds the parse-time viewport stack for percentage
  * resolution inside the document: the `viewBox` size when present, else
  * the root's absolute `width`/`height` (percentages on the root itself
- * have no parent viewport and yield no seed).
+ * have no parent viewport and yield no seed). The size of the root goes to
+ * [ParseContext.media] too, for media conditions.
  */
 internal fun parseSvg(ctx: ParseContext): SvgSvg {
     // pull.event = START, pull.name = "svg".
@@ -173,8 +175,11 @@ internal fun parseSvg(ctx: ParseContext): SvgSvg {
     // `em` stays in the model, as it was written; only its viewport is measured here.
     val width = ctx.readAttr("width", ::parseSvgLength)
     val height = ctx.readAttr("height", ::parseSvgLength)
-    val rootViewport = rootViewportSize(viewBox, width?.let(ctx::measuredWithFont), height?.let(ctx::measuredWithFont))
+    val ownWidth = inUserUnits(width?.let(ctx::measuredWithFont))
+    val ownHeight = inUserUnits(height?.let(ctx::measuredWithFont))
+    val rootViewport = rootViewportSize(viewBox, ownWidth, ownHeight)
     rootViewport?.let(ctx::pushViewport)
+    ctx.media = ctx.media?.withSizeOf(viewBox, ownWidth, ownHeight)
     val svg =
         ctx.parseContainer(SVG_ELEMENT) { children, common ->
             Build.svg(
@@ -194,23 +199,21 @@ internal fun parseSvg(ctx: ParseContext): SvgSvg {
 
 /**
  * The root `<svg>`'s viewport for the parse-time stack: the `viewBox` size
- * when present, else its non-percent `width`/`height` pair, else `null`
+ * when present, else its non-percent [width]/[height] pair, else `null`
  * (no viewport established — percentages inside stay unresolvable).
  */
 private fun rootViewportSize(
     viewBox: Rect?,
-    width: Length?,
-    height: Length?,
+    width: Float?,
+    height: Float?,
 ): Size? {
     if (viewBox != null) {
         return Size(viewBox.width, viewBox.height)
     }
-    val w = inUserUnits(width)
-    val h = inUserUnits(height)
-    if (w == null || h == null || w <= 0f || h <= 0f) {
+    if (width == null || height == null || width <= 0f || height <= 0f) {
         return null
     }
-    return Size(w, h)
+    return Size(width, height)
 }
 
 internal fun parseG(ctx: ParseContext): SvgG =

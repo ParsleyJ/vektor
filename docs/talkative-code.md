@@ -169,7 +169,9 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   check accepts factory names beginning with `from`, `parse`, `of`, `create`,
   `empty` or `decode` at a word boundary. The existing public `Affine`
   factories, `NodeId.mint()` and `SvgDocument.placeholder()` also qualify by
-  exact companion signature (owner, name, parameter types and return type).
+  exact companion signature (owner, name, parameter types and return type). So do
+  `CssPolicy.None`, `CssPolicy.Inline` and `CssPolicy.Inline(MediaSituation)`, which
+  keep the names of the enum entries they replace.
   Review that values are immutable and functions really construct or parse.
 - **K-15:** `ImageDecoding.skiko.kt` is a broad-catch exception because it adapts
   a platform decoder's failures to a nullable return. In

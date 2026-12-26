@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.STYLE_ELEMENT
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CssRule
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.MediaConditions
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.parseStyleSheet
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 
@@ -76,42 +77,38 @@ private fun parseTextContent(
 }
 
 /**
- * Handle a `<style>` block according to the active [com.parsleyj.vektor.parser.CssPolicy].
+ * Handle a `<style>` block according to the active [CssPolicy].
  *
  * Deliberately NOT in [elementHandlersList] — [ParseContext.parseStartTag]
- * checks for `"style"` before the table lookup so [com.parsleyj.vektor.parser.CssPolicy.None]
+ * checks for `"style"` before the table lookup so [CssPolicy.None]
  * emits the standard "skipping unsupported element" Info issue (identical to
  * the pre-CSS behaviour) without the table registering a separate entry.
  *
- * Under [com.parsleyj.vektor.parser.CssPolicy.Inline]: collects the block's
+ * Under [CssPolicy.Inline]: collects the block's
  * text/CDATA content, parses it into [CssRule]s, and appends them to
  * [ParseContext.cssRules] with source-order indices that are globally monotone
- * across all `<style>` blocks in document order.
+ * across all `<style>` blocks in document order. A block of another type than CSS,
+ * or whose `media` attribute doesn't fit [ParseContext.media], is dropped.
  *
- * Under [com.parsleyj.vektor.parser.CssPolicy.None]: records an Info issue
+ * Under [CssPolicy.None]: records an Info issue
  * and drops the block, producing output byte-identical to the pre-CSS parser.
  */
-internal fun handleStyle(ctx: ParseContext): List<SvgNode> =
-    when (ctx.css) {
-        CssPolicy.None -> {
-            ctx.handleUnknownStart()
-        }
-
-        CssPolicy.Inline -> {
-            val typeAttr = ctx.pull.attribute("type")
-            val text = parseTextContent(ctx, STYLE_ELEMENT)
-            if (!isCssStyleType(typeAttr)) {
-                // Non-CSS MIME type — drop without parsing, no issue recorded.
-                emptyList()
-            } else {
-                val startOrder = ctx.peekCssSourceOrder()
-                val rules = parseStyleSheet(text, startOrder, levelsLeft = MAX_NESTING_LEVELS, onTooDeep = ctx::reportTooDeep)
-                ctx.advanceCssSourceOrder(rules.size)
-                ctx.recordCssRules(rules)
-                emptyList()
-            }
-        }
+internal fun handleStyle(ctx: ParseContext): List<SvgNode> {
+    val situation = ctx.media ?: return ctx.handleUnknownStart()
+    val typeAttr = ctx.pull.attribute("type")
+    val mediaAttr = ctx.pull.attribute("media").orEmpty()
+    val source = ctx.currentLoc()
+    val text = parseTextContent(ctx, STYLE_ELEMENT)
+    val media = MediaConditions(situation) { message -> ctx.recordIssue(Severity.Warning, message, source) }
+    // A non-CSS MIME type drops the block without an issue.
+    if (isCssStyleType(typeAttr) && media.allowSheet(mediaAttr)) {
+        val startOrder = ctx.peekCssSourceOrder()
+        val rules = parseStyleSheet(text, startOrder, media, levelsLeft = MAX_NESTING_LEVELS, onTooDeep = ctx::reportTooDeep)
+        ctx.advanceCssSourceOrder(rules.size)
+        ctx.recordCssRules(rules)
     }
+    return emptyList()
+}
 
 /**
  * Returns `true` when a `<style>` element's `type` attribute designates a CSS

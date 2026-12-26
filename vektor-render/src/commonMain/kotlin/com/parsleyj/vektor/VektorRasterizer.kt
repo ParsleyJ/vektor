@@ -348,6 +348,10 @@ public open class VektorRasterizer internal constructor(
      * distinguish phases must inspect [com.parsleyj.vektor.core.SvgIssue.severity] or
      * parse separately.
      *
+     * The media conditions in [xml] are checked against a screen in light mode. For dark mode, print or a size
+     * of your own, call [VektorParser.parse] with `css = CssPolicy.Inline(media = …)` and pass its document to
+     * [rasterize].
+     *
      * @param xml the SVG source markup to parse and render.
      * @param size the output bitmap dimensions in logical pixels (scaled by [density]).
      * @param density scales the output bitmap and dp-based [padding]; see [rasterize].
@@ -408,6 +412,7 @@ public open class VektorRasterizer internal constructor(
      *
      * Equivalent to `rasterizeSvg(...).bitmap.encode(format, quality)`. All parse and
      * rasterization parameters have the same semantics as [rasterizeSvg].
+     * For dark mode, print or a size of your own in media conditions, parse first and use [rasterizeTo].
      *
      * **Gotcha:** diagnostics emitted during parse and render are accessible only through
      * [onIssue]; the `ByteArray` return carries no issue list. If you need the issues as

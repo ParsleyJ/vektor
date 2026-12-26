@@ -815,6 +815,36 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-13 allows the former enum entries of CssPolicy by exact signature`() {
+        val source =
+            fixture(
+                """
+                package com.parsleyj.vektor.parser
+
+                public class CssPolicy {
+                    public companion object {
+                        public val None: CssPolicy = CssPolicy()
+                        public val Inline: CssPolicy = CssPolicy()
+                        public val Other: CssPolicy = CssPolicy()
+                        public fun Inline(media: MediaSituation): CssPolicy = CssPolicy()
+                        public fun Inline(isDark: Boolean): CssPolicy = CssPolicy()
+                    }
+                }
+
+                public class Policy {
+                    public companion object {
+                        public val None: CssPolicy = CssPolicy()
+                    }
+                }
+                """,
+            )
+        assertEquals(listOf("Other", "Inline", "None"), companionContents(source).map { it.element.text })
+        val variable =
+            fixture("package com.parsleyj.vektor.parser\nclass CssPolicy { companion object { var None: CssPolicy = CssPolicy() } }")
+        assertEquals(listOf("None"), companionContents(variable).map { it.element.text })
+    }
+
+    @Test
     public fun `K-17 distinguishes ambient randomness from injected randomness`() {
         val source =
             fixture(

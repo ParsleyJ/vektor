@@ -7,12 +7,38 @@ public class com/parsleyj/vektor/VektorParser {
 public final class com/parsleyj/vektor/VektorParser$Default : com/parsleyj/vektor/VektorParser {
 }
 
-public final class com/parsleyj/vektor/parser/CssPolicy : java/lang/Enum {
+public final class com/parsleyj/vektor/parser/CssPolicy {
+	public static final field Companion Lcom/parsleyj/vektor/parser/CssPolicy$Companion;
 	public static final field Inline Lcom/parsleyj/vektor/parser/CssPolicy;
 	public static final field None Lcom/parsleyj/vektor/parser/CssPolicy;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/parsleyj/vektor/parser/CssPolicy;
-	public static fun values ()[Lcom/parsleyj/vektor/parser/CssPolicy;
+	public synthetic fun <init> (Lcom/parsleyj/vektor/parser/MediaSituation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun Inline (Lcom/parsleyj/vektor/parser/MediaSituation;)Lcom/parsleyj/vektor/parser/CssPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/parser/CssPolicy$Companion {
+	public final fun Inline (Lcom/parsleyj/vektor/parser/MediaSituation;)Lcom/parsleyj/vektor/parser/CssPolicy;
+}
+
+public final class com/parsleyj/vektor/parser/MediaSituation {
+	public fun <init> ()V
+	public fun <init> (ZZLjava/lang/Float;Ljava/lang/Float;)V
+	public synthetic fun <init> (ZZLjava/lang/Float;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/lang/Float;
+	public final fun component4 ()Ljava/lang/Float;
+	public final fun copy (ZZLjava/lang/Float;Ljava/lang/Float;)Lcom/parsleyj/vektor/parser/MediaSituation;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/parser/MediaSituation;ZZLjava/lang/Float;Ljava/lang/Float;ILjava/lang/Object;)Lcom/parsleyj/vektor/parser/MediaSituation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()Ljava/lang/Float;
+	public final fun getWidth ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public final fun isDark ()Z
+	public final fun isPrint ()Z
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/parsleyj/vektor/parser/ParseResult {

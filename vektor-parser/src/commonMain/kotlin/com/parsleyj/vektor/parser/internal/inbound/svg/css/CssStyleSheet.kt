@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-private const val MEDIA_AT_RULE = "@media"
 private const val CHILD_COMBINATOR = ">"
 private const val ADJACENT_SIBLING_COMBINATOR = "+"
 private const val UNIVERSAL_SELECTOR = "*"
@@ -14,9 +13,9 @@ private const val SELECTOR_END = ","
  * Parse the text of an inline `<style>` block into its [CssRule]s.
  *
  * - Comments, and the `<!--` and `-->` around a sheet, are skipped.
- * - `@media print { … }` is dropped; the rules in every other at-rule block are
- *   read like those outside it (VeKTor renders to a screen-like surface). An
- *   at-rule without a block, such as `@import`, ends at its `;` and is dropped.
+ * - A block of `@media` whose condition isn't true is dropped; the rules in every
+ *   other at-rule block are read like those outside it. An at-rule without a
+ *   block, such as `@import`, ends at its `;` and is dropped.
  * - Comma-separated selector lists are expanded into one [CssRule] per
  *   selector so that each rule has a single [CssSelector].
  * - Complex selectors (descendant, child, adjacent-sibling combinators) are
@@ -31,6 +30,7 @@ private const val SELECTOR_END = ","
  * @param text the raw text content of one `<style>` block.
  * @param startOrder the first [CssRule.sourceOrder] to assign; subsequent
  *   rules get [startOrder]+1, [startOrder]+2, etc.
+ * @param media checks the conditions of `@media`.
  * @param levelsLeft how many levels of nested at-rule blocks are read; a
  *   deeper block is skipped.
  * @param onTooDeep called for each block skipped for its depth.
@@ -38,14 +38,16 @@ private const val SELECTOR_END = ","
 internal fun parseStyleSheet(
     text: String,
     startOrder: Int,
+    media: MediaConditions,
     levelsLeft: Int,
     onTooDeep: () -> Unit,
-): List<CssRule> = StyleSheetReader(text, startOrder, onTooDeep).read(levelsLeft)
+): List<CssRule> = StyleSheetReader(text, startOrder, media, onTooDeep).read(levelsLeft)
 
 /** Reads the rules of one style sheet, for [parseStyleSheet]. */
 private class StyleSheetReader(
     text: String,
     private val startOrder: Int,
+    private val media: MediaConditions,
     private val onTooDeep: () -> Unit,
 ) {
     private val scanner = CssScanner(text)
@@ -90,12 +92,12 @@ private class StyleSheetReader(
         prelude: String,
         levelsLeft: Int,
     ) {
-        val isPrint = resolveMediaType(prelude) == MediaType.Print
-        if (!isPrint && levelsLeft > 0) {
+        val isAllowed = media.allowBlock(prelude, scanner.isDataUriCut)
+        if (isAllowed && levelsLeft > 0) {
             readRules(end = BLOCK_END, levelsLeft - 1)
             return
         }
-        if (!isPrint) {
+        if (isAllowed) {
             onTooDeep()
         }
         scanner.skipUntil(BLOCK_END)
@@ -110,27 +112,6 @@ private class StyleSheetReader(
         do {
             parseCssSelector(list.readUntil(SELECTOR_END))?.let { rules += CssRule(it, declarations, startOrder + rules.size) }
         } while (list.readDelimiter() != null)
-    }
-}
-
-/**
- * Resolve the media type from an `@media …` at-rule preamble string.
- *
- * Recognises only the bare media-type keywords `screen`, `print`, and `all`
- * (case-insensitively, after stripping `@media` and surrounding whitespace).
- * Anything else resolves to [MediaType.All] (the conservative fallback — unknown
- * media types are treated as applying, matching browser behaviour for CSS
- * forward-compatibility).
- */
-private fun resolveMediaType(atRule: String): MediaType {
-    val keyword = atRule.removePrefix(MEDIA_AT_RULE).trim().lowercase()
-    return when (keyword) {
-        "screen" -> MediaType.Screen
-
-        "print" -> MediaType.Print
-
-        // "all", blank, and any unrecognised keyword all apply (forward-compat).
-        else -> MediaType.All
     }
 }
 

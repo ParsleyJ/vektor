@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
+import com.parsleyj.vektor.parser.MediaSituation
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
@@ -151,6 +152,12 @@ internal class ParseContext(
     /** Levels of the built tree that are open at the cursor, the root `<svg>` included. */
     private var openLevels = 1
     private var isDepthReported = false
+
+    /**
+     * What media conditions are checked against, with the size of the drawing once the root element is read;
+     * `null` under [CssPolicy.None].
+     */
+    internal var media: MediaSituation? = css.media
     internal val styleReader: StyleAttributeReader =
         StyleAttributeReader(pull::attribute) { message ->
             recordIssue(Severity.Warning, message, currentLoc())
@@ -271,8 +278,12 @@ internal class ParseContext(
     /** The [length] of an attribute of the current element, in user units if it is one of `em` or `ex`. */
     internal fun measuredWithFont(length: Length): Length? = length.measuredWith(fontSizes)
 
-    /** A context to read the same file again, in which the rules collected here are known from the start. */
-    internal fun withAllRules(): ParseContext = ParseContext(xml, strict, unknown, css, systemLanguages, cssRules)
+    /**
+     * A context to read the same file again, in which the rules collected here are known from the start. It
+     * keeps the [media] they were checked against: a size in `em` could be another one with these rules.
+     */
+    internal fun withAllRules(): ParseContext =
+        ParseContext(xml, strict, unknown, css, systemLanguages, cssRules).also { context -> context.media = media }
 
     /** The next [CssRule.sourceOrder] to assign, without advancing the counter. */
     internal fun peekCssSourceOrder(): Int = cssSourceOrder
@@ -585,7 +596,7 @@ internal class ParseContext(
         val presentation = styleReader.readPresentationOnly(fontSizes)
         val declarations = styleReader.readInlineDeclarations()
         val tag =
-            if (css == CssPolicy.Inline) {
+            if (css != CssPolicy.None) {
                 pull.name
             } else {
                 null
@@ -595,7 +606,7 @@ internal class ParseContext(
         // Conditional-processing attrs are always captured (not CSS-gated).
         val conditional = readConditionalAttrs()
         val matchInfo =
-            if (css == CssPolicy.Inline) {
+            if (css != CssPolicy.None) {
                 MatchInfo(
                     svgId = id,
                     classes = openElements.current.classes,

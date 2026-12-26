@@ -339,7 +339,13 @@ internal fun isParserInlineDiagnostic(
         }
 
         "warn" -> {
-            receiver == null && file in setOf("css/CssCascade", "css/CssFilterFunctions", "css/StyleAttributeReader") &&
+            receiver == null && file in
+                setOf(
+                    "css/CssCascade",
+                    "css/CssFilterFunctions",
+                    "css/MediaConditions",
+                    "css/StyleAttributeReader",
+                ) &&
                 argument.isArgument(call, "message", 0)
         }
 

@@ -176,7 +176,7 @@ internal data class ElementMatchKey(
 )
 
 // =============================================================================
-// Complex selectors + structural context + @media
+// Complex selectors + structural context
 // =============================================================================
 
 /**
@@ -251,25 +251,6 @@ internal class ElementContext(
     internal val precedingSibling: ElementContext?,
 ) {
     internal var fontSize: Float? = null
-}
-
-/**
- * The media type of an `@media` rule's query, restricted to the Stage 3
- * subset.
- *
- * Only the bare media-type keyword is modeled; media features
- * (`(min-width: …)`, etc.) are out of scope. VeKTor renders to a screen-like
- * surface, so [Screen] and [All] rules apply and [Print] rules are dropped.
- */
-internal enum class MediaType {
-    /** `@media screen` — applies (VeKTor renders to a screen-like surface). */
-    Screen,
-
-    /** `@media print` — does not apply to a screen render. */
-    Print,
-
-    /** `@media all` (or no media type) — always applies. */
-    All,
 }
 
 /** Whether an element attribute holding [attrValue] satisfies this selector's operator and value. */
