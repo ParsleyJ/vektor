@@ -68,24 +68,12 @@ internal object EffectWrapping {
         if (raw == null || mode == ProjectionMode.ClipSilhouette) {
             return raw
         }
-        val resolved = style.resolved()
-        val referenceBounds = raw.objectBoundingBox() ?: raw.localBounds
-        val effect = FilterProjection.project(scope, style.filter, subjectBounds = referenceBounds)
-        val mask =
-            when (val resolution = MaskProjection.project(scope, style.mask, referenceBounds, fontSize = resolved.fontSize)) {
-                MaskProjection.MaskResolution.None -> null
-                MaskProjection.MaskResolution.Hidden -> return null
-                is MaskProjection.MaskResolution.Masked -> resolution.spec
-            }
-        if (effect == null && mask == null && (resolved.mixBlendMode == BlendMode.Normal || raw.hasBlendMode)) {
-            return raw
+        val hasEffect = style.filter != null || style.mask != null
+        return if (hasEffect || raw.needsGroupToBlend(style)) {
+            withEffects(style, raw, scope)
+        } else {
+            raw
         }
-        val group = raw.asGroup(resolved.mixBlendMode)
-        return group.copy(
-            bounds = effect?.let { FilterProjection.outsetBounds(group.bounds, it) } ?: group.bounds,
-            mask = mask,
-            effect = effect,
-        )
     }
 
     /**
@@ -128,6 +116,32 @@ internal object EffectWrapping {
             opacity = shape.opacity,
             clip = shape.clip,
             blendMode = shape.blendMode,
+        )
+    }
+
+    /** The rest of [wrap], for an element with a filter, a mask or a blend mode it cannot hold. */
+    private fun withEffects(
+        style: Style,
+        raw: Renderable,
+        scope: ProjectionScope,
+    ): Renderable? {
+        val resolved = style.resolved()
+        val referenceBounds = raw.objectBoundingBox() ?: raw.localBounds
+        val effect = FilterProjection.project(scope, style.filter, subjectBounds = referenceBounds)
+        val mask =
+            when (val resolution = MaskProjection.project(scope, style.mask, referenceBounds, fontSize = resolved.fontSize)) {
+                MaskProjection.MaskResolution.None -> null
+                MaskProjection.MaskResolution.Hidden -> return null
+                is MaskProjection.MaskResolution.Masked -> resolution.spec
+            }
+        if (effect == null && mask == null && !raw.needsGroupToBlend(style)) {
+            return raw
+        }
+        val group = raw.asGroup(resolved.mixBlendMode)
+        return group.copy(
+            bounds = effect?.let { FilterProjection.outsetBounds(group.bounds, it) } ?: group.bounds,
+            mask = mask,
+            effect = effect,
         )
     }
 
@@ -204,19 +218,18 @@ private fun PathLike.painting(slots: List<PaintOrderSlot>): PathLike? =
         )
     }
 
-/** Whether this node holds the blend mode of its element; an image and a text need a group for it. */
-private val Renderable.hasBlendMode: Boolean
-    get() =
-        when (this) {
-            is PathLike,
-            is Container,
-            -> true
+/** Whether only a group can hold the blend mode of [style]: an image and a text hold none themselves. */
+private fun Renderable.needsGroupToBlend(style: Style): Boolean =
+    when (this) {
+        is PathLike,
+        is Container,
+        -> false
 
-            is ImageLike,
-            is TextLike,
-            is SlotMarker,
-            -> false
-        }
+        is ImageLike,
+        is TextLike,
+        is SlotMarker,
+        -> style.resolved().mixBlendMode != BlendMode.Normal
+    }
 
 /**
  * This node in a group that has its transform, opacity, clip and blend mode; the group of a shape and
