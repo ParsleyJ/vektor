@@ -22,7 +22,7 @@ internal const val QUOTES: String = "\"'"
 internal const val BLOCK_END: String = "}"
 
 /**
- * Reads a style text (a `style` attribute or a whole style sheet) piece by piece, without its comments.
+ * Reads a style text (a `style` attribute, a whole style sheet or one value) piece by piece, without its comments.
  *
  * A delimiter in quotes, in round or square brackets, in braces or after a backslash is text, so a data URI
  * stays in one piece. What is still open at the end of the text ends there; a quote outside brackets ends at
@@ -72,7 +72,12 @@ internal class CssScanner(
         var brackets = 0
         var braces = 0
         while (pos < text.length) {
-            when (val c = text[pos]) {
+            val c = text[pos]
+            isDataUriCut = isDataUriCut || (brackets == 0 && endsDataScheme(c))
+            if (brackets == 0 && braces == 0 && c in delimiters) {
+                return
+            }
+            when (c) {
                 '"', '\'' -> {
                     skipString(spansLines = brackets > 0)
                 }
@@ -93,11 +98,7 @@ internal class CssScanner(
                     brackets = maxOf(brackets - 1, 0)
                 }
 
-                ':', ';', ',', '{', '}' -> {
-                    isDataUriCut = isDataUriCut || (brackets == 0 && endsDataScheme(c))
-                    if (brackets == 0 && braces == 0 && c in delimiters) {
-                        return
-                    }
+                '{', '}' -> {
                     if (brackets == 0) {
                         braces = bracesAfter(c, braces)
                     }

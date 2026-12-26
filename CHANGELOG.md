@@ -215,6 +215,14 @@ any artifact publishing happen separately.
   the content of a `<pattern>`, and `data-*` attributes there are kept.
 - An inline `transform` is no longer reported as an unknown property, and a value that cannot
   be read gives one issue instead of two.
+- `drop-shadow()` reads a color that is written as a function, such as `rgba(255, 0, 0, .3)`
+  or `hsl(0, 100%, 50%)`. Before, the shadow was black.
+- A `filter` list with text between its functions or without a closing parenthesis, and a
+  `drop-shadow()` with a fourth length, a second color or a color that cannot be read, now make
+  the whole declaration invalid with a warning. Before, the rest of the value was used.
+- The names of CSS filter functions are read in any case, such as `Blur(4px)`.
+- `x`, `y`, `width` and `height` of `feBlend`, and of an `feMerge` without content, are no
+  longer lost.
 - Selectors with many steps, files with many warnings, and long `filter` values without a
   function no longer take time that grows out of proportion to their size.
 - A closing tag too many no longer ends the element around it, which lost everything after it

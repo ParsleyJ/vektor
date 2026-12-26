@@ -2685,7 +2685,6 @@
 #
 # Multi-function chains (single-primitive render limit):
 #   grayscale-and-opacity.svg        (live 97.90 — chain of grayscale+opacity)
-#   two-drop-shadow-function.svg     (live 92.93 — chain of two drop-shadows)
 # only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
 #
 # Mixed url()+function / multiple url / nested:
@@ -2818,9 +2817,8 @@
 # sRGB working space vs linearRGB color-interpolation-filters (known limitation).
 "filters/filter-functions/drop-shadow-function-comma-spearated.svg" = 91
 
-# drop-shadow-function-extra-value: live 92.93. Extra/unknown value after valid args. [85,95) MARGIN 2 → floor 90.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation).
-"filters/filter-functions/drop-shadow-function-extra-value.svg" = 90
+# drop-shadow-function-extra-value: live 99.91. A fourth length makes the function invalid. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-extra-value.svg" = 98
 
 # drop-shadow-function-color-as-attribute: live 92.84. Color as SVG presentation attribute. [85,95) MARGIN 2 → floor 90.
 # sRGB working space vs linearRGB color-interpolation-filters (known limitation).
@@ -3850,7 +3848,7 @@
 "filters/filter-functions/grayscale-and-opacity.svg" = "skip"
 "filters/filter-functions/nested-filters.svg" = "skip"
 "filters/filter-functions/one-invalid-url-in-list.svg" = "skip"
-"filters/filter-functions/two-drop-shadow-function.svg" = "skip"
+"filters/filter-functions/two-drop-shadow-function.svg" = 98
 "filters/filter-functions/two-exact-urls.svg" = "skip"
 "filters/filter-functions/two-urls.svg" = "skip"
 "filters/filter-functions/url-and-grayscale.svg" = "skip"

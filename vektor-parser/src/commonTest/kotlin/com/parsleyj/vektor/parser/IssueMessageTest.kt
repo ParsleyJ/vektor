@@ -297,6 +297,7 @@ private val FILTER_FUNCTIONS =
         "drop-shadow(@ 1)",
         "drop-shadow(1 @)",
         "drop-shadow(1 1 @)",
+        "drop-shadow(1 1 1 1 @)",
         "drop-shadow(red @)",
         "grayscale(@)",
         "hue-rotate(@)",
@@ -305,6 +306,8 @@ private val FILTER_FUNCTIONS =
         "saturate(@)",
         "sepia(@)",
         "@(1)",
+        "@(1",
+        "blur(1) @",
     )
 
 private fun words(list: String): Set<String> = list.split(' ').toSet()

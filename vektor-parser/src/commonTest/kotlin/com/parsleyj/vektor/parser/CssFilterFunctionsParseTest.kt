@@ -8,6 +8,8 @@ import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.style.FilterValue
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
 import kotlin.math.PI
 import kotlin.math.abs
@@ -37,6 +39,15 @@ class CssFilterFunctionsParseTest {
             assertEquals(1, inline.primitives.size)
             val blur = assertIs<FilterPrimitive.GaussianBlur>(inline.primitives.single())
             assertFloatEquals(4f, blur.stdDeviation, message = "blur(4px) must produce stdDeviation=4")
+        }
+
+    @Test
+    fun `function names are read in any case`() =
+        runTest {
+            val rect = parseRect("""<rect style="filter: Blur(4px) DROP-SHADOW(1px 1px)"/>""")
+            val inline = assertIs<FilterValue.Inline>(rect.style.filter)
+            assertIs<FilterPrimitive.GaussianBlur>(inline.primitives.first())
+            assertIs<FilterPrimitive.DropShadow>(inline.primitives.last())
         }
 
     @Test
@@ -437,6 +448,70 @@ class CssFilterFunctionsParseTest {
         }
 
     @Test
+    fun `drop-shadow reads a colour that is written as a function`() =
+        runTest {
+            for (colour in listOf("rgba(255,0,0,.3)", "rgba( 255, 0, 0, .3 )", "RGB(255, 0, 0)", "hsl(0,100%,50%)", "hsl(0 100% 50%)")) {
+                val resolved = assertIs<Color.Resolved>(Color.parse(colour), colour)
+                val shadow = FilterPrimitive.DropShadow(dx = 8f, dy = 6f, stdDeviation = 2f, floodColor = resolved, floodOpacity = 1f)
+                val half = assertIs<FilterValue.Inline>(parseRect("""<rect filter="opacity(.5)"/>""").style.filter).primitives.single()
+                val lists =
+                    mapOf(
+                        "drop-shadow(8px 6px 2px $colour)" to listOf(shadow),
+                        "drop-shadow($colour 8px 6px 2px)" to listOf(shadow),
+                        "drop-shadow($colour, 8px, 6px, 2px)" to listOf(shadow),
+                        "drop-shadow(8px 6px 2px $colour) opacity(.5)" to listOf(shadow, half),
+                        "drop-shadow($colour 8px 6px 2px)opacity(.5)drop-shadow(8px 6px 2px $colour)" to listOf(shadow, half, shadow),
+                    )
+                for (list in lists) {
+                    for (rect in listOf("""<rect filter="${list.key}"/>""", """<rect style="filter:${list.key}"/>""")) {
+                        assertEquals(ReadFilter(FilterValue.Inline(list.value.toPersistentList()), emptyList()), readFilter(rect), rect)
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun `a comment between two functions is no text`() =
+        runTest {
+            val expected = parseRect("""<rect filter="blur(1px) opacity(.5)"/>""").style.filter
+            assertEquals(expected, parseRect("""<rect filter="blur(1px)/* soft */opacity(.5)"/>""").style.filter)
+        }
+
+    /** The value set before stays, and one warning says so. */
+    @Test
+    fun `a list that cannot be read as a whole is ignored with a warning`() =
+        runTest {
+            val lists =
+                listOf(
+                    "blur(1px) nonsense opacity(.5)",
+                    "nonsense blur(1px)",
+                    "blur(1px) nonsense",
+                    "blur(1px), opacity(.5)",
+                    "blur(1px)) opacity(.5)",
+                    "blur(1px) (2px)",
+                    "blur (1px)",
+                    "blur(1px) opacity (.5)",
+                    "drop-shadow(8px 8px 0 red",
+                    "blur(1px) drop-shadow(8px 8px 0 rgba(255,0,0,.3)",
+                    "drop-shadow(8px 8px 0 lab(50 40 59))",
+                    "drop-shadow(8px 8px 0 2px red)",
+                    "drop-shadow(8px 8px red rgb(0,0,255))",
+                    "url(#f) blur(1px)",
+                    "blur(1px) url(#f)",
+                    "blur(1px) url('#a)b')",
+                )
+            val before = FilterValue.Inline(persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)))
+            assertEquals(
+                lists.associateWith { ReadFilter(before, listOf(Severity.Warning)) },
+                lists.associateWith { readFilter("""<rect filter="blur(3px)" style="filter:$it"/>""") },
+            )
+            assertEquals(
+                lists.associateWith { ReadFilter(null, listOf(Severity.Warning)) },
+                lists.associateWith { readFilter("""<rect filter="$it"/>""") },
+            )
+        }
+
+    @Test
     fun `a long value without a function is read once`() =
         runTest {
             for (value in listOf("a".repeat(LONG_VALUE), "(".repeat(LONG_VALUE), "a(".repeat(LONG_VALUE))) {
@@ -451,6 +526,22 @@ private const val LONG_VALUE = 400_000
 // ---------------------------------------------------------------------------
 // File-level private helpers (no local functions per project rules)
 // ---------------------------------------------------------------------------
+
+/** The `filter` of an element, and how severe the issues about it are. */
+private data class ReadFilter(
+    val filter: FilterValue?,
+    val issues: List<Severity>,
+)
+
+private suspend fun readFilter(rect: String): ReadFilter {
+    val result = VektorParser.parse("<svg>$rect</svg>")
+    val style =
+        assertIs<SvgRect>(
+            result.doc.root.children
+                .single(),
+        ).style
+    return ReadFilter(style.filter, result.issues.map { it.severity })
+}
 
 /**
  * Parse `<svg>[svgContent]</svg>` and return the single `<rect>` child of the root.
