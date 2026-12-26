@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.path
 
+import com.parsleyj.vektor.core.path.internal.domain.FlattenedPath
+import com.parsleyj.vektor.core.path.internal.domain.flatten
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -15,7 +17,10 @@ import kotlinx.collections.immutable.ImmutableList
  */
 public data class PathData(
     val commands: ImmutableList<PathCommand>,
-)
+) {
+    /** Kept, because a text on this path, or a motion along it, asks for one place after another. */
+    internal val flattened: FlattenedPath by lazy(LazyThreadSafetyMode.PUBLICATION) { flatten(this) }
+}
 
 /**
  * A single step in a [PathData].

@@ -121,6 +121,9 @@ any artifact publishing happen separately.
   Android, and in browsers on macOS, iOS and Windows, the width of each letter was rounded as
   well.
 - Letter spacing no longer pushes upright letters off the column of vertical text.
+- A path is measured once for all letters of a `<textPath>` and for repeated calls of `length`,
+  `pointAtLength`, `tangentAtLength` and `frameAtLength`. A long text on a path with many curves
+  took more than a minute.
 - A space in a text with both `letter-spacing` and `word-spacing` now gets both.
 - On Android 15 and later, a `<tspan>` after a text with letter or word spacing no longer stands too
   close to it. On older versions the first letter of a text with letter spacing stands at the start
