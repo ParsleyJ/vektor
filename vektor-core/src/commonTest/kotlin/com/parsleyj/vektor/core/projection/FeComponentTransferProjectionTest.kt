@@ -153,6 +153,12 @@ class FeComponentTransferProjectionTest {
         assertEquals(-1, outOfRange, "all LUT entries must be clamped to [0,255]")
     }
 
+    @Test
+    fun `a table of equal values gives one level`() {
+        val lut = resolveTableR(TransferFunction.Table(persistentListOf(0.1f, 0.1f)))
+        assertEquals(setOf(26), lut.toSet())
+    }
+
     // ---- T7: Empty table lowers to identity ramp (FORWARD LOCK) -------------
 
     /**

@@ -90,7 +90,7 @@ internal fun primitiveToSpec(
         }
     return when (primitive) {
         is FilterPrimitive.GaussianBlur -> {
-            RenderEffectSpec.Blur(radius = primitive.stdDeviation * fDiag)
+            RenderEffectSpec.Blur(radius = (primitive.stdDeviation * fDiag).drawableCoordinate())
         }
 
         is FilterPrimitive.DropShadow -> {
@@ -98,9 +98,9 @@ internal fun primitiveToSpec(
             val c = primitive.floodColor
             val alpha = c.a * primitive.floodOpacity
             RenderEffectSpec.DropShadow(
-                dx = primitive.dx * fx,
-                dy = primitive.dy * fy,
-                radius = primitive.stdDeviation * fDiag,
+                dx = (primitive.dx * fx).drawableCoordinate(),
+                dy = (primitive.dy * fy).drawableCoordinate(),
+                radius = (primitive.stdDeviation * fDiag).drawableCoordinate(),
                 color = Color.Resolved(c.r, c.g, c.b, alpha),
             )
         }
@@ -129,7 +129,10 @@ internal fun primitiveToSpec(
         }
 
         is FilterPrimitive.Offset -> {
-            RenderEffectSpec.Offset(dx = primitive.dx * fx, dy = primitive.dy * fy)
+            RenderEffectSpec.Offset(
+                dx = (primitive.dx * fx).drawableCoordinate(),
+                dy = (primitive.dy * fy).drawableCoordinate(),
+            )
         }
 
         is FilterPrimitive.Morphology -> {
@@ -175,7 +178,7 @@ internal fun primitiveToSpec(
 
         is FilterPrimitive.DisplacementMap -> {
             RenderEffectSpec.DisplacementMap(
-                scale = primitive.scale * fDiag,
+                scale = (primitive.scale * fDiag).drawableCoordinate(),
                 xChannelSelector = primitive.xChannelSelector,
                 yChannelSelector = primitive.yChannelSelector,
             )
