@@ -230,3 +230,47 @@ the structure where neither change applies.
 on a shape replaces the old colour and its alpha in the original document. In the
 document read back it keeps the opacity property, so it is drawn translucent.
 ADR-0028 gives the effect of the `<g>` around a nested `<svg>`.
+
+## Amendment — 2026-12-26
+
+This widens the subset of section 2 and changes the transform rule of section 3.
+
+**Subset.** The writer also writes `mask-type`, `font-stretch`, `font-variant`,
+`font-kerning`, `text-decoration`, `letter-spacing`, `word-spacing`,
+`baseline-shift`, `mix-blend-mode`, `isolation`, `paint-order`,
+`transform-origin`, `direction`, `writing-mode`, `dominant-baseline`,
+`alignment-baseline`, `unicode-bidi`, `vector-effect`, `viewport-fill` and
+`viewport-fill-opacity`. These style properties are still reported and dropped:
+
+- `marker-start`, `marker-mid`, `marker-end` and `filter`, which need an element
+  that is not written;
+- `clip` and the basic shapes of `clip-path`, which are shapes;
+- a `paint-order` set in code that does not name each of the three layers once,
+  because CSS adds the missing layers.
+
+A test walks over every style property that the parser knows. Each one must come
+back from a round trip or be in the test's list of losses with a reason.
+
+**Form.** `font-kerning`, `mix-blend-mode` and `isolation` have no presentation
+attribute, so they go into a `style` attribute after the other properties.
+`writing-mode` uses the SVG 1.1 names `lr-tb` and `tb-rl`, which newer viewers
+read too; `vertical-lr` has no such name. The alpha of a `viewport-fill` goes to
+`viewport-fill-opacity`.
+
+**`transform-origin`.** SVG 1.1 viewers do not know this property and would
+transform the element around the wrong point. The writer therefore works the
+origin into the matrix and leaves the property out. Percentages and keywords
+refer to the root `viewBox`, as in the projection. The property stays, as an
+attribute and without a warning, where VeKTor does not use it (no transform, a
+translation only, or an element that the projection does not transform) and where
+the writer does not know the point:
+
+- in a document without a root `viewBox`;
+- for an origin in `em` or `ex`, because the font size can be inherited. A nested
+  `<svg>` with such an origin keeps its own `transform` as well.
+
+**Round trip.** An element whose origin went into the matrix comes back with
+another transform and no origin, and draws the same. An edit that sets a new
+transform on it then turns it around the point 0,0. On a `<use>` with `x` or `y`,
+the last digit of a position can differ, because the same terms are added in
+another order.

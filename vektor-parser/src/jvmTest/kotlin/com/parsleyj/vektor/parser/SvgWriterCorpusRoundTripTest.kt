@@ -8,14 +8,14 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /** Files that must round-trip, so the test cannot pass by skipping everything (ADR-0027 §5). */
-private const val ROUND_TRIP_FLOOR = 938
+private const val ROUND_TRIP_FLOOR = 1116
 
 /**
- * ADR-0027 §5 and its amendment: every resvg-suite file the writer handles
+ * ADR-0027 §5 and its amendments: every resvg-suite file the writer handles
  * without an issue parses back to an equal document, or, where the writer
- * changes the form of a colour or a nested `<svg>`, to one with the same
- * drawing; and that document gives the same text again. Files that raise a
- * writer issue are outside the supported subset and are skipped.
+ * changes the form of a colour, a transform origin or a nested `<svg>`, to one
+ * with the same drawing; and that document gives the same text again. Files
+ * that raise a writer issue are outside the supported subset and are skipped.
  */
 class SvgWriterCorpusRoundTripTest {
     @Test

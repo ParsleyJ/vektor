@@ -245,7 +245,7 @@ private fun writtenPaint(
 }
 
 /** The colour of [paint] when its alpha can move. Not a fallback's: the opacity would dim the paint server too. */
-private fun translucentColor(paint: Paint): Color.Resolved? =
+internal fun translucentColor(paint: Paint): Color.Resolved? =
     when (paint) {
         is Paint.Solid -> {
             translucent(paint.color)

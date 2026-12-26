@@ -37,7 +37,7 @@ internal fun rootElement(
     root: SvgSvg,
     scope: WriteScope,
 ): XmlNode.Element {
-    val svg = svgElement(root, scope)
+    val svg = containerElement(originInMatrix(root, scope.viewBox), scope)
     return svg.copy(attributes = listOf(XmlAttribute("xmlns", SVG_NS), XmlAttribute("xmlns:xlink", XLINK_NS)) + svg.attributes)
 }
 
@@ -64,7 +64,7 @@ internal fun writeNode(
     node: SvgNode,
     scope: WriteScope,
 ): XmlNode.Element? =
-    when (node) {
+    when (val placed = originInMatrix(node, scope.viewBox)) {
         is SvgSvg,
         is SvgG,
         is SvgDefs,
@@ -75,7 +75,7 @@ internal fun writeNode(
         is SvgText,
         is SvgLinearGradient,
         is SvgRadialGradient,
-        -> containerElement(node, scope)
+        -> containerElement(placed, scope)
 
         is SvgCircle,
         is SvgRect,
@@ -87,7 +87,7 @@ internal fun writeNode(
         is SvgImage,
         is SvgTitle,
         is SvgDesc,
-        -> leafElement(node, scope)
+        -> leafElement(placed, scope)
 
         is SvgMetadata,
         is SvgMarker,
@@ -95,7 +95,7 @@ internal fun writeNode(
         is SvgPattern,
         is SvgSolidColor,
         is SvgView,
-        -> dropped(node, scope)
+        -> dropped(placed, scope)
     }
 
 private fun containerElement(
