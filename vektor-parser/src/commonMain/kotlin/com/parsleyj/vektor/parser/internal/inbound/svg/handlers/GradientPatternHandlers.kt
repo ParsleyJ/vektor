@@ -27,12 +27,13 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
 
 private const val STOP_ELEMENT = "stop"
-private const val COLOR_PROPERTY = "color"
 private const val STOP_COLOR_PROPERTY = "stop-color"
 private const val STOP_OPACITY_PROPERTY = "stop-opacity"
 private const val SOLID_COLOR_PROPERTY = "solid-color"
 private const val SOLID_OPACITY_PROPERTY = "solid-opacity"
-private val OPAQUE_BLACK = Color.Resolved(0f, 0f, 0f, 1f)
+
+/** The initial `stop-color`, `solid-color` and `flood-color`. */
+internal val OPAQUE_BLACK: Color.Resolved = Color.Resolved(0f, 0f, 0f, 1f)
 
 // Paint-server handlers (split from ElementHandlers.kt): the definitional
 // elements resolved through `url(#id)` — `<linearGradient>`, `<radialGradient>`
@@ -247,15 +248,9 @@ private fun parseStop(
 ): SvgStop {
     val offset = ctx.readAttr("offset", ::parseSvgOpacity) ?: 0f
     val declarations = ctx.readDeclarations()
-    val color =
-        when (val stopColor = ctx.readColor(STOP_COLOR_PROPERTY, declarations)) {
-            null -> OPAQUE_BLACK
-            is Color.Resolved -> stopColor
-            Color.CurrentColor -> ctx.readColor(COLOR_PROPERTY, declarations) ?: stopColor
-        }
     return SvgStop(
         offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
-        stopColor = color,
+        stopColor = readColorOrOwn(ctx, STOP_COLOR_PROPERTY, declarations) ?: OPAQUE_BLACK,
         stopOpacity = ctx.readOpacity(STOP_OPACITY_PROPERTY, declarations) ?: 1f,
     )
 }

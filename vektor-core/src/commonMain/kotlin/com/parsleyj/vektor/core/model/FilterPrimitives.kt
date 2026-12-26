@@ -63,12 +63,20 @@ public sealed interface FilterPrimitive {
      *
      * [dx]/[dy] is the shadow offset in user units. [stdDeviation] is the
      * blur σ (same unit, same single-axis simplification as [GaussianBlur]).
-     * [floodColor] is the resolved shadow colour; [floodOpacity] is the
+     * [floodColor] is the shadow colour; [floodOpacity] is the
      * `flood-opacity` alpha multiplier (0..1). The projection pre-multiplies
      * [floodOpacity] into the colour before storing it in
      * [RenderEffectSpec.DropShadow.color], so renderers receive a single
      * pre-multiplied [Color.Resolved] and need not apply [floodOpacity]
      * separately.
+     *
+     * [floodColor] may be [Color.CurrentColor]. In a `<filter>` it stands for the
+     * `color` of the primitive, else of the `<filter>`, else of the elements around
+     * it; in a `drop-shadow()` function, for that of the element that has the
+     * `filter` property. The parser settles the first two; drawing settles the rest.
+     *
+     * **Gotcha:** `flood-color="inherit"` is not supported and gives opaque black,
+     * the initial value.
      */
     public data class DropShadow(
         /** Shadow X offset in user units. */
@@ -77,8 +85,8 @@ public sealed interface FilterPrimitive {
         val dy: Float,
         /** Blur σ in user units — see [GaussianBlur.stdDeviation]. */
         val stdDeviation: Float,
-        /** Resolved shadow colour (before opacity multiplication). */
-        val floodColor: Color.Resolved,
+        /** Shadow colour (before opacity multiplication); may be [Color.CurrentColor]. */
+        val floodColor: Color,
         /** Shadow alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
         override val subregion: FilterSubregion? = null,
@@ -95,7 +103,7 @@ public sealed interface FilterPrimitive {
      * morphology, or convolution), `feFlood` produces its output independently;
      * the source graphic is ignored and not drawn.
      *
-     * [floodColor] is the resolved fill colour; [floodOpacity] is the
+     * [floodColor] is the fill colour; [floodOpacity] is the
      * `flood-opacity` alpha multiplier (0..1), stored SEPARATELY from [floodColor]
      * as authored. The projection pre-multiplies [floodOpacity] into the colour's
      * alpha before populating [com.parsleyj.vektor.core.projection.RenderEffectSpec.Flood.color],
@@ -106,13 +114,12 @@ public sealed interface FilterPrimitive {
      * `ImageFilter` involved — the render seam paints the bounds directly and
      * returns, never calling [drawChildren].
      *
-     * **Gotcha:** `flood-color="currentColor"` and `flood-color="inherit"` are
-     * unsupported at filter-primitive scope — both resolve to opaque black.
-     * Mirrors [DropShadow].
+     * [floodColor] may be [Color.CurrentColor], with the meaning it has in a
+     * [DropShadow]; `flood-color="inherit"` gives opaque black here too.
      */
     public data class Flood(
-        /** Resolved flood colour (before opacity multiplication). */
-        val floodColor: Color.Resolved,
+        /** Flood colour (before opacity multiplication); may be [Color.CurrentColor]. */
+        val floodColor: Color,
         /** Flood alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
         override val subregion: FilterSubregion? = null,
@@ -435,14 +442,18 @@ public sealed interface FilterPrimitive {
      * (SVG §15.14). Carries exactly one [light] source child; a missing or
      * unrecognised light source disables the primitive (renders nothing —
      * matching resvg).
+     *
+     * [lightingColor] may be [Color.CurrentColor], with the meaning it has in a
+     * [DropShadow]; `lighting-color="inherit"` is not supported and gives white,
+     * the initial value.
      */
     public data class DiffuseLighting(
         /** Bump-map height scale (`surfaceScale`, lacuna 1). */
         val surfaceScale: Float,
         /** Diffuse reflection constant kd (`diffuseConstant`, lacuna 1). */
         val diffuseConstant: Float,
-        /** Resolved `lighting-color` (lacuna white). */
-        val lightingColor: Color.Resolved,
+        /** `lighting-color` (lacuna white); may be [Color.CurrentColor]. */
+        val lightingColor: Color,
         /** The single light-source child; `null` = none parsed (disabled). */
         val light: LightSource?,
         override val subregion: FilterSubregion? = null,
@@ -453,7 +464,8 @@ public sealed interface FilterPrimitive {
     /**
      * `feSpecularLighting`: the Phong specular term
      * `ks · (N·H)^specularExponent · lightColor` over [input]'s alpha bump
-     * map (SVG §15.25). Same light-source rules as [DiffuseLighting].
+     * map (SVG §15.25). Same light-source and [lightingColor] rules as
+     * [DiffuseLighting].
      */
     public data class SpecularLighting(
         /** Bump-map height scale (`surfaceScale`, lacuna 1). */
@@ -462,8 +474,8 @@ public sealed interface FilterPrimitive {
         val specularConstant: Float,
         /** Phong shininess exponent (`specularExponent`, lacuna 1, clamped 1..128). */
         val specularExponent: Float,
-        /** Resolved `lighting-color` (lacuna white). */
-        val lightingColor: Color.Resolved,
+        /** `lighting-color` (lacuna white); may be [Color.CurrentColor]. */
+        val lightingColor: Color,
         /** The single light-source child; `null` = none parsed (disabled). */
         val light: LightSource?,
         override val subregion: FilterSubregion? = null,

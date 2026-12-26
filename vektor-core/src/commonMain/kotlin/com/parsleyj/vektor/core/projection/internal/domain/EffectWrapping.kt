@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.ClipChild
@@ -204,6 +205,7 @@ internal object EffectWrapping {
                 scope,
                 style.filter,
                 subjectBounds = referenceBounds,
+                currentColor = PaintProjection.projectColorForCurrentColor(style.resolved()),
             ) ?: return child
         return Container(
             nodeId = child.nodeId,

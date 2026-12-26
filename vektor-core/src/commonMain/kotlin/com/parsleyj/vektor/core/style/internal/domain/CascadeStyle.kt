@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.style.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -34,7 +35,10 @@ import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.internal.domain.resolveColor
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
@@ -94,6 +98,40 @@ private fun <T> mergeGenericRow(
     row.writeInto(acc, merged)
 }
 
+/** This stop, with [color] for a `currentColor`. */
+private fun SvgStop.withCurrentColor(color: Color.Resolved): SvgStop =
+    when (stopColor) {
+        is Color.Resolved -> this
+        Color.CurrentColor -> copy(stopColor = color)
+    }
+
+/** This primitive, with [color] for a `currentColor`. */
+private fun FilterPrimitive.withCurrentColor(color: Color.Resolved): FilterPrimitive =
+    when (this) {
+        is FilterPrimitive.DropShadow -> copy(floodColor = resolveColor(floodColor, color))
+
+        is FilterPrimitive.Flood -> copy(floodColor = resolveColor(floodColor, color))
+
+        is FilterPrimitive.DiffuseLighting -> copy(lightingColor = resolveColor(lightingColor, color))
+
+        is FilterPrimitive.SpecularLighting -> copy(lightingColor = resolveColor(lightingColor, color))
+
+        is FilterPrimitive.GaussianBlur,
+        is FilterPrimitive.ColorMatrix,
+        is FilterPrimitive.ComponentTransfer,
+        is FilterPrimitive.Offset,
+        is FilterPrimitive.Morphology,
+        is FilterPrimitive.ConvolveMatrix,
+        is FilterPrimitive.Blend,
+        is FilterPrimitive.Composite,
+        is FilterPrimitive.Merge,
+        is FilterPrimitive.DisplacementMap,
+        is FilterPrimitive.Tile,
+        is FilterPrimitive.Turbulence,
+        is FilterPrimitive.Image,
+        -> this
+    }
+
 /** Pass-through stub; resolves nothing. Retained for stage-isolation tests. */
 internal class IdentityCascadeStyle : CascadeStyle {
     override fun invoke(
@@ -122,6 +160,10 @@ internal class IdentityCascadeStyle : CascadeStyle {
  *   [Paint.CurrentColor] references it.
  * - [Paint.CurrentColor] on `fill` or `stroke` is rewritten to
  *   [Paint.Solid] of the element's *own* cascaded `color` value.
+ * - [Color.CurrentColor] in a gradient stop or in a primitive of an
+ *   [SvgFilter] is rewritten to the `color` in force where the gradient or
+ *   the filter stands; in a filter function, to that of the element that
+ *   has the `filter` property.
  *
  * **Identity preservation (copy-on-write):**
  * When a node's resolved [Style] equals its existing one and no
@@ -267,9 +309,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
                 }
             }
 
-            // <filter> is definitional and not stylable — pass through.
+            // <filter> is not stylable, but the `currentColor` of its primitives
+            // resolves at the DEFINITION site, like that of gradient stops below.
             is SvgFilter -> {
-                node
+                rewriteCurrentColors(node.primitives, inherited.color, FilterPrimitive::withCurrentColor)
+                    ?.let { node.copy(primitives = it) } ?: node
             }
 
             // A11y nodes are not stylable — pass through.
@@ -290,12 +334,12 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // DEFINITION site (resvg-pinned) — rewrite the sentinel here so
             // resolution never needs the referencing element's color.
             is SvgLinearGradient -> {
-                rewriteStopCurrentColor(node.stops, node.color, inherited)
+                rewriteCurrentColors(node.stops, node.color ?: inherited.color, SvgStop::withCurrentColor)
                     ?.let { node.copy(stops = it) } ?: node
             }
 
             is SvgRadialGradient -> {
-                rewriteStopCurrentColor(node.stops, node.color, inherited)
+                rewriteCurrentColors(node.stops, node.color ?: inherited.color, SvgStop::withCurrentColor)
                     ?.let { node.copy(stops = it) } ?: node
             }
 
@@ -308,7 +352,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
             }
 
             // <solidColor> and <view> are definitional and not
-            // stylable — pass through, like <filter> and the paint servers.
+            // stylable — pass through.
             is SvgSolidColor -> {
                 node
             }
@@ -319,42 +363,22 @@ internal class InheritingCascadeStyle : CascadeStyle {
         }
 
     /**
-     * Rewrite [Color.CurrentColor] stop colors to the gradient's own
-     * `color` (else the [inherited] cascaded color, else INITIAL
-     * black). Returns null when no stop referenced `currentColor` so
+     * Rewrite the [Color.CurrentColor] in [items] (gradient stops or filter
+     * primitives) to [color], or to INITIAL black when no `color` is in force.
+     * [rewrite] does it for one item. Returns null when no item changed so
      * the caller can preserve node identity.
      */
-    private fun rewriteStopCurrentColor(
-        stops: kotlinx.collections.immutable.ImmutableList<SvgStop>,
-        ownColor: Color?,
-        inherited: Style,
-    ): PersistentList<SvgStop>? {
-        val effective: Color.Resolved =
-            when (val c = ownColor ?: inherited.color) {
-                is Color.Resolved -> c
-
-                Color.CurrentColor,
-                null,
-                -> SvgInitialValues.COLOR
-            }
-        var changed = false
-        val out =
-            stops.map { stop ->
-                when (stop.stopColor) {
-                    is Color.Resolved -> {
-                        stop
-                    }
-
-                    Color.CurrentColor -> {
-                        changed = true
-                        stop.copy(stopColor = effective)
-                    }
-                }
-            }
-        return if (changed) {
-            out.toPersistentList()
-        } else {
+    private inline fun <T> rewriteCurrentColors(
+        items: ImmutableList<T>,
+        color: Color?,
+        rewrite: (T, Color.Resolved) -> T,
+    ): PersistentList<T>? {
+        val effective: Color.Resolved = resolveColor(color ?: SvgInitialValues.COLOR, SvgInitialValues.COLOR)
+        val out = items.map { rewrite(it, effective) }
+        return if (out == items) {
             null
+        } else {
+            out.toPersistentList()
         }
     }
 
@@ -442,6 +466,9 @@ internal class InheritingCascadeStyle : CascadeStyle {
         // resolveViewportFill never sees the CurrentColor sentinel.
         acc.viewportFill = own.viewportFill?.let { rewriteCurrentColor(it, resolvedColor) }
 
+        // The generic row took the filter; settle a drop-shadow() colour in it.
+        acc.filter = acc.filter?.let { rewriteCurrentColor(it, resolvedColor) }
+
         return acc.toStyle()
     }
 
@@ -493,4 +520,20 @@ internal class InheritingCascadeStyle : CascadeStyle {
             }
         }
     }
+
+    /** Rewrite the `currentColor` of the functions in [filter]; what a reference names is settled where it stands. */
+    private fun rewriteCurrentColor(
+        filter: FilterValue,
+        resolvedColor: Color?,
+    ): FilterValue =
+        when (filter) {
+            is FilterValue.Ref -> {
+                filter
+            }
+
+            is FilterValue.Inline -> {
+                rewriteCurrentColors(filter.primitives, resolvedColor, FilterPrimitive::withCurrentColor)
+                    ?.let { filter.copy(primitives = it) } ?: filter
+            }
+        }
 }

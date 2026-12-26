@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 
 /** How far the default filter and mask regions extend past each side of the bounding box. */
@@ -22,17 +23,19 @@ internal const val DEFAULT_REGION_SIZE: Float = 1.2f
 // and 15.7.5 primitive-subregion resolution it feeds.
 
 /**
- * Everything length resolution inside one filter needs: the subject bbox, the
- * viewport for `%` in user space, the `primitiveUnits` mode, and the
+ * Everything length and colour resolution inside one filter needs: the subject
+ * bbox, the viewport for `%` in user space, the `primitiveUnits` mode, the
  * resolved explicit filter region (or `null` when the filter authored
  * none — the heuristic outset then
- * approximates the default region).
+ * approximates the default region), and the filtered element's `color`, for a
+ * `currentColor` that no cascade settled.
  */
 internal class UnitsContext(
     internal val bbox: Rect,
     internal val viewport: Rect?,
     internal val primitiveUnits: FilterUnits,
     internal val region: Rect?,
+    internal val currentColor: Color.Resolved,
 )
 
 /**

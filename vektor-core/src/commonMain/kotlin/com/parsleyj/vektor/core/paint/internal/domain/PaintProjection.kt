@@ -558,11 +558,10 @@ private fun resolvePaintServer(
 
 /**
  * Resolve a [Color] to a [Color.Resolved], substituting [currentColor] for the
- * [Color.CurrentColor] sentinel. Used by `SvgSolidColor` resolution
- * to fold the reference-site `color` property into the paint, mirroring the
- * stop-color path in the gradient resolution loop.
+ * [Color.CurrentColor] sentinel. Used for `SvgSolidColor` and filter primitives,
+ * mirroring the stop-color path in the gradient resolution loop, and by the cascade.
  */
-private fun resolveColor(
+internal fun resolveColor(
     color: Color,
     currentColor: Color.Resolved,
 ): Color.Resolved =

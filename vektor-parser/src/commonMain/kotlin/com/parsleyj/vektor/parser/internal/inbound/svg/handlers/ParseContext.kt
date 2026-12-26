@@ -62,6 +62,9 @@ import kotlin.math.sqrt
  */
 internal const val MAX_NESTING_LEVELS: Int = 256
 
+/** The property a `currentColor` stands for. */
+internal const val COLOR_PROPERTY: String = "color"
+
 /**
  * The viewport reference axis for percentage coordinate resolution
  * (SVG §7.10): x-coordinates and widths scale the viewport WIDTH,
@@ -1017,3 +1020,33 @@ private fun buildMatchKey(
         presentationStyle = info.presentationStyle,
         inlineDeclarations = info.inlineDeclarations,
     )
+
+/**
+ * Read the colour property [name] as [ParseContext.readColor] does, and settle a `currentColor`: it is the element's
+ * own `color` when it has one, else [outerColor], the `color` of the definition around it. It stays
+ * [Color.CurrentColor] when neither is a finished colour: then the elements around the definition decide, which only
+ * the cascade knows.
+ */
+internal fun readColorOrOwn(
+    ctx: ParseContext,
+    name: String,
+    declarations: List<StyleDeclaration>,
+    outerColor: Color? = null,
+): Color? =
+    when (val color = ctx.readColor(name, declarations)) {
+        is Color.Resolved,
+        null,
+        -> {
+            color
+        }
+
+        Color.CurrentColor -> {
+            when (val own = ctx.readColor(COLOR_PROPERTY, declarations)) {
+                is Color.Resolved -> own
+
+                Color.CurrentColor,
+                null,
+                -> outerColor ?: color
+            }
+        }
+    }

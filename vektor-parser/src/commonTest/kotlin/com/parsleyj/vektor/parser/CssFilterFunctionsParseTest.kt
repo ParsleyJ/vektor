@@ -326,13 +326,14 @@ class CssFilterFunctionsParseTest {
             val rect = parseRect("""<rect style="filter: drop-shadow(blue 4 5 6)"/>""")
             val inline = assertIs<FilterValue.Inline>(rect.style.filter)
             val ds = assertIs<FilterPrimitive.DropShadow>(inline.primitives.single())
+            val color = assertIs<Color.Resolved>(ds.floodColor)
             assertFloatEquals(4f, ds.dx, message = "drop-shadow dx must be 4")
             assertFloatEquals(5f, ds.dy, message = "drop-shadow dy must be 5")
             assertFloatEquals(6f, ds.stdDeviation, message = "drop-shadow stdDeviation must be 6")
             // blue = (0, 0, 1, 1) in SVG named-color
-            assertFloatEquals(0f, ds.floodColor.r, message = "blue flood r=0")
-            assertFloatEquals(0f, ds.floodColor.g, message = "blue flood g=0")
-            assertTrue(ds.floodColor.b > 0.5f, "blue flood b must be high; got ${ds.floodColor.b}")
+            assertFloatEquals(0f, color.r, message = "blue flood r=0")
+            assertFloatEquals(0f, color.g, message = "blue flood g=0")
+            assertTrue(color.b > 0.5f, "blue flood b must be high; got ${color.b}")
         }
 
     @Test
@@ -342,10 +343,11 @@ class CssFilterFunctionsParseTest {
             val rect = parseRect("""<rect style="filter: drop-shadow(4 5 6 blue)"/>""")
             val inline = assertIs<FilterValue.Inline>(rect.style.filter)
             val ds = assertIs<FilterPrimitive.DropShadow>(inline.primitives.single())
+            val color = assertIs<Color.Resolved>(ds.floodColor)
             assertFloatEquals(4f, ds.dx, message = "colour-last dx must be 4")
             assertFloatEquals(5f, ds.dy, message = "colour-last dy must be 5")
             assertFloatEquals(6f, ds.stdDeviation, message = "colour-last stdDeviation must be 6")
-            assertTrue(ds.floodColor.b > 0.5f, "colour-last: blue flood b must be high; got ${ds.floodColor.b}")
+            assertTrue(color.b > 0.5f, "colour-last: blue flood b must be high; got ${color.b}")
         }
 
     @Test
@@ -354,13 +356,23 @@ class CssFilterFunctionsParseTest {
             val rect = parseRect("""<rect style="filter: drop-shadow(4 5 6)"/>""")
             val inline = assertIs<FilterValue.Inline>(rect.style.filter)
             val ds = assertIs<FilterPrimitive.DropShadow>(inline.primitives.single())
+            val color = assertIs<Color.Resolved>(ds.floodColor)
             assertFloatEquals(4f, ds.dx, message = "no-colour dx must be 4")
             assertFloatEquals(5f, ds.dy, message = "no-colour dy must be 5")
             assertFloatEquals(6f, ds.stdDeviation, message = "no-colour stdDeviation must be 6")
             // Default flood-color is black = (0, 0, 0, 1)
-            assertFloatEquals(0f, ds.floodColor.r, message = "default flood r=0 (black)")
-            assertFloatEquals(0f, ds.floodColor.g, message = "default flood g=0 (black)")
-            assertFloatEquals(0f, ds.floodColor.b, message = "default flood b=0 (black)")
+            assertFloatEquals(0f, color.r, message = "default flood r=0 (black)")
+            assertFloatEquals(0f, color.g, message = "default flood g=0 (black)")
+            assertFloatEquals(0f, color.b, message = "default flood b=0 (black)")
+        }
+
+    @Test
+    fun `drop-shadow keeps currentColor for the cascade`() =
+        runTest {
+            val rect = parseRect("""<rect color="red" style="filter: drop-shadow(currentColor 4 5)"/>""")
+            val inline = assertIs<FilterValue.Inline>(rect.style.filter)
+            val ds = assertIs<FilterPrimitive.DropShadow>(inline.primitives.single())
+            assertEquals(Color.CurrentColor, ds.floodColor)
         }
 
     @Test
@@ -380,11 +392,12 @@ class CssFilterFunctionsParseTest {
             val rect = parseRect("""<rect style="filter: drop-shadow(red, 10, 15)"/>""")
             val inline = assertIs<FilterValue.Inline>(rect.style.filter)
             val ds = assertIs<FilterPrimitive.DropShadow>(inline.primitives.single())
+            val color = assertIs<Color.Resolved>(ds.floodColor)
             assertFloatEquals(10f, ds.dx, message = "comma-sep dx must be 10")
             assertFloatEquals(15f, ds.dy, message = "comma-sep dy must be 15")
             // red = (1, 0, 0, 1)
-            assertTrue(ds.floodColor.r > 0.5f, "comma-sep red flood r must be high; got ${ds.floodColor.r}")
-            assertFloatEquals(0f, ds.floodColor.g, eps = 0.1f, message = "comma-sep red flood g must be low")
+            assertTrue(color.r > 0.5f, "comma-sep red flood r must be high; got ${color.r}")
+            assertFloatEquals(0f, color.g, eps = 0.1f, message = "comma-sep red flood g must be low")
         }
 
     // ---- function list ------------------------------------------------------

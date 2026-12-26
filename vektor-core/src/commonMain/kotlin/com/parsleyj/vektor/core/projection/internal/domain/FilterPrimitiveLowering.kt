@@ -12,6 +12,7 @@ import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.internal.domain.resolveColor
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 
 /** Upper bound of SVG's feSpecularLighting specularExponent. */
@@ -87,7 +88,7 @@ internal fun primitiveToSpec(
 
         is FilterPrimitive.DropShadow -> {
             // Pre-multiply flood-color by flood-opacity into the alpha channel.
-            val c = primitive.floodColor
+            val c = resolveColor(primitive.floodColor, ctx.currentColor)
             val alpha = c.a * primitive.floodOpacity
             RenderEffectSpec.DropShadow(
                 dx = primitive.dx * fx,
@@ -101,7 +102,7 @@ internal fun primitiveToSpec(
             // Pre-multiply flood-color by flood-opacity into the alpha channel
             // (mirror DropShadow) so the render seam receives a single
             // pre-multiplied colour.
-            val c = primitive.floodColor
+            val c = resolveColor(primitive.floodColor, ctx.currentColor)
             RenderEffectSpec.Flood(
                 color = Color.Resolved(c.r, c.g, c.b, c.a * primitive.floodOpacity),
             )
@@ -192,7 +193,7 @@ internal fun primitiveToSpec(
                 RenderEffectSpec.DiffuseLighting(
                     surfaceScale = primitive.surfaceScale,
                     diffuseConstant = primitive.diffuseConstant,
-                    lightingColor = primitive.lightingColor,
+                    lightingColor = resolveColor(primitive.lightingColor, ctx.currentColor),
                     light = scaleLight(light, fx, fy, fDiag),
                 )
             }
@@ -214,7 +215,7 @@ internal fun primitiveToSpec(
                     surfaceScale = primitive.surfaceScale,
                     specularConstant = primitive.specularConstant,
                     specularExponent = primitive.specularExponent.coerceAtMost(MAX_SPECULAR_EXPONENT),
-                    lightingColor = primitive.lightingColor,
+                    lightingColor = resolveColor(primitive.lightingColor, ctx.currentColor),
                     light = scaleLight(light, fx, fy, fDiag),
                 )
             }

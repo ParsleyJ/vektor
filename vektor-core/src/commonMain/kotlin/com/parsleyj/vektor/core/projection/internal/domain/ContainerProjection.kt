@@ -168,6 +168,7 @@ private fun resolveLayers(
             scope,
             node.style.filter,
             subjectBounds = referenceBounds,
+            currentColor = PaintProjection.projectColorForCurrentColor(node.style.resolved()),
         )
     val clipDefinition =
         when (
