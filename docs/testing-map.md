@@ -54,6 +54,12 @@ submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 | Compose layer (Vektor, slots, painter) | `vektor-compose` tests | compose tests only — pixel suites don't exercise composition |
 | New rendered feature | see the ADR-0013 decision tree in [`adding-a-feature.md`](adding-a-feature.md#c-prove-it-which-tests-adr-0013-decision-tree) | — |
 
+On an Android device, four tests of `vektor-compose` fail, because Android has no text measurer
+outside a composition and draws no `feImage`: both `FontResolverCompositionTest` cases about nested
+SVG images, "an SVG picture whose font resolver throws appears once a new one works" in
+`ImageLoadExceptionCompositionTest`, and "an edit keeps a picture in a filter on screen" in
+`DocumentChangeTest`.
+
 ## RED scaffolds — pending tests, honestly labelled
 
 A **RED scaffold** is a test written ahead of its implementation: it states the

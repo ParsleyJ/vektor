@@ -16,7 +16,7 @@ import com.parsleyj.vektor.render.internal.domain.collectAndroidDroppedFilterPri
  *
  * Platform behavior:
  * - **Android** walks the tree with [collectAndroidDroppedFilterPrimitives]
- *   against the device API level and names each dropped primitive.
+ *   and names each dropped primitive.
  * - **Skiko** (jvm/js/wasm/ios) lowers the FULL filter graph, so its actual
  *   is a no-op.
  *

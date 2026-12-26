@@ -59,7 +59,7 @@ class EffectDegradationSkikoTest {
         val tree = VektorRasterizer.prepareSvgUnloaded(degradingOnAndroidDoc()).tree
         assertEquals(
             listOf("feGaussianBlur", "feOffset"),
-            collectAndroidDroppedFilterPrimitives(tree, apiLevel = 34),
+            collectAndroidDroppedFilterPrimitives(tree),
             "sanity check on the fixture: Android drops the collapsed blur and stubs the offset",
         )
     }

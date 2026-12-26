@@ -1,16 +1,20 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import android.graphics.BlurMaskFilter
+import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
@@ -25,24 +29,29 @@ import com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.ShadowGeometry
 import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
-import com.parsleyj.vektor.render.internal.domain.deviceIsotropic
 import com.parsleyj.vektor.render.internal.domain.deviceX
 import com.parsleyj.vektor.render.internal.domain.deviceY
 import com.parsleyj.vektor.render.internal.domain.effectLayerGeometry
+import com.parsleyj.vektor.render.internal.domain.gaussianBlur
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
 import com.parsleyj.vektor.render.internal.domain.planAndroidEffect
-import com.parsleyj.vektor.render.internal.domain.stackBlurArgb
 import com.parsleyj.vektor.render.internal.domain.triageEffect
-import kotlin.math.roundToInt
+import java.nio.IntBuffer
+import androidx.compose.ui.graphics.Color as ComposeColor
 
 /** Name given to the offscreen [android.graphics.RenderNode] of an effect layer. */
 private const val EFFECT_NODE_NAME: String = "vektor-effect"
 
-/** Smallest blur radius passed to [BlurMaskFilter], which rejects zero. */
+/** The platform draws a blur of radius r with a sigma of [SIGMA_PER_RADIUS] · r + [SIGMA_AT_ZERO_RADIUS]. */
+private const val SIGMA_PER_RADIUS: Float = 0.57735f
+
+private const val SIGMA_AT_ZERO_RADIUS: Float = 0.5f
+
+/** Smallest radius for a blur; the platform draws a radius of zero as no blur. */
 private const val MIN_BLUR_RADIUS: Float = 0.001f
 
-/** Bitmap.copy mutability: Java's `copy(Config, Boolean)` takes no named arguments. */
-private const val MUTABLE_COPY: Boolean = true
+/** Numbers in one row of a colour matrix: the four channels, then the one that is added. */
+private const val MATRIX_ROW: Int = 5
 
 /** Number of floats in an `android.graphics.Matrix` (3×3, row-major). */
 private const val MATRIX_VALUE_COUNT: Int = 9
@@ -137,7 +146,7 @@ internal actual fun renderWithEffect(
         }
 
         EffectTriage.Filtered -> {
-            renderFinalNode(scope, bounds, effect.nodes.last().op, opacity, drawChildren)
+            renderCropped(scope, bounds, effect, opacity, drawChildren)
         }
     }
 }
@@ -162,6 +171,25 @@ private fun drawUnfiltered(
         scope.drawChildren()
     } finally {
         canvas.restore()
+    }
+}
+
+/** Applies the final primitive of [effect] inside its own subregion, where it has one. */
+private fun renderCropped(
+    scope: DrawScope,
+    bounds: Rect,
+    effect: FilterGraphSpec,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    val last = effect.nodes.last()
+    val crop = last.subregion
+    if (crop == null) {
+        renderFinalNode(scope, bounds, last.op, opacity, drawChildren)
+    } else if (crop.width > 0f && crop.height > 0f) {
+        scope.clipRect(crop.x, crop.y, crop.x + crop.width, crop.y + crop.height) {
+            renderFinalNode(this, bounds, last.op, opacity, drawChildren)
+        }
     }
 }
 
@@ -384,20 +412,9 @@ private fun renderViaComponentTransfer(
 }
 
 /**
- * Per-pixel colour-matrix path.
- *
- * Records [drawChildren] into a `RenderNode` covering [bounds] and attaches a
- * `android.graphics.RenderEffect.createColorFilterEffect` built from an
- * `android.graphics.ColorMatrixColorFilter` over the plan's 20-float matrix
- * (API ≥ 31), then draws the node back at [opacity].
- *
- * Incomplete: applies the colour filter but has NO offscreen/software
- * fallback for pre-API-31 or software canvases.
- *
- * TODO: add a pre-API-31 / software-canvas fallback that applies
- *   the ColorMatrixColorFilter via an offscreen bitmap + paint colorFilter,
- *   mirroring [renderViaOffscreenFallback]. Wire the plan selection in
- *   [planAndroidEffect] accordingly if a fallback tier is introduced.
+ * Per-pixel colour-matrix path: a layer whose paint applies the matrix when the layer is drawn. It works on
+ * hardware and software canvases of every API level. The matrix sees the children at full opacity, and
+ * [opacity] applies to its result.
  */
 private fun renderViaColorMatrix(
     scope: DrawScope,
@@ -406,28 +423,21 @@ private fun renderViaColorMatrix(
     opacity: Float,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-        // Not implemented yet: no pre-S fallback yet — render unfiltered. See TODO above.
-        drawUnfiltered(scope, bounds, opacity, drawChildren)
-        return
+    // The last number of each row is added to a channel, which goes to 255 here and to 1 in the plan.
+    val matrix = plan.matrix.toFloatArray()
+    for (i in MATRIX_ROW - 1 until matrix.size step MATRIX_ROW) {
+        matrix[i] *= CHANNEL_MAX
     }
-
-    val geom = deviceEffectLayerGeometry(scope, bounds)
-
-    val node = android.graphics.RenderNode(EFFECT_NODE_NAME)
-    node.setPosition(0, 0, geom.bitmapWidth, geom.bitmapHeight)
-    node.alpha = opacity
-
-    val recordingCanvas = node.beginRecording()
-    try {
-        drawEffectLayerContent(scope, geom, Canvas(recordingCanvas), drawChildren)
-    } finally {
-        node.endRecording()
+    val paint = Paint().apply { colorFilter = ColorFilter.colorMatrix(ColorMatrix(matrix)) }
+    drawUnfiltered(scope, bounds, opacity) {
+        val canvas = drawContext.canvas
+        canvas.saveLayer(bounds.toComposeRect(), paint)
+        try {
+            drawChildren()
+        } finally {
+            canvas.restore()
+        }
     }
-
-    node.setRenderEffect(androidColorMatrixEffectFor(plan))
-
-    drawEffectNodeAt(scope, geom, node)
 }
 
 /**
@@ -446,17 +456,6 @@ private fun drawEffectNodeAt(
     nativeCanvas.scale(1f / geom.scaleX, 1f / geom.scaleY)
     nativeCanvas.drawRenderNode(node)
     nativeCanvas.restore()
-}
-
-/**
- * Build an `android.graphics.RenderEffect` that applies the plan's expanded
- * 20-float RGBA matrix as a `ColorMatrixColorFilter` (API ≥ 31).
- *
- * **Gotcha:** requires API ≥ 31; only call this on the colour-matrix path.
- */
-private fun androidColorMatrixEffectFor(plan: AndroidEffectPlan.ColorMatrix): android.graphics.RenderEffect {
-    val colorFilter = android.graphics.ColorMatrixColorFilter(plan.matrix.toFloatArray())
-    return android.graphics.RenderEffect.createColorFilterEffect(colorFilter)
 }
 
 /**
@@ -519,8 +518,8 @@ private fun androidRenderEffectFor(
 ): android.graphics.RenderEffect {
     val blurEffect =
         android.graphics.RenderEffect.createBlurEffect(
-            geom.deviceX(plan.blurRadiusX),
-            geom.deviceY(plan.blurRadiusY),
+            blurRadiusFor(geom.deviceX(plan.blurRadiusX)),
+            blurRadiusFor(geom.deviceY(plan.blurRadiusY)),
             android.graphics.Shader.TileMode.DECAL,
         )
     val shadow = plan.shadow ?: return blurEffect
@@ -586,83 +585,44 @@ private fun renderViaOffscreenFallback(
 
     val shadow = plan.shadow
     if (shadow != null) {
-        drawDropShadowFallback(scope, geom, offscreen, shadow, plan.blurRadiusX, opacity)
+        drawDropShadowFallback(scope, geom, offscreen, plan, shadow, opacity)
     } else {
-        drawBlurFallback(scope, geom, offscreen, plan.blurRadiusX, plan.blurRadiusY, opacity)
+        blur(offscreen.asAndroidBitmap(), geom.deviceX(plan.blurRadiusX), geom.deviceY(plan.blurRadiusY))
+        compositeAt(scope, geom, offscreen, opacity)
     }
 }
 
-/** Apply Gaussian-approximation blur and composite the result. */
-private fun drawBlurFallback(
-    scope: DrawScope,
-    geom: EffectLayerGeometry,
-    offscreen: ImageBitmap,
-    radiusX: Float,
-    radiusY: Float,
-    opacity: Float,
+/** The radius for `createBlurEffect` that the platform turns back into [sigma]. */
+private fun blurRadiusFor(sigma: Float): Float = ((sigma - SIGMA_AT_ZERO_RADIUS) / SIGMA_PER_RADIUS).coerceAtLeast(MIN_BLUR_RADIUS)
+
+/** Blurs [bitmap] in place. The blur sees premultiplied pixels, so transparent ones don't darken the edge. */
+private fun blur(
+    bitmap: Bitmap,
+    sigmaX: Float,
+    sigmaY: Float,
 ) {
-    val androidBitmap = offscreen.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, MUTABLE_COPY)
-    val w = androidBitmap.width
-    val h = androidBitmap.height
-    val pixels = IntArray(w * h)
-    androidBitmap.getPixels(pixels, 0, w, 0, 0, w, h)
-
-    val rx = geom.deviceX(radiusX).roundToInt().coerceAtLeast(0)
-    val ry = geom.deviceY(radiusY).roundToInt().coerceAtLeast(0)
-    stackBlurArgb(pixels, w, h, rx.coerceAtLeast(ry))
-
-    androidBitmap.setPixels(pixels, 0, w, 0, 0, w, h)
-
-    val result = ImageBitmap(w, h, ImageBitmapConfig.Argb8888)
-    val resultCanvas = Canvas(result)
-    resultCanvas.nativeCanvas.drawBitmap(androidBitmap, 0f, 0f, null)
-
-    compositeAt(scope, geom, result, opacity)
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.copyPixelsToBuffer(IntBuffer.wrap(pixels))
+    gaussianBlur(pixels, bitmap.width, bitmap.height, sigmaX, sigmaY)
+    bitmap.copyPixelsFromBuffer(IntBuffer.wrap(pixels))
 }
 
-/**
- * Draw a [BlurMaskFilter]-based drop shadow behind the source, then the source on top.
- * The user-unit blur radius and shadow offset are converted to device pixels.
- */
+/** Draws the blurred silhouette of [source] in the flood colour, moved by the shadow's offset, and [source] on top. */
 private fun drawDropShadowFallback(
     scope: DrawScope,
     geom: EffectLayerGeometry,
     source: ImageBitmap,
+    plan: AndroidEffectPlan.OffscreenFallback,
     shadow: ShadowGeometry,
-    blurRadius: Float,
     opacity: Float,
 ) {
-    val w = source.width
-    val h = source.height
-    val deviceBlurRadius = geom.deviceIsotropic(blurRadius)
-    val deviceDx = geom.deviceX(shadow.dx)
-    val deviceDy = geom.deviceY(shadow.dy)
-
-    // Build the shadow bitmap by tinting the source silhouette and blurring it.
-    val shadowBitmap = ImageBitmap(w, h, ImageBitmapConfig.Argb8888)
-    val shadowCanvas = Canvas(shadowBitmap)
-
-    val shadowPaint =
-        android.graphics.Paint().apply {
-            isAntiAlias = true
-            maskFilter = BlurMaskFilter(deviceBlurRadius.coerceAtLeast(MIN_BLUR_RADIUS), BlurMaskFilter.Blur.NORMAL)
-            colorFilter =
-                android.graphics.PorterDuffColorFilter(
-                    shadow.color.toArgb(),
-                    android.graphics.PorterDuff.Mode.SRC_IN,
-                )
-        }
-
-    val srcAndroid = source.asAndroidBitmap()
-    shadowCanvas.nativeCanvas.drawBitmap(srcAndroid, deviceDx, deviceDy, shadowPaint)
-
-    // Composite: shadow first, then the unfiltered source on top, all at [opacity].
-    val composite = ImageBitmap(w, h, ImageBitmapConfig.Argb8888)
-    val compositeCanvas = Canvas(composite)
-    compositeCanvas.nativeCanvas.drawBitmap(shadowBitmap.asAndroidBitmap(), 0f, 0f, null)
-    compositeCanvas.nativeCanvas.drawBitmap(srcAndroid, 0f, 0f, null)
-
-    compositeAt(scope, geom, composite, opacity)
+    val result = ImageBitmap(source.width, source.height, ImageBitmapConfig.Argb8888)
+    val canvas = Canvas(result)
+    val tint = Paint().apply { colorFilter = ColorFilter.tint(ComposeColor(shadow.color.toArgb()), BlendMode.SrcIn) }
+    canvas.drawImage(source, Offset(geom.deviceX(shadow.dx), geom.deviceY(shadow.dy)), tint)
+    blur(result.asAndroidBitmap(), geom.deviceX(plan.blurRadiusX), geom.deviceY(plan.blurRadiusY))
+    canvas.drawImage(source, Offset.Zero, Paint())
+    compositeAt(scope, geom, result, opacity)
 }
 
 /**

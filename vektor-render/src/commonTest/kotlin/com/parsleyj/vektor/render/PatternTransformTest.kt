@@ -404,7 +404,10 @@ private suspend fun checkStripes(
             assertEquals(255, pixel ushr 24, "$label: alpha")
             assertEquals(255.0, ((pixel shr 16 and 255) + (pixel and 255)).toDouble(), 1.0, "$label: red + blue")
         } else {
-            assertTrue(pixel == 0 || pixel and RGB == RED and RGB, "$label: dark fringe")
+            // The bitmap keeps the colour times the alpha, in bytes, which can cost the red one step or so.
+            val alpha = pixel ushr 24
+            val redLost = alpha - (pixel shr 16 and 255) * alpha / 255.0
+            assertTrue(redLost < 1.5 && pixel and 0xFFFF == 0, "$label: dark fringe")
         }
     }
 }

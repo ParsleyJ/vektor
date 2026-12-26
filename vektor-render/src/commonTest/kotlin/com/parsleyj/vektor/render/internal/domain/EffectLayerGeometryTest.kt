@@ -218,11 +218,10 @@ class EffectLayerGeometryTest {
     }
 
     @Test
-    fun `user-unit lengths convert per axis and isotropically`() {
+    fun `user-unit lengths convert per axis`() {
         val geom = effectLayerGeometry(Rect(x = 0f, y = 0f, width = 10f, height = 10f), scaleX = 2f, scaleY = 8f)
 
         assertEquals(3f, geom.deviceX(1.5f), "deviceX multiplies by scaleX")
         assertEquals(12f, geom.deviceY(1.5f), "deviceY multiplies by scaleY")
-        assertEquals(8f, geom.deviceIsotropic(2f), "deviceIsotropic uses sqrt(scaleX * scaleY) = 4")
     }
 }

@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
@@ -16,6 +19,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.compose.SlotGeometry
@@ -45,7 +49,7 @@ class SlotTextTest {
             val viewState = VektorViewState()
             var seen = Constraints()
             setContent {
-                Row {
+                PixelRow {
                     Box(Modifier.size(CANVAS_DP.dp).testTag("slotted").background(Color.White)) {
                         Vektor(svg = TEMPLATE, modifier = Modifier.fillMaxSize(), viewState = viewState, fontResolver = slotted) {
                             Slot(
@@ -93,7 +97,7 @@ class SlotTextTest {
         runComposeUiTest {
             val resolver = RecordingResolver()
             setContent {
-                Row {
+                PixelRow {
                     Box(Modifier.size(CANVAS_DP.dp).testTag("slotted").background(Color.White)) {
                         Vektor(svg = TEMPLATE, modifier = Modifier.fillMaxSize(), fontResolver = resolver) {
                             Slot("text", SlotPlacement.Element("photo")) { Fill(SlotBlue) }
@@ -121,6 +125,14 @@ class SlotTextTest {
             }
             assertTrue(compared > slotted.width * slotted.height / 2, "most of the canvas was compared")
         }
+}
+
+/** A row in which a dp is a pixel on every device, so the numbers of the template are pixels. */
+@Composable
+private fun PixelRow(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDensity provides Density(1f)) {
+        Row { content() }
+    }
 }
 
 private class RecordingResolver : FontResolver {

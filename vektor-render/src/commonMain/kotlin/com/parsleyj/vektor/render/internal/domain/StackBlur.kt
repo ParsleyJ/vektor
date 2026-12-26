@@ -2,141 +2,101 @@ package com.parsleyj.vektor.render.internal.domain
 
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
+
+/** So many box blurs in a row come close to a Gaussian. */
+private const val BOX_PASSES: Int = 3
+
+/** Largest radius of a box, small enough to be added to an index. */
+private const val MAX_BOX_RADIUS: Int = Int.MAX_VALUE / 2
+
+/** Added before a positive value is cut to an integer, to round it. */
+private const val ROUNDING: Double = 0.5
+
+private val CHANNEL_SHIFTS: List<Int> = listOf(ARGB_ALPHA_SHIFT, ARGB_RED_SHIFT, ARGB_GREEN_SHIFT, 0)
 
 /**
- * Largest radius whose window sums fit an [Int]. A larger one is drawn as this one: the window is
- * then nearly all repeated edge pixels, and more of them no longer make a visible difference.
+ * A box that averages a pixel with its [radius] neighbours on each side and with a part, [edgeWeight], of the next
+ * ones: without that part only a few sigmas could be had, which are far apart where they are small.
  */
-private const val MAX_BLUR_RADIUS: Int = (Int.MAX_VALUE / CHANNEL_MASK - 1) / 2
-
-/**
- * CPU fallback Gaussian-approximation blur applied in-place to an ARGB-packed
- * [IntArray] of dimensions [width] × [height].
- *
- * Pure: only reads and writes [pixels]. All four ARGB channels are blurred
- * independently; boundary pixels use border-replicate clamping. [radius] 0 is a
- * no-op. The time depends on the size of the layer and not on [radius], which a
- * file can make as large as it likes.
- *
- * **Gotcha:** a single [radius] is used for both axes — anisotropic blur is not
- * supported on this path. The call site collapses `radiusX`/`radiusY` to
- * `max(rx, ry)` before calling.
- */
-internal fun stackBlurArgb(
-    pixels: IntArray,
-    width: Int,
-    height: Int,
-    radius: Int,
+private class Box(
+    val radius: Int,
+    val edgeWeight: Double,
 ) {
-    if (radius <= 0 || width <= 0 || height <= 0) {
-        return
-    }
-    val boundedRadius = min(radius, MAX_BLUR_RADIUS)
-    stackBlurArgbHorizontal(pixels, width, height, boundedRadius)
-    stackBlurArgbVertical(pixels, width, height, boundedRadius)
+    val size: Double = 2.0 * radius + 1 + 2 * edgeWeight
 }
 
-private fun stackBlurArgbHorizontal(
+/**
+ * Blurs the packed pixels of a picture of [width] × [height] in place, with a Gaussian of [sigmaX] and
+ * [sigmaY] pixels: three box blurs in each direction. The four channels are blurred on their own, so they can
+ * have any order but must be premultiplied. Pixels outside the picture count as those at its edge.
+ *
+ * The time depends on the size of the picture and not on the sigmas, which a file can make as large as it likes.
+ */
+internal fun gaussianBlur(
     pixels: IntArray,
     width: Int,
     height: Int,
-    radius: Int,
+    sigmaX: Float,
+    sigmaY: Float,
 ) {
-    val diameter = 2 * radius + 1
-    val rowBuf = IntArray(width)
+    val rowBox = boxFor(sigmaX)
+    val row = IntArray(width)
     for (y in 0 until height) {
-        val base = y * width
-        for (i in 0 until width) {
-            rowBuf[i] = pixels[base + i]
-        }
-        blurRow(rowBuf, width, radius, diameter)
-        for (i in 0 until width) {
-            pixels[base + i] = rowBuf[i]
-        }
+        pixels.copyInto(row, startIndex = y * width, endIndex = (y + 1) * width)
+        repeat(BOX_PASSES) { blurRow(row, rowBox) }
+        row.copyInto(pixels, destinationOffset = y * width)
     }
-}
-
-private fun stackBlurArgbVertical(
-    pixels: IntArray,
-    width: Int,
-    height: Int,
-    radius: Int,
-) {
-    val diameter = 2 * radius + 1
-    val colBuf = IntArray(height)
+    val columnBox = boxFor(sigmaY)
+    val column = IntArray(height)
     for (x in 0 until width) {
-        for (i in 0 until height) {
-            colBuf[i] = pixels[i * width + x]
+        for (y in 0 until height) {
+            column[y] = pixels[y * width + x]
         }
-        blurRow(colBuf, height, radius, diameter)
-        for (i in 0 until height) {
-            pixels[i * width + x] = colBuf[i]
+        repeat(BOX_PASSES) { blurRow(column, columnBox) }
+        for (y in 0 until height) {
+            pixels[y * width + x] = column[y]
         }
     }
 }
 
 /**
- * Single-pass stack box-blur on a packed ARGB row of length [len].
- *
- * Maintains a sliding window of [diameter] elements, clamping reads at
- * the edges. The four channels are summed independently, then divided by
- * [diameter] to produce the output pixel.
+ * The box that has the variance of a Gaussian of [sigma] after [BOX_PASSES] passes. A box of radius r and edge
+ * weight w has the variance (r(r + 1)(2r + 1) / 3 + 2w(r + 1)²) / (2r + 1 + 2w); a third of sigma² is wanted.
  */
+private fun boxFor(sigma: Float): Box {
+    val total = sigma.toDouble() * sigma
+    val radius = ((sqrt(2 * 2 * total + 1) - 1) / 2).toInt().coerceAtMost(MAX_BOX_RADIUS)
+    val next = radius + 1.0
+    val edgeWeight = (2.0 * radius + 1) * (total - radius * next) / (2 * (BOX_PASSES * next * next - total))
+    return Box(radius, edgeWeight.coerceIn(0.0, 1.0))
+}
+
+/** One pass of [box] over the packed pixels of [row]. */
 private fun blurRow(
     row: IntArray,
-    len: Int,
-    radius: Int,
-    diameter: Int,
+    box: Box,
 ) {
-    // Sliding-window sums for each channel.
-    var sumA = 0
-    var sumR = 0
-    var sumG = 0
-    var sumB = 0
-
-    // Prime the window [−radius, radius] around the first pixel. Where it reaches past the row
-    // it repeats the edge pixel: those repeats are counted, not looped over.
-    val lastInWindow = min(radius, len - 1)
-    for (i in 0..lastInWindow) {
-        var count = 1
-        if (i == 0) {
-            count += radius
+    val last = row.size - 1
+    val out = IntArray(row.size)
+    for (shift in CHANNEL_SHIFTS) {
+        // The window around the first pixel. Where it reaches past the row it repeats the edge pixel:
+        // those repeats are counted, not looped over.
+        var sum = box.radius.toDouble() * row.channel(0, shift) + max(0, box.radius - last).toDouble() * row.channel(last, shift)
+        for (i in 0..min(box.radius, last)) {
+            sum += row.channel(i, shift)
         }
-        if (i == len - 1) {
-            count += radius - i
+        for (i in 0..last) {
+            val entering = row.channel(min(last, i + box.radius + 1), shift)
+            val edges = row.channel(max(0, i - box.radius - 1), shift) + entering
+            out[i] = out[i] or (((sum + box.edgeWeight * edges) / box.size + ROUNDING).toInt() shl shift)
+            sum += entering - row.channel(max(0, i - box.radius), shift)
         }
-        val px = row[i]
-        sumA += count * ((px ushr ARGB_ALPHA_SHIFT) and CHANNEL_MASK)
-        sumR += count * ((px ushr ARGB_RED_SHIFT) and CHANNEL_MASK)
-        sumG += count * ((px ushr ARGB_GREEN_SHIFT) and CHANNEL_MASK)
-        sumB += count * (px and CHANNEL_MASK)
     }
-
-    val out = IntArray(len)
-    for (i in 0 until len) {
-        out[i] =
-            ((sumA / diameter) shl ARGB_ALPHA_SHIFT) or
-            ((sumR / diameter) shl ARGB_RED_SHIFT) or
-            ((sumG / diameter) shl ARGB_GREEN_SHIFT) or
-            (sumB / diameter)
-
-        // Advance the window: subtract the leaving pixel, add the entering pixel.
-        val leavingIdx = max(0, i - radius)
-        val leavingPx = row[leavingIdx]
-        sumA -= (leavingPx ushr ARGB_ALPHA_SHIFT) and CHANNEL_MASK
-        sumR -= (leavingPx ushr ARGB_RED_SHIFT) and CHANNEL_MASK
-        sumG -= (leavingPx ushr ARGB_GREEN_SHIFT) and CHANNEL_MASK
-        sumB -= leavingPx and CHANNEL_MASK
-
-        val enteringIdx = min(len - 1, i + radius + 1)
-        val enteringPx = row[enteringIdx]
-        sumA += (enteringPx ushr ARGB_ALPHA_SHIFT) and CHANNEL_MASK
-        sumR += (enteringPx ushr ARGB_RED_SHIFT) and CHANNEL_MASK
-        sumG += (enteringPx ushr ARGB_GREEN_SHIFT) and CHANNEL_MASK
-        sumB += enteringPx and CHANNEL_MASK
-    }
-
-    for (i in 0 until len) {
-        row[i] = out[i]
-    }
+    out.copyInto(row)
 }
+
+private fun IntArray.channel(
+    index: Int,
+    shift: Int,
+): Int = (this[index] ushr shift) and CHANNEL_MASK

@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import android.graphics.Matrix
+import android.os.Build
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ShaderBrush
@@ -28,6 +29,11 @@ internal actual fun patternBrush(
             android.graphics.Shader.TileMode.REPEAT,
         )
     bitmapShader.setLocalMatrix(geometry.localMatrix.toAndroidMatrix())
+    // As in the Skia brush: linear sampling moves the colour edges of a tile on whole pixels. The default
+    // follows the paint, which Compose sets to linear, and older versions have no other setting.
+    if (geometry.isOnWholePixels && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        bitmapShader.filterMode = android.graphics.BitmapShader.FILTER_MODE_NEAREST
+    }
 
     // On Android, androidx.compose.ui.graphics.Shader is a typealias for
     // android.graphics.Shader, so BitmapShader can be returned directly.
