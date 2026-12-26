@@ -11,8 +11,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.domain.effectLayerGeometry
 import org.jetbrains.skia.Image
-import kotlin.math.ceil
 
 // feImage fragment rasterization:
 // the offscreen a projected `href="#id"` fragment draws into before it
@@ -29,12 +29,10 @@ internal fun interface FragmentRasterizer {
     ): Image?
 }
 
-/** Offscreen cap so a runaway region cannot allocate an unbounded bitmap. */
-private const val MAX_FRAGMENT_DIM = 4096
-
 /**
  * Rasterize feImage fragment [content] into an offscreen image
- * covering [region] at [deviceScale] pixels per user unit: the projected
+ * covering [region] at [deviceScale] pixels per user unit, or fewer when that is
+ * over the limit on temporary bitmaps ([effectLayerGeometry]): the projected
  * nodes draw through [drawNodes] with the region's origin translated to the
  * bitmap origin. Returns `null` for degenerate regions.
  */
@@ -46,12 +44,11 @@ internal fun rasterizeFragment(
     deviceScale: Float,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
 ): Image? {
-    val w = ceil(region.width * deviceScale).toInt().coerceAtMost(MAX_FRAGMENT_DIM)
-    val h = ceil(region.height * deviceScale).toInt().coerceAtMost(MAX_FRAGMENT_DIM)
-    if (w <= 0 || h <= 0) {
+    if (region.width <= 0f || region.height <= 0f) {
         return null
     }
-    val bitmap = ImageBitmap(w, h)
+    val geom = effectLayerGeometry(region, deviceScale, deviceScale)
+    val bitmap = ImageBitmap(geom.bitmapWidth, geom.bitmapHeight)
     val canvas = Canvas(bitmap)
     CanvasDrawScope().draw(
         density = Density(1f),
@@ -59,18 +56,18 @@ internal fun rasterizeFragment(
         canvas = canvas,
         size =
             androidx.compose.ui.geometry
-                .Size(w.toFloat(), h.toFloat()),
+                .Size(bitmap.width.toFloat(), bitmap.height.toFloat()),
     ) {
         withTransform(
             transformBlock = {
-                scale(deviceScale, deviceScale, pivot = Offset.Zero)
-                translate(dx - region.x, dy - region.y)
+                scale(geom.scaleX, geom.scaleY, pivot = Offset.Zero)
+                translate(dx + geom.recordDx, dy + geom.recordDy)
             },
         ) {
             drawNodes(content)
         }
     }
-    // The offscreen is deviceScale x the user-space region: hand back an image
+    // The offscreen covers the user-space region at its own scale: hand back an image
     // whose src rect the caller maps onto the region, undoing the scale.
     return Image.makeFromBitmap(bitmap.asSkiaBitmap())
 }

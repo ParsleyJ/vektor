@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.math.ceil
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Verifies [effectLayerGeometry] for the Android-effect coordinate contract:
@@ -183,7 +184,7 @@ class EffectLayerGeometryTest {
     }
 
     // -------------------------------------------------------------------------
-    // Cap: upscaling is limited by the edge and area bounds; scale 1 never is.
+    // Cap: the scale is limited by the edge and area bounds, below 1 too.
     // -------------------------------------------------------------------------
 
     @Test
@@ -199,12 +200,16 @@ class EffectLayerGeometryTest {
     }
 
     @Test
-    fun `layer already over the cap at scale 1 keeps scale 1`() {
-        val bounds = Rect(x = 0f, y = 0f, width = 10000f, height = 10000f)
-        val geom = effectLayerGeometry(bounds, scaleX = 2f, scaleY = 2f)
+    fun `a layer over the limit at scale 1 is drawn smaller`() {
+        val bounds = Rect(x = -20f, y = 0f, width = 100_000f, height = 100_000f)
+        for (scale in listOf(.5f, 1f, 3f)) {
+            val geom = effectLayerGeometry(bounds, scaleX = scale, scaleY = scale)
+            val area = geom.bitmapWidth.toLong() * geom.bitmapHeight
 
-        assertEquals(1f, geom.scaleX, "cap never drops below 1")
-        assertEquals(10000, geom.bitmapWidth, "scale-1 size must be unchanged")
+            assertTrue(area in EFFECT_LAYER_MAX_PIXELS * 9L / 10..EFFECT_LAYER_MAX_PIXELS * 1_001L / 1_000, "area $area at scale $scale")
+            assertEquals(geom.bitmapWidth / 100_000f, geom.scaleX, .0001f, "the whole width at scale $scale")
+            assertEquals(20f, geom.recordDx, "the origin stays in user units")
+        }
     }
 
     // -------------------------------------------------------------------------

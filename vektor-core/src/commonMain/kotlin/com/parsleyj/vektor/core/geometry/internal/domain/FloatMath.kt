@@ -40,3 +40,14 @@ internal fun Float.drawableCoordinate(): Float =
     } else {
         coerceIn(-MAX_COORDINATE, MAX_COORDINATE)
     }
+
+/**
+ * This size, or the nearest one that can be drawn with, which is at most the distance between the
+ * two outermost coordinates; 0 for NaN and for a negative size.
+ */
+internal fun Float.drawableSize(): Float =
+    if (isNaN()) {
+        0f
+    } else {
+        coerceIn(0f, 2 * MAX_COORDINATE)
+    }

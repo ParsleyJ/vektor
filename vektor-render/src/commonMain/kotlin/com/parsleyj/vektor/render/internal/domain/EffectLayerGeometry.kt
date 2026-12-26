@@ -13,10 +13,13 @@ import kotlin.math.sqrt
 internal const val EFFECT_LAYER_MAX_EDGE_PX: Int = 4096
 
 /**
- * Largest area, in device pixels, of an effect layer's backing store
- * (8 Mpx, 32 MiB of ARGB_8888 per bitmap), so that peak memory has a bound: a
- * filter on the CPU holds two such bitmaps and an `IntArray` of the same size at
- * once, larger by the reach of its blur for a drop shadow, and a mask up to five bitmaps.
+ * Largest area, in device pixels, of a temporary bitmap or effect layer: 8 Mpx, 32 MiB of
+ * ARGB_8888, slightly more than a 4K screen. What needs more is drawn at a lower scale.
+ *
+ * It holds for the layers of masks and filters, the tiles of patterns and the elements
+ * that `feImage` draws. Peak memory has a bound: a filter on the CPU holds two such bitmaps
+ * and an `IntArray` of the same size at once, larger by the reach of its blur for a drop
+ * shadow, and a mask up to three bitmaps.
  */
 internal const val EFFECT_LAYER_MAX_PIXELS: Int = 8_388_608
 
@@ -42,7 +45,7 @@ internal const val EFFECT_LAYER_MAX_PIXELS: Int = 8_388_608
  *    offset ONCE — do not also shift via `setPosition` AND the composite.
  *
  * Effect parameters given in user units (blur σ, shadow offsets, morphology
- * radii) are converted with [deviceX] and [deviceY].
+ * radii) are converted with [deviceX] and [deviceY], a blur's σ with [blurX] and [blurY].
  *
  * @property recordDx   X translate applied inside the recording scope (`-bounds.x`, user units).
  * @property recordDy   Y translate applied inside the recording scope (`-bounds.y`, user units).
@@ -52,6 +55,8 @@ internal const val EFFECT_LAYER_MAX_PIXELS: Int = 8_388_608
  * @property bitmapHeight Pixel height of the backing bitmap / RenderNode (ceiling of `bounds.height * scaleY`, ≥ 1).
  * @property scaleX Device pixels per user unit on the X axis, after the [EFFECT_LAYER_MAX_PIXELS] cap.
  * @property scaleY Device pixels per user unit on the Y axis, after the [EFFECT_LAYER_MAX_PIXELS] cap.
+ * @property reductionX Part of the wanted scale that the cap leaves on the X axis; 1 for a layer within the limit.
+ * @property reductionY Part of the wanted scale that the cap leaves on the Y axis; 1 for a layer within the limit.
  */
 internal data class EffectLayerGeometry(
     val recordDx: Float,
@@ -62,15 +67,24 @@ internal data class EffectLayerGeometry(
     val bitmapHeight: Int,
     val scaleX: Float,
     val scaleY: Float,
-)
+    val reductionX: Float = 1f,
+    val reductionY: Float = 1f,
+) {
+    /** Whether the layer has fewer pixels than the canvas under it, so drawing it back enlarges it. */
+    internal val isReduced: Boolean
+        get() = reductionX < 1f || reductionY < 1f
+}
 
 /**
  * Compute the [EffectLayerGeometry] for an effect layer covering [bounds], drawn
  * at [scaleX] × [scaleY] device pixels per user unit (the canvas matrix scale).
+ * A non-finite or non-positive scale is treated as 1.
  *
- * The requested scale is clamped by [effectLayerScaleCap]; a non-finite or
- * non-positive scale is treated as 1. At scale 1 the result is the same as before
- * device-resolution layers existed.
+ * A layer over the limit ([effectLayerScaleCap]) covers only the part of [bounds] in [visible]:
+ * what it has to show, in user units, with what its effect reads around it ([grownByEffect]);
+ * `null` when it isn't known. If that part is still over the limit, its scale goes down to the
+ * cap. A layer within the limit stays whole, because a smaller bitmap would change the
+ * smoothed edges of the curves that it cuts.
  *
  * Pure: no platform types, safe to call from commonTest.
  */
@@ -78,37 +92,47 @@ internal fun effectLayerGeometry(
     bounds: Rect,
     scaleX: Float = 1f,
     scaleY: Float = 1f,
+    visible: Rect? = null,
 ): EffectLayerGeometry {
-    val cap = effectLayerScaleCap(bounds)
-    val sx = min(sanitizeEffectScale(scaleX), cap)
-    val sy = min(sanitizeEffectScale(scaleY), cap)
+    val wantedX = sanitizeEffectScale(scaleX)
+    val wantedY = sanitizeEffectScale(scaleY)
+    val area =
+        if (visible == null || max(wantedX, wantedY) <= effectLayerScaleCap(bounds)) {
+            bounds
+        } else {
+            bounds.partIn(visible)
+        }
+    val cap = effectLayerScaleCap(area)
+    val sx = min(wantedX, cap)
+    val sy = min(wantedY, cap)
     return EffectLayerGeometry(
-        recordDx = -bounds.x,
-        recordDy = -bounds.y,
-        compositeDx = bounds.x,
-        compositeDy = bounds.y,
-        bitmapWidth = max(1, ceil(bounds.width * sx).toInt()),
-        bitmapHeight = max(1, ceil(bounds.height * sy).toInt()),
+        recordDx = -area.x,
+        recordDy = -area.y,
+        compositeDx = area.x,
+        compositeDy = area.y,
+        bitmapWidth = max(1, ceil(area.width * sx).toInt()),
+        bitmapHeight = max(1, ceil(area.height * sy).toInt()),
         scaleX = sx,
         scaleY = sy,
+        reductionX = sx / wantedX,
+        reductionY = sy / wantedY,
     )
 }
 
 /**
  * Largest uniform device scale for a layer covering [bounds] that keeps its
  * backing store within [EFFECT_LAYER_MAX_EDGE_PX] and [EFFECT_LAYER_MAX_PIXELS].
- *
- * Never below 1: a layer that is already larger than the cap at scale 1 keeps
- * its scale-1 size, so the cap only limits upscaling.
+ * Below 1 for a layer that is larger than that at one pixel per user unit.
  *
  * Pure: no platform types, safe to call from commonTest.
  */
 internal fun effectLayerScaleCap(bounds: Rect): Float {
-    val width = max(bounds.width, 1f)
-    val height = max(bounds.height, 1f)
+    val width = max(bounds.width, 0f)
+    val height = max(bounds.height, 0f)
     val edgeCap = EFFECT_LAYER_MAX_EDGE_PX / max(width, height)
-    val areaCap = sqrt(EFFECT_LAYER_MAX_PIXELS / (width * height))
-    return max(1f, min(edgeCap, areaCap))
+    // In Double: the product of two large sides is infinite in Float.
+    val areaCap = sqrt(EFFECT_LAYER_MAX_PIXELS / (width.toDouble() * height)).toFloat()
+    return min(edgeCap, areaCap)
 }
 
 /**
@@ -129,8 +153,27 @@ internal fun EffectLayerGeometry.deviceX(userLength: Float): Float = userLength 
 /** Converts a vertical user-unit length (blur σ, offset dy, morphology ry) to device pixels. */
 internal fun EffectLayerGeometry.deviceY(userLength: Float): Float = userLength * scaleY
 
+/**
+ * Converts a horizontal blur σ to pixels of the layer. One above [MAX_BLUR_SIGMA] counts as that many
+ * pixels of the canvas, also in a layer with fewer.
+ */
+internal fun EffectLayerGeometry.blurX(sigma: Float): Float = limitedSigma(deviceX(sigma), reductionX)
+
+/** Converts a vertical blur σ to pixels of the layer, as [blurX] does. */
+internal fun EffectLayerGeometry.blurY(sigma: Float): Float = limitedSigma(deviceY(sigma), reductionY)
+
+private fun limitedSigma(
+    sigma: Float,
+    reduction: Float,
+): Float =
+    if (reduction < 1f) {
+        min(sigma, MAX_BLUR_SIGMA * reduction)
+    } else {
+        sigma
+    }
+
 /** A requested scale that is not finite and positive falls back to 1. */
-private fun sanitizeEffectScale(scale: Float): Float =
+internal fun sanitizeEffectScale(scale: Float): Float =
     when {
         scale.isFinite() && scale > 0f -> scale
         else -> 1f

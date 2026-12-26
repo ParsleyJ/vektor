@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
 import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
+import com.parsleyj.vektor.core.geometry.internal.domain.drawableSize
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.FilterSubregion
@@ -112,8 +113,8 @@ private fun drawableRegion(
     Rect(
         x = x.drawableCoordinate(),
         y = y.drawableCoordinate(),
-        width = width.drawableCoordinate().coerceAtLeast(0f),
-        height = height.drawableCoordinate().coerceAtLeast(0f),
+        width = width.drawableSize(),
+        height = height.drawableSize(),
     )
 
 /**

@@ -39,6 +39,7 @@ import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
+import com.parsleyj.vektor.render.internal.domain.largePatternCells
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.math.abs
@@ -492,19 +493,28 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 // Same Brush-alpha constraint as gradients: the pattern's
                 // composed opacity rides the draw's `alpha` (a Brush carries
                 // no alpha channel, so the group-alpha cannot be baked in).
-                drawPath(
-                    path = composePath,
-                    brush =
-                        patternBrush(
-                            paint,
-                            renderScale,
-                            this@ComposeCanvasRenderer,
-                            session.textMeasurer,
-                            session.fontResolver,
-                        ),
-                    alpha = paint.alpha,
-                    style = style,
-                )
+                val cells = largePatternCells(paint, renderScale, composePath.paintedBounds(style))
+                if (cells == null) {
+                    drawPath(
+                        path = composePath,
+                        brush =
+                            patternBrush(
+                                paint,
+                                renderScale,
+                                this@ComposeCanvasRenderer,
+                                session.textMeasurer,
+                                session.fontResolver,
+                            ),
+                        alpha = paint.alpha,
+                        style = style,
+                    )
+                } else {
+                    // One session for all cells: each path is translated once.
+                    val tileSession = CanvasDrawSession(session.textMeasurer, session.fontResolver, slotPainter = null)
+                    drawPatternCells(composePath, style, paint.alpha, cells) {
+                        paint.tile.forEach { node -> drawNode(this, node, tileSession, renderScale) }
+                    }
+                }
             }
         }
     }

@@ -7,8 +7,12 @@ import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.round
+import kotlin.math.sqrt
 
 private const val MAX_TILE_PX = 8192
+
+/** Shorter side of the longest tile over the area limit: with [MAX_TILE_PX] it makes [EFFECT_LAYER_MAX_PIXELS]. */
+private const val MIN_REDUCED_TILE_PX = EFFECT_LAYER_MAX_PIXELS / MAX_TILE_PX
 
 /** Float noise allowed around a whole number of pixels, in pixels. */
 private const val PIXEL_NOISE = 0.01f
@@ -21,6 +25,8 @@ private const val PIXEL_NOISE = 0.01f
  *   pixel. Smoothing such a tile would only move its colour edges by Float noise.
  *   The answer rests on the average scale of the ancestors. Their rotation, offset
  *   and uneven scale are not known here.
+ * @property isReduced whether the tile needs more than [EFFECT_LAYER_MAX_PIXELS], so that
+ *   its bitmap has fewer pixels than the canvas shows.
  */
 internal data class PatternTileGeometry(
     val bitmapWidth: Int,
@@ -29,13 +35,14 @@ internal data class PatternTileGeometry(
     val contentScaleY: Float,
     val localMatrix: Affine,
     val isOnWholePixels: Boolean,
+    val isReduced: Boolean,
 )
 
 /**
  * The projected children span the transformed edge lengths before device scaling.
  * For bounding-box units [tileRect] contains fractions; the column lengths of
  * [transform] already include the host dimensions. Fit each edge to the actual
- * pixel count, including rounding and the per-side cap. The shader maps that
+ * pixel count, including rounding, the per-side cap and the area limit. The shader maps that
  * whole bitmap back to the original tile, keeping its repeat period unchanged.
  */
 internal fun patternTileGeometry(
@@ -46,8 +53,14 @@ internal fun patternTileGeometry(
     val width = tileRect.width * hypot(transform.a, transform.b)
     val height = tileRect.height * hypot(transform.c, transform.d)
     // One more pixel for Float noise would blur a tile that needs no smoothing.
-    val bitmapWidth = ceil(width * renderScale - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
-    val bitmapHeight = ceil(height * renderScale - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
+    var bitmapWidth = ceil(width * renderScale - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
+    var bitmapHeight = ceil(height * renderScale - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
+    val isReduced = bitmapWidth * bitmapHeight > EFFECT_LAYER_MAX_PIXELS
+    if (isReduced) {
+        val evenWidth = sqrt(EFFECT_LAYER_MAX_PIXELS.toDouble() * width / height).toInt()
+        bitmapWidth = evenWidth.coerceIn(MIN_REDUCED_TILE_PX, MAX_TILE_PX)
+        bitmapHeight = EFFECT_LAYER_MAX_PIXELS / bitmapWidth
+    }
     val localMatrix =
         transform *
             Affine.translate(tileRect.x, tileRect.y) *
@@ -60,6 +73,7 @@ internal fun patternTileGeometry(
         localMatrix = localMatrix,
         isOnWholePixels =
             (Affine.scale(renderScale, renderScale) * localMatrix).isWholePixelMap(bitmapWidth, bitmapHeight),
+        isReduced = isReduced,
     )
 }
 

@@ -3,7 +3,6 @@ package com.parsleyj.vektor.render.internal.outbound
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ColorFilter
@@ -12,11 +11,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Color
@@ -29,10 +25,10 @@ import com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.ShadowGeometry
 import com.parsleyj.vektor.render.internal.domain.blurReach
-import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
+import com.parsleyj.vektor.render.internal.domain.blurX
+import com.parsleyj.vektor.render.internal.domain.blurY
 import com.parsleyj.vektor.render.internal.domain.deviceX
 import com.parsleyj.vektor.render.internal.domain.deviceY
-import com.parsleyj.vektor.render.internal.domain.effectLayerGeometry
 import com.parsleyj.vektor.render.internal.domain.finalNodeReadsSourceAlpha
 import com.parsleyj.vektor.render.internal.domain.finalNodeRendersUnfiltered
 import com.parsleyj.vektor.render.internal.domain.gaussianBlur
@@ -58,60 +54,6 @@ private const val MIN_BLUR_RADIUS: Float = 0.001f
 
 /** Numbers in one row of a colour matrix: the four channels, then the one that is added. */
 private const val MATRIX_ROW: Int = 5
-
-/** Number of floats in an `android.graphics.Matrix` (3×3, row-major). */
-private const val MATRIX_VALUE_COUNT: Int = 9
-
-/**
- * Layer geometry for [bounds] at the device scale of [scope]'s current canvas
- * matrix, so the backing bitmap or `RenderNode` is allocated at device
- * resolution rather than one pixel per user unit.
- *
- * Shared by the effect and mask tiers. A file-level `internal fun`, not a
- * member, so both `.android.kt` files use the same derivation.
- */
-internal fun deviceEffectLayerGeometry(
-    scope: DrawScope,
-    bounds: Rect,
-): EffectLayerGeometry {
-    val matrix = android.graphics.Matrix()
-    scope.drawContext.canvas.nativeCanvas
-        .getMatrix(matrix)
-    val values = FloatArray(MATRIX_VALUE_COUNT)
-    matrix.getValues(values)
-    return effectLayerGeometry(
-        bounds = bounds,
-        scaleX = canvasAxisScale(values[android.graphics.Matrix.MSCALE_X], values[android.graphics.Matrix.MSKEW_Y]),
-        scaleY = canvasAxisScale(values[android.graphics.Matrix.MSKEW_X], values[android.graphics.Matrix.MSCALE_Y]),
-    )
-}
-
-/**
- * Records [drawContent] into [target], sized to [geom]'s device-pixel extent.
- *
- * The recording is scaled by the device scale about the origin, then translated
- * by the user-unit record offset, so the children land at their device-resolution
- * bitmap-local position (see [EffectLayerGeometry]).
- */
-internal fun drawEffectLayerContent(
-    scope: DrawScope,
-    geom: EffectLayerGeometry,
-    target: Canvas,
-    drawContent: DrawScope.() -> Unit,
-) {
-    CanvasDrawScope().draw(
-        density = scope.drawContext.density,
-        layoutDirection = scope.layoutDirection,
-        canvas = target,
-        size = Size(geom.bitmapWidth.toFloat(), geom.bitmapHeight.toFloat()),
-    ) {
-        scale(geom.scaleX, geom.scaleY, pivot = Offset.Zero) {
-            translate(geom.recordDx, geom.recordDy) {
-                drawContent()
-            }
-        }
-    }
-}
 
 /**
  * {@inheritDoc}
@@ -465,24 +407,6 @@ private fun drawFiltered(
 }
 
 /**
- * Draws the finished effect [node] into [scope]'s canvas at the layer's layout
- * position: translated by the user-unit composite offset, then scaled by the
- * inverse device scale so the device-resolution node maps 1:1 to device pixels.
- */
-private fun drawEffectNodeAt(
-    scope: DrawScope,
-    geom: EffectLayerGeometry,
-    node: android.graphics.RenderNode,
-) {
-    val nativeCanvas = scope.drawContext.canvas.nativeCanvas
-    nativeCanvas.save()
-    nativeCanvas.translate(geom.compositeDx, geom.compositeDy)
-    nativeCanvas.scale(1f / geom.scaleX, 1f / geom.scaleY)
-    nativeCanvas.drawRenderNode(node)
-    nativeCanvas.restore()
-}
-
-/**
  * Hardware-accelerated effect path for API ≥ 31.
  *
  * Records [drawChildren] into a `RenderNode` covering [bounds], attaches a
@@ -507,11 +431,11 @@ private fun renderViaRenderNode(
         return
     }
 
-    val geom = deviceEffectLayerGeometry(scope, bounds)
+    val geom = deviceEffectLayerGeometry(scope, bounds, plan.blurRadiusX, plan.blurRadiusY, plan.shadow)
 
     // The RenderNode covers only the effect bounds at device resolution: origin
     // is (0,0), extent is (bitmapWidth × bitmapHeight). The composite offset is
-    // applied ONCE when drawing the node back (see drawEffectNodeAt).
+    // applied ONCE when drawing the node back (see drawEffectLayer).
     val node = android.graphics.RenderNode(EFFECT_NODE_NAME)
     node.setPosition(0, 0, geom.bitmapWidth, geom.bitmapHeight)
     node.alpha = opacity
@@ -525,7 +449,7 @@ private fun renderViaRenderNode(
 
     node.setRenderEffect(androidRenderEffectFor(plan, geom))
 
-    drawEffectNodeAt(scope, geom, node)
+    drawEffectLayer(scope, geom) { canvas -> canvas.drawRenderNode(node) }
 }
 
 /**
@@ -542,8 +466,8 @@ private fun androidRenderEffectFor(
 ): android.graphics.RenderEffect {
     val blurEffect =
         android.graphics.RenderEffect.createBlurEffect(
-            blurRadiusFor(geom.deviceX(plan.blurRadiusX)),
-            blurRadiusFor(geom.deviceY(plan.blurRadiusY)),
+            blurRadiusFor(geom.blurX(plan.blurRadiusX)),
+            blurRadiusFor(geom.blurY(plan.blurRadiusY)),
             android.graphics.Shader.TileMode.DECAL,
         )
     val shadow = plan.shadow ?: return blurEffect
@@ -593,7 +517,7 @@ private fun renderViaOffscreenFallback(
     opacity: Float,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    val geom = deviceEffectLayerGeometry(scope, bounds)
+    val geom = deviceEffectLayerGeometry(scope, bounds, plan.blurRadiusX, plan.blurRadiusY, plan.shadow)
     val w = geom.bitmapWidth
     val h = geom.bitmapHeight
 
@@ -607,7 +531,7 @@ private fun renderViaOffscreenFallback(
     if (shadow != null) {
         drawDropShadowFallback(scope, geom, offscreen, plan, shadow, opacity)
     } else {
-        blur(offscreen.asAndroidBitmap(), geom.deviceX(plan.blurRadiusX), geom.deviceY(plan.blurRadiusY))
+        blur(offscreen.asAndroidBitmap(), geom.blurX(plan.blurRadiusX), geom.blurY(plan.blurRadiusY))
         compositeAt(scope, geom, offscreen, opacity)
     }
 }
@@ -641,8 +565,8 @@ private fun drawDropShadowFallback(
     shadow: ShadowGeometry,
     opacity: Float,
 ) {
-    val sigmaX = geom.deviceX(plan.blurRadiusX)
-    val sigmaY = geom.deviceY(plan.blurRadiusY)
+    val sigmaX = geom.blurX(plan.blurRadiusX)
+    val sigmaY = geom.blurY(plan.blurRadiusY)
     val dx = geom.deviceX(shadow.dx)
     val dy = geom.deviceY(shadow.dy)
     val extraX = min(ceil(abs(dx)).toInt(), blurReach(sigmaX))
@@ -660,25 +584,17 @@ private fun drawDropShadowFallback(
     compositeAt(scope, geom, source, opacity)
 }
 
-/**
- * Draw [bitmap] (device-resolution pixels) at the layer's layout position at
- * [opacity] into [scope], scaling it back by the inverse device scale.
- */
+/** Draw [bitmap] (device-resolution pixels) at the layer's layout position at [opacity] into [scope]. */
 private fun compositeAt(
     scope: DrawScope,
     geom: EffectLayerGeometry,
     bitmap: ImageBitmap,
     opacity: Float,
 ) {
-    val nativeCanvas = scope.drawContext.canvas.nativeCanvas
-    nativeCanvas.save()
-    nativeCanvas.translate(geom.compositeDx, geom.compositeDy)
-    nativeCanvas.scale(1f / geom.scaleX, 1f / geom.scaleY)
-    nativeCanvas.drawBitmap(
-        bitmap.asAndroidBitmap(),
-        0f,
-        0f,
-        android.graphics.Paint().apply { alpha = (opacity.coerceIn(0f, 1f) * CHANNEL_MAX + 0.5f).toInt() },
-    )
-    nativeCanvas.restore()
+    val paint =
+        android.graphics.Paint().apply {
+            alpha = (opacity.coerceIn(0f, 1f) * CHANNEL_MAX + 0.5f).toInt()
+            isFilterBitmap = isFilterBitmap || geom.isReduced
+        }
+    drawEffectLayer(scope, geom) { canvas -> canvas.drawBitmap(bitmap.asAndroidBitmap(), 0f, 0f, paint) }
 }

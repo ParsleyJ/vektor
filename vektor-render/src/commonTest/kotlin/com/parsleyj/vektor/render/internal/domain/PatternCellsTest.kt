@@ -1,0 +1,99 @@
+package com.parsleyj.vektor.render.internal.domain
+
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.MaskType
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.MaskSpec
+import com.parsleyj.vektor.core.projection.Renderable
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.PI
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+/** A tile of 1,000 units that is over the area limit from about 2.9 pixels per unit. */
+private val TILE = Rect(100f, 0f, 1_000f, 1_000f)
+
+class PatternCellsTest {
+    @Test
+    fun aTileWithinTheAreaLimitKeepsItsBitmap() {
+        assertNull(largePatternCells(pattern(), renderScale = 2.8f, bounds = TILE))
+        assertNotNull(largePatternCells(pattern(), renderScale = 3f, bounds = TILE))
+    }
+
+    @Test
+    fun aShapeAsLargeAsTheTileHasOneCell() {
+        assertCells(columns = 0..0, rows = 0..0, bounds = TILE)
+        assertCells(columns = -1..0, rows = 0..1, bounds = Rect(50f, 990f, 100f, 100f))
+        assertCells(columns = 3..3, rows = -2..-2, bounds = Rect(3_100f, -2_000f, 0f, 0f))
+    }
+
+    @Test
+    fun cellsFollowTheTransformOfThePattern() {
+        val turned = pattern(transform = Affine.rotate((PI / 2).toFloat()) * Affine.scale(2f, 1f))
+        // The tile's x axis points down with two user units per pattern unit, and its y axis to the left.
+        val cells = largePatternCells(turned, renderScale = 3f, bounds = Rect(-1_500f, 250f, 1_000f, 100f)).let(::assertNotNull)
+
+        assertEquals(0..0, cells.columns)
+        assertEquals(0..1, cells.rows)
+        assertEquals(2_000f, cells.tileWidth, .01f)
+        assertEquals(1_000f, cells.tileHeight, .01f)
+        val corner = cells.contentMatrix.apply(Point(2_000f, 1_000f))
+        assertEquals(-1_000f, corner.x, .01f)
+        assertEquals(2_200f, corner.y, .01f)
+    }
+
+    @Test
+    fun muchToDrawInSeveralCellsKeepsTheBitmap() {
+        assertCells(columns = 0..3, rows = 0..3, bounds = Rect(100f, 0f, 4_000f, 4_000f))
+        assertNull(largePatternCells(pattern(), renderScale = 3f, bounds = Rect(100f, 0f, 5_000f, 4_000f)), "20 cells")
+        val many = List(600) { group() }.toTypedArray()
+        assertNotNull(largePatternCells(pattern(*many), renderScale = 3f, bounds = Rect(100f, 0f, 2_000f, 4_000f)), "4,800 nodes")
+        assertNull(largePatternCells(pattern(*many), renderScale = 3f, bounds = Rect(100f, 0f, 3_000f, 3_000f)), "5,400 nodes")
+    }
+
+    @Test
+    fun aMaskInTheTileIsDrawnForOneCellOnly() {
+        val mask = MaskSpec(content = persistentListOf(), region = TILE, maskType = MaskType.LUMINANCE)
+        val masked = pattern(group(children = listOf(group(mask = mask))))
+
+        assertNotNull(largePatternCells(masked, renderScale = 3f, bounds = TILE))
+        assertNull(largePatternCells(masked, renderScale = 3f, bounds = Rect(100f, 0f, 1_001f, 10f)))
+    }
+
+    @Test
+    fun numbersWithoutAPlaceKeepTheBitmap() {
+        for (bounds in listOf(Rect(Float.NaN, 0f, 10f, 10f), Rect(-3e38f, 0f, Float.POSITIVE_INFINITY, 10f))) {
+            assertNull(largePatternCells(pattern(), renderScale = 3f, bounds = bounds), "$bounds")
+        }
+        // Too small in user units for an inverse.
+        val tiny = ResolvedPaint.Pattern(persistentListOf(), Rect(0f, 0f, 1e-4f, 1e-4f), Affine.identity(), alpha = 1f)
+        assertNull(largePatternCells(tiny, renderScale = 1e8f, bounds = Rect(0f, 0f, 1e-4f, 1e-4f)))
+    }
+}
+
+private fun assertCells(
+    columns: IntRange,
+    rows: IntRange,
+    bounds: Rect,
+) {
+    val cells = largePatternCells(pattern(), renderScale = 3f, bounds = bounds).let(::assertNotNull)
+    assertEquals(columns, cells.columns, "columns of $bounds")
+    assertEquals(rows, cells.rows, "rows of $bounds")
+}
+
+private fun pattern(
+    vararg content: Renderable,
+    transform: Affine = Affine.identity(),
+): ResolvedPaint.Pattern = ResolvedPaint.Pattern(content.toList().toPersistentList(), TILE, transform, alpha = 1f)
+
+private fun group(
+    children: List<Renderable> = emptyList(),
+    mask: MaskSpec? = null,
+): Container = Container(NodeId.mint(), Affine.identity(), children.toPersistentList(), TILE, mask = mask)
