@@ -36,8 +36,9 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
  * VeKTor's draw pipeline. Intended to be created only by [rememberSvgPainter].
  *
  * [preparation] is read while drawing and measuring, never in the composition of
- * the caller: a finished load would compose the caller again, and one that makes
- * a new resolver each time would then load the document without end.
+ * the caller: every finished load would compose the caller again, and one that makes
+ * a new resolver each time would then load the document without end. The one thing
+ * composition learns from a load is whether the font resolver counts ([producePreparedSvg]).
  */
 private class SvgPainter(
     private val preparation: State<PreparedDocument>,
