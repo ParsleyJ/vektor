@@ -99,7 +99,8 @@ private fun saturateMatrix(s: Float): ImmutableList<Float> =
     )
 
 private fun hueRotateMatrix(degrees: Float): ImmutableList<Float> {
-    val theta = degrees * PI.toFloat() / 180f
+    // Whole turns drop out first, so the product stays finite.
+    val theta = degrees % 360f * PI.toFloat() / 180f
     val c = cos(theta)
     val s = sin(theta)
     // Build 3×3 RGB block: cell[row][col] = c0[col] + c·c1[row][col] + s·c2[row][col]
@@ -179,7 +180,7 @@ internal fun lutFor(fn: TransferFunction): ImmutableList<Int> =
     when (fn) {
         TransferFunction.Identity -> identityLut
         is TransferFunction.Linear -> buildLut { c -> fn.slope * c + fn.intercept }
-        is TransferFunction.Gamma -> buildLut { c -> fn.amplitude * c.pow(fn.exponent) + fn.offset }
+        is TransferFunction.Gamma -> buildLut { c -> fn.amplitude * c.pow(fn.exponent).coerceAtMost(Float.MAX_VALUE) + fn.offset }
         is TransferFunction.Table -> buildLutTable(fn.values)
         is TransferFunction.Discrete -> buildLutDiscrete(fn.values)
     }
@@ -218,7 +219,8 @@ private fun buildLutTable(values: ImmutableList<Float>): ImmutableList<Int> {
             val kf = c * (n - 1)
             val k = floor(kf).toInt().coerceIn(0, n - 2)
             val t = kf - k
-            val cPrime = values[k] + t * (values[k + 1] - values[k])
+            // Not values[k] + t * (difference): the difference of two large values overflows.
+            val cPrime = (1f - t) * values[k] + t * values[k + 1]
             (cPrime.coerceIn(0f, 1f) * 255f).roundToInt()
         }.toPersistentList()
 }

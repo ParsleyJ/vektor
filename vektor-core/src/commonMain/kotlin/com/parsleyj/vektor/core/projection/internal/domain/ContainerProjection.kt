@@ -12,11 +12,16 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
+import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
+import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.MaskSpec
+import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.Isolation
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import com.parsleyj.vektor.core.style.internal.domain.resolved
@@ -61,9 +66,8 @@ internal object ContainerProjection {
         children: List<Renderable>,
         scope: ProjectionScope,
     ): Container? {
-        val childBounds = unionMappedBounds(children)
         val resolved = node.style.resolved()
-        val layers = resolveLayers(node, childBounds, resolved.fontSize, scope) ?: return null
+        val layers = resolveLayers(node, children, resolved.fontSize, scope) ?: return null
         val svgViewBox = viewportRectOf(node)
         return Container(
             nodeId = node.nodeId,
@@ -79,7 +83,7 @@ internal object ContainerProjection {
                 if (svgViewBox == null) {
                     null
                 } else {
-                    resolved.viewportFill?.let { fill -> resolveViewportFill(fill, resolved.viewportFillOpacity, scope) }
+                    resolved.viewportFill?.let { fill -> resolveViewportFill(fill, resolved.viewportFillOpacity, svgViewBox, scope) }
                 },
             viewportRect = svgViewBox,
             mask = layers.mask,
@@ -130,8 +134,10 @@ private class ContainerLayers(
 
 /**
  * Resolve [node]'s `filter`, `clip-path` and `mask` references against the
- * union child bounds [childBounds], with [fontSize] as the font-relative
- * length reference for the clip and mask reference boxes.
+ * union bounds of its projected [children], with [fontSize] as the
+ * font-relative length reference for the clip and mask reference boxes.
+ * Markers are drawn, so they count for the reported bounds, but they are not
+ * geometry, so bounding-box units leave them out.
  *
  * Returns `null` when either clip or mask resolves to fully-empty coverage
  * ([ClipProjection.ClipResolution.Hidden] /
@@ -144,15 +150,20 @@ private class ContainerLayers(
  */
 private fun resolveLayers(
     node: SvgContainer,
-    childBounds: Rect,
+    children: List<Renderable>,
     fontSize: Float,
     scope: ProjectionScope,
 ): ContainerLayers? {
+    val childBounds = unionMappedBounds(children)
+    if (node.style.filter == null && node.style.clipPath == null && node.style.mask == null) {
+        return ContainerLayers(bounds = childBounds, clip = null, effect = null, mask = null)
+    }
+    val referenceBounds = objectBoundingBoxOf(children) ?: childBounds
     val effect =
         FilterProjection.project(
             scope,
             node.style.filter,
-            subjectBounds = childBounds,
+            subjectBounds = referenceBounds,
         )
     val clipDefinition =
         when (
@@ -160,7 +171,7 @@ private fun resolveLayers(
                 ClipProjection.project(
                     scope,
                     node.style.clipPath,
-                    childBounds,
+                    referenceBounds,
                     fontSize = fontSize,
                 )
         ) {
@@ -174,7 +185,7 @@ private fun resolveLayers(
                 MaskProjection.project(
                     scope,
                     node.style.mask,
-                    childBounds,
+                    referenceBounds,
                     fontSize = fontSize,
                 )
         ) {
@@ -224,7 +235,7 @@ private fun viewportRectOf(node: SvgContainer): Rect? =
  * geometry bounds in its local space. An empty (or entirely empty-bounded)
  * child list unions to a zero rect at the origin.
  */
-private fun unionMappedBounds(children: List<Renderable>): Rect =
+internal fun unionMappedBounds(children: List<Renderable>): Rect =
     children
         .map { it.ctm.apply(it.localBounds) }
         .filterNot { it.isEmpty }
@@ -232,11 +243,48 @@ private fun unionMappedBounds(children: List<Renderable>): Rect =
         ?: Rect(0f, 0f, 0f, 0f)
 
 /**
+ * The children that make up this node's geometry. In the group of a shape and
+ * its markers those are the parts of the shape, which carry the group's own node
+ * id; everywhere else, all children.
+ */
+internal val Container.geometryChildren: List<Renderable>
+    get() = children.filter { child -> child.nodeId == nodeId }.ifEmpty { children }
+
+/** Whether this is the group of a shape and its markers, which holds the shape itself under its own node id. */
+internal val Container.isMarkedShape: Boolean
+    get() = children.size > 1 && children.any { child -> child.nodeId == nodeId }
+
+/**
+ * The object bounding box of [children] together, in the space of their parent, or `null` when they have no
+ * geometry. A line counts, although its own box has no area.
+ */
+internal fun objectBoundingBoxOf(children: List<Renderable>): Rect? =
+    children
+        .mapNotNull { child -> child.objectBoundingBox()?.let { box -> child.ctm.apply(box) } }
+        .reduceOrNull { all, box ->
+            val left = minOf(all.x, box.x)
+            val top = minOf(all.y, box.y)
+            Rect(left, top, maxOf(all.right, box.right) - left, maxOf(all.bottom, box.bottom) - top)
+        }
+
+/**
+ * The object bounding box of this node in its own space: its geometry, without stroke, markers, clip path,
+ * mask and filter; `null` when it has no geometry. Bounding-box units measure it.
+ */
+internal fun Renderable.objectBoundingBox(): Rect? =
+    when (this) {
+        is Container -> objectBoundingBoxOf(geometryChildren)
+        is PathLike -> pathTightBounds(path)
+        is ImageLike -> dst
+        is TextLike -> localBounds
+        is SlotMarker -> null
+    }
+
+/**
  * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`
  * container through the paint owner, [PaintProjection.projectPaint].
  *
- * `viewport-fill` is a document-level paint with no element style and no element
- * bbox, so the three arguments the style-driven façades ([PaintProjection.projectFill])
+ * `viewport-fill` is a document-level paint with no element style, so the three arguments the style-driven façades ([PaintProjection.projectFill])
  * would derive are supplied directly here:
  *
  * - `currentColor` = [SvgInitialValues.COLOR] (black). Defensive: the cascade
@@ -244,7 +292,8 @@ private fun unionMappedBounds(children: List<Renderable>): Rect =
  *   to [Paint.Solid] of the element's own cascaded `color` before this function is
  *   called, so the sentinel only survives when the cascade was bypassed (e.g.
  *   `IdentityCascadeStyle`).
- * - `bounds` = a zero-area rect (objectBoundingBox units have no box to map).
+ * - `bounds` = [viewport], the rectangle the paint covers (the box that
+ *   objectBoundingBox units map onto).
  * - `visited` = empty (this is the head of a paint-reference chain).
  *
  * [viewportFillOpacity] rides in as the composed alpha. Returns `null` — no
@@ -256,6 +305,7 @@ private fun unionMappedBounds(children: List<Renderable>): Rect =
 private fun resolveViewportFill(
     fill: Paint,
     viewportFillOpacity: Float,
+    viewport: Rect,
     scope: ProjectionScope,
 ): ResolvedPaint? {
     val resolved =
@@ -263,7 +313,7 @@ private fun resolveViewportFill(
             paint = fill,
             currentColor = SvgInitialValues.COLOR,
             alpha = viewportFillOpacity,
-            bounds = Rect(0f, 0f, 0f, 0f),
+            bounds = viewport,
             references = ReferenceResolution(scope.doc, emptySet(), scope.onIssue),
         )
     return if (resolved == ResolvedPaint.None) {

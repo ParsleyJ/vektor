@@ -19,6 +19,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_L
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.STYLE_ELEMENT
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.finiteOrNull
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPathData
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
@@ -499,8 +500,25 @@ internal class ParseContext(
         return StylableAttrs(id, style, transform, matchInfo, conditional)
     }
 
-    /** Read a length-valued presentation attribute [name]. */
-    internal fun readLengthAttr(name: String): Length? = readAttr(name, ::parseSvgLength)
+    /**
+     * Read a length-valued presentation attribute [name]. A percentage of
+     * [percentReference] too large to hold is as unreadable as a bad number.
+     */
+    internal fun readLengthAttr(
+        name: String,
+        percentReference: Float? = null,
+    ): Length? =
+        readAttr(name) { raw ->
+            val length = parseSvgLength(raw)
+            val isOverflow =
+                length?.unit == LengthUnit.PERCENT && percentReference != null &&
+                    finiteOrNull(length.value / PERCENT_SCALE * percentReference) == null
+            if (isOverflow) {
+                null
+            } else {
+                length
+            }
+        }
 
     // --- the parse-time viewport stack ---
 
@@ -542,34 +560,19 @@ internal class ParseContext(
         name: String,
         axis: ViewportAxis,
     ): Float? {
-        val length = readLengthAttr(name) ?: return null
+        val reference =
+            currentViewport()?.let { viewport ->
+                when (axis) {
+                    ViewportAxis.HORIZONTAL -> viewport.width
+                    ViewportAxis.VERTICAL -> viewport.height
+                    ViewportAxis.DIAGONAL -> sqrt((viewport.width * viewport.width + viewport.height * viewport.height) / 2f)
+                }
+            }
+        val length = readLengthAttr(name, reference) ?: return null
         return when (length.unit) {
-            LengthUnit.USER, LengthUnit.PX -> {
-                length.value
-            }
-
-            LengthUnit.PERCENT -> {
-                val viewport = currentViewport() ?: return null
-                val ref =
-                    when (axis) {
-                        ViewportAxis.HORIZONTAL -> {
-                            viewport.width
-                        }
-
-                        ViewportAxis.VERTICAL -> {
-                            viewport.height
-                        }
-
-                        ViewportAxis.DIAGONAL -> {
-                            sqrt((viewport.width * viewport.width + viewport.height * viewport.height) / 2f)
-                        }
-                    }
-                length.value / PERCENT_SCALE * ref
-            }
-
-            else -> {
-                null
-            }
+            LengthUnit.USER, LengthUnit.PX -> length.value
+            LengthUnit.PERCENT -> reference?.let { length.value / PERCENT_SCALE * it }
+            else -> null
         }
     }
 

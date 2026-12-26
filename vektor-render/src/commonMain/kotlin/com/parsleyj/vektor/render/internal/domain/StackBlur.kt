@@ -1,11 +1,13 @@
-package com.parsleyj.vektor.render.internal.outbound
+package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.render.internal.domain.ARGB_ALPHA_SHIFT
-import com.parsleyj.vektor.render.internal.domain.ARGB_GREEN_SHIFT
-import com.parsleyj.vektor.render.internal.domain.ARGB_RED_SHIFT
-import com.parsleyj.vektor.render.internal.domain.CHANNEL_MASK
 import kotlin.math.max
 import kotlin.math.min
+
+/**
+ * Largest radius whose window sums fit an [Int]. A larger one is drawn as this one: the window is
+ * then nearly all repeated edge pixels, and more of them no longer make a visible difference.
+ */
+private const val MAX_BLUR_RADIUS: Int = (Int.MAX_VALUE / CHANNEL_MASK - 1) / 2
 
 /**
  * CPU fallback Gaussian-approximation blur applied in-place to an ARGB-packed
@@ -13,7 +15,8 @@ import kotlin.math.min
  *
  * Pure: only reads and writes [pixels]. All four ARGB channels are blurred
  * independently; boundary pixels use border-replicate clamping. [radius] 0 is a
- * no-op.
+ * no-op. The time depends on the size of the layer and not on [radius], which a
+ * file can make as large as it likes.
  *
  * **Gotcha:** a single [radius] is used for both axes — anisotropic blur is not
  * supported on this path. The call site collapses `radiusX`/`radiusY` to
@@ -28,8 +31,9 @@ internal fun stackBlurArgb(
     if (radius <= 0 || width <= 0 || height <= 0) {
         return
     }
-    stackBlurArgbHorizontal(pixels, width, height, radius)
-    stackBlurArgbVertical(pixels, width, height, radius)
+    val boundedRadius = min(radius, MAX_BLUR_RADIUS)
+    stackBlurArgbHorizontal(pixels, width, height, boundedRadius)
+    stackBlurArgbVertical(pixels, width, height, boundedRadius)
 }
 
 private fun stackBlurArgbHorizontal(
@@ -90,13 +94,22 @@ private fun blurRow(
     var sumG = 0
     var sumB = 0
 
-    // Prime the window: fill it with clamped reads from [−radius, radius).
-    for (k in -radius until radius + 1) {
-        val px = row[k.coerceIn(0, len - 1)]
-        sumA += (px ushr ARGB_ALPHA_SHIFT) and CHANNEL_MASK
-        sumR += (px ushr ARGB_RED_SHIFT) and CHANNEL_MASK
-        sumG += (px ushr ARGB_GREEN_SHIFT) and CHANNEL_MASK
-        sumB += px and CHANNEL_MASK
+    // Prime the window [−radius, radius] around the first pixel. Where it reaches past the row
+    // it repeats the edge pixel: those repeats are counted, not looped over.
+    val lastInWindow = min(radius, len - 1)
+    for (i in 0..lastInWindow) {
+        var count = 1
+        if (i == 0) {
+            count += radius
+        }
+        if (i == len - 1) {
+            count += radius - i
+        }
+        val px = row[i]
+        sumA += count * ((px ushr ARGB_ALPHA_SHIFT) and CHANNEL_MASK)
+        sumR += count * ((px ushr ARGB_RED_SHIFT) and CHANNEL_MASK)
+        sumG += count * ((px ushr ARGB_GREEN_SHIFT) and CHANNEL_MASK)
+        sumB += count * (px and CHANNEL_MASK)
     }
 
     val out = IntArray(len)

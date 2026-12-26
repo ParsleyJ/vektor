@@ -1,19 +1,11 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.xml
 
 /**
- * Shared character cursor for the path-data and transform mini-language
- * scanners. Holds the input and the read position, plus the whitespace
- * and char-matching primitives the two grammars share (SVG `wsp`
- * production: space, tab, LF, CR). Subclasses add their own
- * grammar-specific `read*`/`skip*` methods, advancing the same [i]
- * cursor over the inherited [s].
- *
- * Gotcha: `skipCommaWsp` and `readNumber` are deliberately NOT pulled up
- * here — they fork per scanner and stay in the subclasses. The path side
- * tolerates a doubled comma and splits packed numbers by grammar
- * (`1.5.5`, `10-20`); the transform side rejects a doubled comma and
- * scans the longest number run (so `10-20` is one invalid token). Merging
- * either would change parse behaviour; keep them per-subclass.
+ * Shared character cursor for the attribute scanners. Holds the input and
+ * the read position, plus the whitespace and char-matching primitives the
+ * grammars share (SVG `wsp` production: space, tab, LF, CR). Subclasses add
+ * their own `read*`/`skip*` methods, advancing the same [i] cursor over the
+ * inherited [s].
  */
 internal abstract class CharCursor(
     protected val s: String,
@@ -23,6 +15,9 @@ internal abstract class CharCursor(
 
     /** True once the cursor has consumed the whole input. */
     internal val atEnd: Boolean get() = i >= s.length
+
+    /** True when the current char is SVG `wsp`. */
+    protected val atWsp: Boolean get() = !atEnd && s[i].isCursorWsp()
 
     /** The current char, or `null` at end of input — never advances. */
     internal fun peek(): Char? =
@@ -34,7 +29,7 @@ internal abstract class CharCursor(
 
     /** Skip a run of SVG `wsp` characters (space, tab, LF, CR). */
     internal fun skipWsp() {
-        while (!atEnd && s[i].isCursorWsp()) {
+        while (atWsp) {
             i++
         }
     }

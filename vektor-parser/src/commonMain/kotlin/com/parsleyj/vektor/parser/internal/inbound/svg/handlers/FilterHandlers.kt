@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
@@ -245,8 +246,6 @@ internal fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
     return FilterSubregion(x = x, y = y, width = width, height = height)
 }
 
-private const val FILTER_VALUE_SEPARATOR_PATTERN = "[ ,]+"
-internal val filterValueSeparators: Regex = Regex(FILTER_VALUE_SEPARATOR_PATTERN)
 private const val SRGB_KEYWORD = "sRGB"
 private const val FILTER_ELEMENT = "filter"
 
@@ -254,5 +253,26 @@ private const val FILTER_ELEMENT = "filter"
  * Split a whitespace/comma-separated filter attribute value into its tokens,
  * dropping empties; an absent value yields an empty list.
  */
-internal fun tokenizeValues(raw: String?): List<String> =
-    raw?.trim()?.split(filterValueSeparators)?.filter { it.isNotEmpty() } ?: emptyList()
+internal fun tokenizeValues(raw: String?): List<String> = raw?.trim()?.split(LIST_SEPARATORS)?.filter { it.isNotEmpty() } ?: emptyList()
+
+/**
+ * Read the number list [name] with [parse], which leaves out what it cannot read;
+ * warn when it left something out. An absent attribute yields an empty list.
+ */
+internal fun readNumberList(
+    ctx: ParseContext,
+    name: String,
+    parse: (String) -> List<Float>,
+): List<Float> {
+    val raw = ctx.pull.attribute(name) ?: return emptyList()
+    val numbers = parse(raw)
+    val tokenCount = tokenizeValues(raw).size
+    if (numbers.size < tokenCount) {
+        ctx.recordIssue(
+            Severity.Warning,
+            "could not parse every number of $name; using ${numbers.size} of $tokenCount",
+            source = ctx.currentLoc(),
+        )
+    }
+    return numbers
+}

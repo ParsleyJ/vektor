@@ -68,7 +68,10 @@ public enum class PatternContentUnits {
  * The primary constructor is `internal`; mint via [Build.pattern].
  *
  * **Known limitations:** `viewBox`/`preserveAspectRatio` inner viewport and
- * `overflow` are not supported.
+ * `overflow` are not supported. A reference to an id defined inside a tile, such
+ * as a `<clipPath>` or a gradient, finds nothing.
+ * Style on the `<pattern>` element itself, such as `<pattern fill="red">`, is not read; the
+ * tile inherits from the elements around it, also when another pattern takes it over with [href].
  *
  * @property tile the tile template children (NOT document content — not
  *   in the container-tree index; walked separately by [loadAssets] for
@@ -79,7 +82,8 @@ public enum class PatternContentUnits {
  * @property height tile-box height; `null` or `0` → empty pattern → renders nothing.
  * @property patternUnits coordinate system for the tile-box geometry (default objectBoundingBox).
  * @property patternContentUnits coordinate system for tile content (default userSpaceOnUse).
- * @property patternTransform extra affine applied to the pattern coordinate system.
+ * @property patternTransform extra affine applied to the tiles in the painted shape's user space,
+ *   whatever the [patternUnits].
  * @property href id of another `<pattern>` to inherit unset attributes and tile from.
  */
 @ConsistentCopyVisibility

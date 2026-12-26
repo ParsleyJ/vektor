@@ -1,10 +1,12 @@
 package com.parsleyj.vektor.render.internal.domain
 
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import kotlinx.collections.immutable.ImmutableList
+import kotlin.math.min
 
 /**
  * The platform-neutral decision of which Android layering strategy to use and
@@ -131,8 +133,8 @@ internal sealed class AndroidEffectPlan {
      * it on the CPU over an offscreen bitmap (see [Morphology]'s render stub).
      *
      * @property operator Erode vs. dilate.
-     * @property rx Kernel half-extent on the X axis, in user units.
-     * @property ry Kernel half-extent on the Y axis, in user units.
+     * @property rx Kernel half-extent on the X axis, in user units; at most the layer's width.
+     * @property ry Kernel half-extent on the Y axis, in user units; at most the layer's height.
      */
     internal data class Morphology(
         val operator: MorphologyOperator,
@@ -202,8 +204,8 @@ internal data class ShadowGeometry(
 
 /**
  * Decide the Android layering strategy and resolve the effect geometry for
- * [effect], given whether the target canvas is [hardwareAccelerated] and its
- * [apiLevel] (`Build.VERSION.SDK_INT`).
+ * [effect] on a layer covering [bounds], given whether the target canvas is
+ * [hardwareAccelerated] and its [apiLevel] (`Build.VERSION.SDK_INT`).
  *
  * Returns [AndroidEffectPlan.RenderNode] iff
  * `hardwareAccelerated && apiLevel >= 31`; otherwise
@@ -215,6 +217,7 @@ internal data class ShadowGeometry(
  */
 internal fun planAndroidEffect(
     effect: RenderEffectSpec,
+    bounds: Rect,
     hardwareAccelerated: Boolean,
     apiLevel: Int,
 ): AndroidEffectPlan {
@@ -265,11 +268,13 @@ internal fun planAndroidEffect(
 
         is RenderEffectSpec.Morphology -> {
             // Geometric erode/dilate: no blur radii / fallback tier — the actual
-            // implements it on the CPU (Android has no morphology RenderEffect).
+            // implements it on the CPU (Android has no morphology RenderEffect). A
+            // kernel as wide as the layer already reaches every pixel of it, so a
+            // larger radius from the file would only cost time.
             return AndroidEffectPlan.Morphology(
                 operator = effect.operator,
-                rx = effect.rx,
-                ry = effect.ry,
+                rx = min(effect.rx, bounds.width),
+                ry = min(effect.ry, bounds.height),
             )
         }
 

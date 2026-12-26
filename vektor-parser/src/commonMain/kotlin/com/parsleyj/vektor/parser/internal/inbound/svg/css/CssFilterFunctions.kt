@@ -7,22 +7,16 @@ import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ANGLE_UNIT_DEG
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ANGLE_UNIT_GRAD
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ANGLE_UNIT_RAD
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ANGLE_UNIT_TURN
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEGREES_PER_GRAD
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEGREES_PER_HALF_TURN
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEGREES_PER_TURN
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SUFFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgAngle
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
-import kotlin.math.PI
 
 private const val FILTER_FUNCTION_PATTERN = """([\w-]+)\(([^)]*)\)"""
 private const val CSS_REFERENCE_DPI = 96f
@@ -249,7 +243,7 @@ private fun desugarHueRotate(
         if (trimmed.isEmpty()) {
             0f
         } else {
-            parseCssAngle(trimmed) ?: run {
+            parseSvgAngle(trimmed) ?: run {
                 warn("hue-rotate(): cannot parse angle '$trimmed'")
                 return null
             }
@@ -443,7 +437,7 @@ private fun resolveLengthToUserUnits(token: String): Float? {
  *
  * - Empty string → `null` (signals "use the caller's default").
  * - Trailing `%` → divides by 100 (`50%` → `0.5f`).
- * - Otherwise → `toFloatOrNull()`.
+ * - Otherwise → [parseSvgFloat].
  *
  * Returns `null` for an empty token (not a failure) or for a non-numeric
  * token (a failure; the caller must warn). Distinguishing the two cases
@@ -456,9 +450,9 @@ private fun parseAmount(token: String): Float? {
         return null
     }
     return if (trimmed.endsWith(PERCENT_SUFFIX)) {
-        trimmed.dropLast(1).toFloatOrNull()?.div(PERCENT_SCALE)
+        parseSvgFloat(trimmed.dropLast(1))?.div(PERCENT_SCALE)
     } else {
-        trimmed.toFloatOrNull()
+        parseSvgFloat(trimmed)
     }
 }
 
@@ -487,53 +481,6 @@ private fun parseOptionalAmount(
         return null
     }
     return value
-}
-
-// ---------------------------------------------------------------------------
-// Angle helper
-// ---------------------------------------------------------------------------
-
-/**
- * Parse a CSS `<angle>` token to degrees (as a [Float]).
- *
- * Accepted units:
- * - `deg` or bare number → degrees (identity).
- * - `rad` → multiplied by `180/π`.
- * - `grad` → multiplied by `0.9` (400 grad = 360°).
- * - `turn` → multiplied by `360`.
- *
- * Returns `null` on a non-numeric value or an unrecognised unit suffix.
- *
- * **Gotcha:** `grad` is checked before `rad` (longer suffix first) to prevent
- * the `rad` branch from matching the tail of a `grad` token.
- */
-private fun parseCssAngle(token: String): Float? {
-    val trimmed = token.trim()
-    return when {
-        // Check longer suffixes first so "grad" is not shadowed by "rad".
-        trimmed.endsWith(ANGLE_UNIT_GRAD) -> {
-            trimmed.removeSuffix(ANGLE_UNIT_GRAD).toFloatOrNull()?.let { it * DEGREES_PER_GRAD }
-        }
-
-        trimmed.endsWith(ANGLE_UNIT_TURN) -> {
-            trimmed.removeSuffix(ANGLE_UNIT_TURN).toFloatOrNull()?.let { it * DEGREES_PER_TURN }
-        }
-
-        trimmed.endsWith(ANGLE_UNIT_DEG) -> {
-            trimmed.removeSuffix(ANGLE_UNIT_DEG).toFloatOrNull()
-        }
-
-        trimmed.endsWith(ANGLE_UNIT_RAD) -> {
-            trimmed.removeSuffix(ANGLE_UNIT_RAD).toFloatOrNull()?.let {
-                it *
-                    (DEGREES_PER_HALF_TURN / PI.toFloat())
-            }
-        }
-
-        else -> {
-            trimmed.toFloatOrNull()
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------

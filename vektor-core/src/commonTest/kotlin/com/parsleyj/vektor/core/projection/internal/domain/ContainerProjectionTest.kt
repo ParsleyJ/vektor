@@ -10,8 +10,6 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.style.BasicShape
@@ -188,7 +186,7 @@ class ContainerProjectionTest {
 /** A single [GAUSSIAN_BLUR_5] outsets bounds by 3*5=15 on every side (no `primitiveUnits=objectBoundingBox` scaling). */
 private val GAUSSIAN_BLUR_5 = FilterPrimitive.GaussianBlur(stdDeviation = 5f)
 
-/** A minimal [PathLike] stub carrying only the [bounds]/[ctm] fields [ContainerProjection] reads. */
+/** A minimal [PathLike] whose geometry is the rectangle [bounds]. */
 private fun stubPathLike(
     bounds: Rect,
     ctm: Affine = Affine.identity(),
@@ -196,20 +194,9 @@ private fun stubPathLike(
     PathLike(
         nodeId = NodeId.mint(),
         ctm = ctm,
-        path = trivialSquarePath(),
+        path = ShapeGeometry.sharpRectPath(bounds.x, bounds.y, bounds.width, bounds.height),
         fill = ResolvedPaint.None,
         fillRule = FillRule.NonZero,
         stroke = null,
         bounds = bounds,
-    )
-
-private fun trivialSquarePath(): PathData =
-    PathData(
-        persistentListOf(
-            PathCommand.MoveTo(0f, 0f),
-            PathCommand.LineTo(1f, 0f),
-            PathCommand.LineTo(1f, 1f),
-            PathCommand.LineTo(0f, 1f),
-            PathCommand.Close,
-        ),
     )

@@ -27,3 +27,16 @@ internal const val EPSILON_NEAR_ZERO: Float = 1e-10f
 internal const val EPSILON_LENGTH_SQUARED: Float = 1e-20f
 
 internal const val PERCENT_SCALE: Float = 100f
+
+/** The largest coordinate that reaches the drawing. The distance between two
+ *  of these, and its square, still fit in a Float; without that a graphics
+ *  library cannot make a gradient or a light from them. */
+private const val MAX_COORDINATE: Float = 1e18f
+
+/** This coordinate, or the nearest one that can be drawn with; 0 for NaN, which 0 times an overflow gives. */
+internal fun Float.drawableCoordinate(): Float =
+    if (isNaN()) {
+        0f
+    } else {
+        coerceIn(-MAX_COORDINATE, MAX_COORDINATE)
+    }

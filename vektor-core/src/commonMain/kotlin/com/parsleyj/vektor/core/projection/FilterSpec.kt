@@ -37,11 +37,10 @@ public data class FilterGraphSpec(
     /** The lowered primitives in document order; never empty; last = output. */
     val nodes: ImmutableList<FilterNodeSpec>,
     /**
-     * The resolved user-space filter region: explicit
-     * `x`/`y`/`width`/`height` on `<filter>` resolved against `filterUnits`,
-     * or the −10%/+120% default of the subject bbox. The renderer's
-     * `saveLayer` rect and the projection's bounds outset both use it; `null`
-     * only for graphs built without a subject bbox (defensive callers).
+     * The filter region in user space: `x`/`y`/`width`/`height` of `<filter>`
+     * resolved against `filterUnits`, with −10% and 120% for absent ones.
+     * Nothing of the result is drawn outside. `null` for a list of CSS filter
+     * functions, which has no region.
      */
     val region: Rect? = null,
     /**
@@ -159,18 +158,9 @@ public sealed interface FilterInputSpec {
  *   spec-exact reimplementation is not worth its cost.
  * - `filter` does NOT apply to `<clipPath>` children (per SVG spec) and is
  *   non-inherited.
- * - SVG's filter-region attributes (`x`, `y`, `width`, `height`,
- *   `filterUnits`, `primitiveUnits`) are ignored. Spread is approximated as
- *   source-content bounds outset by `3σ` plus the absolute offset for
- *   [DropShadow] and [Offset] (both shift geometry); [ColorMatrix] and
- *   [ComponentTransfer] are per-pixel ops and cause no geometric outset;
- *   [Flood] outsets by 10% of each bbox dimension (the SVG default filter region,
- *   computed in `outsetBounds` where the bbox is available); [Morphology]
- *   (`dilate`) outsets by the kernel radius — `erode` shrinks inward and needs
- *   no outset; [ConvolveMatrix] outsets by the kernel cell extent
- *   ([ConvolveMatrix.orderX] × [ConvolveMatrix.orderY]).
- *   [Container.bounds] is pre-outset accordingly so the effect is not clipped.
- *   Results diverge from spec when the authored filter region is non-default.
+ * - CSS filter functions have no filter region: [Container.bounds] is outset by
+ *   how far they spread, `3σ` for a blur plus the absolute offset for
+ *   [DropShadow], so that nothing is cut.
  * - The `primitiveUnits=objectBoundingBox` scaling is NOT applied to
  *   [Offset], [Morphology], or [ConvolveMatrix] — those values are always
  *   treated as user-coordinate units. `kernelUnitLength` on `feConvolveMatrix`
@@ -221,12 +211,7 @@ public sealed interface RenderEffectSpec {
      * The FIRST GENERATOR effect in this subset. Unlike every other variant
      * (which transforms the rendered source), [Flood] ignores the source entirely
      * and paints a constant-colour rectangle, then returns WITHOUT calling
-     * `drawChildren`. The bounds filled are the DEFAULT SVG filter region
-     * (bbox −10%/+10%), computed by `outsetBounds` in `FilterProjection` rather
-     * than `spreadPadding` — because the outset is proportional to the bbox
-     * dimensions, which are only available at projection time (not in the
-     * per-spec padding table). The `spreadPadding` Flood arm returns `(0, 0)` and
-     * is never reached in practice.
+     * `drawChildren`. The bounds filled are the filter region.
      *
      * [color] is the flood colour with `flood-opacity` already pre-multiplied into
      * alpha — the projection folds [com.parsleyj.vektor.core.model.FilterPrimitive.Flood.floodOpacity]

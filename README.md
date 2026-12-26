@@ -252,7 +252,7 @@ More: [asset loading](docs/assets.md) for `<image href>` beyond `data:` URIs,
 | Viewport | `viewBox`, `preserveAspectRatio` (all align × meet/slice) |
 | Accessibility | `<title>`, `<desc>`, `<metadata>` (parsed, kept in the tree, not rendered) |
 | Masking | `<mask>` (luminance + alpha, `maskUnits`/`maskContentUnits`, `mask-type`) |
-| Patterns | `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`, `href` inheritance, `viewBox`) |
+| Patterns | `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`, `href` inheritance) |
 | Markers | `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`, `refX`/`refY`, `overflow` clip |
 | Filters | `<filter>` graphs (`in`/`result` chaining) — every primitive from `feGaussianBlur` to `feTurbulence`, `feImage` and the lighting family. **Android applies only the graph's last node and no-ops most primitives** — see the per-primitive × per-platform table in [docs/filters.md](docs/filters.md) |
 | CSS | the `<style>` element + selector cascade (type/class/id/attribute/pseudo, specificity) — on by default |

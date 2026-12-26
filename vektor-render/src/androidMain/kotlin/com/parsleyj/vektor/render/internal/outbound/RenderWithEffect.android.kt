@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -30,6 +31,7 @@ import com.parsleyj.vektor.render.internal.domain.deviceY
 import com.parsleyj.vektor.render.internal.domain.effectLayerGeometry
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
 import com.parsleyj.vektor.render.internal.domain.planAndroidEffect
+import com.parsleyj.vektor.render.internal.domain.stackBlurArgb
 import com.parsleyj.vektor.render.internal.domain.triageEffect
 import kotlin.math.roundToInt
 
@@ -111,13 +113,10 @@ internal fun drawEffectLayerContent(
  * chains is future work. The SVG §15.18 in-error rule still applies to the
  * whole graph: a disabled `feConvolveMatrix` ANYWHERE suppresses the element.
  *
- * **Opacity ordering:** the real paths already honour the seam contract —
- * [opacity] multiplies the FILTERED result (`RenderNode.alpha` / the
- * composite paint), never the filter input. The unfiltered pass-through
- * early-outs below (empty graph, blur σ ≤ 0, morphology radius ≤ 0) still
- * DROP [opacity]; the skiko reference wraps those in a group-alpha layer.
- * TODO(parity): apply the group alpha on the pass-through paths
- * once the Android primitive implementations land.
+ * **Opacity ordering:** [opacity] multiplies the FILTERED result
+ * (`RenderNode.alpha` / the composite paint), never the filter input. Every
+ * path that draws the children unfiltered goes through [drawUnfiltered], which
+ * puts them in a group-alpha layer like the skiko reference.
  */
 internal actual fun renderWithEffect(
     scope: DrawScope,
@@ -129,7 +128,7 @@ internal actual fun renderWithEffect(
 ) {
     when (triageEffect(effect)) {
         EffectTriage.Unfiltered -> {
-            scope.drawChildren()
+            drawUnfiltered(scope, bounds, opacity, drawChildren)
         }
 
         // SVG §15.18: the whole filtered element is fully transparent — nothing is drawn.
@@ -140,6 +139,29 @@ internal actual fun renderWithEffect(
         EffectTriage.Filtered -> {
             renderFinalNode(scope, bounds, effect.nodes.last().op, opacity, drawChildren)
         }
+    }
+}
+
+/**
+ * Draws [drawChildren] without a filter, as one group at [opacity]: overlapping children don't
+ * show through each other. At full opacity they draw straight onto the canvas, without a layer.
+ */
+private fun drawUnfiltered(
+    scope: DrawScope,
+    bounds: Rect,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    if (opacity >= 1f) {
+        scope.drawChildren()
+        return
+    }
+    val canvas = scope.drawContext.canvas
+    canvas.saveLayer(bounds.toComposeRect(), Paint().apply { alpha = opacity })
+    try {
+        scope.drawChildren()
+    } finally {
+        canvas.restore()
     }
 }
 
@@ -157,11 +179,11 @@ private fun renderFinalNode(
     // Disable guards from before graph lowering, preserved for the final node: blur with
     // σ ≤ 0 and morphology with any radius ≤ 0 pass the source through unchanged.
     if (isDisabledPassThrough(lastOp)) {
-        scope.drawChildren()
+        drawUnfiltered(scope, bounds, opacity, drawChildren)
         return
     }
     val hardwareAccelerated = scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated
-    val plan = planAndroidEffect(lastOp, hardwareAccelerated, Build.VERSION.SDK_INT)
+    val plan = planAndroidEffect(lastOp, bounds, hardwareAccelerated, Build.VERSION.SDK_INT)
     when (plan) {
         is AndroidEffectPlan.RenderNode -> {
             renderViaRenderNode(scope, bounds, plan, opacity, drawChildren)
@@ -198,7 +220,7 @@ private fun renderFinalNode(
         AndroidEffectPlan.Unsupported -> {
             // Two/N-input graph ops: documented
             // degraded output on Android — render the children unfiltered.
-            scope.drawChildren()
+            drawUnfiltered(scope, bounds, opacity, drawChildren)
         }
     }
 }
@@ -266,7 +288,7 @@ private fun renderViaConvolveMatrix(
     drawChildren: DrawScope.() -> Unit,
 ) {
     // Not implemented yet: no convolution applied yet — render unfiltered. See TODO above.
-    scope.drawChildren()
+    drawUnfiltered(scope, bounds, opacity, drawChildren)
 }
 
 /**
@@ -299,7 +321,7 @@ private fun renderViaMorphology(
     drawChildren: DrawScope.() -> Unit,
 ) {
     // Not implemented yet: no erode/dilate applied yet — render unfiltered. See TODO above.
-    scope.drawChildren()
+    drawUnfiltered(scope, bounds, opacity, drawChildren)
 }
 
 /**
@@ -327,7 +349,7 @@ private fun renderViaOffset(
     drawChildren: DrawScope.() -> Unit,
 ) {
     // Not implemented yet: no translation applied yet — render unfiltered. See TODO above.
-    scope.drawChildren()
+    drawUnfiltered(scope, bounds, opacity, drawChildren)
 }
 
 /**
@@ -358,7 +380,7 @@ private fun renderViaComponentTransfer(
     drawChildren: DrawScope.() -> Unit,
 ) {
     // Not implemented yet: no per-channel LUT application yet — render unfiltered. See TODO above.
-    scope.drawChildren()
+    drawUnfiltered(scope, bounds, opacity, drawChildren)
 }
 
 /**
@@ -386,7 +408,7 @@ private fun renderViaColorMatrix(
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         // Not implemented yet: no pre-S fallback yet — render unfiltered. See TODO above.
-        scope.drawChildren()
+        drawUnfiltered(scope, bounds, opacity, drawChildren)
         return
     }
 
@@ -458,7 +480,7 @@ private fun renderViaRenderNode(
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         // Safety guard: the plan should never be RenderNode on pre-S, but
         // if it somehow is (e.g. test injection), fall through unfiltered.
-        scope.drawChildren()
+        drawUnfiltered(scope, bounds, opacity, drawChildren)
         return
     }
 

@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgStylable
@@ -11,8 +12,8 @@ import com.parsleyj.vektor.core.style.VectorEffect
  * Per-invocation context threaded down the walk: the document (for
  * clip-path and paint-server id lookups), the
  * runtime-issue sink, and the per-walk cache-key constants
- * ([defsEpoch], [viewportBucket], [readsParentCtm]) computed ONCE in
- * [BasicShapesProjectGeometry.invoke] before the walk — never per node.
+ * ([defsEpoch], [viewportBucket], [readsParentCtm]) computed at most ONCE
+ * per walk — never per node.
  */
 internal class ProjectionContext(
     internal val doc: SvgDocument,
@@ -41,13 +42,23 @@ internal class ProjectionContext(
      * reads the parent CTM and an ancestor transform edit still reuses
      * unchanged descendants.
      *
-     * One early-exit walk of [doc] per invocation, not per lookup.
+     * One early-exit walk of [doc] per invocation, on the first lookup: a walk
+     * that never consults the memo (a pattern tile) does not pay for it.
      */
-    internal val readsParentCtm: Boolean =
+    internal val readsParentCtm: Boolean by lazy(LazyThreadSafetyMode.NONE) {
         when (viewportBucket) {
             ViewportBucket.None -> containsNonScalingStroke(doc.root)
             is ViewportBucket.Cell -> true
         }
+    }
+
+    private val reportedClipChildren = mutableSetOf<NodeId>()
+
+    /**
+     * Note that this walk warns about the `<clipPath>` child at [nodeId]. `false` when it
+     * already did: every user of a `<clipPath>` projects the children again.
+     */
+    internal fun markClipChildReported(nodeId: NodeId): Boolean = reportedClipChildren.add(nodeId)
 }
 
 /** Whether [node] or any descendant declares `vector-effect: non-scaling-stroke`. */

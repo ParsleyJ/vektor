@@ -78,10 +78,6 @@ class FeOffsetProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "shift",
-                        primitives = persistentListOf(FilterPrimitive.Offset(dx = dx, dy = dy)),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
@@ -89,7 +85,7 @@ class FeOffsetProjectionTest {
                         height = origHeight,
                         style =
                             com.parsleyj.vektor.core.style
-                                .Style(filter = FilterValue.Ref("shift")),
+                                .Style(filter = FilterValue.Inline(persistentListOf(FilterPrimitive.Offset(dx = dx, dy = dy)))),
                     )
                 }
             }
@@ -126,10 +122,6 @@ class FeOffsetProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "neg-shift",
-                        primitives = persistentListOf(FilterPrimitive.Offset(dx = dx, dy = 0f)),
-                    )
                     rect(
                         x = 100f,
                         y = 5f,
@@ -137,7 +129,7 @@ class FeOffsetProjectionTest {
                         height = origHeight,
                         style =
                             com.parsleyj.vektor.core.style
-                                .Style(filter = FilterValue.Ref("neg-shift")),
+                                .Style(filter = FilterValue.Inline(persistentListOf(FilterPrimitive.Offset(dx = dx, dy = 0f)))),
                     )
                 }
             }
@@ -173,10 +165,6 @@ class FeOffsetProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "zero-shift",
-                        primitives = persistentListOf(FilterPrimitive.Offset(dx = 0f, dy = 0f)),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
@@ -184,7 +172,7 @@ class FeOffsetProjectionTest {
                         height = origHeight,
                         style =
                             com.parsleyj.vektor.core.style
-                                .Style(filter = FilterValue.Ref("zero-shift")),
+                                .Style(filter = FilterValue.Inline(persistentListOf(FilterPrimitive.Offset(dx = 0f, dy = 0f)))),
                     )
                 }
             }

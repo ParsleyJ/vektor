@@ -81,9 +81,9 @@ internal fun projectFragment(
  * `in`/`result` names are resolved here to [FilterInputSpec]
  * references, so the renderer never sees name strings.
  *
- * **Filter-region approximation (documented simplification):** `filterUnits`,
- * `primitiveUnits`, and explicit `x/y/width/height` on `<filter>` are ignored.
- * [outsetBounds] approximates the SVG default filter region (see its KDoc).
+ * **Filter region:** a `<filter>` always has one ([resolveFilterRegion]), and
+ * the renderer draws nothing of its result outside. The CSS filter functions
+ * have none: [outsetBounds] makes room for what they draw.
  */
 internal object FilterProjection {
     /**
@@ -115,7 +115,6 @@ internal object FilterProjection {
     ): FilterGraphSpec? {
         val doc = scope.doc
         val onIssue = scope.onIssue
-        val viewport = scope.rootViewBox
         return when (filter) {
             null -> {
                 null
@@ -133,6 +132,9 @@ internal object FilterProjection {
                     )
                     null
                 } else {
+                    val viewport =
+                        doc.viewportAround(svgFilter.nodeId)?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: subjectBounds
+                    val region = resolveFilterRegion(svgFilter, subjectBounds, viewport)
                     buildGraph(
                         svgFilter.primitives,
                         onIssue,
@@ -140,23 +142,22 @@ internal object FilterProjection {
                             bbox = subjectBounds,
                             viewport = viewport,
                             primitiveUnits = svgFilter.primitiveUnits,
-                            region = resolveFilterRegion(svgFilter, subjectBounds, viewport),
+                            region = region,
                         ),
                         scope,
                         linearRgb = svgFilter.colorInterpolationLinear,
-                    )
+                    )?.also { reportEmptyRegion(filter.id, region, subjectBounds, onIssue) }
                 }
             }
 
             is FilterValue.Inline -> {
-                // CSS filter functions carry no region/units surface: default
-                // region approximation, userSpaceOnUse primitive lengths.
+                // CSS filter functions have no region, and their lengths are in user space.
                 buildGraph(
                     filter.primitives,
                     onIssue,
                     UnitsContext(
                         bbox = subjectBounds,
-                        viewport = viewport,
+                        viewport = scope.rootViewBox ?: subjectBounds,
                         primitiveUnits = FilterUnits.USER_SPACE_ON_USE,
                         region = null,
                     ),
@@ -170,48 +171,32 @@ internal object FilterProjection {
     }
 
     /**
-     * Expand [bounds] by the graph's aggregated spread so parent layers and the
-     * canvas-fit pass do not clip the rendered output. Used for both
-     * [Container.bounds] and the `saveLayer` rect in the renderer.
+     * The bounds of an element with [bounds] once [graph] has filtered it, for
+     * [Container.bounds] and the layer the renderer draws the filter in.
      *
-     * The aggregate is the **sum** of every node's [spreadPadding] — a
-     * conservative superset of any actual input chain (a chained
-     * blur-then-offset genuinely needs both pads; parallel branches need at
-     * most the larger, which the sum covers). For a single-node graph this is
-     * exactly the per-effect outset of the single-effect model.
+     * For a `<filter>` that is its region. It cuts the source as well, so a
+     * primitive reads nothing from outside: the reference pictures show that,
+     * while Chrome lets an `feOffset` move the source in. A list of CSS filter functions has
+     * no region: [bounds] grow by the **sum** of every node's [spreadPadding], a
+     * conservative superset of any input chain (a chained blur-then-offset
+     * needs both pads; parallel branches need at most the larger).
      *
-     * `feFlood` is special-cased here: the SVG default filter region is
-     * **bbox-relative** (−10%/+10% of [bounds] width and height), so its outset
-     * must be computed against the actual bbox dimensions rather than as a
-     * content-unit constant. [spreadPadding]'s Flood arm returns `(0, 0)` and is
-     * never reached in practice.
-     *
-     * **Approximation:** 3σ covers >99% of a Gaussian kernel; shadow adds the
-     * absolute offset on top. All other filter-region attributes (`x`, `y`,
-     * `width`, `height`, `filterUnits`, `primitiveUnits`) are ignored.
+     * An op that fills its region gets the default one, 10% of [bounds] more on
+     * each side.
      */
     internal fun outsetBounds(
         bounds: Rect,
         graph: FilterGraphSpec,
     ): Rect {
-        // An explicit filter region IS the layer rect —
-        // resvg clips the filter output to it, and so does the saveLayer the
-        // renderer opens over these bounds. The heuristic outset below only
-        // approximates the DEFAULT region for filters that author none.
+        // The filter region is the layer rect. The outset below is for the CSS
+        // filter functions, which have no region.
         graph.region?.let { return it }
         var padX = 0f
         var padY = 0f
         for (node in graph.nodes) {
-            // feFlood fills the SVG default filter region: bbox outset by 10% on
-            // every side (x=-10% y=-10% width=120% height=120%). The outset is
-            // proportional to the bbox dimensions — available here but NOT in
-            // spreadPadding — so it is special-cased before the generic path.
             val outset =
                 when (node.op) {
-                    // Region-filling ops: feFlood plus the F4 generators and
-                    // lighting primitives all fill the SVG
-                    // default filter region — bbox outset by 10% per side —
-                    // so their outset is bbox-proportional like Flood's.
+                    // These fill their region.
                     is RenderEffectSpec.Flood,
                     is RenderEffectSpec.DiffuseLighting,
                     is RenderEffectSpec.SpecularLighting,
@@ -241,10 +226,8 @@ internal object FilterProjection {
      * - [RenderEffectSpec.DropShadow]: `3σ + abs(dx)`/`abs(dy)` — the blur
      *   halo PLUS the absolute offset so the shadow centre is not clipped
      *   regardless of the sign of dx/dy.
-     * - [RenderEffectSpec.Flood]: `(0, 0)` — kept for exhaustiveness only; this arm
-     *   is NEVER reached for Flood in practice. The actual outset is the SVG default
-     *   filter region (10% of each bbox dimension), computed in [outsetBounds] where
-     *   the bbox is available.
+     * - [RenderEffectSpec.Flood]: `(0, 0)`, never used: [outsetBounds] handles the
+     *   ops that fill their region.
      * - [RenderEffectSpec.ColorMatrix] / [RenderEffectSpec.ComponentTransfer]:
      *   `0` — per-pixel colour ops; source geometry is unchanged.
      * - [RenderEffectSpec.Offset]: `abs(dx)` × `abs(dy)` symmetric pad. A
@@ -272,10 +255,6 @@ internal object FilterProjection {
                 Pair(abs(spec.dx) + BLUR_EXTENT_SIGMAS * spec.radius, abs(spec.dy) + BLUR_EXTENT_SIGMAS * spec.radius)
             }
 
-            // Generator (feFlood): fills the SVG default filter
-            // region (-10%/+10% of the bbox). The outset is bbox-relative, so
-            // it is computed in outsetBounds (where the bbox is available);
-            // this (0,0) arm is kept for exhaustiveness but is never reached.
             is RenderEffectSpec.Flood -> {
                 Pair(0f, 0f)
             }
