@@ -50,19 +50,19 @@ internal data class TextBounds(
  * The boxes of a text with these [runs]. Core cannot measure letters (R5), so both boxes count each as one
  * font size wide; they follow the pen as the renderer does with measured letters.
  *
- * [TextBounds.layer] is for places where a box too large costs nothing and one too small cuts letters off. It
+ * [TextBounds.layer] is for places where a box too small cuts letters off, which is worse than one too large. It
  * is [TextLike.localBounds], which the bounds of a container and so the layer of a group with opacity, blend
  * mode, mask or filter add up, and which viewport culling, the intrinsic bounds of a document, the debug
  * overlay, input targets and the region of a link read. It counts every move as one to either side of the
  * start of its line.
  *
- * [TextBounds.geometry] is for places that measure the text. It is [geometryBox], which bounding-box units and
+ * [TextBounds.geometry] is for places that measure the text. It is [TextLike.geometryBox], which bounding-box units and
  * reference boxes of clip paths, masks and filters use, for the text itself and for a group around it, as do
  * the boxes of slots and hit tests.
  *
- * Text on a path takes the box of the whole path, moved out by the size of the letters and their `dy`. Many
- * letters wider than one font size can be larger than either box, and so can letters that `textLength` stretches
- * after negative spacing or a new `x` has made their own length small.
+ * Text on a path takes the box of the whole path, moved out by the size of the letters and their `dy`. Letters
+ * wider than one font size can be larger than either box, also a single one as wide as `﷽` or `⸻`, and so can letters
+ * that `textLength` stretches after negative spacing or a new `x` has made their own length small.
  */
 internal fun estimatedTextBounds(
     anchor: Point,
@@ -85,9 +85,6 @@ internal fun estimatedTextBounds(
     }
     return extent.bounds()
 }
-
-/** [TextBounds.geometry] of this text: what bounding-box units, slots and hit tests measure. */
-internal fun TextLike.geometryBox(): Rect? = estimatedTextBounds(anchor, runs, lengthGroups, writingMode).geometry
 
 /** The [groups] with the natural length of their [runs] on a line from [start]. */
 private fun measured(

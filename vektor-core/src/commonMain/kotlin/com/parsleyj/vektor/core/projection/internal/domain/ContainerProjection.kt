@@ -276,7 +276,7 @@ internal fun Renderable.objectBoundingBox(): Rect? =
         is Container -> objectBoundingBoxOf(geometryChildren)
         is PathLike -> pathTightBounds(path)
         is ImageLike -> dst
-        is TextLike -> geometryBox()
+        is TextLike -> geometryBox
         is SlotMarker -> null
     }
 

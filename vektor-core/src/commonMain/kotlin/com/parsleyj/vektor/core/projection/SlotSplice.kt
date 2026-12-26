@@ -4,7 +4,6 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
-import com.parsleyj.vektor.core.projection.internal.domain.geometryBox
 import com.parsleyj.vektor.core.projection.internal.domain.geometryChildren
 import com.parsleyj.vektor.core.projection.internal.domain.isMarkedShape
 import kotlinx.collections.immutable.ImmutableList
@@ -375,7 +374,7 @@ private class MarkerInsertion(
             }
 
             is TextLike -> {
-                val geometry: Rect = node.geometryBox() ?: node.localBounds
+                val geometry: Rect = node.geometryBox ?: node.localBounds
                 Container(
                     nodeId = node.nodeId,
                     ctm = node.ctm,
@@ -632,7 +631,7 @@ private fun geometryBox(node: Renderable): Rect? =
         }
 
         is TextLike -> {
-            node.geometryBox()
+            node.geometryBox
         }
 
         is SlotMarker -> {

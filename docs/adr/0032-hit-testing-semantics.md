@@ -72,7 +72,7 @@ amendments), and it is one element. Its hit area includes its markers.
 ## Amendment — 2026-12-26
 
 Decision 3 said that `TextLike` hits inside `localBounds`. That box is made for
-layers, where a box too large costs nothing: it reaches as far to the left of the
+layers, where a box too small cuts letters off: it reaches as far to the left of the
 start of a line as to the right, and two font sizes above and below the baseline.
 Text now hits inside the estimated box of its letters, the one that bounding-box
 units and slots measure. The ceiling stays: text is glyph-less, so a hit is a hit

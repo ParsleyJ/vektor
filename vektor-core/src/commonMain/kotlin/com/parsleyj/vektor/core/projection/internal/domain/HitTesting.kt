@@ -66,12 +66,12 @@ internal fun imageHits(
     local: Point,
 ): Boolean = node.visible && containsClosed(node.dst, local) && clipAccepts(node.clip, local)
 
-/** Text hit: inside the glyph-less [geometryBox], when at least one run is visible. */
+/** Text hit: inside the glyph-less [TextLike.geometryBox], when at least one run is visible. */
 internal fun textHits(
     node: TextLike,
     local: Point,
 ): Boolean {
-    val box = node.geometryBox()
+    val box = node.geometryBox
     return box != null &&
         node.runs.any { run -> run.style.visible } &&
         containsClosed(box, local) &&
