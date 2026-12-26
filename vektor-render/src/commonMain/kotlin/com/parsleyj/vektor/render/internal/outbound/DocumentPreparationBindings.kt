@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
+import com.parsleyj.vektor.core.CreationBudget
+import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -13,8 +15,9 @@ internal class PipelineTreeProjector(
 ) : TreeProjector {
     override fun project(
         document: SvgDocument,
+        budget: CreationBudget,
         onIssue: (SvgIssue) -> Unit,
-    ): List<Renderable> = pipeline.renderTree(document, onIssue = onIssue)
+    ): List<Renderable> = pipeline.renderTree(document, viewport = null, budget, IssueSink(onIssue))
 }
 
 /** [DroppedEffectReporter] over this platform's [reportDroppedEffectPrimitives]. */

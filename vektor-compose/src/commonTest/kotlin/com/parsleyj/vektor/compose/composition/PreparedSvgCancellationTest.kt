@@ -10,6 +10,7 @@ import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -39,8 +40,8 @@ class PreparedSvgCancellationTest {
             val observed = mutableListOf<Observation>()
             setContent {
                 val current = input.value
-                val prepared = producePreparedSvg(current.document, current.resolver, fontResolver = null, onIssue = {})
-                val viewBox = prepared.value.viewBox
+                val prepared = producePreparedSvg(current.document, current.resolver, null, DEFAULT_MAX_CREATED_ELEMENTS) {}
+                val viewBox = prepared.value.prepared.viewBox
                 SideEffect { observed += Observation(current.name, viewBox) }
             }
             try {

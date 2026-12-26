@@ -79,6 +79,9 @@ public final class com/parsleyj/vektor/core/ImagesKt {
 	public static synthetic fun loadAssets$default (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/core/ImageDecoder;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public abstract interface annotation class com/parsleyj/vektor/core/InternalVektorApi : java/lang/annotation/Annotation {
+}
+
 public abstract interface class com/parsleyj/vektor/core/IssueSink {
 	public abstract fun report (Lcom/parsleyj/vektor/core/SvgIssue;)V
 }
@@ -143,13 +146,18 @@ public final class com/parsleyj/vektor/core/SvgWriterKt {
 
 public class com/parsleyj/vektor/core/VektorPipeline {
 	public static final field Default Lcom/parsleyj/vektor/core/VektorPipeline$Default;
-	public final fun intrinsicBounds (Lcom/parsleyj/vektor/core/model/SvgDocument;)Lcom/parsleyj/vektor/core/geometry/Rect;
-	public final fun renderTree (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
-	public static synthetic fun renderTree$default (Lcom/parsleyj/vektor/core/VektorPipeline;Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
+	public final fun intrinsicBounds (Lcom/parsleyj/vektor/core/model/SvgDocument;I)Lcom/parsleyj/vektor/core/geometry/Rect;
+	public static synthetic fun intrinsicBounds$default (Lcom/parsleyj/vektor/core/VektorPipeline;Lcom/parsleyj/vektor/core/model/SvgDocument;IILjava/lang/Object;)Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun renderTree (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/geometry/Rect;ILkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static synthetic fun renderTree$default (Lcom/parsleyj/vektor/core/VektorPipeline;Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/geometry/Rect;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
 	public final fun toCanvas (Ljava/util/List;Lcom/parsleyj/vektor/core/geometry/Affine;)Ljava/util/List;
 }
 
 public final class com/parsleyj/vektor/core/VektorPipeline$Default : com/parsleyj/vektor/core/VektorPipeline {
+}
+
+public final class com/parsleyj/vektor/core/VektorPipelineKt {
+	public static final field DEFAULT_MAX_CREATED_ELEMENTS I
 }
 
 public final class com/parsleyj/vektor/core/geometry/Affine {

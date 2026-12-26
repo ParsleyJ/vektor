@@ -110,7 +110,7 @@ internal fun handleStyle(ctx: ParseContext): List<SvgNode> =
                 emptyList()
             } else {
                 val startOrder = ctx.peekCssSourceOrder()
-                val rules = parseStyleSheet(text, startOrder)
+                val rules = parseStyleSheet(text, startOrder, levelsLeft = MAX_NESTING_LEVELS, onTooDeep = ctx::reportTooDeep)
                 ctx.advanceCssSourceOrder(rules.size)
                 ctx.recordCssRules(rules)
                 emptyList()

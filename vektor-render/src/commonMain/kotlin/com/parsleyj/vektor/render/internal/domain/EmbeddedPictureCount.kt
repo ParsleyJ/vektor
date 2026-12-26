@@ -1,0 +1,45 @@
+package com.parsleyj.vektor.render.internal.domain
+
+import com.parsleyj.vektor.core.CreationBudget
+import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
+
+/** A picture that is decoded again counts as one element for this many bytes, about what a short element takes. */
+private const val BYTES_PER_ELEMENT: Int = 64
+
+/**
+ * The SVG pictures inside one document, at any depth. A file can hold many
+ * pictures, and a file that shows another many times multiplies with every
+ * level, so they share the [budget] of the document around them: what their
+ * references create counts there, and so does a picture that is drawn again.
+ *
+ * One instance serves one outermost call and is not thread-safe.
+ *
+ * [onIssue] gets the Errors about the pictures, [onLoadFailure] the warning for
+ * each image inside them whose loading threw.
+ */
+internal class EmbeddedPictureCount(
+    public val budget: CreationBudget = CreationBudget(),
+    private val onIssue: (SvgIssue) -> Unit = {},
+    private val onLoadFailure: (SvgIssue) -> Unit = onIssue,
+) {
+    private val payloads = mutableSetOf<Int>()
+    private val errors = mutableSetOf<String>()
+
+    /** Whether the picture written as [bytes] may be drawn. The first time is free, because the file wrote it. */
+    public fun admits(bytes: ByteArray): Boolean =
+        payloads.add(bytes.contentHashCode()) || budget.admits(1L + bytes.size / BYTES_PER_ELEMENT, parts = 0, IssueSink(::report))
+
+    /** Passes on an Error about a picture, each text once: a part of the picture is missing. */
+    public fun report(issue: SvgIssue) {
+        if (issue.severity == Severity.Error && errors.add(issue.message)) {
+            onIssue(SvgIssue(Severity.Error, "in an embedded SVG picture: ${issue.message}", source = null))
+        }
+    }
+
+    /** Passes on the warning about an image inside a picture whose loading threw. */
+    public fun reportLoadFailure(issue: SvgIssue) {
+        onLoadFailure(issue)
+    }
+}

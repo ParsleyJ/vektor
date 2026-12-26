@@ -5,10 +5,10 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
-import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
+import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
 import com.parsleyj.vektor.render.internal.domain.ProjectDocument
@@ -100,8 +100,8 @@ internal object RenderKoin {
 /**
  * An [SvgAwareImageDecoder] over [platform] whose nested documents parse
  * with [rasterizer]'s parser and rasterize through [nestedSvgRasterizer],
- * with [seen] as the recursion guard; [onIssue] gets the warnings for images
- * inside them whose loading threw. It runs the shared
+ * with [seen] as the recursion guard; [pictures] counts what they create and
+ * passes on their issues. It runs the shared
  * [RenderKoin.resolveNestedSvg] and builds its rasterizer port through
  * [nestedSvgRasterizerFactory].
  */
@@ -110,7 +110,7 @@ internal fun svgAwareDecoder(
     platform: ImageDecoder,
     resolver: AssetResolver,
     fontResolver: FontResolver?,
-    onIssue: (SvgIssue) -> Unit,
+    pictures: EmbeddedPictureCount,
     seen: Set<Int> = emptySet(),
 ): SvgAwareImageDecoder =
     SvgAwareImageDecoder(
@@ -119,7 +119,7 @@ internal fun svgAwareDecoder(
         resolver,
         RenderKoin.resolveNestedSvg,
         nestedSvgRasterizerFactory,
-        onIssue,
+        pictures,
         fontResolver = fontResolver,
         seen = seen,
     )
@@ -135,15 +135,15 @@ internal fun nestedSvgParser(rasterizer: VektorRasterizer): NestedSvgParser =
  * The [NestedSvgRasterizer] port over [rasterizer]: assets of the nested
  * document resolve through [resolver], text through [fontResolver], and its
  * images decode through a new [svgAwareDecoder] over [platform] carrying the
- * grown recursion guard and [onIssue].
+ * grown recursion guard. [pictures] counts what all of them create.
  */
 internal fun nestedSvgRasterizer(
     rasterizer: VektorRasterizer,
     platform: ImageDecoder,
     resolver: AssetResolver,
     fontResolver: FontResolver?,
-    onIssue: (SvgIssue) -> Unit,
+    pictures: EmbeddedPictureCount,
 ): NestedSvgRasterizer =
-    VektorNestedSvgRasterizer(rasterizer, resolver, fontResolver, onIssue) { seen ->
-        svgAwareDecoder(rasterizer, platform, resolver, fontResolver, onIssue, seen)
+    VektorNestedSvgRasterizer(rasterizer, resolver, fontResolver, pictures) { seen ->
+        svgAwareDecoder(rasterizer, platform, resolver, fontResolver, pictures, seen)
     }

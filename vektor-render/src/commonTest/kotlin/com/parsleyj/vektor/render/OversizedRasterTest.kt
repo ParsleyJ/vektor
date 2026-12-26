@@ -52,7 +52,9 @@ class OversizedRasterTest {
             assertEquals(5000, resolved.width)
             assertEquals(5000, resolved.height)
             assertTrue(bitmap.width.toLong() * bitmap.height <= 4096L * 4096)
-            assertTrue(preparedIssues.single().message.contains("5000×5000 to ${bitmap.width}×${bitmap.height}"))
+            assertTrue(
+                preparedIssues.single().message.contains("5000 × 5000 pixels is drawn from a copy of ${bitmap.width} × ${bitmap.height}"),
+            )
             assertEquals(preparedIssues, issues)
         }
 }

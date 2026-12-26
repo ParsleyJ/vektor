@@ -87,7 +87,7 @@ class SvgImageDecodingTest {
     }
 
     @Test
-    fun `each nested reference to a failed href reports its warning`() =
+    fun `an href that fails inside a nested picture is read once and reported once`() =
         runBlocking {
             val inner =
                 """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
@@ -112,10 +112,7 @@ class SvgImageDecodingTest {
             VektorRasterizer.prepareSvg(VektorParser.parse(outer).doc, resolver, issues::add)
             assertEquals(listOf("inner.svg", "broken.png"), reads)
             assertEquals(
-                listOf(
-                    "image href 'broken.png' did not resolve (offline); leaving unresolved",
-                    "feImage href 'broken.png' did not resolve (offline); primitive disabled",
-                ),
+                listOf("image href 'broken.png' did not resolve (offline); leaving unresolved"),
                 issues.map { it.message },
             )
         }

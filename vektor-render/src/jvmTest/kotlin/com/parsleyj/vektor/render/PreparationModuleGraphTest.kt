@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
@@ -48,7 +49,13 @@ class PreparationModuleGraphTest {
         assertSame(firstReuse, secondReuse)
 
         val projected =
-            secondProject(doc, secondProjector, {}, ProjectionStore(secondCache, key, dependsOnFonts = false, fontResolver = null))
+            secondProject(
+                doc,
+                secondProjector,
+                CreationBudget(),
+                {},
+                ProjectionStore(secondCache, key, dependsOnFonts = false, fontResolver = null),
+            )
 
         assertSame(secondTree, projected)
         assertEquals(0, firstProjector.calls)
@@ -56,7 +63,13 @@ class PreparationModuleGraphTest {
         assertNull(firstReuse(firstCache, key, null) {})
         assertSame(secondTree, secondReuse(secondCache, key, null) {})
 
-        firstProject(doc, firstProjector, {}, ProjectionStore(firstCache, key, dependsOnFonts = false, fontResolver = null))
+        firstProject(
+            doc,
+            firstProjector,
+            CreationBudget(),
+            {},
+            ProjectionStore(firstCache, key, dependsOnFonts = false, fontResolver = null),
+        )
 
         assertEquals(1, firstProjector.calls)
         assertEquals(1, secondProjector.calls)
@@ -73,6 +86,7 @@ private class RecordingProjector(
 
     override fun project(
         document: SvgDocument,
+        budget: CreationBudget,
         onIssue: (SvgIssue) -> Unit,
     ): List<Renderable> {
         calls++

@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.compose.internal.inbound
 
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 
@@ -9,9 +9,9 @@ import com.parsleyj.vektor.core.DataUriAssetResolver
  *
  * Composable default-parameter expressions re-run on every recomposition of the
  * function's scope, so a `DataUriAssetResolver()` default mints a NEW
- * (identity-unequal) instance per pass. Because the resolver keys the `prepared`
- * [produceState], a fresh key re-launches the producer, whose new `PreparedSvg`
- * invalidates the scope again — a self-sustaining recomposition + re-projection
+ * (identity-unequal) instance per pass. Because the resolver keys the [LaunchedEffect]
+ * that loads the pictures, a fresh key re-launches the load, whose result
+ * invalidates the scope again — a self-sustaining recomposition + load
  * loop on the default call path. A single hoisted instance keeps the key stable.
  */
 internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()

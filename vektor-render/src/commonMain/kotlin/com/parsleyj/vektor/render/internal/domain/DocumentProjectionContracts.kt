@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.internal.domain
 
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
@@ -42,8 +43,29 @@ internal interface DocumentProjectionCache {
 }
 
 /**
+ * Keeps nothing, for the SVG pictures inside a document: each is drawn once
+ * and its document is new each time, so keeping its tree would never help, and
+ * 64 trees do not fit into the memory of an app.
+ */
+internal object NoProjectionCache : DocumentProjectionCache {
+    override fun get(
+        key: DocProjectionKey,
+        fontResolver: Any?,
+    ): List<Renderable>? = null
+
+    override fun put(
+        key: DocProjectionKey,
+        tree: List<Renderable>,
+        dependsOnFonts: Boolean,
+        fontResolver: Any?,
+    ) {
+        // the next call projects again
+    }
+}
+
+/**
  * Composite key identifying one whole-document projection in a
- * [DocumentProjectionCache]. Two keys are equal if and only if all three
+ * [DocumentProjectionCache]. Two keys are equal if and only if all four
  * axes match.
  *
  * @property document the [SvgDocument] being projected. Compared by
@@ -58,6 +80,10 @@ internal interface DocumentProjectionCache {
  * @property viewport the viewport passed to the projection, or `null` for
  *   the no-culling path. Compared by VALUE — two equal [Rect] instances
  *   share one cache entry.
+ * @property maxCreatedElements the limit the projection ran with: a higher one
+ *   can give a larger tree.
+ * @property decoderToken the caller's image decoder, or `null` for the default
+ *   one. Compared like [resolverToken].
  *
  * The `FontResolver` is deliberately NOT a key axis: only trees whose load
  * rasterized a nested SVG depend on it, which is known after loading, so
@@ -67,4 +93,6 @@ internal data class DocProjectionKey(
     val document: SvgDocument,
     val resolverToken: Any,
     val viewport: Rect?,
+    val maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+    val decoderToken: Any? = null,
 )

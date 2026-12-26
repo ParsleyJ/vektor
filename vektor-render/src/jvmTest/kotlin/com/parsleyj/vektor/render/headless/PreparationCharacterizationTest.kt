@@ -66,18 +66,17 @@ class PreparationCharacterizationTest {
     }
 
     @Test
-    fun `a rasterize miss with a nested svg stores the inner then the outer tree, only the outer font-dependent`() {
+    fun `a rasterize miss with a nested svg stores the outer tree only, as font-dependent`() {
         val cache = RecordingCache(cached = null)
         val resolver = MapResolver(mapOf(NESTED_HREF to NESTED_SVG.encodeToByteArray()))
         val doc = imageDocument(NESTED_HREF)
 
         runBlocking { rasterizerWith(cache).rasterize(doc, SIZE, assetResolver = resolver) }
 
-        assertEquals(listOf("get", "get", "put", "put"), cache.calls)
-        assertNotSame(doc, cache.stores[0].key.document, "the nested document is stored first")
-        assertFalse(cache.stores[0].dependsOnFonts, "the nested rasterize runs with a decoder override")
-        assertSame(doc, cache.stores[1].key.document)
-        assertTrue(cache.stores[1].dependsOnFonts, "the outer load rasterized a nested svg")
+        assertEquals(listOf("get", "put"), cache.calls)
+        val stored = cache.stores.single()
+        assertSame(doc, stored.key.document)
+        assertTrue(stored.dependsOnFonts, "the outer load rasterized a nested svg")
     }
 
     @Test
@@ -123,13 +122,7 @@ class PreparationCharacterizationTest {
         val nestedPrepared = runBlocking { rasterizer.prepareSvg(nested, resolver) }
 
         assertEquals(LOAD_THEN_PIPELINE, issues.map { it.message })
-        assertEquals(listOf("get", "put"), cache.calls, "only the nested rasterize consults the cache")
-        assertNotSame(
-            nested,
-            cache.stores
-                .single()
-                .key.document,
-        )
+        assertEquals(emptyList(), cache.calls)
         assertFalse(plainPrepared.dependsOnFontResolver)
         assertTrue(nestedPrepared.dependsOnFontResolver)
         assertSame(plain, plainPrepared.resolved, "a load that resolves no image keeps the document")

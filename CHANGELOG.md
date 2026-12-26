@@ -11,7 +11,8 @@ any artifact publishing happen separately.
 
 ### Changed — breaking
 
-- `loadAssets` reads and decodes each distinct image href once per call, including failures.
+- `loadAssets`, `rasterize` and `Vektor` read and decode a picture that a document uses several times once. An
+  `AssetResolver` gets one call for it instead of one for each use; a failure still gives a warning for each use.
 - **Slots are declared with `Vektor(...) { Slot(...) }`** — the `slotResolver`
   parameter, `SlotResolver`, `slotResolver { }` and `SlotInfo` are removed. Both
   `Vektor` overloads take a trailing `slots: @Composable VektorSlotScope.() -> Unit`;
@@ -21,8 +22,8 @@ any artifact publishing happen separately.
 - **Projection-time slot dispatch is removed** — the `isSlot` parameter is gone from
   `VektorPipeline.renderTree`, `VektorRasterizer.prepareSvg` and
   `VektorRasterizer.prepareSvgUnloaded`, so `renderTree` now takes
-  `(document, viewport, onIssue)` and `prepareSvg` takes
-  `(document, resolver, onIssue, fontResolver)`. Slots are spliced into the canvas
+  `(document, viewport, maxCreatedElements, onIssue)` and `prepareSvg` takes
+  `(document, resolver, onIssue, fontResolver, maxCreatedElements)`. Slots are spliced into the canvas
   tree after projection (ADR-0034); a projected tree never contains a `SlotMarker`,
   and the projection cache no longer keys on a slot predicate.
 - **A slot's box is the element's geometry box** — for a stroked shape, the slot
@@ -76,7 +77,28 @@ any artifact publishing happen separately.
 
 ### Fixed
 
-- Embedded raster pictures above 16,777,216 pixels use a smaller bitmap and keep their layout size; rendering reports both sizes.
+- An embedded PNG, JPEG or WebP of more than 16,777,216 pixels (4096 × 4096) is drawn from a smaller copy, over the
+  same area and with a warning that names both sizes. A few KB of PNG could fill the memory before.
+- Files that nest elements without bound, or whose references multiply, no longer end the
+  process with a stack overflow or out-of-memory error. The parser reads 256 levels of
+  nested elements, a nested `<svg>` counting as three, and as many nested style sheet
+  blocks; what lies deeper is skipped. The `<use>`, marker, pattern, mask, clip path,
+  `<tref>` and `feImage` references of a document and of the SVG pictures inside it may
+  create 20,000 elements together and a tree of 256 levels. Eight points, characters,
+  gradient stops or filter primitives count as one more element, and a definition other
+  than a `<use>` target does not count when it is used once. Beyond that a `<use>` or
+  `<tref>` is not drawn, an element is drawn without the marker, pattern, mask, clip path
+  or filter, and a picture that is shown again is left out. `maxCreatedElements` changes
+  the number. Each limit reports one Error issue on every call, so a file that is nested
+  too deep throws with `strict = true`.
+- Drawing many SVG pictures inside one document no longer keeps the projected tree of each
+  in the document cache, where 40 large ones filled a heap of 512 MB.
+- A `feTurbulence` with a very high `numOctaves` draws the picture that 20 octaves give,
+  instead of failing or losing parts of it.
+- `rememberSvgPainter` no longer loads the document again on every frame when its caller
+  makes a new `AssetResolver` in each composition, as in
+  `rememberSvgPainter(document, assetResolver = MyResolver())`. A finished load now only
+  draws the painter again; it no longer recomposes the caller.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid
@@ -94,6 +116,19 @@ any artifact publishing happen separately.
 - A cancelled asset load stops once its `AssetResolver` returns, even when the
   resolver ignores cancellation. Changing a `Vektor` or `rememberSvgPainter`
   document no longer lets the previous document's late load replace the new one.
+- `Vektor(document, …)` and `rememberSvgPainter` draw a new document at once. The previous
+  drawing no longer stays until the new document's pictures are loaded, and an edit keeps the
+  pictures that are already loaded on screen. The intrinsic size of the painter follows too.
+- `Vektor(document, …)` and `rememberSvgPainter` project an unchanged document once, not on
+  every recomposition of the caller.
+- `Vektor(document, …)` and `rememberSvgPainter` no longer report a picture as not loaded while
+  it is still loading. If the load fails, the issues arrive once, when it ends.
+- The slots of `Vektor(document, …)` stay on their elements when the document changes. The
+  warning for a slot whose element is not in the painted tree now comes when the pictures of
+  the document are loaded.
+- `Vektor(svg, …)` no longer warns about a slot that does not fit the previous drawing while a
+  new text is being parsed. A slot that does not fit the new text either warns when that text
+  is drawn, unless it has warned before.
 - Re-projection after an edit no longer reuses stale output for an unchanged element.
   This happened under an ancestor whose `transform` changed, or after the root `viewBox` changed.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
@@ -106,9 +141,16 @@ any artifact publishing happen separately.
   more for a value of a million.
 - On Android, a JPEG with an EXIF orientation is drawn turned, and its width and height are
   those of the turned picture, as on the other platforms.
+- `rasterize` with another `imageDecoder` no longer returns the drawing that the first decoder made
+  of the same document.
+- SVG pictures inside a document no longer take places in the cache of `rasterize`, where they
+  could never be found again.
 
 ### Added — core capabilities
 
+- **`VektorRasterizer.imageDecoder(resolver, onIssue, fontResolver)`** — the decoder
+  `prepareSvg` loads pictures with, SVG pictures included, for callers that run
+  `loadAssets` themselves.
 - **Hit testing** — `hitTest` and `hitTestAll` on a projected `List<Renderable>` map a
   document point to the topmost node under it, or to every node under it, topmost first
   (ADR-0032). Clips gate hits; the viewport does not.
@@ -146,6 +188,11 @@ any artifact publishing happen separately.
   an element with a developer `@Composable` painted at the element's place in the
   template's paint order and clipped like a raster image there; unrelated
   mutations skip the slot's recomposition.
+- **`maxCreatedElements`** sets how many elements references may create, on every function
+  that draws or measures: `VektorPipeline.renderTree` and `intrinsicBounds`, the
+  `VektorRasterizer` functions, `Vektor` and `rememberSvgPainter`. The default of 20,000
+  is enough for a chart of 10,000 points with a marker on each or for 6,600 letters that
+  reuse a glyph; a dense page exported from a PDF may need more.
 - **Headless rasterization** — `VektorRasterizer.rasterize(...)` → `ImageBitmap` and
   `rasterizeToPng(...)` → `ByteArray`, callable from a plain `main()` with no
   Compose runtime.

@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render.internal.domain
 
+import com.parsleyj.vektor.core.CreationBudget
+import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -49,6 +51,18 @@ class DocumentPreparationTest {
     }
 
     @Test
+    fun `a tree with parts left out for a limit is not kept`() {
+        val ports = FakePorts(cached = null)
+        val key = DocProjectionKey(document = ports.input, resolverToken = Any(), viewport = null)
+        ports.budget.admits(elements = 1, parts = 0, IssueSink { })
+
+        val tree = ports.project(ProjectionStore(ports.cache, key, dependsOnFonts = false, fontResolver = null))
+
+        assertSame(ports.projected, tree)
+        assertEquals(emptyList(), ports.stores)
+    }
+
+    @Test
     fun `a hit projects nothing but still reports dropped effects`() {
         val cached = ArrayList<Renderable>()
         val ports = FakePorts(cached = cached)
@@ -81,6 +95,7 @@ private class FakePorts(
 ) {
     val input: SvgDocument = svgDoc()
     val projected: List<Renderable> = ArrayList()
+    val budget: CreationBudget = CreationBudget(0)
     val events: MutableList<String> = mutableListOf()
     val issues: MutableList<String> = mutableListOf()
     val reported: MutableList<List<Renderable>> = mutableListOf()
@@ -89,9 +104,10 @@ private class FakePorts(
     val stores: MutableList<Stored> = mutableListOf()
 
     val projector: TreeProjector =
-        TreeProjector { document, onIssue ->
+        TreeProjector { document, budget, onIssue ->
             events += "project"
             assertSame(input, document)
+            assertSame(this.budget, budget)
             onIssue(warning("project issue"))
             projected
         }
@@ -137,7 +153,7 @@ private class FakePorts(
     ): List<Renderable>? = ReuseProjection(droppedEffects)(cache, key, fontResolver, ::issue)
 
     /** Project [input] through [ProjectDocument], storing into [store] when given. */
-    fun project(store: ProjectionStore?): List<Renderable> = ProjectDocument(droppedEffects)(input, projector, ::issue, store)
+    fun project(store: ProjectionStore?): List<Renderable> = ProjectDocument(droppedEffects)(input, projector, budget, ::issue, store)
 }
 
 private fun warning(message: String): SvgIssue = SvgIssue(Severity.Warning, message, null)

@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <com.parsleyj:vektor-core>
+open annotation class com.parsleyj.vektor.core/InternalVektorApi : kotlin/Annotation { // com.parsleyj.vektor.core/InternalVektorApi|null[0]
+    constructor <init>() // com.parsleyj.vektor.core/InternalVektorApi.<init>|<init>(){}[0]
+}
+
 final enum class com.parsleyj.vektor.core.geometry/LengthUnit : kotlin/Enum<com.parsleyj.vektor.core.geometry/LengthUnit> { // com.parsleyj.vektor.core.geometry/LengthUnit|null[0]
     enum entry CM // com.parsleyj.vektor.core.geometry/LengthUnit.CM|null[0]
     enum entry EM // com.parsleyj.vektor.core.geometry/LengthUnit.EM|null[0]
@@ -5112,8 +5116,8 @@ final value class com.parsleyj.vektor.core.style/ResolvedStyle { // com.parsleyj
 }
 
 open class com.parsleyj.vektor.core/VektorPipeline { // com.parsleyj.vektor.core/VektorPipeline|null[0]
-    final fun intrinsicBounds(com.parsleyj.vektor.core.model/SvgDocument): com.parsleyj.vektor.core.geometry/Rect // com.parsleyj.vektor.core/VektorPipeline.intrinsicBounds|intrinsicBounds(com.parsleyj.vektor.core.model.SvgDocument){}[0]
-    final fun renderTree(com.parsleyj.vektor.core.model/SvgDocument, com.parsleyj.vektor.core.geometry/Rect? = ..., kotlin/Function1<com.parsleyj.vektor.core/SvgIssue, kotlin/Unit> = ...): kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable> // com.parsleyj.vektor.core/VektorPipeline.renderTree|renderTree(com.parsleyj.vektor.core.model.SvgDocument;com.parsleyj.vektor.core.geometry.Rect?;kotlin.Function1<com.parsleyj.vektor.core.SvgIssue,kotlin.Unit>){}[0]
+    final fun intrinsicBounds(com.parsleyj.vektor.core.model/SvgDocument, kotlin/Int = ...): com.parsleyj.vektor.core.geometry/Rect // com.parsleyj.vektor.core/VektorPipeline.intrinsicBounds|intrinsicBounds(com.parsleyj.vektor.core.model.SvgDocument;kotlin.Int){}[0]
+    final fun renderTree(com.parsleyj.vektor.core.model/SvgDocument, com.parsleyj.vektor.core.geometry/Rect? = ..., kotlin/Int = ..., kotlin/Function1<com.parsleyj.vektor.core/SvgIssue, kotlin/Unit> = ...): kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable> // com.parsleyj.vektor.core/VektorPipeline.renderTree|renderTree(com.parsleyj.vektor.core.model.SvgDocument;com.parsleyj.vektor.core.geometry.Rect?;kotlin.Int;kotlin.Function1<com.parsleyj.vektor.core.SvgIssue,kotlin.Unit>){}[0]
     final fun toCanvas(kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable>, com.parsleyj.vektor.core.geometry/Affine): kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable> // com.parsleyj.vektor.core/VektorPipeline.toCanvas|toCanvas(kotlin.collections.List<com.parsleyj.vektor.core.projection.Renderable>;com.parsleyj.vektor.core.geometry.Affine){}[0]
 
     final object Default : com.parsleyj.vektor.core/VektorPipeline // com.parsleyj.vektor.core/VektorPipeline.Default|null[0]
@@ -5129,6 +5133,9 @@ final object com.parsleyj.vektor.core.model/Attributes { // com.parsleyj.vektor.
 
     final fun data(kotlin/String): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgNode, kotlin/String?> // com.parsleyj.vektor.core.model/Attributes.data|data(kotlin.String){}[0]
 }
+
+final const val com.parsleyj.vektor.core/DEFAULT_MAX_CREATED_ELEMENTS // com.parsleyj.vektor.core/DEFAULT_MAX_CREATED_ELEMENTS|{}DEFAULT_MAX_CREATED_ELEMENTS[0]
+    final fun <get-DEFAULT_MAX_CREATED_ELEMENTS>(): kotlin/Int // com.parsleyj.vektor.core/DEFAULT_MAX_CREATED_ELEMENTS.<get-DEFAULT_MAX_CREATED_ELEMENTS>|<get-DEFAULT_MAX_CREATED_ELEMENTS>(){}[0]
 
 final val com.parsleyj.vektor.core.model/childNodes // com.parsleyj.vektor.core.model/childNodes|@com.parsleyj.vektor.core.model.SvgNode{}childNodes[0]
     final fun (com.parsleyj.vektor.core.model/SvgNode).<get-childNodes>(): kotlin.collections/List<com.parsleyj.vektor.core.model/SvgNode> // com.parsleyj.vektor.core.model/childNodes.<get-childNodes>|<get-childNodes>@com.parsleyj.vektor.core.model.SvgNode(){}[0]

@@ -256,8 +256,8 @@ public data class DecodedImage(
  *
  * **Gotchas**
  * - The supplied decoder determines whether a nested SVG can be decoded.
- *   `DefaultImageDecoder` handles raster pictures only. It also reduces
- *   oversized raster pictures; `loadAssets` does not report those reductions.
+ *   `DefaultImageDecoder` handles raster pictures only. It makes very large
+ *   ones smaller without a warning here.
  */
 public suspend fun loadAssets(
     doc: SvgDocument,
