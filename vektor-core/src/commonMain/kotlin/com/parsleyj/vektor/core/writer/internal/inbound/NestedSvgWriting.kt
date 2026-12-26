@@ -44,7 +44,8 @@ private const val NESTED_SVG_CLIP_PREFIX = "__vektor-nested-svg-viewport-"
  * the inner fit group's children written directly. A translation becomes
  * `x` and `y`. Any other transform goes on a `<g>` around the `<svg>`,
  * because SVG 1.1 has no `transform` there; it stays on an `<svg>` that a
- * `<use>` names, whose copy would leave the `<g>` behind. Returns null
+ * `<use>` names, whose copy would leave the `<g>` behind, and next to a
+ * `transform-origin` that is not in the matrix. Returns null
  * after a warning when [g] no longer has the shape the parser builds, so
  * the caller writes it as `<g>`.
  */
@@ -59,8 +60,8 @@ internal fun nestedSvgElement(
         return null
     }
     val placement = g.transform
-    val isTranslation = placement.a == 1f && placement.b == 0f && placement.c == 0f && placement.d == 1f
-    val keepsTransform = !isTranslation && g.nodeId in scope.useTargets
+    val isTranslation = isTranslation(placement)
+    val keepsTransform = !isTranslation && (g.nodeId in scope.useTargets || g.style.transformOrigin != null)
     val svg =
         element(
             SVG_ELEMENT,
@@ -91,6 +92,8 @@ internal fun nestedSvgElement(
         XmlNode.Element(GROUP_ELEMENT, listOf(XmlAttribute("transform", matrix(placement))), listOf(svg))
     }
 }
+
+internal fun isTranslation(a: Affine): Boolean = a.a == 1f && a.b == 0f && a.c == 0f && a.d == 1f
 
 /** [v] as a coordinate, or null for the default 0, which is then omitted. */
 private fun offset(v: Float): String? =

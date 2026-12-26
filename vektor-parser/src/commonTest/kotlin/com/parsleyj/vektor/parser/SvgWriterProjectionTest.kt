@@ -75,8 +75,8 @@ class SvgWriterProjectionTest {
     }
 }
 
-/** Forms that SVG 1.1 lacks and that a document without `<use>` never needs. */
-private val SVG_2_FORMS = Regex("""<svg [^>]*transform=|(fill|stroke|stop-color)="(#[0-9a-f]{8}"|rgba\()""")
+/** Forms that SVG 1.1 lacks and that a document without `<use>` never needs, next to an origin that stays a property. */
+private val SVG_2_FORMS = Regex("""<svg (?![^>]* transform-origin=)[^>]*transform=|(fill|stroke|stop-color)="(#[0-9a-f]{8}"|rgba\()""")
 
 private val PAINTS =
     listOf(
@@ -93,6 +93,33 @@ private val PAINTS =
         "context-fill",
         "context-stroke",
     )
+
+/** Properties of text and compositing. The last ones have no presentation attribute. */
+private val STYLES =
+    listOf(
+        "letter-spacing: 1.5",
+        "word-spacing: -0.5",
+        "text-decoration: underline overline",
+        "baseline-shift: 12.5%",
+        "baseline-shift: super",
+        "dominant-baseline: central",
+        "alignment-baseline: hanging",
+        "writing-mode: tb",
+        "direction: rtl",
+        "unicode-bidi: bidi-override",
+        "font-variant: small-caps",
+        "font-stretch: 87.5%",
+        "paint-order: stroke markers",
+        "vector-effect: non-scaling-stroke",
+        "mask-type: alpha",
+        "viewport-fill: rgba(1, 2, 3, 0.4)",
+        "viewport-fill-opacity: 0.7",
+        "mix-blend-mode: soft-light",
+        "isolation: isolate",
+        "font-kerning: none",
+    )
+
+private val ORIGINS = listOf("1 2", "center", "33% -7px", "right", "2em 1ex", "3mm 110%")
 
 /** Builds documents that mix groups, nested viewports, text, clips, masks and, with [hasUse], `<use>` of any of them. */
 private class RandomSvg(
@@ -121,27 +148,35 @@ private class RandomSvg(
         }
         val children = tree(depth - 1) + tree(depth - 1)
         return when (random.nextInt(4)) {
-            0, 1 -> "<g ${id()} ${style()} ${effects()}>$children</g>"
-            2 -> """<svg ${id()} ${size()} transform="${transform()}" ${style()} ${effects()}>$children</svg>"""
+            0, 1 -> """<g ${id()} transform="${transform()}" ${origin()} ${style()} ${effects()}>$children</g>"""
+            2 -> """<svg ${id()} ${size()} transform="${transform()}" ${origin()} ${style()} ${effects()}>$children</svg>"""
             else -> children
         }
     }
 
     private fun leaf(): String =
         when (random.nextInt(4)) {
-            0 -> "<text ${id()} ${style()}>a<tspan ${style()}>b<tspan ${style()}>c</tspan></tspan>d</text>"
+            0 -> "<text ${id()} ${origin()} ${style()}>a<tspan ${style()}>b<tspan ${style()}>c</tspan></tspan>d</text>"
             1 -> use()
-            else -> """<rect ${id()} width="3" height="4" ${style()}/>"""
+            else -> """<rect ${id()} width="3" height="4" transform="${transform()}" ${origin()} ${style()}/>"""
         }
 
     private fun use(): String {
         val target = (List(ID_COUNT) { "n$it" } + "symbol").random(random)
         return if (hasUse) {
-            """<use ${id()} href="#$target" x="${random.nextInt(5)}" width="7" height="8" transform="${transform()}" ${style()}/>"""
+            """<use ${id()} href="#$target" x="${random.nextInt(5)}" width="7" height="8" ${useTransform()} ${style()}/>"""
         } else {
             "<circle r=\"2\" ${style()}/>"
         }
     }
+
+    /** With an origin only whole numbers: its sum with `x` is made in another order after writing, which can move the last digit. */
+    private fun useTransform(): String =
+        if (random.nextInt(3) == 0) {
+            "transform=\"matrix(0 2 -1 0 3 4)\" transform-origin=\"right 5px\""
+        } else {
+            "transform=\"${transform()}\""
+        }
 
     private fun id(): String = "id=\"n${nextId++}\""
 
@@ -172,6 +207,13 @@ private class RandomSvg(
             )} 0)"
         }
 
+    private fun origin(): String =
+        if (random.nextInt(3) == 0) {
+            """transform-origin="${ORIGINS.random(random)}""""
+        } else {
+            ""
+        }
+
     private fun effects(): String =
         when (random.nextInt(6)) {
             0 -> "clip-path=\"url(#clip)\""
@@ -195,6 +237,9 @@ private class RandomSvg(
                 if (random.nextInt(5) == 0) {
                     append("""$property-opacity="${random.nextFloat()}" """)
                 }
+            }
+            if (random.nextInt(4) == 0) {
+                append("""style="${STYLES.random(random)}; ${STYLES.random(random)}" """)
             }
         }
 }

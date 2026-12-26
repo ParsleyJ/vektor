@@ -131,6 +131,12 @@ any artifact publishing happen separately.
 - `transform-origin` now also acts at the right place on a `<use>` of a shape and on the shape it names, on
   mask content with `maskContentUnits="objectBoundingBox"`, and on a path that text follows. A shape that its
   origin moves into the visible part is no longer left out when only a part of the drawing is drawn.
+- `writeSvg` now writes the text layout properties (such as `letter-spacing`, `text-decoration` and
+  `writing-mode`), `paint-order`, `vector-effect`, `mask-type`, `mix-blend-mode`, `isolation` and
+  `viewport-fill`, which it left out with a warning.
+- `writeSvg` no longer drops `transform-origin`, which moved the element: it works the origin into the
+  matrix, or writes the property when the point is not known. When the written file is read back, a new
+  transform set on such an element turns it around the point 0,0.
 - `writeSvg` writes the position of a nested `<svg>` as `x` and `y`, or on a `<g>` around it, because
   SVG 1.1 viewers ignore `transform` on a nested `<svg>`. When the written file is read back,
   `bringToFront`, slots above or below that `<svg>` and `Attributes.Transform` work inside the `<g>`.

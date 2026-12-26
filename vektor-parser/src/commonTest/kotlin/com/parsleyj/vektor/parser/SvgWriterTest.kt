@@ -17,14 +17,14 @@ import kotlin.test.assertTrue
 /** The document's tree with every `NodeId` blanked: parses mint fresh ids (ADR-0027 §5). */
 internal fun SvgDocument.structure(): String = root.toString().replace(Regex("NodeId\\(raw=-?\\d+\\)"), "NodeId")
 
-private data class RoundTrip(
+internal data class RoundTrip(
     val original: SvgDocument,
     val written: String,
     val reparsed: SvgDocument,
 )
 
 /** Parse [xml], write it, and parse the output again. The drawing and the text of a second write must be the same. */
-private suspend fun roundTrip(xml: String): RoundTrip {
+internal suspend fun roundTrip(xml: String): RoundTrip {
     val first = VektorParser.parse(xml).doc
     val written = writeSvg(first)
     assertEquals(emptyList(), written.issues, "unexpected writer issues")
@@ -300,13 +300,13 @@ class SvgWriterTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg><rect id="r" width="1" height="1" fill="red" style="mix-blend-mode: multiply"/></svg>""",
+                        """<svg><rect id="r" width="1" height="1" fill="red" clip="rect(1px, 2px, 3px, 4px)"/></svg>""",
                     ).doc
             val result = writeSvg(doc)
-            assertFalse("mix-blend-mode" in result.svg, result.svg)
+            assertFalse("clip" in result.svg, result.svg)
             assertTrue("fill=\"#ff0000\"" in result.svg, result.svg)
             val issue = result.issues.single()
-            assertTrue("<rect id=\"r\">" in issue.message && "'mix-blend-mode'" in issue.message, issue.message)
+            assertTrue("<rect id=\"r\">" in issue.message && "'clip'" in issue.message, issue.message)
         }
 
     @Test

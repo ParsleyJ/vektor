@@ -27,23 +27,26 @@ public data class SvgWriteResult(
  * For the supported subset, parsing the output again yields a document that
  * draws the same picture as [doc], and writing that one again gives the same
  * text. The two documents can differ in form: the alpha of a colour is written
- * as an opacity property, and a nested `<svg>` that is not only moved gets a
- * `<g>` around it. Content outside that subset is left out and reported in
+ * as an opacity property, a `transform-origin` becomes part of the matrix when
+ * its point is known, and a nested `<svg>` that is not only moved gets a `<g>`
+ * around it. Content outside that subset is left out and reported in
  * [SvgWriteResult.issues]; it is never dropped silently. The writer never
  * throws.
  *
  * The same edit can therefore act differently on the document read back. A new
  * fill or stroke colour keeps the opacity property that now holds the alpha of
- * the old one. Reordering, slots placed above or below a nested `<svg>`, and
- * its transform work inside the `<g>` around it.
+ * the old one. A new transform no longer uses the old `transform-origin`.
+ * Reordering, slots placed above or below a nested `<svg>`, and its transform
+ * work inside the `<g>` around it.
  *
  * Output is normalised, not source-preserving: transforms are written as
  * `matrix(...)`, path data as absolute commands, styles as presentation
- * attributes, and `data-*` attributes in document order.
+ * attributes (in a `style` attribute for the properties that have none), and
+ * `data-*` attributes in document order.
  */
 public fun writeSvg(doc: SvgDocument): SvgWriteResult {
     val reach = useReach(doc)
-    val scope = WriteScope(reach.targets)
+    val scope = WriteScope(reach.targets, doc.root.viewBox)
     val svg = serialize(rootElement(alphaToOpacity(doc, reach), scope), scope)
     return SvgWriteResult(svg, scope.issuesSnapshot())
 }

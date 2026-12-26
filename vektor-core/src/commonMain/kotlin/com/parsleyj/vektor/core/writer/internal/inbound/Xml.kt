@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.NodeId
 
@@ -30,9 +31,11 @@ internal sealed interface XmlNode {
  * Collects the writer's issues (ADR-0027 §1).
  *
  * @property useTargets the elements a `<use>` names.
+ * @property viewBox the root `viewBox`, the box of every `transform-origin`.
  */
 internal class WriteScope(
     internal val useTargets: Set<NodeId>,
+    internal val viewBox: Rect?,
 ) {
     private val issues: MutableList<SvgIssue> = mutableListOf()
 

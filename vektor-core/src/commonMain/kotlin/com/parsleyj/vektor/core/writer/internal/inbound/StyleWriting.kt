@@ -6,26 +6,27 @@ import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.MaskValue
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.internal.domain.clipPathProp
+import com.parsleyj.vektor.core.style.internal.domain.clipProp
 import com.parsleyj.vektor.core.style.internal.domain.clipRuleProp
 import com.parsleyj.vektor.core.style.internal.domain.colorProp
 import com.parsleyj.vektor.core.style.internal.domain.displayProp
 import com.parsleyj.vektor.core.style.internal.domain.fillOpacityProp
 import com.parsleyj.vektor.core.style.internal.domain.fillProp
 import com.parsleyj.vektor.core.style.internal.domain.fillRuleProp
-import com.parsleyj.vektor.core.style.internal.domain.fontFamilyProp
-import com.parsleyj.vektor.core.style.internal.domain.fontSizeProp
-import com.parsleyj.vektor.core.style.internal.domain.fontStyleProp
-import com.parsleyj.vektor.core.style.internal.domain.fontWeightProp
+import com.parsleyj.vektor.core.style.internal.domain.filterProp
 import com.parsleyj.vektor.core.style.internal.domain.imageRenderingProp
 import com.parsleyj.vektor.core.style.internal.domain.markerEndProp
 import com.parsleyj.vektor.core.style.internal.domain.markerMidProp
 import com.parsleyj.vektor.core.style.internal.domain.markerStartProp
 import com.parsleyj.vektor.core.style.internal.domain.maskProp
+import com.parsleyj.vektor.core.style.internal.domain.maskTypeProp
 import com.parsleyj.vektor.core.style.internal.domain.opacityProp
 import com.parsleyj.vektor.core.style.internal.domain.overflowProp
+import com.parsleyj.vektor.core.style.internal.domain.paintOrderProp
 import com.parsleyj.vektor.core.style.internal.domain.presentationProps
 import com.parsleyj.vektor.core.style.internal.domain.shapeRenderingProp
 import com.parsleyj.vektor.core.style.internal.domain.strokeDashArrayProp
@@ -36,43 +37,24 @@ import com.parsleyj.vektor.core.style.internal.domain.strokeMiterLimitProp
 import com.parsleyj.vektor.core.style.internal.domain.strokeOpacityProp
 import com.parsleyj.vektor.core.style.internal.domain.strokeProp
 import com.parsleyj.vektor.core.style.internal.domain.strokeWidthProp
-import com.parsleyj.vektor.core.style.internal.domain.textAnchorProp
+import com.parsleyj.vektor.core.style.internal.domain.transformOriginProp
+import com.parsleyj.vektor.core.style.internal.domain.vectorEffectProp
+import com.parsleyj.vektor.core.style.internal.domain.viewportFillOpacityProp
+import com.parsleyj.vektor.core.style.internal.domain.viewportFillProp
 import com.parsleyj.vektor.core.style.internal.domain.visibilityProp
 
-/** Presentation properties the writer expresses (ADR-0027 §2); every other set field is reported. */
-private val WRITTEN_PROPERTIES =
-    setOf(
-        fillProp,
-        strokeProp,
-        strokeWidthProp,
-        strokeLineCapProp,
-        strokeLineJoinProp,
-        strokeMiterLimitProp,
-        strokeDashArrayProp,
-        strokeDashOffsetProp,
-        fillOpacityProp,
-        strokeOpacityProp,
-        opacityProp,
-        fillRuleProp,
-        colorProp,
-        clipPathProp,
-        clipRuleProp,
-        maskProp,
-        fontFamilyProp,
-        fontSizeProp,
-        fontWeightProp,
-        fontStyleProp,
-        textAnchorProp,
-        displayProp,
-        visibilityProp,
-        imageRenderingProp,
-        shapeRenderingProp,
-        overflowProp,
-    )
+private val MARKER_PROPS = setOf(markerStartProp, markerMidProp, markerEndProp)
+
+/**
+ * Presentation properties the writer leaves out and reports (ADR-0027 §2 and amendment): the markers and
+ * `filter` need an element it does not write, and `clip` is a shape, like the basic shapes of `clip-path`.
+ */
+private val LOST_PROPERTIES = MARKER_PROPS + clipProp + filterProp
 
 /**
  * The presentation attributes for [style], in `Style` constructor order
- * (ADR-0027 §4). Each set field the writer cannot express goes to
+ * (ADR-0027 §4), then a `style` attribute with the properties that have no
+ * attribute of their own. Each set field the writer cannot express goes to
  * [report] by its CSS name.
  */
 internal fun styleAttributes(
@@ -80,7 +62,7 @@ internal fun styleAttributes(
     report: (String) -> Unit,
 ): List<XmlAttribute> {
     presentationProps
-        .filter { it.get(style) != null && it !in WRITTEN_PROPERTIES }
+        .filter { it.get(style) != null && it in LOST_PROPERTIES }
         .forEach {
             report(
                 "drops unsupported property '${it.cssName}'" +
@@ -96,11 +78,17 @@ internal fun styleAttributes(
         attr(clipPathProp.cssName, style.clipPath?.let { clipPath(it, report) })
         attr(clipRuleProp.cssName, style.clipRule?.name?.lowercase())
         attr(maskProp.cssName, style.mask?.let { mask(it, report) })
-        fontAndRest(style)
+        attr(maskTypeProp.cssName, style.maskType?.name?.let(::keyword))
+        fontAndDecoration(style)
+        visibilityAndRendering(style, report)
+        attr(transformOriginProp.cssName, style.transformOrigin?.let(::transformOrigin))
+        directionAndBaseline(style)
+        attr(vectorEffectProp.cssName, style.vectorEffect?.name?.let(::keyword))
+        viewportFill(style, report)
+        attr("style", cssDeclarations(style))
     }
 }
 
-private val MARKER_PROPS = setOf(markerStartProp, markerMidProp, markerEndProp)
 private const val MARKER_NOTE = " (its <marker> is not written)"
 private const val CSS_URL_FUNCTION: String = "url"
 private const val CONTEXT_FILL_KEYWORD: String = "context-fill"
@@ -150,18 +138,40 @@ private fun MutableList<XmlAttribute>.strokeAndFill(
     attr(colorProp.cssName, style.color?.let(::color))
 }
 
-// The enum names below lower-case to the CSS keyword the parser reads back.
-private fun MutableList<XmlAttribute>.fontAndRest(style: Style) {
-    attr(fontFamilyProp.cssName, style.fontFamily)
-    attr(fontSizeProp.cssName, style.fontSize?.let(::num))
-    attr(fontWeightProp.cssName, style.fontWeight?.toString())
-    attr(fontStyleProp.cssName, style.fontStyle?.name?.lowercase())
-    attr(textAnchorProp.cssName, style.textAnchor?.name?.lowercase())
+private fun MutableList<XmlAttribute>.visibilityAndRendering(
+    style: Style,
+    report: (String) -> Unit,
+) {
     attr(displayProp.cssName, style.display?.name?.lowercase())
     attr(visibilityProp.cssName, style.visibility?.name?.lowercase())
+    attr(paintOrderProp.cssName, style.paintOrder?.let { paintOrder(it, report) })
     attr(imageRenderingProp.cssName, style.imageRendering?.name?.lowercase())
     attr(shapeRenderingProp.cssName, style.shapeRendering?.let(::shapeRendering))
     attr(overflowProp.cssName, style.overflow?.name?.lowercase())
+}
+
+/** `viewport-fill`, with the alpha of its colour in `viewport-fill-opacity`: no element inherits either of them. */
+private fun MutableList<XmlAttribute>.viewportFill(
+    style: Style,
+    report: (String) -> Unit,
+) {
+    val translucent = style.viewportFill?.let(::translucentColor)
+    val fill = translucent?.let { Paint.Solid(it.copy(a = 1f)) } ?: style.viewportFill
+    val opacity = translucent?.let { (style.viewportFillOpacity ?: 1f) * it.a } ?: style.viewportFillOpacity
+    attr(viewportFillProp.cssName, fill?.let { paint(it, viewportFillProp.cssName, report) })
+    attr(viewportFillOpacityProp.cssName, opacity?.let(::num))
+}
+
+/** The layers in order, or null (reported) when one is missing: CSS paints a layer that it does not name last. */
+private fun paintOrder(
+    slots: List<PaintOrderSlot>,
+    report: (String) -> Unit,
+): String? {
+    if (slots.sorted() != PaintOrderSlot.entries) {
+        report("drops unsupported property 'paint-order' (not all three layers, each once)")
+        return null
+    }
+    return slots.joinToString(" ") { keyword(it.name) }
 }
 
 private fun shapeRendering(s: ShapeRendering): String =
