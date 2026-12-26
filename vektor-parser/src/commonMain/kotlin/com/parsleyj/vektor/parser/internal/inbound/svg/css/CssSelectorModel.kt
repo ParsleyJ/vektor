@@ -140,7 +140,10 @@ internal data class CssRule(
     val selector: CssSelector,
     val declarations: List<StyleDeclaration>,
     val sourceOrder: Int,
-)
+) {
+    /** Whether the font size of a matching element can come from this rule; asked for every such element. */
+    internal val setsFontSize: Boolean = declarations.any { it.property == FONT_SIZE_PROPERTY }
+}
 
 /**
  * The facts about one element needed to test it against author CSS rules,

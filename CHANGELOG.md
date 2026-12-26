@@ -207,7 +207,9 @@ any artifact publishing happen separately.
 - `em` and `ex` are now measured with the font size of the element, whether an attribute, `style=""` or a
   style sheet sets it on the element or around it. So are percentages of `font-size`, `letter-spacing`
   and `word-spacing`. Before, text counted as if the font size around it were 16, coordinates and
-  stroke lengths left out `em` and `ex`, and CSS filter functions took them as 0.
+  stroke lengths left out `em` and `ex`, and CSS filter functions took them as 0. A document size such as
+  `<svg width="10em">` follows the font size of the `<svg>`. What `<use>` shows is measured where it is
+  defined: a font size on the `<use>` changes its text, but no coordinate in `em`.
 - `font-size` reads `larger` and `smaller`.
 - A percentage in a document without a `viewBox` or a size still counts as unset, now with a warning.
 - Units may be written in upper case, such as `10MM`. A space before the unit, as in `10 mm`, now makes

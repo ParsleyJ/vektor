@@ -64,14 +64,18 @@ internal fun nestedViewportOf(node: SvgNode): Size? =
 
 /** The `width` and `height` of [root], or `null` unless both are given and neither is a percentage. */
 private fun absoluteSizeOf(root: SvgSvg): Size? {
-    val width = absoluteOrNull(root.width) ?: return null
-    val height = absoluteOrNull(root.height) ?: return null
+    val fontSize = root.style.fontSize ?: DEFAULT_FONT_SIZE
+    val width = absoluteOrNull(root.width, fontSize) ?: return null
+    val height = absoluteOrNull(root.height, fontSize) ?: return null
     return Size(width, height)
 }
 
-private fun absoluteOrNull(length: Length?): Float? =
+private fun absoluteOrNull(
+    length: Length?,
+    fontSize: Float,
+): Float? =
     if (length == null || length.unit == LengthUnit.PERCENT) {
         null
     } else {
-        length.resolve(LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE))
+        length.resolve(LengthContext(viewportRefLength = 0f, fontSize = fontSize))
     }

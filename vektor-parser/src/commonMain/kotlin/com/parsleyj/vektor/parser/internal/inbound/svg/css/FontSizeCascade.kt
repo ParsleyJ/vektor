@@ -4,7 +4,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZ
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontSize
 
-private const val FONT_SIZE_PROPERTY = "font-size"
+internal const val FONT_SIZE_PROPERTY: String = "font-size"
 private const val STYLE_ATTRIBUTE = "style"
 
 /**
@@ -37,7 +37,7 @@ private fun ownFontSize(
             ?.let(::parseStyleDeclarations)
             .orEmpty()
     val styled = ElementContext(element.key.copy(inlineDeclarations = inline), element.parent, element.precedingSibling)
-    val sizingRules = rules.filter { rule -> rule.declarations.any { it.property == FONT_SIZE_PROPERTY } }
+    val sizingRules = rules.filter { rule -> rule.setsFontSize }
     val declared = cascadedDeclarations(sizingRules, styled).map { it.declaration }.filter { it.property == FONT_SIZE_PROPERTY }
     val sizes = FontSizes(ofParent = { inherited })
     var size = inherited

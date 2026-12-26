@@ -58,6 +58,15 @@ class DefinitionPercentProjectionTest {
     }
 
     @Test
+    fun `a document size in em is measured with the font size of the root`() {
+        val em = Length(10f, LengthUnit.EM)
+        val root = document(maskAndPattern + masked, viewBox = null, width = em, height = em).root
+
+        assertEquals(halfOf(Size(160f, 160f)), measured(Build.document(root)))
+        assertEquals(halfOf(Size(200f, 200f)), measured(Build.document(root.copy(style = Style(fontSize = 20f)))))
+    }
+
+    @Test
     fun `percentages without a viewport fall back to the box of the element`() {
         val half = Length(50f, LengthUnit.PERCENT)
 
