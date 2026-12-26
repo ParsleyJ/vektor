@@ -47,6 +47,19 @@ class PatternTileGeometryTest {
     }
 
     @Test
+    fun aTileOverTheAreaLimitHasFewerPixelsAndTheSamePeriod() {
+        val geometry = patternTileGeometry(Rect(0f, 0f, 100_000f, 50_000f), Affine.identity(), renderScale = 3f)
+        val area = geometry.bitmapWidth.toLong() * geometry.bitmapHeight
+
+        assertTrue(area in EFFECT_LAYER_MAX_PIXELS * 9L / 10..EFFECT_LAYER_MAX_PIXELS, "area $area")
+        assertEquals(2f, geometry.bitmapWidth / geometry.bitmapHeight.toFloat(), .001f)
+        assertEquals(geometry.bitmapWidth / 100_000f, geometry.contentScaleX, .0001f)
+        val corner = geometry.localMatrix.apply(Point(geometry.bitmapWidth.toFloat(), geometry.bitmapHeight.toFloat()))
+        assertEquals(100_000f, corner.x, 1f)
+        assertEquals(50_000f, corner.y, 1f)
+    }
+
+    @Test
     fun floatNoiseDoesNotAddAPixelToAWholeTile() {
         // In Float, 54 * (416 / 96) is slightly more than 234.
         val geometry = patternTileGeometry(Rect(0f, 0f, 54f, 54f), Affine.identity(), renderScale = 416f / 96f)

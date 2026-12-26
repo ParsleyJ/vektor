@@ -211,6 +211,14 @@ any artifact publishing happen separately.
 - `overflow` from a `<style>` rule decides whether a nested `<svg>` clips its content.
 - Text, images and groups in a `<clipPath>` are still skipped, now with one warning for each
   of them that names the element and the clip.
+- On Android, a mask, blur or shadow of more than 8 million pixels is cut to its visible part, and
+  drawn less sharp only if that part is still too large. Before, a very large region took seconds
+  and gigabytes of memory, or ended the app.
+- Pattern tiles of more than 8 million pixels stay sharp at any zoom and no longer slow down panning
+  and zooming. A shape that shows many of them, or tiles with much content, shows them less sharp.
+- `feImage` with `href="#id"` draws the element at its right size when the filter region is larger
+  than 4096 pixels per side. Before, it was enlarged and cut off.
+- A filter region that reaches beyond about 1e18 units no longer hides the element.
 
 ### Added — core capabilities
 

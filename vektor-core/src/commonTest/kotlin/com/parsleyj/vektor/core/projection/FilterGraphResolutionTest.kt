@@ -4,6 +4,8 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.FilterUnits
@@ -271,6 +273,28 @@ class FilterGraphResolutionTest {
         assertEquals(1.4f * 100f, region.width, "OBB width %: 140% of bbox width")
         assertEquals(20f - 0.1f * 50f, region.y, "unset y takes the −10% default")
         assertEquals(1.2f * 50f, region.height, "unset height takes the 120% default")
+    }
+
+    @Test
+    fun `a huge filter region keeps its right edge beyond the element`() {
+        val start = Length(-5e37f, LengthUnit.USER)
+        val size = Length(1e38f, LengthUnit.USER)
+        val filter =
+            Build.filter(
+                id = "f",
+                primitives = persistentListOf<FilterPrimitive>(FilterPrimitive.GaussianBlur(stdDeviation = 2f)),
+                x = start,
+                y = start,
+                width = size,
+                height = size,
+                filterUnits = FilterUnits.USER_SPACE_ON_USE,
+            )
+        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(filter)))
+        val graph =
+            FilterProjection
+                .project(projectionTestScope(doc), FilterValue.Ref("f"), subjectBounds = Rect(0f, 0f, 200f, 100f))
+                .let(::assertNotNull)
+        assertEquals(Rect(-1e18f, -1e18f, 2e18f, 2e18f), graph.region)
     }
 
     /** @covers SVG11.15.3.01, SVG11.15.3.02 */

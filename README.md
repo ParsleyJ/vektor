@@ -269,6 +269,9 @@ ICC color profiles, `<cursor>`, external stylesheet files,
 filter primitives outside the set above (dropped at parse time with an Info
 issue).
 
+Pattern tiles, elements drawn by `feImage`, and on Android masks, blurs and shadows
+are drawn less sharp when they need a temporary bitmap of more than 8 million pixels.
+
 ## For maintainers
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md): modules, the parse, model, projection

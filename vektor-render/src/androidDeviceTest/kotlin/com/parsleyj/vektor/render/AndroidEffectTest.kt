@@ -19,6 +19,9 @@ import android.graphics.Color as AndroidColor
 private const val SIDE = HARDWARE_PICTURE_SIDE
 private const val LEVELS = 255
 
+/** The edges of a region of 100,000 units around the picture. */
+private const val LARGE_REGION = """x="-50000" y="-50000" width="100000" height="100000""""
+
 /** Coverage of a blurred edge one sigma inside the shape, on the edge, and one sigma outside. */
 private val EDGE_COVERAGE = listOf(0.841, 0.5, 0.159)
 
@@ -126,6 +129,49 @@ class AndroidEffectTest {
                 val pixel = picture.getPixel(SIDE / 2, SIDE / 2)
                 assertEquals(LEVELS, AndroidColor.red(pixel), name)
                 assertEquals(LEVELS / 2.0, AndroidColor.alpha(pixel).toDouble(), 2.0, name)
+            }
+        }
+
+    @Test
+    fun `a mask far larger than the canvas is as sharp as a small one`() =
+        runTest {
+            for (zoom in listOf(1, 3)) {
+                val mask = """<mask id="m" maskUnits="userSpaceOnUse" $LARGE_REGION><rect width="100" height="800" fill="#fff"/></mask>"""
+                val shape = """<g mask="url(#m)"><rect x="-300" y="-300" width="900" height="900"/></g>"""
+                onBothCanvases("""$mask<g transform="scale($zoom) translate(${100 / zoom - 100} 0)">$shape</g>""") { name, picture ->
+                    assertEquals(1.0, picture.coverage(100 / zoom * zoom - 2), "$name, inside at zoom $zoom")
+                    assertEquals(0.0, picture.coverage(100 / zoom * zoom + 1), "$name, outside at zoom $zoom")
+                }
+            }
+        }
+
+    @Test
+    fun `a blur in a region far larger than the canvas spreads by its standard deviation`() =
+        runTest {
+            val filter = """<filter id="f" filterUnits="userSpaceOnUse" $LARGE_REGION><feGaussianBlur stdDeviation="10"/></filter>"""
+            onBothCanvases("""$filter<rect x="-300" y="-300" width="400" height="800" filter="url(#f)"/>""") { name, picture ->
+                assertEdge(name, picture, sigma = 10)
+            }
+        }
+
+    @Test
+    fun `a shadow from outside the canvas falls in a region far larger than it`() =
+        runTest {
+            val filter =
+                """<filter id="f" filterUnits="userSpaceOnUse" $LARGE_REGION>
+                <feDropShadow dx="300" dy="0" stdDeviation="10" flood-color="#000"/></filter>"""
+            onBothCanvases("""$filter<rect x="-500" y="-300" width="300" height="800" filter="url(#f)"/>""") { name, picture ->
+                assertEdge(name, picture, sigma = 10)
+            }
+        }
+
+    @Test
+    fun `a pattern tile far larger than the canvas is sharp`() =
+        runTest {
+            val tile = """<rect x="50" width="50" height="50000" fill="#f00"/>"""
+            val pattern = """<pattern id="p" width="50000" height="50000" patternUnits="userSpaceOnUse">$tile</pattern>"""
+            onBothCanvases("""$pattern<rect width="50000" height="50000" fill="url(#p)"/>""") { name, picture ->
+                assertEquals(listOf(0.0, 1.0, 1.0, 0.0), listOf(48, 51, 98, 101).map { picture.coverage(it) }, name)
             }
         }
 }

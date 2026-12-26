@@ -7,7 +7,7 @@ import kotlin.math.sqrt
 private const val BOX_PASSES: Int = 3
 
 /** Largest sigma, in pixels, that is drawn as asked. A larger one counts as this one, as in Skia. */
-private const val MAX_BLUR_SIGMA: Float = 532f
+internal const val MAX_BLUR_SIGMA: Float = 532f
 
 /** So many columns are read and written together: pixels side by side share a cache line, those of one column don't. */
 private const val COLUMNS_TOGETHER: Int = 16
