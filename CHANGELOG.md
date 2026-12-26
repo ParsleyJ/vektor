@@ -78,7 +78,10 @@ any artifact publishing happen separately.
 ### Fixed
 
 - An embedded PNG, JPEG or WebP of more than 16,777,216 pixels (4096 × 4096) is drawn from a smaller copy, over the
-  same area and with a warning that names both sizes. A few KB of PNG could fill the memory before.
+  same area and with a warning that names both sizes. One that declares more than 536,870,911 pixels
+  is not drawn. A PNG is still decoded in full before it is made smaller, which can take 2 GB.
+- The colour profile of an embedded picture now counts on iOS, desktop and web too: a photo in Display P3
+  was drawn with colours that are too pale.
 - Files that nest elements without bound, or whose references multiply, no longer end the
   process with a stack overflow or out-of-memory error. The parser reads 256 levels of
   nested elements, a nested `<svg>` counting as three, and as many nested style sheet
