@@ -17,8 +17,7 @@ import kotlin.math.min
  * strategies the Android seam supports.
  *
  * **Gotcha:** blur radii are the SVG `stdDeviation` σ values passed straight
- * through — no sigma-to-radius conversion factor is applied. The platform
- * actual uses them directly as Gaussian σ.
+ * through. The platform actual turns them into the radius that its API wants.
  */
 internal sealed class AndroidEffectPlan {
     /**
@@ -77,9 +76,8 @@ internal sealed class AndroidEffectPlan {
      * primitive as a per-pixel colour transform.
      *
      * A per-pixel op with no geometric spread, so it carries no blur radii —
-     * unlike [RenderNode]/[OffscreenFallback]. The platform actual maps
-     * [matrix] to an `android.graphics.ColorMatrixColorFilter` via a
-     * `RenderEffect.createColorFilterEffect` (API ≥ 31).
+     * unlike [RenderNode]/[OffscreenFallback]. The platform actual puts
+     * [matrix] into the paint of a layer.
      *
      * @property matrix The 20 expanded RGBA coefficients, row-major.
      */

@@ -42,8 +42,7 @@ internal const val RENDER_EFFECT_MIN_API: Int = 31
 
 /**
  * The filter primitives of [effect] that the Android render seam SILENTLY
- * DROPS — the element still draws, but without these primitives' output —
- * given the device [apiLevel] (`Build.VERSION.SDK_INT`).
+ * DROPS — the element still draws, but without these primitives' output.
  *
  * Mirrors `renderWithEffect` in `RenderWithEffect.android.kt` exactly:
  *
@@ -52,8 +51,7 @@ internal const val RENDER_EFFECT_MIN_API: Int = 31
  *   (blur σ ≤ 0, morphology radius ≤ 0), whose loss is unobservable.
  * - **Final-node stubs:** `feComponentTransfer`, `feOffset`,
  *   `feMorphology` (positive radii), `feConvolveMatrix` render
- *   unfiltered on every API level; `feColorMatrix` only below
- *   API 31 (no software fallback yet). The two/N-input and generator ops of
+ *   unfiltered on every API level. The two/N-input and generator ops of
  *   [AndroidEffectPlan.Unsupported] render unfiltered everywhere.
  * - **Not degradation:** an in-error `feConvolveMatrix` anywhere suppresses
  *   the whole element on BOTH platforms (SVG §15.18), and the σ/radius ≤ 0
@@ -62,10 +60,7 @@ internal const val RENDER_EFFECT_MIN_API: Int = 31
  * Returns distinct SVG element names (`feTurbulence`, …) in graph order.
  * Pure: no Android runtime types in or out.
  */
-internal fun androidDroppedFilterPrimitives(
-    effect: FilterGraphSpec,
-    apiLevel: Int,
-): List<String> {
+internal fun androidDroppedFilterPrimitives(effect: FilterGraphSpec): List<String> {
     when (triageEffect(effect)) {
         // SVG §15.18 in-error: the whole element is suppressed on both platforms —
         // consistent output, nothing silently dropped.
@@ -88,7 +83,7 @@ internal fun androidDroppedFilterPrimitives(
         }
     }
     val lastOp = nodes.last().op
-    if (finalNodeRendersUnfiltered(lastOp, apiLevel)) {
+    if (finalNodeRendersUnfiltered(lastOp)) {
         dropped += primitiveName(lastOp)
     }
     return dropped.toList()
@@ -104,15 +99,12 @@ internal fun androidDroppedFilterPrimitives(
  * ([com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives]) emits from;
  * pure and common so it is testable without an Android runtime.
  */
-internal fun collectAndroidDroppedFilterPrimitives(
-    tree: List<Renderable>,
-    apiLevel: Int,
-): List<String> {
+internal fun collectAndroidDroppedFilterPrimitives(tree: List<Renderable>): List<String> {
     val dropped = LinkedHashSet<String>()
     tree.forEachDrawnNode { node ->
         when (node) {
             is Container -> {
-                node.effect?.let { dropped += androidDroppedFilterPrimitives(it, apiLevel) }
+                node.effect?.let { dropped += androidDroppedFilterPrimitives(it) }
                 Unit
             }
 
@@ -135,21 +127,14 @@ internal fun collectAndroidDroppedFilterPrimitives(
  * pass-through — one arm per `renderVia*` path in `RenderWithEffect.android.kt`
  * (`true` = that path is a RED stub or [AndroidEffectPlan.Unsupported]).
  */
-private fun finalNodeRendersUnfiltered(
-    op: RenderEffectSpec,
-    apiLevel: Int,
-): Boolean =
+private fun finalNodeRendersUnfiltered(op: RenderEffectSpec): Boolean =
     when (op) {
-        // Real on both tiers: RenderNode blur / offscreen stack-blur, the
-        // drop-shadow composites, and the feFlood filled rect.
+        // Drawn on every API level.
         is RenderEffectSpec.Blur,
         is RenderEffectSpec.DropShadow,
         is RenderEffectSpec.Flood,
+        is RenderEffectSpec.ColorMatrix,
         -> false
-
-        // Real via RenderEffect.createColorFilterEffect on API ≥ 31; the
-        // pre-S software fallback is still a stub (TODO).
-        is RenderEffectSpec.ColorMatrix -> apiLevel < RENDER_EFFECT_MIN_API
 
         // RED stubs (TODO): pass-through on every
         // API level. Non-positive morphology radii are the spec's own

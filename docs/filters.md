@@ -23,10 +23,10 @@ primitive is silently skipped and the element draws *unfiltered*.
 
 | Primitive | Skiko (JVM/iOS/JS/Wasm) | Android |
 |---|---|---|
-| `feGaussianBlur` | exact | **degraded** — `RenderEffect.createBlurEffect` (API ≥ 31, hardware canvas) or a CPU stack-blur approximation |
-| `feDropShadow` | exact | **degraded** — composed offset+tint+blend `RenderEffect`, or a `BlurMaskFilter` silhouette on the fallback tier |
-| `feFlood` | exact | **degraded** — fills the *filter region* rect; an authored primitive subregion is not applied |
-| `feColorMatrix` | exact | exact on API ≥ 31 (`createColorFilterEffect`); **no-op below API 31** |
+| `feGaussianBlur` | exact | **degraded** — `RenderEffect.createBlurEffect` (API ≥ 31, hardware canvas) or three box blurs on the CPU, both close to a Gaussian |
+| `feDropShadow` | exact | **degraded** — composed offset+tint+blend `RenderEffect`, or the same blur as above on the CPU |
+| `feFlood` | exact | exact |
+| `feColorMatrix` | exact | exact |
 | `feComponentTransfer` | exact | **no-op** |
 | `feOffset` | exact | **no-op** |
 | `feMorphology` | exact | **no-op** (a radius ≤ 0 is the spec's own pass-through on both platforms, not a gap) |

@@ -25,7 +25,9 @@ import kotlin.test.assertEquals
 
 private const val WIDTH = 12
 private const val HEIGHT = 4
-private const val ONE_LEVEL = 1f / 255f
+
+// Half of a level, and one more where the platform rounds twice.
+private const val TOLERANCE = 2f / 255f
 
 /**
  * A filter that leaves the picture as it is must not lose the group's opacity. Every graph here
@@ -102,6 +104,6 @@ private fun assertHalfOpacity(
         }
     }
     val pixels = bitmap.toPixelMap()
-    assertEquals(0.5f, pixels[2, 2].red, ONE_LEVEL, name)
+    assertEquals(0.5f, pixels[2, 2].red, TOLERANCE, name)
     assertEquals(pixels[2, 2], pixels[6, 2], "$name, overlap")
 }

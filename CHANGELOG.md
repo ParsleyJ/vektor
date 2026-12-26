@@ -287,6 +287,13 @@ any artifact publishing happen separately.
 - On Android below 12, and in headless rasterization on any version, the time a blur takes
   depends on the size of its layer only. It also grew with `stdDeviation`, to seconds or
   more for a value of a million.
+- On Android, `feGaussianBlur` and `feDropShadow` are as soft as their `stdDeviation` says. A blur was
+  a third too sharp, and a shadow drawn by `rasterize` had hard edges.
+- On Android, `feColorMatrix` is drawn on every version and in `rasterize`. Below Android 12 it did
+  nothing, and `rasterize` failed with an exception.
+- On Android, `feFlood` keeps to the `x`, `y`, `width` and `height` of the primitive.
+- On Android 13 and later, pattern tiles that fall on whole pixels keep their colour edges
+  under a turn or a scale, as on the other platforms.
 - On Android, a JPEG with an EXIF orientation is drawn turned, and its width and height are
   those of the turned picture, as on the other platforms.
 - Centred and right-aligned text, several `<tspan>` in a row, `textLength`, vertical text and
@@ -464,8 +471,8 @@ any artifact publishing happen separately.
   `refX`/`refY`, and `overflow` clip.
 - Filters: `<filter>` applying a single primitive — `feGaussianBlur`,
   `feDropShadow`, `feFlood`, `feOffset`, `feColorMatrix`, `feComponentTransfer`,
-  `feMorphology`, `feConvolveMatrix` (only the first primitive is applied; the
-  last five render on Skia and no-op on Android).
+  `feMorphology`, `feConvolveMatrix` (Android applies the first primitive only, and
+  draws `feOffset` and the last three unfiltered).
 - CSS: the `<style>` element + selector cascade (type/class/id/attribute/pseudo,
   specificity) — enabled by default.
 - Conditional processing: `<switch>` with `requiredFeatures` /
@@ -510,8 +517,8 @@ deferred). No CLI binary, no batch rasterize API, no encoder other than PNG.
   the suite has not yet been executed on those device runners.
 - **Radial-gradient focal points** render exactly on Skia targets; the Android
   backend approximates with the plain center radial.
-- **Some filter primitives are Skia-only.** `feOffset`, `feColorMatrix`,
-  `feComponentTransfer`, `feMorphology`, and `feConvolveMatrix` render on the
+- **Some filter primitives are Skia-only.** `feOffset`, `feComponentTransfer`,
+  `feMorphology`, and `feConvolveMatrix` render on the
   Desktop/iOS/Web Skia backend but currently no-op on Android.
 - **Mask luminance fidelity.** Gradient / partial-alpha mask content renders
   slightly bright versus a strict sRGB-luminance reference (a working-space gap).

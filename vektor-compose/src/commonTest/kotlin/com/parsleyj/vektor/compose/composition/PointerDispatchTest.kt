@@ -191,8 +191,10 @@ class PointerDispatchTest {
             }
             waitForIdle()
 
-            val firstMoves = events.filter { it.pointerId == 1L && it.kind == SvgPointerKind.Move }
-            val secondMoves = events.filter { it.pointerId == 2L && it.kind == SvgPointerKind.Move }
+            // Android numbers the pointers itself.
+            val pointerIds = events.filter { it.kind == SvgPointerKind.Down }.map { it.pointerId }
+            val firstMoves = events.filter { it.pointerId == pointerIds[0] && it.kind == SvgPointerKind.Move }
+            val secondMoves = events.filter { it.pointerId == pointerIds[1] && it.kind == SvgPointerKind.Move }
             assertTrue(firstMoves.isNotEmpty() && secondMoves.isNotEmpty(), "both pointers must move; got $events")
             firstMoves.forEach { assertEquals(leftNode, it.hit, "pointer 1 keeps its node: $it") }
             secondMoves.forEach { assertEquals(rightNode, it.hit, "pointer 2 keeps its node: $it") }

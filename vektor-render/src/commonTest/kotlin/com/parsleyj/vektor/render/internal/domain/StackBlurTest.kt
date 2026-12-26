@@ -1,58 +1,62 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import kotlin.random.Random
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 
 private const val WIDTH = 9
 private const val HEIGHT = 5
 private const val WHITE = 0xffffffff.toInt()
+private const val LINE = 400
 
 class StackBlurTest {
-    /** The loops end at the edges of the layer, but the picture is that of a loop over the whole window. */
     @Test
-    fun `a radius below and beyond the layer gives the mean of the whole window`() {
-        val source = IntArray(WIDTH * HEIGHT) { Random(it).nextInt() }
-        for (radius in listOf(1, 2, HEIGHT - 1, HEIGHT, WIDTH - 1, WIDTH, WIDTH + 1, 40, 2_000)) {
-            val blurred = source.copyOf()
-            stackBlurArgb(blurred, WIDTH, HEIGHT, radius)
-            assertContentEquals(blurredByDefinition(source, radius), blurred, "radius $radius")
+    fun `an edge gets the shape of a Gaussian of the given sigma`() {
+        for (sigma in listOf(1f, 2f, 5.5f, 30f)) {
+            val across = IntArray(LINE)
+            across.fill(WHITE, toIndex = LINE / 2)
+            val down = across.copyOf()
+            gaussianBlur(across, LINE, 1, sigma, 0f)
+            gaussianBlur(down, 1, LINE, 0f, sigma)
+
+            assertContentEquals(across, down)
+            for (x in across.indices) {
+                val expected = CHANNEL_MASK * coverageLeftOf(LINE / 2 - x - .5, sigma)
+                assertEquals(expected, (across[x] ushr ARGB_RED_SHIFT and CHANNEL_MASK).toDouble(), 7.0, "sigma $sigma at $x")
+            }
         }
     }
 
-    /** 4_210_752 is the first radius at which the window's channel sums exceed an Int. */
     @Test
-    fun `a radius of any size ends and keeps the colours in range`() {
+    fun `a sigma of any size ends and keeps the colours in range`() {
         val inner = IntArray(WIDTH * HEIGHT)
         inner[2 * WIDTH + 4] = WHITE
-        for (radius in listOf(1_000_000, 4_210_752, Int.MAX_VALUE)) {
+        for (sigma in listOf(1_000_000f, 1e9f, Float.MAX_VALUE)) {
             val uniform = IntArray(WIDTH * HEIGHT) { WHITE }
-            stackBlurArgb(uniform, WIDTH, HEIGHT, radius)
-            assertContentEquals(IntArray(WIDTH * HEIGHT) { WHITE }, uniform, "one colour, radius $radius")
+            gaussianBlur(uniform, WIDTH, HEIGHT, sigma, sigma)
+            assertContentEquals(IntArray(WIDTH * HEIGHT) { WHITE }, uniform, "one colour, sigma $sigma")
 
             val spread = inner.copyOf()
-            stackBlurArgb(spread, WIDTH, HEIGHT, radius)
-            assertContentEquals(IntArray(WIDTH * HEIGHT), spread, "dot in a clear layer, radius $radius")
+            gaussianBlur(spread, WIDTH, HEIGHT, sigma, sigma)
+            assertContentEquals(IntArray(WIDTH * HEIGHT), spread, "dot in a clear layer, sigma $sigma")
         }
     }
 }
 
-private fun blurredByDefinition(
-    source: IntArray,
-    radius: Int,
-): IntArray {
-    val rows = source.toList().chunked(WIDTH).map { meanOfWindows(it, radius) }
-    val columns = List(WIDTH) { x -> meanOfWindows(rows.map { it[x] }, radius) }
-    return IntArray(source.size) { columns[it % WIDTH][it / WIDTH] }
-}
-
-private fun meanOfWindows(
-    line: List<Int>,
-    radius: Int,
-): List<Int> =
-    line.indices.map { center ->
-        val window = (center - radius..center + radius).map { line[it.coerceIn(line.indices)] }
-        listOf(ARGB_ALPHA_SHIFT, ARGB_RED_SHIFT, ARGB_GREEN_SHIFT, 0).fold(0) { argb, shift ->
-            argb or ((window.sumOf { (it ushr shift) and CHANNEL_MASK } / window.size) shl shift)
-        }
+/** The share of a Gaussian of [sigma] that lies below [distance], by adding up thin slices. */
+private fun coverageLeftOf(
+    distance: Double,
+    sigma: Float,
+): Double {
+    val slice = sigma / 50.0
+    var position = -6.0 * sigma
+    var sum = 0.0
+    while (position < distance) {
+        sum += slice * exp(-position * position / (2.0 * sigma * sigma)) / (sigma * sqrt(2 * PI))
+        position += slice
     }
+    return sum
+}

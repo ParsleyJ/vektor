@@ -6,8 +6,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 
 /**
  * The whole body of the Android
- * [com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives] actual except
- * the `Build.VERSION.SDK_INT` read, taking [apiLevel] explicitly: collect the
+ * [com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives] actual: collect the
  * primitives the Android effect backend drops for [tree] and emit one Warning
  * per distinct primitive through [onIssue], in graph order.
  *
@@ -17,10 +16,9 @@ import com.parsleyj.vektor.core.projection.Renderable
  */
 internal fun reportAndroidDroppedFilterPrimitives(
     tree: List<Renderable>,
-    apiLevel: Int,
     onIssue: (SvgIssue) -> Unit,
 ) {
-    for (name in collectAndroidDroppedFilterPrimitives(tree, apiLevel)) {
+    for (name in collectAndroidDroppedFilterPrimitives(tree)) {
         onIssue(androidDroppedPrimitiveIssue(name))
     }
 }

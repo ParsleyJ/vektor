@@ -41,7 +41,7 @@ internal const val EFFECT_LAYER_MAX_PIXELS: Int = 8_388_608
  *    offset ONCE — do not also shift via `setPosition` AND the composite.
  *
  * Effect parameters given in user units (blur σ, shadow offsets, morphology
- * radii) are converted with [deviceX], [deviceY] or [deviceIsotropic].
+ * radii) are converted with [deviceX] and [deviceY].
  *
  * @property recordDx   X translate applied inside the recording scope (`-bounds.x`, user units).
  * @property recordDy   Y translate applied inside the recording scope (`-bounds.y`, user units).
@@ -127,12 +127,6 @@ internal fun EffectLayerGeometry.deviceX(userLength: Float): Float = userLength 
 
 /** Converts a vertical user-unit length (blur σ, offset dy, morphology ry) to device pixels. */
 internal fun EffectLayerGeometry.deviceY(userLength: Float): Float = userLength * scaleY
-
-/**
- * Converts a user-unit length that has no axis (a mask-filter radius) to device
- * pixels, using the geometric mean of the two axis scales.
- */
-internal fun EffectLayerGeometry.deviceIsotropic(userLength: Float): Float = userLength * sqrt(scaleX * scaleY)
 
 /** A requested scale that is not finite and positive falls back to 1. */
 private fun sanitizeEffectScale(scale: Float): Float =
