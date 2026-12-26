@@ -54,6 +54,12 @@ private const val GROUP_LABEL = "group id"
 private const val SLOT_LABEL = "slot"
 private const val DOCUMENT_TOP_LABEL = "the document top"
 
+/** Why a placement names no element. */
+private const val UNKNOWN_ID_REASON = "which does not exist"
+private const val TEXT_PIECE_REASON = "inside a <text>; slots stand only on elements, such as that <text>"
+private const val TSPAN_REASON = "which is a <tspan> $TEXT_PIECE_REASON"
+private const val TEXT_ANCHOR_REASON = "which is an <a> $TEXT_PIECE_REASON"
+
 /** Smallest slot content size in pixels: a box under a pixel wide still lays out one. */
 private const val MIN_SLOT_PX = 1
 
@@ -187,7 +193,7 @@ internal fun SlotHost(
         state.hitShapes.retain(declared.mapTo(HashSet()) { entry -> entry.markerId })
         val placed = measureSlots(measurables, entries, frame, viewState.viewTransform * fit, state.hitShapes)
         val tapBoxes = measureTaps(measurables, frame)
-        reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer })
+        reporter.report(document, declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer })
         layout(constraints.minWidth, constraints.minHeight) {
             for (slot in placed) {
                 slot.layout.applyTo(slot.layer)
@@ -213,7 +219,7 @@ internal fun publishedFrame(
 
 /**
  * Reports slot problems through [onIssue], each at most once per slot while it stays declared:
- * a placement naming no element, an anchor missing from the canvas tree, an anchor inside an
+ * a placement naming no element or a piece of a text, an anchor missing from the canvas tree, an anchor inside an
  * element another slot replaces, a missing geometry on a placement with no default box, a clip
  * that cannot be lifted off an unclipped slot, and a skewed frame (the slot's input and
  * semantics drop the skew). A slot that stops being declared is forgotten, so a problem that
@@ -225,6 +231,7 @@ internal class SlotIssueReporter(
     private val reported: MutableSet<SlotProblem> = LinkedHashSet()
 
     internal fun report(
+        document: SvgDocument,
         declared: List<SlotEntry>,
         anchors: List<SpliceAnchor?>,
         frame: SlotFrame,
@@ -238,10 +245,7 @@ internal class SlotIssueReporter(
             val frameCtm = frame.spliced.frames[marker]
             val target = describe(entry.placement)
             if (anchors[index] == null) {
-                warn(
-                    SlotProblem(marker, SlotProblemKind.UnknownElement),
-                    SvgIssue(Severity.Warning, "slot '${entry.key}' names $target, which does not exist; it places nothing", null),
-                )
+                warnUnknown(entry, document)
             } else if (marker in frame.spliced.consumedAnchors) {
                 warnConsumed(index, declared, anchors, frame.spliced.consumedAnchors.getValue(marker))
             } else if (marker in frame.spliced.missingAnchors) {
@@ -282,6 +286,31 @@ internal class SlotIssueReporter(
                 )
             }
         }
+    }
+
+    /**
+     * Warns that the placement of [entry] names no element of [document], only a piece of a text
+     * or nothing. Runs on every measure, so it does nothing once the problem is reported.
+     */
+    private fun warnUnknown(
+        entry: SlotEntry,
+        document: SvgDocument,
+    ) {
+        val problem = SlotProblem(entry.markerId, SlotProblemKind.UnknownElement)
+        if (problem in reported) {
+            return
+        }
+        val piece = anchorId(entry.placement)?.let { id -> document.findTspan(id) }
+        val reason =
+            when {
+                piece == null -> UNKNOWN_ID_REASON
+                piece.href == null -> TSPAN_REASON
+                else -> TEXT_ANCHOR_REASON
+            }
+        warn(
+            problem,
+            SvgIssue(Severity.Warning, "slot '${entry.key}' names ${describe(entry.placement)}, $reason; it places nothing", null),
+        )
     }
 
     /**
@@ -346,7 +375,7 @@ private data class SlotProblem(
 )
 
 private enum class SlotProblemKind {
-    /** The placement names an element id the document does not have. */
+    /** The placement names an id that no element of the document has. */
     UnknownElement,
 
     /** The anchor element is not in the painted tree. */

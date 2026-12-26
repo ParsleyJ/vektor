@@ -199,6 +199,40 @@ class SlotLifecycleTest {
             assertEquals(1, warnings.size, "one warning for the missing anchor; got $issues")
         }
 
+    /** A placement naming a piece of a text says what the id names instead of denying that it exists. */
+    @Test
+    fun tspan_anchor_says_what_it_names() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            var tick by mutableIntStateOf(0)
+            setContent {
+                Box(Modifier.size(100.dp)) {
+                    Vektor(svg = TEXT_PIECES, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                        check(tick >= 0)
+                        Slot("a", SlotPlacement.Element("name")) { Fill(Color.Red) }
+                        Slot("b", SlotPlacement.TopOfGroup("link"), geometry = { GRID_BOX }) { Fill(Color.Red) }
+                        Slot("c", SlotPlacement.Above("line")) { Fill(Color.Red) }
+                        Slot("d", SlotPlacement.Below("nowhere")) { Fill(Color.Red) }
+                    }
+                }
+            }
+            waitForIdle()
+            repeat(3) {
+                tick++
+                waitForIdle()
+            }
+            val reason = "inside a <text>; slots stand only on elements, such as that <text>; it places nothing"
+            assertEquals(
+                listOf(
+                    "slot 'a' names element id 'name', which is a <tspan> $reason",
+                    "slot 'b' names group id 'link', which is an <a> $reason",
+                    "slot 'c' has no geometry and no default box for element id 'line'; it is hidden",
+                    "slot 'd' names element id 'nowhere', which does not exist; it places nothing",
+                ),
+                issues.map { it.message },
+            )
+        }
+
     /** An anchor in the document but not in the painted tree places nothing and warns once. */
     @Test
     fun missing_anchor_warns_once() =
@@ -361,6 +395,13 @@ private const val WITH_DEFS =
 private const val NESTED =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g id="group">""" +
         """<rect id="child" x="0" y="0" width="100" height="100" fill="#00ff00"/></g></svg>"""
+
+/** An id on a `<tspan>` in a `<textPath>`, on an inline `<a>` and on the `<text>` around them. */
+private const val TEXT_PIECES =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path id="curve" d="M0 50H100"/>""" +
+        """<text id="line" y="50"><a id="link" href="#x">To</a>""" +
+        """<textPath href="#curve">Dear <tspan>you, <tspan id="name">Ada</tspan></tspan></textPath></text></svg>"""
+
 private val GRID_BOX = SlotGeometry(Rect(10f, 10f, 80f, 80f))
 
 private fun cell(

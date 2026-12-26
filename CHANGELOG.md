@@ -64,9 +64,18 @@ any artifact publishing happen separately.
 - **Content bounds moved to `VektorPipeline`** — replace `document.intrinsicBounds()`
   with `VektorPipeline.intrinsicBounds(document)` or call it on an injected pipeline
   to measure that pipeline's projection (ADR-0030).
+- **`SvgTextRun.Tspan` gained `id` and `data`** — two new last parameters with defaults. Kotlin
+  code that builds, copies or destructures a `Tspan` compiles unchanged. Java and Swift callers of
+  the constructor or of `copy` must pass the two values, and binaries that call either must be
+  recompiled. Two runs that differ only in `id` or `data` are no longer equal.
 
 ### Fixed
 
+- A `<tspan>`, and an `<a>` in a text, now keeps its `id` and `data-*` attributes, and `writeSvg`
+  writes them back. Before, they were dropped without a warning. Lookups and edits by id, `<use>`
+  and other references still find only elements, not a `<tspan>`.
+- A slot placed on the `id` of a `<tspan>`, or of an `<a>` in a text, now warns that slots stand only on
+  elements such as the `<text>` around it, instead of claiming that the `id` does not exist.
 - `transform-origin` now also acts at the right place on a `<use>` of a shape and on the shape it names, on
   mask content with `maskContentUnits="objectBoundingBox"`, and on a path that text follows. A shape that its
   origin moves into the visible part is no longer left out when only a part of the drawing is drawn.

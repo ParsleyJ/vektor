@@ -20,7 +20,8 @@ public sealed interface SlotPlacement {
     /**
      * Replaces element [id]. The slot box defaults to the element's bounds, and the element's
      * clip, mask, opacity, blend and filter apply to the slot content. An id that matches no
-     * element places nothing and reports a Warning.
+     * element places nothing and reports a Warning. A `<tspan>` is a piece of its `<text>`, not
+     * an element a slot can stand on; the Warning says so.
      */
     public data class Element(
         val id: String,

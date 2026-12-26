@@ -183,8 +183,6 @@ rendering it. No requirement changes status, and the tests carry no
 
 ## Known limitations
 
-- `<tspan>` `id` and `data-*` are dropped at parse time (the run model has
-  no field for them), so they cannot be written back.
 - A colour whose channels are not exact bytes is written as `rgba(...)`
   floats and may read back one ulp off.
 - A lowered nested `<svg>` is written back as `<svg>` (ADR-0028 §1): its
@@ -274,3 +272,26 @@ another transform and no origin, and draws the same. An edit that sets a new
 transform on it then turns it around the point 0,0. On a `<use>` with `x` or `y`,
 the last digit of a position can differ, because the same terms are added in
 another order.
+
+## Amendment — 2026-12-26: the `id` and `data-*` of a `<tspan>`
+
+This removes a known limitation: the two were dropped when the file was read.
+
+**Model.** `SvgTextRun.Tspan` has two more fields, `id` and `data`, with the names,
+types and defaults they have on `SvgNode`. One `<tspan>` in a file is always one
+`Tspan`, also when it holds other pieces, is hidden, or keeps no character after the
+white space collapses. So each `id` is written once per element of the source and
+comes back on the same run. An `<a>` in a text is a `Tspan` too and keeps both
+values in the same way. `<tref>` and `<textPath>` have no such fields; their `id`
+and `data-*` are still dropped when the file is read.
+
+**Writing.** The attribute order is that of section 4: `id` first, `data-*` last. A
+warning about a `<tspan>` names its `id`. A document without these attributes is
+written as before.
+
+**Lookups.** A run is not a node, so `getElementById`, the edit functions and every
+`#id` reference (`<use>`, `<tref>`, `<textPath>`, `url()`) still look at nodes only.
+For them the `id` of a `<tspan>` does not exist, and it does not hide a node that has
+the same `id` later in the file. An edit replaces the runs of the `<text>`
+(`SvgText.Runs`). A slot placed on such an `id` still places nothing, and its warning
+now says that the `id` names a `<tspan>`.

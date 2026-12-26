@@ -147,8 +147,15 @@ private fun tspan(
     t: SvgTextRun.Tspan,
     scope: WriteScope,
 ): XmlNode.Element {
+    val name =
+        if (t.href == null) {
+            TSPAN_ELEMENT
+        } else {
+            ANCHOR_ELEMENT
+        }
     val attrs =
         buildList {
+            attr(ID_ATTRIBUTE, t.id)
             attr(XLINK_HREF_ATTRIBUTE, t.href)
             attr("x", listOrScalar(t.xList, t.x))
             attr("y", listOrScalar(t.yList, t.y))
@@ -181,18 +188,10 @@ private fun tspan(
             attr("rotate", listOrScalar(t.rotate, null))
             attr("textLength", t.textLength?.let(::length))
             attr("lengthAdjust", lengthAdjust(t.lengthAdjust))
+            addAll(styleAttributes(t.style) { what -> scope.unsupported(name, t.id, what) })
+            t.data.forEach { attr("$DATA_ATTRIBUTE_PREFIX${it.key}", it.value) }
         }
-    return runElement(
-        if (t.href == null) {
-            TSPAN_ELEMENT
-        } else {
-            ANCHOR_ELEMENT
-        },
-        attrs,
-        t.style,
-        runs(t.runs, scope),
-        scope,
-    )
+    return XmlNode.Element(name, attrs, runs(t.runs, scope))
 }
 
 private fun runElement(

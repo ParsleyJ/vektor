@@ -80,7 +80,9 @@ public class SvgDocument internal constructor(
     /**
      * Find a node by its SVG `id="..."` string attribute, or `null`
      * when no node carries [svgId]. Duplicated ids resolve to the
-     * first occurrence in document order. Cost: an O(1) index lookup
+     * first occurrence in document order. A `<tspan>` is a run of its
+     * `<text>`, not a node, so its id ([SvgTextRun.Tspan.id]) is never
+     * found here and hides no node. Cost: an O(1) index lookup
      * plus O(depth) node resolution; the lazy index is built on the
      * first call and cached per document instance.
      */

@@ -13,6 +13,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
+import com.parsleyj.vektor.parser.internal.inbound.svg.readDataAttributes
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
 
@@ -161,6 +162,8 @@ private fun parseTspan(
             else -> LengthAdjust.SPACING
         }
     val style = ctx.readStyleAttrs()
+    val id = ctx.readIdAttr()
+    val data = ctx.readDataAttributes()
     val runs = parsePieces(ctx, TSPAN_ELEMENT, style, spaces)
     return SvgTextRun.Tspan(
         x = xs.firstOrNull(),
@@ -176,6 +179,8 @@ private fun parseTspan(
         rotate = rotate.toPersistentList(),
         textLength = textLength,
         lengthAdjust = lengthAdjust,
+        id = id,
+        data = data,
     )
 }
 
@@ -271,6 +276,8 @@ private fun parseInlineAnchor(
 ): SvgTextRun.Tspan {
     val href = ctx.readHrefAttr()
     val style = ctx.readStyleAttrs()
+    val id = ctx.readIdAttr()
+    val data = ctx.readDataAttributes()
     val runs = parsePieces(ctx, ANCHOR_ELEMENT, style, spaces)
     return SvgTextRun.Tspan(
         x = null,
@@ -280,6 +287,8 @@ private fun parseInlineAnchor(
         runs = runs.toPersistentList(),
         style = style,
         href = href,
+        id = id,
+        data = data,
     )
 }
 
