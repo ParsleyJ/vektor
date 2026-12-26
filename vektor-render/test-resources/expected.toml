@@ -1514,10 +1514,8 @@
 "text/letter-spacing/5percent.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.15 — surprise: letter-spacing % resolves against 16-unit base, not font-size, yet still clears
 "text/letter-spacing/large-negative.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97 — surprise: extreme negative spacing (fixture UB); resvg clamps differently, yet still clears
 #
-# Honest skip — trailing letter-spacing inflates the text bbox, so the
-# object-bounding-box filter (feFlood clipped to x/y/w/h fractions) floods a
-# wider region than resvg. Per the spec letter-spacing adds no trailing
-# advance; VeKTor's bbox includes it, collapsing the comparison:
+# Honest skip — the object-bounding-box filter (feFlood clipped to x/y/w/h
+# fractions) floods a wider region than resvg:
 "text/letter-spacing/filter-bbox.svg" = "skip"  # 93.71 — the estimated bbox counts each letter as one font size wide; obb filter floods wider than resvg
 
 # --- text/word-spacing (TXT-5 #192) ---

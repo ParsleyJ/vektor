@@ -8,6 +8,8 @@ import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.projection.internal.domain.TextBounds
+import com.parsleyj.vektor.core.projection.internal.domain.estimatedTextBounds
 import com.parsleyj.vektor.core.style.AlignmentBaseline
 import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.DominantBaseline
@@ -76,7 +78,12 @@ public data class TextLike(
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
-) : Renderable
+) : Renderable {
+    /** [TextBounds.geometry] of this text: what bounding-box units, slots and hit tests measure. */
+    internal val geometryBox: Rect? by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        estimatedTextBounds(anchor, runs, lengthGroups, writingMode).geometry
+    }
+}
 
 /**
  * The resolved geometry a `<textPath>` run is laid along: the referenced

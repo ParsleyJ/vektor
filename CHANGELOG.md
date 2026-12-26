@@ -368,10 +368,11 @@ any artifact publishing happen separately.
 - **Bounding-box units, slots, hit tests and links on a `<text>`** use a closer box than the
   one for layers: the letters from the start of each line to the side that `text-anchor` and
   `direction` give, from the top to the bottom of the letters, each letter still counted as
-  one font size wide. A tap beside or above a text no longer hits it, a clip path, mask or
-  filter in `objectBoundingBox` units no longer covers twice the width, and the slot of a
-  text has this box. `LinkActivation.bounds` still holds the larger one, but a tap activates
-  the link inside the closer box only.
+  one font size wide. The box no longer reaches to the other side of the start of a line, nor
+  far above and below it, so a tap there doesn't hit the text, and a clip path, mask or
+  filter in `objectBoundingBox` units covers less around it. The slot of a text has this box.
+  `LinkActivation.bounds` still holds the larger one, but a tap activates the link inside the
+  closer box only.
 - **A group layer with something far outside the canvas** — coordinates near the largest
   float gave the layer an infinite size, and the whole group was not drawn.
 - Coordinates and stroke lengths (`stroke-width`, `stroke-dasharray`, `stroke-dashoffset`) now read
