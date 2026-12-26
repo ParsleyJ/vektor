@@ -119,8 +119,7 @@ are pure functions too. To drive an edit from a Compose animation, see
 ### Data attributes
 
 Every parsed node keeps its `data-*` attributes as `SvgNode.data`, keyed without
-the `data-` prefix (`data-page="2"` is `data["page"] == "2"`). `<tspan>`, `<stop>`
-and filter primitives are not nodes, so theirs are dropped. Read and edit them
+the `data-` prefix (`data-page="2"` is `data["page"] == "2"`). Read and edit them
 with the same `get` / `set`, through `Attributes.data(name)`:
 
 ```kotlin
@@ -133,8 +132,15 @@ val next: SvgDocument = doc.set("color-bg", Attributes.data("theme"), "light")
 ```
 
 `set(..., null)` removes an entry. CSS `[data-x]` selectors are resolved at parse
-time, so a later data edit does not restyle. `TemplateSmokeTest` in
-`vektor-render` jvmTest is a working parse, edit and rasterize example.
+time, so a later data edit does not restyle.
+
+A `<tspan>` is a piece of its `<text>`, not a node. It keeps its `id` and `data-*` in
+`SvgTextRun.Tspan`, but lookups and edits by id do not find it: edit `SvgText.Runs`
+of the `<text>` instead. The `data-*` of the other elements that are not nodes
+(`<tref>`, `<textPath>`, `<stop>` and filter primitives) are dropped.
+
+`TemplateSmokeTest` in `vektor-render` jvmTest is a working parse, edit and rasterize
+example.
 
 ## Pointer input and hit testing
 
@@ -248,7 +254,7 @@ More: [asset loading](docs/assets.md) for `<image href>` beyond `data:` URIs,
 | Shapes | `<rect>` (incl. `rx`/`ry`), `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>`, `<path>` (all commands incl. elliptical arcs) |
 | Grouping & transforms | `<g>`, `transform=` (`matrix`/`translate`/`scale`/`rotate`/`skewX`/`skewY`) |
 | Styling | presentation attributes + per-element `style="…"`, the inheritance cascade, `currentColor` |
-| Data attributes | `data-*` retained as `SvgNode.data` on every element that parses to a node (not `<tspan>`, `<stop>` or filter primitives); read/edit via `doc.get` / `doc.set` with `Attributes.data(...)` |
+| Data attributes | `data-*` retained as `SvgNode.data` on every element that parses to a node; read/edit via `doc.get` / `doc.set` with `Attributes.data(...)`. A `<tspan>` keeps its own in `SvgTextRun.Tspan.data` |
 | Paint | solid colors (`#hex`, `rgb()/rgba()`, `hsl()/hsla()`, named), fill & stroke, `fill-opacity`/`stroke-opacity`/`opacity`, `fill-rule` |
 | Gradients | `<linearGradient>`, `<radialGradient>` (incl. `spreadMethod`, `gradientUnits`, `href` inheritance) |
 | Clipping | `<clipPath>` |

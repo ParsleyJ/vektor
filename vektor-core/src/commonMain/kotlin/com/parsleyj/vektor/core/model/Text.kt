@@ -49,6 +49,11 @@ public sealed interface SvgTextRun {
      * hyperlink target rides as an optional field instead of a new
      * [SvgTextRun] variant. `null` for an ordinary `<tspan>`, or for an
      * inline `<a>` with no `href`/`xlink:href` attribute.
+     *
+     * One `<tspan>` in a file is one [Tspan], whatever it contains, so it
+     * keeps its own [id] and [data]. Being a run, it is found by neither
+     * [SvgDocument.getElementById] nor a `#id` reference; to edit it,
+     * replace [SvgText.runs] of the `<text>` around it.
      */
     public data class Tspan(
         val x: Float? = null,
@@ -80,6 +85,10 @@ public sealed interface SvgTextRun {
         val lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
         /** The inline `<a>` hyperlink target (`href`, after `xlink:href` fallback), or `null`. */
         val href: String? = null,
+        /** The `id=` string attribute, or `null`; see [SvgNode.id]. */
+        val id: String? = null,
+        /** The `data-*` attributes without the `data-` prefix; see [SvgNode.data]. */
+        val data: ImmutableMap<String, String> = persistentMapOf(),
     ) : SvgTextRun
 
     /**

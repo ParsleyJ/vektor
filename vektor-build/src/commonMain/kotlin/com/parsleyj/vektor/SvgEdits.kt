@@ -51,8 +51,9 @@ public fun <N : SvgNode, V> SvgDocument.get(
  * Duplicated ids resolve to the first occurrence in document order (same
  * first-occurrence-wins index as [SvgDocument.getElementById]).
  *
- * @throws IllegalArgumentException when no node carries [svgId], or when the
- * matched node's type does not match [attr]'s receiver type.
+ * @throws IllegalArgumentException when no node carries [svgId] (a `<tspan>` is
+ * not a node), or when the matched node's type does not match [attr]'s
+ * receiver type.
  */
 public fun <N : SvgNode, V> SvgDocument.set(
     svgId: String,
@@ -67,8 +68,9 @@ public fun <N : SvgNode, V> SvgDocument.set(
  * Duplicated ids resolve to the first occurrence in document order (same
  * first-occurrence-wins index as [SvgDocument.getElementById]).
  *
- * @throws IllegalArgumentException when no node carries [svgId], or when the
- * matched node's type does not match [attr]'s receiver type.
+ * @throws IllegalArgumentException when no node carries [svgId] (a `<tspan>` is
+ * not a node), or when the matched node's type does not match [attr]'s
+ * receiver type.
  */
 public fun <N : SvgNode, V> SvgDocument.get(
     svgId: String,

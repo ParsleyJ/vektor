@@ -37,6 +37,10 @@ any artifact publishing happen separately.
   group. `missingAnchors` keeps anchors absent from the painted tree. `SplicedTree` gained the
   parameter after `missingAnchors`, with no default, so direct constructor callers
   must pass it; its later components shift by one.
+- **`SvgTextRun.Tspan` gained `id` and `data`** — two new last parameters with defaults. Kotlin
+  code that builds, copies or destructures a `Tspan` compiles unchanged. Java and Swift callers of
+  the constructor or of `copy` must pass the two values, and binaries that call either must be
+  recompiled. Two runs that differ only in `id` or `data` are no longer equal.
 - **`SlotPlacement.TopOfGroup` works on a single element** — on a shape, an image or a
   text, the slot is painted right after everything the element paints, at the same place
   as `Above`; before, it placed nothing and warned that the element was not in the painted
@@ -269,6 +273,11 @@ any artifact publishing happen separately.
   instead of claiming its element is not in the painted tree. A `TopOfGroup` slot on
   a group another slot replaces warns that it is replaced, naming that slot.
   Both still place nothing.
+- A `<tspan>`, and an `<a>` in a text, now keeps its `id` and `data-*` attributes, and `writeSvg`
+  writes them back. Before, they were dropped without a warning. Lookups and edits by id, `<use>`
+  and other references still find only elements, not a `<tspan>`.
+- A slot placed on the `id` of a `<tspan>`, or of an `<a>` in a text, now warns that slots stand only on
+  elements such as the `<text>` around it, instead of claiming that the `id` does not exist.
 - A slot under a transform without an inverse, such as `scale(0)`, is left out: it has no
   bounds and takes no input, and one warning names the slot and the element that has the
   transform. Before, it was laid out at 1×1 pixel, not drawn, and nothing was reported. The
