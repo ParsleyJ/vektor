@@ -113,3 +113,16 @@ out of scope entirely — neither parsed nor evaluated.
   discarded) pass `css = CssPolicy.None` to `Parse.parse`. `SvgParser`'s
   internal default also remains `None` for call sites that bypass the public
   `parse` function directly.
+
+## Amendment — 2026-12-24
+
+- **Elements that are no stylable node of the tree take their rules while they
+  are read.** These are gradients, gradient stops, `<solidColor>`, text runs, and
+  the filter primitives with a colour. They use the matching and ordering code of
+  the cascade. When a `<style>` block comes after such an element, the tree is
+  built a second time, with all rules known. The cascade over the nodes still runs
+  once, after the walk (Decision 1).
+- **`!important` is honoured** in rules and in `style=""`.
+- **`initial`, `unset`, `revert` and `revert-layer` clear a property**, as
+  `inherit` does. So `initial` on an inherited property takes the value of the
+  parent, not the initial value.

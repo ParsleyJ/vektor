@@ -154,11 +154,15 @@ class SvgWriterTest {
         }
 
     @Test
-    fun `a data value with a newline survives the round trip`() =
+    fun `a data value with line breaks and a tab survives the round trip`() =
         runTest {
-            val doc = VektorParser.parse("""<svg><rect id="r" width="1" height="1"/></svg>""").doc.set("r", Attributes.data("note"), "a\nb")
+            val doc =
+                VektorParser
+                    .parse("""<svg><rect id="r" width="1" height="1"/></svg>""")
+                    .doc
+                    .set("r", Attributes.data("note"), "a\nb\r\nc\rd\te")
             val written = writeSvg(doc)
-            assertTrue("data-note=\"a&#10;b\"" in written.svg, written.svg)
+            assertTrue("data-note=\"a&#10;b&#13;&#10;c&#13;d&#9;e\"" in written.svg, written.svg)
             assertEquals(doc.structure(), VektorParser.parse(written.svg).doc.structure())
         }
 

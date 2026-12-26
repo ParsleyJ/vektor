@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrError
 import com.parsleyj.vektor.core.model.internal.domain.removeInternal
 import com.parsleyj.vektor.core.style.Style
@@ -61,14 +62,19 @@ public fun SvgDocument.page(key: String): SvgDocument {
     val page =
         all.firstOrNull { it.name == key }
             ?: all.firstOrNull { it.id == key }
-            ?: throw IllegalArgumentException(unknownPage("\"$key\"", all))
+            ?: throw IllegalArgumentException(unknownPage("\"${key.issueValue()}\"", all))
     return pageDocument(page)
 }
 
 private fun unknownPage(
     what: String,
     all: List<SvgPage>,
-): String = "no page $what; pages: ${all.joinToString { "${it.index}=\"${it.name}\"" + (it.id?.let { id -> " #$id" } ?: "") }}"
+): String =
+    "no page $what; pages: ${
+        all.joinToString { page ->
+            "${page.index}=\"${page.name.issueValue()}\"" + (page.id?.let { id -> " #${id.issueValue()}" } ?: "")
+        }
+    }"
 
 /** Append the pages under [node] to [out] in document order, descending only rendered groups. */
 private fun collectPages(

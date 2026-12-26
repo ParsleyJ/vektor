@@ -435,7 +435,18 @@ class CssFilterFunctionsParseTest {
                 )
             assertEquals("myFilter", ref.id, "Ref id must be the bare id without the hash")
         }
+
+    @Test
+    fun `a long value without a function is read once`() =
+        runTest {
+            for (value in listOf("a".repeat(LONG_VALUE), "(".repeat(LONG_VALUE), "a(".repeat(LONG_VALUE))) {
+                assertNull(parseRect("""<rect filter="$value"/>""").style.filter)
+            }
+        }
 }
+
+/** Reading a value of this length once for each of its characters would not end in the time a test has. */
+private const val LONG_VALUE = 400_000
 
 // ---------------------------------------------------------------------------
 // File-level private helpers (no local functions per project rules)

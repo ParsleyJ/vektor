@@ -11,9 +11,14 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.forEachNode
+import com.parsleyj.vektor.render.internal.domain.issueValue
 import com.parsleyj.vektor.render.internal.outbound.matchFontFamily
 import com.parsleyj.vektor.render.internal.outbound.toComposeFontStyle
 import com.parsleyj.vektor.core.style.FontStyle as SvgFontStyle
+
+private const val DATA_SCHEME = "data:"
+private const val ONE_NAME = "1 name"
+private const val NAMES_LABEL = " names"
 
 /** Report named-family misses that end in generic or default fallback, once per declaration, before drawing. */
 public fun reportUnresolvedFonts(
@@ -42,11 +47,26 @@ public fun reportUnresolvedFonts(
         val style = declaration.third
         val match = matchFontFamily(raw, FontWeight(weight), style.toComposeFontStyle(), fontResolver)
         if (match.missed.isNotEmpty() && !match.stoppedOnNamed) {
-            val tried = match.missed.joinToString { "\"$it\"" }
+            val family = raw?.issueValue()
+            // The names are pieces of [raw]: a data URI in it can be cut across them.
+            val tried =
+                when {
+                    !raw.orEmpty().contains(DATA_SCHEME, ignoreCase = true) -> {
+                        match.missed.joinToString { "\"$it\"" }.issueValue()
+                    }
+
+                    match.missed.size == 1 -> {
+                        ONE_NAME
+                    }
+
+                    else -> {
+                        match.missed.size.toString() + NAMES_LABEL
+                    }
+                }
             onIssue(
                 SvgIssue(
                     Severity.Warning,
-                    "font-family \"$raw\" (weight $weight, ${style.name.lowercase()}): no named family resolved by " +
+                    "font-family \"$family\" (weight $weight, ${style.name.lowercase()}): no named family resolved by " +
                         "the FontResolver (tried $tried); text uses a generic or the platform default face",
                     null,
                 ),

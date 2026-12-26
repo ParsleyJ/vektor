@@ -19,8 +19,8 @@ import kotlin.test.assertTrue
  * Wiring coverage: the `transform=` attribute is extracted on the root
  * `<svg>` and every shape, fed through `parseSvgTransform`, and follows
  * the whole-attribute error policy (warn + identity). CSS `transform`
- * inside `style=""` is a different grammar and stays out of scope: it
- * falls into the unknown-style-property warn-and-ignore path.
+ * inside `style=""` is read with the grammar of the attribute, so a value
+ * with units is reported and ignored.
  */
 class TransformWiringParseTest {
     @Test
@@ -77,14 +77,14 @@ class TransformWiringParseTest {
         }
 
     @Test
-    fun `css transform in style attribute is an unknown property`() =
+    fun `css transform with units in style attribute is reported and ignored`() =
         runTest {
             val result = VektorParser.parse("""<svg><circle r="1" style="transform: translate(10px)"/></svg>""")
             val circle = assertIs<SvgCircle>(result.doc.root.children[0])
             assertEquals(Affine.identity(), circle.transform)
-            assertTrue(
-                result.issues.any { it.severity == Severity.Warning && "unknown style property" in it.message },
-                "expected the unknown-property warning; issues: ${result.issues}",
+            assertEquals(
+                listOf("could not parse transform: translate(10px); ignoring the declaration"),
+                result.issues.map { it.message },
             )
         }
 }

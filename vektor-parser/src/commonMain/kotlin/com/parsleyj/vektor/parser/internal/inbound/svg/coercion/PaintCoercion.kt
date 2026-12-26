@@ -33,22 +33,48 @@ internal data class PaintParse(
     val paint: Paint?,
 )
 
-internal const val URL_REFERENCE_GROUP: String = "ref"
-internal const val URL_TRAILING_GROUP: String = "trailing"
-private const val URL_REFERENCE_PATTERN = "^url\\((?<$URL_REFERENCE_GROUP>[^)]+)\\)(?<$URL_TRAILING_GROUP>.*)$"
+/** A `url(#id)` at the start of a value: the bare [id], and the [trailing] text after the closing parenthesis. */
+internal class UrlReference(
+    internal val id: String,
+    internal val trailing: String,
+)
 
 /**
- * Shared `url(<ref>)` reference microgrammar (paint and clip-path).
+ * Parse the `url(#id)` at the start of [text], for every property that takes one
+ * (paint, clip-path, mask, marker and filter). The reference may stand in single
+ * or double quotes and between blanks.
  *
- * Matches `url(<ref>)<trailing>` where `<ref>` is the content inside the
- * parentheses (anything except `)`) and `<trailing>` is everything after the
- * closing `)`.
- *
- * Gotcha: no whitespace is tolerated inside `url(…)` — `url( #id )` will not
- * match `#id` with `startsWith("#")` and will correctly return null for that
- * unsupported form.
+ * Returns `null` when there is no complete `url(...)`, or when its reference does
+ * not start with `#`: only elements of the same document can be referenced.
  */
-internal val URL_PATTERN: Regex = Regex(URL_REFERENCE_PATTERN)
+internal fun parseUrlReference(text: String): UrlReference? {
+    if (!text.startsWith(CSS_URL_PREFIX)) {
+        return null
+    }
+    val content = text.drop(CSS_URL_PREFIX.length).trimStart()
+    val isQuoted = content.startsWith('\'') || content.startsWith('"')
+    val quoteLength =
+        if (isQuoted) {
+            1
+        } else {
+            0
+        }
+    val end =
+        if (isQuoted) {
+            content.indexOf(content.first(), startIndex = 1)
+        } else {
+            content.indexOf(')')
+        }
+    if (end < 0) {
+        return null
+    }
+    val reference = content.substring(quoteLength, end)
+    val rest = content.substring(end + quoteLength).trimStart()
+    if (!reference.startsWith(FRAGMENT_PREFIX) || !rest.startsWith(')')) {
+        return null
+    }
+    return UrlReference(id = reference.drop(1).trimEnd(), trailing = rest.drop(1))
+}
 
 private const val CONTEXT_FILL_KEYWORD = "context-fill"
 private const val CONTEXT_STROKE_KEYWORD = "context-stroke"
@@ -66,9 +92,8 @@ private const val CONTEXT_STROKE_KEYWORD = "context-stroke"
  *   [Paint.CurrentColor] if [Color.parse] yields [Color.CurrentColor]).
  * - unparseable → [PaintParse] with `paint = null`.
  *
- * Whitespace inside `url(…)` is not tolerated: `url( #id )` does not match
- * and returns `paint = null`. Only `url(#id)` with a `#`-prefixed fragment
- * is accepted; bare ids (`url(id)`) also return `paint = null`.
+ * The reference may be quoted: see [parseUrlReference]. One to another file
+ * (`url(file.svg#id)`) or a bare id (`url(id)`) returns `paint = null`.
  *
  * @return a [PaintParse]; never throws on bad input — failures surface as
  *   `paint = null`.
@@ -88,21 +113,15 @@ internal fun parseSvgPaint(raw: String): PaintParse {
         return PaintParse(Paint.ContextStroke)
     }
     if (trimmed.startsWith(CSS_URL_PREFIX)) {
-        val match = URL_PATTERN.matchEntire(trimmed) ?: return PaintParse(null)
-        val ref = match.groups[URL_REFERENCE_GROUP]?.value ?: return PaintParse(null)
-        val trailing = match.groups[URL_TRAILING_GROUP]?.value ?: ""
-        if (!ref.startsWith(FRAGMENT_PREFIX)) {
-            return PaintParse(null)
-        }
-        val id = ref.substring(1)
-        val fallbackText = trailing.trim()
+        val reference = parseUrlReference(trimmed) ?: return PaintParse(null)
+        val fallbackText = reference.trailing.trim()
         val fallback =
             if (fallbackText.isEmpty()) {
                 null
             } else {
                 parseFallbackPaint(fallbackText)
             }
-        return PaintParse(Paint.Ref(id, fallback))
+        return PaintParse(Paint.Ref(reference.id, fallback))
     }
     return when (val color = parseSvgColor(trimmed)) {
         null -> PaintParse(null)
@@ -183,8 +202,8 @@ internal fun parseSvgSpreadMethod(raw: String): SpreadMethod? =
  * - A duplicate slot (e.g. `fill fill`) → `null` (invalid).
  * - An unknown keyword (anything other than `fill`/`stroke`/`markers`/`normal`)
  *   → `null` (invalid).
- * - `inherit` / blank → `null` (unset); the caller leaves the property unset so
- *   the cascade/initial value applies.
+ * - `inherit` / blank → `null`; the caller handles `inherit` before, and warns
+ *   and ignores a blank value.
  *
  * @param raw The raw attribute/property string as it appears in the SVG source.
  * @return The completed canonical ordering, or `null` on unset/duplicate/unknown input.

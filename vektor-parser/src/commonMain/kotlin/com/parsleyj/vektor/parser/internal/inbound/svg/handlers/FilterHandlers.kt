@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
 
@@ -144,7 +145,7 @@ private fun parseFilterPrimitives(
     while (ctx.pull.next() != XmlEvent.EOF) {
         when (ctx.pull.event) {
             XmlEvent.START -> {
-                appendFilterPrimitive(ctx, parentName, primitives)
+                ctx.readElement { appendFilterPrimitive(ctx, parentName, primitives) }
             }
 
             XmlEvent.END -> {
@@ -188,7 +189,7 @@ private fun appendFilterPrimitive(
     if (handler == null) {
         ctx.recordIssue(
             Severity.Info,
-            "skipping unsupported filter primitive <${ctx.pull.name}> inside <$parentName>",
+            "skipping unsupported filter primitive <${ctx.pull.name.issueName()}> inside <$parentName>",
             source = ctx.currentLoc(),
         )
         if (!ctx.pull.selfClose) {

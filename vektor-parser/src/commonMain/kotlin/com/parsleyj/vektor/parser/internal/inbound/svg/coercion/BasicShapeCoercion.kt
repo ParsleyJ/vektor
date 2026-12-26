@@ -53,8 +53,8 @@ internal fun isBasicShapeClip(raw: String): Boolean {
  * (`circle()`/`ellipse()`/`inset()`/`polygon()`/`path()`, with an
  * optional trailing `<geometry-box>`) into a [ClipPathValue.Shape].
  *
- * Returns `null` on any parse failure so the caller can warn and leave
- * the property unset.
+ * Returns `null` on any parse failure so the caller can warn and ignore
+ * the value.
  */
 internal fun parseSvgBasicShapeClip(raw: String): ClipPathValue? {
     val trimmed = raw.trim()

@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.internal.domain.CURRENT_COLOR_KEYWORD
 import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.MaskValue
@@ -117,7 +118,7 @@ private fun url(
     if (id.none { it == ')' || it.isWhitespace() }) {
         return "$CSS_URL_FUNCTION($FRAGMENT_PREFIX$id)"
     }
-    report("drops '$property': its url() target id '$id' holds ')' or whitespace")
+    report("drops '$property': its url() target id '${id.issueValue()}' holds ')' or whitespace")
     return null
 }
 

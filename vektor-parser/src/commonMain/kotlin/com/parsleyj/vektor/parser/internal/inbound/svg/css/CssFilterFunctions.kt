@@ -19,12 +19,12 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SUFFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
 
-private const val FILTER_FUNCTION_PATTERN = """([\w-]+)\(([^)]*)\)"""
 private const val CSS_REFERENCE_DPI = 96f
 private const val DROP_SHADOW_LENGTHS_WITH_BLUR = 3
 private const val GRAYSCALE_FUNCTION = "grayscale"
@@ -50,12 +50,12 @@ private const val OPACITY_FUNCTION = "opacity"
  * Returns `null` for: empty/blank [raw]; an unrecognised function name; a
  * malformed argument in any function. **The entire list is invalidated on the
  * first failure** — there is no partial result — matching resvg's behaviour.
- * [warn] receives a human-readable description of each failure; it is called
+ * [warn] receives a human-readable description of the failure; it is called
  * before returning `null`.
  *
  * **Gotcha — invalid-function rule:** a single bad function (unknown name or
  * unparseable arg) discards the whole list, not just that function. The caller
- * (`filterProp`) leaves `Style.filter` unset when `null` is returned.
+ * (`filterProp`) then ignores the whole declaration.
  *
  * **Gotcha — em / two-value blur:** length tokens are resolved at 96 dpi with
  * zero font/viewport context, so `em`/`ex`/`%` resolve to 0. `blur()` takes
@@ -99,12 +99,28 @@ internal fun parseCssFilterFunctions(
  * that [raw] contains no function tokens; the caller treats this as a failed
  * parse.
  */
-private val FILTER_FUNCTION_REGEX = Regex(FILTER_FUNCTION_PATTERN)
-
 private fun tokenizeFunctionList(raw: String): List<Pair<String, String>> {
-    val matches = FILTER_FUNCTION_REGEX.findAll(raw)
-    return matches.map { m -> m.groupValues[1] to m.groupValues[2] }.toList()
+    val functions = mutableListOf<Pair<String, String>>()
+    var pos = 0
+    while (true) {
+        val open = raw.indexOf('(', pos)
+        if (open < 0) {
+            return functions
+        }
+        val name = raw.substring(pos, open).takeLastWhile(::isNameCharacter)
+        pos = open + 1
+        if (name.isNotEmpty()) {
+            val close = raw.indexOf(')', pos)
+            if (close < 0) {
+                return functions
+            }
+            functions += name to raw.substring(pos, close)
+            pos = close + 1
+        }
+    }
 }
+
+private fun isNameCharacter(char: Char): Boolean = char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char == '_' || char == '-'
 
 // ---------------------------------------------------------------------------
 // Dispatcher
@@ -157,7 +173,7 @@ private fun desugarFilterFunction(
         }
 
         else -> {
-            warn("unknown CSS filter function '$name'; ignoring whole filter")
+            warn("unknown CSS filter function '${name.issueValue()}'")
             null
         }
     }
@@ -186,7 +202,7 @@ private fun desugarBlur(
             val firstToken = trimmed.split(WHITESPACE_RUN).first()
             val resolved = resolveLengthToUserUnits(firstToken)
             if (resolved == null) {
-                warn("blur(): cannot parse length '$firstToken'")
+                warn("blur(): cannot parse length '${firstToken.issueValue()}'")
                 return null
             }
             resolved.coerceAtLeast(0f)
@@ -250,7 +266,7 @@ private fun desugarHueRotate(
             0f
         } else {
             parseCssAngle(trimmed) ?: run {
-                warn("hue-rotate(): cannot parse angle '$trimmed'")
+                warn("hue-rotate(): cannot parse angle '${trimmed.issueValue()}'")
                 return null
             }
         }
@@ -343,7 +359,7 @@ private fun desugarDropShadow(
     // Split on commas or whitespace, preserving all tokens.
     val tokens = args.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
     if (tokens.size < 2) {
-        warn("drop-shadow(): need at least dx and dy; got '$args'")
+        warn("drop-shadow(): need at least dx and dy; got '${args.issueValue()}'")
         return null
     }
 
@@ -352,24 +368,24 @@ private fun desugarDropShadow(
     val lengths = tokens.filter { Color.parse(it) == null }
 
     if (lengths.size < 2) {
-        warn("drop-shadow(): need at least dx and dy; got '$args'")
+        warn("drop-shadow(): need at least dx and dy; got '${args.issueValue()}'")
         return null
     }
 
     val dx =
         resolveLengthToUserUnits(lengths[0]) ?: run {
-            warn("drop-shadow(): cannot parse dx '${lengths[0]}'")
+            warn("drop-shadow(): cannot parse dx '${lengths[0].issueValue()}'")
             return null
         }
     val dy =
         resolveLengthToUserUnits(lengths[1]) ?: run {
-            warn("drop-shadow(): cannot parse dy '${lengths[1]}'")
+            warn("drop-shadow(): cannot parse dy '${lengths[1].issueValue()}'")
             return null
         }
     val blur =
         if (lengths.size >= DROP_SHADOW_LENGTHS_WITH_BLUR) {
             resolveLengthToUserUnits(lengths[2]) ?: run {
-                warn("drop-shadow(): cannot parse blur '${lengths[2]}'")
+                warn("drop-shadow(): cannot parse blur '${lengths[2].issueValue()}'")
                 return null
             }
         } else {
@@ -483,7 +499,7 @@ private fun parseOptionalAmount(
     }
     val value = parseAmount(trimmed)
     if (value == null) {
-        warn("$context(): cannot parse amount '$trimmed'")
+        warn("$context(): cannot parse amount '${trimmed.issueValue()}'")
         return null
     }
     return value
