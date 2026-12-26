@@ -124,12 +124,13 @@ any artifact publishing happen separately.
   be read gives one issue instead of two.
 - Selectors with many steps, files with many warnings, and long `filter` values without a
   function no longer take time that grows out of proportion to their size.
-- A closing tag that matches no open element no longer ends the element around it, which
-  lost everything after it up to the end of the file. It is skipped with an Error issue. A
-  closing tag of an outer element ends the elements inside it, with one Error for each, and
-  a file that is cut off gives one Error instead of a Warning for each open element. An
-  element after `</svg>` is still not read, but it gives an Error too. With `strict = true`
-  the parser now refuses all these files.
+- A closing tag too many no longer ends the element around it, which lost everything after it
+  up to the end of the file. It is skipped with an Error issue, also when it is a `</svg>` that
+  comes too early. A misspelt closing tag, such as `</def>`, still ends the element that has
+  none of its own, now with an Error. A closing tag of an outer element ends the elements
+  inside it, with one Error for each, and a file that is cut off gives one Error instead of
+  a Warning for each open element. An element after the last `</svg>` is still not read, but
+  it gives an Error too. With `strict = true` the parser now refuses all these files.
 - A `feTurbulence` with a very high `numOctaves` draws the picture that 20 octaves give,
   instead of failing or losing parts of it.
 - `rememberSvgPainter` no longer loads the document again on every frame when its caller

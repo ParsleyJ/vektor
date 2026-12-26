@@ -10,14 +10,40 @@ import kotlin.test.assertFailsWith
 
 private const val MANY = 100_000
 
+/** One of each kind of element that can hold others; no name is open twice at once. */
+private const val SOUND =
+    "<svg><title>a</title><defs><linearGradient id='l'><stop offset='0'></stop></linearGradient></defs>" +
+        "<style>rect{fill:red}</style><rect width='1'></rect><g display='none'><circle r='1'/></g>" +
+        "<clipPath id='c'><path d='M0 0H1'/></clipPath><mask id='m'><rect width='2'/></mask>" +
+        "<filter id='f'><feMerge><feMergeNode/></feMerge></filter><marker id='k'><path d='M0 0H2'/></marker>" +
+        "<pattern id='p'><rect width='3'/></pattern><symbol id='s'><rect width='4'/></symbol>" +
+        "<text>a<tspan>b</tspan>c<a>d</a></text><switch><ellipse rx='1' ry='1'/></switch><line x2='1'/></svg>"
+
 /** Files whose closing tags do not match: nothing that can be read gets lost, and each fault is an Error. */
 class ClosingTagTest {
     @Test
+    fun `one wrong closing tag anywhere changes nothing but the errors`() =
+        runTest {
+            val closers = Regex("</[a-zA-Z]+>").findAll(SOUND).toList()
+            for (closer in closers.dropLast(1)) {
+                assertReadsAsSound(SOUND.replaceRange(closer.range, closer.value.dropLast(1) + "x>"), "a misspelt ${closer.value}")
+                assertReadsAsSound(SOUND.replaceRange(closer.range, closer.value.uppercase()), "${closer.value} in upper case")
+                assertReadsAsSound(SOUND.replaceRange(closer.range, closer.value.repeat(2)), "${closer.value} twice")
+                assertReadsAsSound(SOUND.replaceRange(closer.range, "</svg>" + closer.value), "</svg> before ${closer.value}")
+                assertReadsAsSound(SOUND.replaceRange(closer.range, closer.value + "</svg>"), "</svg> after ${closer.value}")
+            }
+        }
+
+    @Test
     fun `a closing tag of no open element is skipped`() =
         runTest {
-            assertReadsAs("<g><rect/></g><circle/>", "<g><rect/></g></g><circle/>", "</g> closes no open element")
-            assertReadsAs("<g><path/><rect/></g><circle/>", "<g><path/></path><rect/></g><circle/>", "</path> closes no open element")
-            assertReadsAs("<rect/>", "</><rect/>", "</> closes no open element")
+            assertReadsAs("<g><rect/></g><circle/>", "<g><rect/></g></g><circle/>", "skipping </g>: no element is left for it to close")
+            assertReadsAs(
+                "<g><path/><rect/></g><circle/>",
+                "<g><path/></path><rect/></g><circle/>",
+                "skipping </path>: no element is left for it to close",
+            )
+            assertReadsAs("<rect/>", "</><rect/>", "skipping </>: no element is left for it to close")
         }
 
     @Test
@@ -33,21 +59,35 @@ class ClosingTagTest {
         }
 
     @Test
-    fun `a misspelt closing tag loses nothing`() =
+    fun `a misspelt closing tag ends the element that has none of its own`() =
         runTest {
             assertReadsAs(
-                "<g><rect/><circle/></g>",
+                "<g><rect/></g><circle/>",
                 "<g><rect/></gg><circle/>",
-                "</gg> closes no open element",
-                "<g> is not closed before </svg>",
+                "</gg> closes <g>, which has no closing tag of its own",
             )
+        }
+
+    @Test
+    fun `tags in comments and character data do not count`() =
+        runTest {
+            val error = "</gg> closes <g>, which has no closing tag of its own"
+            assertReadsAs("<g/><circle/>", "<g></gg><!-- </g> --><circle/>", error)
+            assertReadsAs("<g/><desc><![CDATA[</g>]]></desc><circle/>", "<g></gg><desc><![CDATA[</g>]]></desc><circle/>", error)
         }
 
     @Test
     fun `a file that is cut off keeps what was read and gives one error`() =
         runTest {
             val whole = VektorParser.parse("<svg><g><g><rect/></g></g></svg>")
-            for (cut in listOf("<svg><g><g><rect/>", "<svg><g><g><rect>", "<svg><g><g><rect/></g>", "<svg><g><g><rect/></g></g>")) {
+            for (cut in listOf(
+                "<svg><g><g><rect/>",
+                "<svg><g><g><rect>",
+                "<svg><g><g><rect/></g>",
+                "<svg><g><g><rect/></g></g>",
+                "<svg><g><g><rect/></g></",
+                "<svg><g><g><rect/></g></g></svg",
+            )) {
                 val result = VektorParser.parse(cut)
                 assertEquals(writeSvg(whole.doc), writeSvg(result.doc), cut)
                 assertEquals(listOf(Severity.Error), result.issues.map { it.severity }, cut)
@@ -76,7 +116,7 @@ class ClosingTagTest {
                     "<rect><title>a</title>@</rect><circle/>",
                 )
             for (body in bodies) {
-                assertReadsAs(body.replace("@", ""), body.replace("@", "</p>"), "</p> closes no open element")
+                assertReadsAs(body.replace("@", ""), body.replace("@", "</p>"), "skipping </p>: no element is left for it to close")
             }
         }
 
@@ -87,7 +127,7 @@ class ClosingTagTest {
             val expected = VektorParser.parse("<svg>${sheet.replace("@", "")}</svg>", css = CssPolicy.Inline)
             val result = VektorParser.parse("<svg>${sheet.replace("@", "</p>")}</svg>", css = CssPolicy.Inline)
             assertEquals(writeSvg(expected.doc), writeSvg(result.doc))
-            assertEquals(listOf("</p> closes no open element"), result.issues.map { it.message })
+            assertEquals(listOf("skipping </p>: no element is left for it to close"), result.issues.map { it.message })
         }
 
     @Test
@@ -95,7 +135,7 @@ class ClosingTagTest {
         runTest {
             val svg = "<svg><text>a</text></p><g><style>text{fill:red}</style></svg>"
             assertEquals(
-                listOf("</p> closes no open element", "<g> is not closed before </svg>"),
+                listOf("skipping </p>: no element is left for it to close", "<g> is not closed before </svg>"),
                 VektorParser.parse(svg, css = CssPolicy.Inline).issues.map { it.message },
             )
         }
@@ -110,6 +150,7 @@ class ClosingTagTest {
                 assertEquals(3, issue.source?.line)
             }
             assertEquals(emptyList(), VektorParser.parse("<svg></svg>\n<!-- end --> text\n").issues)
+            assertEquals(1, VektorParser.parse("<svg></svg></div></body></html>").issues.size)
         }
 
     @Test
@@ -124,11 +165,22 @@ class ClosingTagTest {
     fun `many stray and many missing closing tags are read in one pass`() =
         runTest {
             val stray = VektorParser.parse("<svg>${"<g>".repeat(100)}${"</p>".repeat(MANY)}<rect/></svg>")
-            assertEquals(MANY + 100, stray.issues.size)
+            assertEquals(MANY, stray.issues.size)
+            assertEquals(2, stray.doc.root.children.size)
             val open = VektorParser.parse("<svg><desc>${"<p>".repeat(MANY)}${"</q>".repeat(MANY)}</desc><rect/></svg>")
-            assertEquals(2 * MANY, open.issues.size)
+            assertEquals(MANY, open.issues.size)
             assertEquals(2, open.doc.root.children.size)
         }
+
+    private suspend fun assertReadsAsSound(
+        broken: String,
+        fault: String,
+    ) {
+        val expected = VektorParser.parse(SOUND, css = CssPolicy.Inline)
+        val result = VektorParser.parse(broken, css = CssPolicy.Inline)
+        assertEquals(writeSvg(expected.doc), writeSvg(result.doc), fault)
+        assertEquals(expected.issues.size + 1, result.issues.size, "$fault: ${result.issues.map { it.message }}")
+    }
 
     private suspend fun assertReadsAs(
         sound: String,
