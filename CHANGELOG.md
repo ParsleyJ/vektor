@@ -183,8 +183,9 @@ any artifact publishing happen separately.
   `direction` give, from the top to the bottom of the letters, each letter still counted as
   one font size wide. The box no longer reaches to the other side of the start of a line, nor
   far above and below it, so a tap there doesn't hit the text, and a clip path, mask or
-  filter in `objectBoundingBox` units covers less around it. The slot of a text has this box. `LinkActivation.bounds` still holds the larger one, but a tap activates
-  the link inside the closer box only.
+  filter in `objectBoundingBox` units covers less around it. The slot of a text has this box.
+  `LinkActivation.bounds` still holds the larger one, but a tap activates the link inside the
+  closer box only.
 - **A group layer with something far outside the canvas** — coordinates near the largest
   float gave the layer an infinite size, and the whole group was not drawn.
 - On Android, a group with `opacity` keeps it when its filter changes nothing (a zero blur or
