@@ -165,8 +165,8 @@ public sealed interface FilterInputSpec {
  *   [Offset], [Morphology], or [ConvolveMatrix] — those values are always
  *   treated as user-coordinate units. `kernelUnitLength` on `feConvolveMatrix`
  *   is also NOT applied.
- * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or a CPU
- *   stack-blur fallback; the Skiko backends are the resvg-graded reference.
+ * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or blurs on
+ *   the CPU; the Skiko backends are the resvg-graded reference.
  */
 public sealed interface RenderEffectSpec {
     /**

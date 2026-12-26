@@ -165,14 +165,19 @@ any artifact publishing happen separately.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
 - On Android, a group with `opacity` keeps it when its filter changes nothing (a zero blur or
   morphology radius) or uses a primitive that Android does not draw. It was fully opaque.
-- On Android below 12, and in headless rasterization on any version, the time a blur takes
-  depends on the size of its layer only. It also grew with `stdDeviation`, to seconds or
-  more for a value of a million.
+- On Android below 12, and in headless rasterization on any version, a blur of more than 532
+  pixels is drawn as one of 532, as on the other platforms. Its time grew with `stdDeviation`,
+  to seconds or more for a value of a million.
 - On Android, `feGaussianBlur` and `feDropShadow` are as soft as their `stdDeviation` says. A blur was
   a third too sharp, and a shadow drawn by `rasterize` had hard edges.
+- On Android below 12, and in headless rasterization on any version, a blur also fades where the
+  element is cut by the filter region, as on the other platforms. It had a hard edge there.
+- On Android, `in="SourceAlpha"` gives a blur, a shadow or a colour matrix the element in black. It
+  was drawn in its own colours.
 - On Android, `feColorMatrix` is drawn on every version and in `rasterize`. Below Android 12 it did
   nothing, and `rasterize` failed with an exception.
-- On Android, `feFlood` keeps to the `x`, `y`, `width` and `height` of the primitive.
+- On Android, `feFlood`, `feGaussianBlur`, `feDropShadow` and `feColorMatrix` keep to the `x`, `y`,
+  `width` and `height` of the primitive.
 - On Android 13 and later, pattern tiles that fall on whole pixels keep their colour edges
   under a turn or a scale, as on the other platforms.
 - On Android, a JPEG with an EXIF orientation is drawn turned, and its width and height are
@@ -278,7 +283,7 @@ any artifact publishing happen separately.
   `refX`/`refY`, and `overflow` clip.
 - Filters: `<filter>` applying a single primitive — `feGaussianBlur`,
   `feDropShadow`, `feFlood`, `feOffset`, `feColorMatrix`, `feComponentTransfer`,
-  `feMorphology`, `feConvolveMatrix` (Android applies the first primitive only, and
+  `feMorphology`, `feConvolveMatrix` (Android applies the last primitive only, and
   draws `feOffset` and the last three unfiltered).
 - CSS: the `<style>` element + selector cascade (type/class/id/attribute/pseudo,
   specificity) — enabled by default.
