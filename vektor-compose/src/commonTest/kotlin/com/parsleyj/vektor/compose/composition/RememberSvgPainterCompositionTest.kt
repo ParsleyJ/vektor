@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.compose.composition
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -93,11 +94,11 @@ class RememberSvgPainterCompositionTest {
             setContent {
                 val painter = rememberSvgPainter(document, assetResolver = resolver)
                 size = painter.intrinsicSize
-                Image(painter, contentDescription = null, modifier = Modifier.testTag(PICTURE))
+                Image(painter, contentDescription = null, modifier = Modifier.testTag(PICTURE).background(Color.White))
             }
             waitForIdle()
             assertEquals(Size(SIDE, SIDE), size)
-            assertEquals(Color.Transparent, centre())
+            assertEquals(Color.White, centre())
 
             gate.complete(Unit)
             waitForIdle()
