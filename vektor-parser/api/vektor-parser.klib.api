@@ -6,17 +6,6 @@
 // - Show declarations: true
 
 // Library unique name: <com.parsleyj:vektor-parser>
-final enum class com.parsleyj.vektor.parser/CssPolicy : kotlin/Enum<com.parsleyj.vektor.parser/CssPolicy> { // com.parsleyj.vektor.parser/CssPolicy|null[0]
-    enum entry Inline // com.parsleyj.vektor.parser/CssPolicy.Inline|null[0]
-    enum entry None // com.parsleyj.vektor.parser/CssPolicy.None|null[0]
-
-    final val entries // com.parsleyj.vektor.parser/CssPolicy.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<com.parsleyj.vektor.parser/CssPolicy> // com.parsleyj.vektor.parser/CssPolicy.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): com.parsleyj.vektor.parser/CssPolicy // com.parsleyj.vektor.parser/CssPolicy.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<com.parsleyj.vektor.parser/CssPolicy> // com.parsleyj.vektor.parser/CssPolicy.values|values#static(){}[0]
-}
-
 final enum class com.parsleyj.vektor.parser/UnknownPolicy : kotlin/Enum<com.parsleyj.vektor.parser/UnknownPolicy> { // com.parsleyj.vektor.parser/UnknownPolicy|null[0]
     enum entry Drop // com.parsleyj.vektor.parser/UnknownPolicy.Drop|null[0]
     enum entry RecurseChildren // com.parsleyj.vektor.parser/UnknownPolicy.RecurseChildren|null[0]
@@ -26,6 +15,43 @@ final enum class com.parsleyj.vektor.parser/UnknownPolicy : kotlin/Enum<com.pars
 
     final fun valueOf(kotlin/String): com.parsleyj.vektor.parser/UnknownPolicy // com.parsleyj.vektor.parser/UnknownPolicy.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<com.parsleyj.vektor.parser/UnknownPolicy> // com.parsleyj.vektor.parser/UnknownPolicy.values|values#static(){}[0]
+}
+
+final class com.parsleyj.vektor.parser/CssPolicy { // com.parsleyj.vektor.parser/CssPolicy|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.parser/CssPolicy.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.parser/CssPolicy.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.parser/CssPolicy.toString|toString(){}[0]
+
+    final object Companion { // com.parsleyj.vektor.parser/CssPolicy.Companion|null[0]
+        final val Inline // com.parsleyj.vektor.parser/CssPolicy.Companion.Inline|{}Inline[0]
+            final fun <get-Inline>(): com.parsleyj.vektor.parser/CssPolicy // com.parsleyj.vektor.parser/CssPolicy.Companion.Inline.<get-Inline>|<get-Inline>(){}[0]
+        final val None // com.parsleyj.vektor.parser/CssPolicy.Companion.None|{}None[0]
+            final fun <get-None>(): com.parsleyj.vektor.parser/CssPolicy // com.parsleyj.vektor.parser/CssPolicy.Companion.None.<get-None>|<get-None>(){}[0]
+
+        final fun Inline(com.parsleyj.vektor.parser/MediaSituation): com.parsleyj.vektor.parser/CssPolicy // com.parsleyj.vektor.parser/CssPolicy.Companion.Inline|Inline(com.parsleyj.vektor.parser.MediaSituation){}[0]
+    }
+}
+
+final class com.parsleyj.vektor.parser/MediaSituation { // com.parsleyj.vektor.parser/MediaSituation|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Float? = ..., kotlin/Float? = ...) // com.parsleyj.vektor.parser/MediaSituation.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Float?;kotlin.Float?){}[0]
+
+    final val height // com.parsleyj.vektor.parser/MediaSituation.height|{}height[0]
+        final fun <get-height>(): kotlin/Float? // com.parsleyj.vektor.parser/MediaSituation.height.<get-height>|<get-height>(){}[0]
+    final val isDark // com.parsleyj.vektor.parser/MediaSituation.isDark|{}isDark[0]
+        final fun <get-isDark>(): kotlin/Boolean // com.parsleyj.vektor.parser/MediaSituation.isDark.<get-isDark>|<get-isDark>(){}[0]
+    final val isPrint // com.parsleyj.vektor.parser/MediaSituation.isPrint|{}isPrint[0]
+        final fun <get-isPrint>(): kotlin/Boolean // com.parsleyj.vektor.parser/MediaSituation.isPrint.<get-isPrint>|<get-isPrint>(){}[0]
+    final val width // com.parsleyj.vektor.parser/MediaSituation.width|{}width[0]
+        final fun <get-width>(): kotlin/Float? // com.parsleyj.vektor.parser/MediaSituation.width.<get-width>|<get-width>(){}[0]
+
+    final fun component1(): kotlin/Boolean // com.parsleyj.vektor.parser/MediaSituation.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // com.parsleyj.vektor.parser/MediaSituation.component2|component2(){}[0]
+    final fun component3(): kotlin/Float? // com.parsleyj.vektor.parser/MediaSituation.component3|component3(){}[0]
+    final fun component4(): kotlin/Float? // com.parsleyj.vektor.parser/MediaSituation.component4|component4(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Float? = ..., kotlin/Float? = ...): com.parsleyj.vektor.parser/MediaSituation // com.parsleyj.vektor.parser/MediaSituation.copy|copy(kotlin.Boolean;kotlin.Boolean;kotlin.Float?;kotlin.Float?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.parser/MediaSituation.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.parser/MediaSituation.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.parser/MediaSituation.toString|toString(){}[0]
 }
 
 final class com.parsleyj.vektor.parser/ParseResult { // com.parsleyj.vektor.parser/ParseResult|null[0]

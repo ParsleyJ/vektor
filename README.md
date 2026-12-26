@@ -95,6 +95,24 @@ plus interactive demos (editing, drag and drop, handles, pan and zoom, slots).
 The catalog source (`vektor-samples/src/commonMain/.../samples/Catalog.kt`) is
 also the quickest working example of most APIs below.
 
+## Dark mode and print
+
+`@media` rules in a file are checked once, while it is parsed. By default that is
+for a screen in light mode with the size of the drawing. For anything else, parse
+the file again with a `MediaSituation`:
+
+```kotlin
+import com.parsleyj.vektor.parser.CssPolicy
+import com.parsleyj.vektor.parser.MediaSituation
+
+val dark = MediaSituation(isDark = true) // also: isPrint, width, height
+val doc = VektorParser.parse(svgXml, css = CssPolicy.Inline(media = dark)).doc
+```
+
+Media types, `width` and `height` (with `min-` and `max-`), `orientation` and
+`prefers-color-scheme` are read, with `not`, `only`, `and` and commas. The rules
+under any other condition are skipped, with a warning in `issues`.
+
 ## Edit one attribute at a time
 
 `doc.set(...)` returns a **new** document in `O(depth-of-node)`, sharing
@@ -255,7 +273,7 @@ More: [asset loading](docs/assets.md) for `<image href>` beyond `data:` URIs,
 | Patterns | `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`, `href` inheritance, `viewBox`) |
 | Markers | `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`, `refX`/`refY`, `overflow` clip |
 | Filters | `<filter>` graphs (`in`/`result` chaining) — every primitive from `feGaussianBlur` to `feTurbulence`, `feImage` and the lighting family. **Android applies only the graph's last node and no-ops most primitives** — see the per-primitive × per-platform table in [docs/filters.md](docs/filters.md) |
-| CSS | the `<style>` element + selector cascade (type/class/id/attribute/pseudo, specificity) — on by default |
+| CSS | the `<style>` element + selector cascade (type/class/id/attribute/pseudo, specificity) — on by default; `@media` and `<style media>` for screen, print, size, orientation and [dark mode](#dark-mode-and-print) |
 | Conditional | `<switch>` + `requiredFeatures` / `requiredExtensions` / `systemLanguage` |
 | Text on a path | `<textPath>` (`startOffset`, `href`) and `<tref>` |
 | Hyperlinks | `<a>` parsed as a transparent group that keeps its `href`; activation is reported through `onLinkActivate` on `Vektor` |

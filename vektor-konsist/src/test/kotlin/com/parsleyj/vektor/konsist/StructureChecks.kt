@@ -252,6 +252,7 @@ private val constantName: Regex = Regex("[A-Z][A-Z0-9_]*")
 private const val MODEL_PACKAGE = "com.parsleyj.vektor.core.model"
 private const val ATTRIBUTE_TYPE = "$MODEL_PACKAGE.Attribute"
 private const val AFFINE_COMPANION = "com.parsleyj.vektor.core.geometry.Affine.Companion"
+private const val CSS_POLICY_COMPANION = "com.parsleyj.vektor.parser.CssPolicy.Companion"
 private val existingFactories: Set<String> =
     setOf(
         "$AFFINE_COMPANION.identity():Affine",
@@ -263,7 +264,11 @@ private val existingFactories: Set<String> =
         "$AFFINE_COMPANION.translate(Float,Float):Affine",
         "$MODEL_PACKAGE.NodeId.Companion.mint():NodeId",
         "$MODEL_PACKAGE.SvgDocument.Companion.placeholder():SvgDocument",
+        "$CSS_POLICY_COMPANION.Inline(MediaSituation):CssPolicy",
     )
+
+/** Constants that keep the names they had as the entries of an enum. */
+private val existingConstants: Set<String> = setOf("$CSS_POLICY_COMPANION.None:CssPolicy", "$CSS_POLICY_COMPANION.Inline:CssPolicy")
 
 internal fun companionContents(source: Source): List<Finding> =
     source.psi
@@ -275,7 +280,9 @@ internal fun companionContents(source: Source): List<Finding> =
 private fun isConstantOrFactory(member: KtDeclaration): Boolean =
     when (member) {
         is KtProperty -> {
-            val constantNameOrType = member.name?.matches(constantName) == true || isAttributeDescriptor(member)
+            val constantNameOrType =
+                member.name?.matches(constantName) == true || isAttributeDescriptor(member) ||
+                    "${member.fqName?.asString()}:${member.typeReference?.text}" in existingConstants
             val constant = member.hasModifier(KtTokens.CONST_KEYWORD) || (member.initializer != null && constantNameOrType)
             !member.isVar && !member.hasDelegate() && member.getter == null && constant
         }

@@ -64,6 +64,28 @@ any artifact publishing happen separately.
 - **Content bounds moved to `VektorPipeline`** — replace `document.intrinsicBounds()`
   with `VektorPipeline.intrinsicBounds(document)` or call it on an injected pipeline
   to measure that pipeline's projection (ADR-0030).
+- **`CssPolicy` is a class, no longer an enum** — `CssPolicy.None`, `CssPolicy.Inline`,
+  parameters of the type and `==` stay as they are. New is
+  `CssPolicy.Inline(media = MediaSituation(…))` for dark mode, print or another size
+  (ADR-0011). What to change:
+  - `when (css)` with only the two entries needs an `else` where its value is used. As a
+    statement it still compiles, but does nothing for a policy with a situation of its
+    own. To know whether CSS is read, write `css != CssPolicy.None`.
+  - `entries`, `values()`, `valueOf()`, `enumValues()`, `name`, `ordinal` and `<` are gone, and
+    the type no longer fits `EnumMap`, `EnumSet`, an annotation argument or a Java
+    `switch`. Use a `Map` or `Set`, and keep names of your own for settings you store.
+  - `import com.parsleyj.vektor.parser.CssPolicy.Inline` becomes
+    `import com.parsleyj.vektor.parser.CssPolicy.Companion.Inline`; the same goes for `None`.
+  - `toString()` returns another text, and the type is no longer `java.io.Serializable`.
+  - Code compiled against the enum must be compiled again. On the JVM, code that only
+    passes or compares the two constants keeps working.
+- **Media conditions decide whether rules apply** — `@media` checks media types, `width`,
+  `height`, `orientation` and `prefers-color-scheme`, with `not`, `only`, `and`, commas
+  and nesting. Before, only `@media print` was skipped, and the rules under every other
+  condition applied, those for dark mode included. The `media` attribute of `<style>`
+  had no effect and now follows the same rules. A condition that can't be checked, such as
+  `(min-resolution: 2dppx)`, skips its rules with a warning. By default a file is read for
+  a screen in light mode with the size of the drawing (ADR-0011).
 
 ### Fixed
 
@@ -291,7 +313,8 @@ any artifact publishing happen separately.
   `feMorphology`, `feConvolveMatrix` (only the first primitive is applied; the
   last five render on Skia and no-op on Android).
 - CSS: the `<style>` element + selector cascade (type/class/id/attribute/pseudo,
-  specificity) — enabled by default.
+  specificity) — enabled by default. `@media` and `<style media>` for screen, print,
+  size, orientation and dark mode.
 - Conditional processing: `<switch>` with `requiredFeatures` /
   `requiredExtensions` / `systemLanguage`.
 - Text on a path: `<textPath>` (`startOffset`, `href`) and `<tref>`.

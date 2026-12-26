@@ -12,6 +12,7 @@ private const val OPENING_BRACKETS = "(["
 private const val CLOSING_BRACKETS = ")]"
 private const val NAME_PUNCTUATION = "-_"
 private const val CR_LF = "\r\n"
+private const val PRELUDE_ENDS = "{};"
 private const val DECLARATION_END = ";"
 private const val HTML_COMMENT_START = "<!--"
 private const val HTML_COMMENT_END = "-->"
@@ -22,7 +23,7 @@ internal const val QUOTES: String = "\"'"
 internal const val BLOCK_END: String = "}"
 
 /**
- * Reads a style text (a `style` attribute or a whole style sheet) piece by piece, without its comments.
+ * Reads a style text (a `style` attribute, a whole style sheet or one value) piece by piece, without its comments.
  *
  * A delimiter in quotes, in round or square brackets, in braces or after a backslash is text, so a data URI
  * stays in one piece. What is still open at the end of the text ends there; a quote outside brackets ends at
@@ -39,7 +40,8 @@ internal class CssScanner(
      * Whether a data URI before [pos] can have been cut by a delimiter of its own: it is not in quotes or
      * `url(...)`, or its string has no end or starts before it.
      */
-    private var isDataUriCut = false
+    internal var isDataUriCut: Boolean = false
+        private set
 
     /** Skip blanks and the `<!--` and `-->` around a sheet; whether there is more to read. */
     internal fun skipBlanks(): Boolean {
@@ -72,7 +74,12 @@ internal class CssScanner(
         var brackets = 0
         var braces = 0
         while (pos < text.length) {
-            when (val c = text[pos]) {
+            val c = text[pos]
+            isDataUriCut = isDataUriCut || (brackets == 0 && endsDataScheme(c))
+            if (brackets == 0 && braces == 0 && c in delimiters) {
+                return
+            }
+            when (c) {
                 '"', '\'' -> {
                     skipString(spansLines = brackets > 0)
                 }
@@ -93,11 +100,7 @@ internal class CssScanner(
                     brackets = maxOf(brackets - 1, 0)
                 }
 
-                ':', ';', ',', '{', '}' -> {
-                    isDataUriCut = isDataUriCut || (brackets == 0 && endsDataScheme(c))
-                    if (brackets == 0 && braces == 0 && c in delimiters) {
-                        return
-                    }
+                '{', '}' -> {
                     if (brackets == 0) {
                         braces = bracesAfter(c, braces)
                     }
@@ -189,6 +192,9 @@ private fun declarationOf(
 /**
  * [raw] without its comments. In quotes there are none. In `url(...)` CSS knows none either, but one that
  * ends before the closing parenthesis goes, so that it cannot hide a data URI from the messages.
+ *
+ * A comment between `@` and the block of an at-rule leaves a space, because it separates words there. In a
+ * selector a space would say something else.
  */
 private fun withoutComments(raw: String): String {
     if (COMMENT_START !in raw) {
@@ -201,12 +207,14 @@ private fun withoutComments(raw: String): String {
     var brackets = 0
     var urlEnd = 0
     var commentEnd = 0
+    var commentGap = ""
     while (pos < raw.length) {
         val c = raw[pos]
+        commentGap = commentGapAfter(c, commentGap)
         if (raw.startsWith(COMMENT_START, pos)) {
             commentEnd = endOfComment(raw, pos, commentEnd)
             if (pos >= urlEnd || commentEnd <= urlEnd) {
-                out.append(raw, copied, pos)
+                out.append(raw, copied, pos).append(commentGap)
                 copied = commentEnd
                 pos = commentEnd
             } else {
@@ -243,6 +251,17 @@ private fun withoutComments(raw: String): String {
     }
     return out.append(raw, copied, raw.length).toString()
 }
+
+/** What a comment after [c] leaves: a space from the `@` of an at-rule to its block, else what it left [before]. */
+private fun commentGapAfter(
+    c: Char,
+    before: String,
+): String =
+    when (c) {
+        '@' -> " "
+        in PRELUDE_ENDS -> ""
+        else -> before
+    }
 
 /** Where the comment that starts at [start] ends. [known] is the end of an earlier one: a long search is made once. */
 private fun endOfComment(
@@ -296,6 +315,9 @@ private fun endOfString(
     return text.length
 }
 
+/** Whether [c] can be in a name, such as that of a function or of an at-rule. */
+internal fun canBeInName(c: Char): Boolean = c.isLetterOrDigit() || c in NAME_PUNCTUATION
+
 /** Whether a `url(...)` without quotes, in which quotes are ordinary characters, has its opening parenthesis at [open]. */
 private fun opensUrl(
     text: String,
@@ -304,7 +326,7 @@ private fun opensUrl(
     val start = open - URL_FUNCTION.length
     val isUrl = text[open] == '(' && text.regionMatches(start, URL_FUNCTION, 0, URL_FUNCTION.length, ignoreCase = true)
     val before = text.getOrNull(start - 1)
-    if (!isUrl || (before != null && (before.isLetterOrDigit() || before in NAME_PUNCTUATION))) {
+    if (!isUrl || (before != null && canBeInName(before))) {
         return false
     }
     var pos = open + 1

@@ -16,7 +16,7 @@ class SingleIssueTest {
     fun `an unreadable value gives one issue at its element`() =
         runTest {
             val properties = "fill stroke-width clip-path mask marker marker-start filter opacity font-weight color".split(' ')
-            for (policy in CssPolicy.entries) {
+            for (policy in listOf(CssPolicy.None, CssPolicy.Inline)) {
                 for (property in properties) {
                     for (attribute in listOf("$property=\"oops\"", "style=\"$property:oops\"", "style=\"$property:nope(1)\"")) {
                         for (element in listOf("rect", "g", "text")) {

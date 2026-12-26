@@ -96,6 +96,9 @@ CSS is **on by default** (`CssPolicy.Inline`; opt out with `CssPolicy.None`).
 The cascade resolves **at parse time**: winning declarations merge into each
 node's resolved `Style` / `transform` / geometry; no selectors survive into
 `SvgDocument`. External CSS (`@import`, `<?xml-stylesheet?>`) is out of scope.
+**Media conditions** (`@media`, `<style media>`) are checked at the same time against
+a `MediaSituation` (`CssPolicy.Inline(media = …)`; default: screen, light, the size of
+the drawing); one that can't be checked skips its rules with a warning.
 
 ### Presentation-property descriptor table (`vektor-core/.../style/internal/domain/PresentationProps.kt`)
 
