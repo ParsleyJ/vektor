@@ -3,6 +3,8 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.Style
@@ -16,19 +18,29 @@ class MissingReferenceWarningTest {
     @Test
     fun aMissingReferenceIsReported() {
         for (entry in STYLES) {
-            assertEquals(listOf(messageFor(entry.key)), messagesOf(entry.value), entry.key)
+            assertEquals(listOf(messageFor(entry.key)), messagesOf(corner(entry.value)), entry.key)
         }
     }
 
-    private fun messagesOf(style: Style): List<String> {
+    @Test
+    fun aMarkerWithoutAPlaceIsNotReported() {
+        val line = Build.line(x1 = 0f, y1 = 0f, x2 = 9f, y2 = 9f, style = Style(markerMid = "x"))
+
+        assertEquals(emptyList(), messagesOf(line))
+    }
+
+    private fun messagesOf(shape: SvgNode): List<String> {
         val issues = mutableListOf<SvgIssue>()
-        val line = Build.line(x1 = 0f, y1 = 0f, x2 = 9f, y2 = 9f, style = style)
         // The rect has the id: the reference finds an element, but not one of the kind it needs.
-        val doc = svgDocOf(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "x"), Build.g(children = persistentListOf(line)))
+        val doc = svgDocOf(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "x"), Build.g(children = persistentListOf(shape)))
         VektorPipeline.renderTree(doc, onIssue = { issue -> issues += issue })
         return issues.map { issue -> issue.message }
     }
 }
+
+/** Two lines that meet, so there is a place for each of the three markers. */
+private fun corner(style: Style): SvgNode =
+    Build.polyline(points = persistentListOf(Point(0f, 0f), Point(9f, 0f), Point(9f, 9f)), style = style)
 
 private fun messageFor(property: String): String = "$property reference url(#x) could not be resolved; element renders without it"
 
