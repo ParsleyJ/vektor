@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -43,6 +45,25 @@ class SvgImageDecodingTest {
             g > 200 && r < 60,
             "the embedded SVG's lime rect must paint the image slot; got argb=${centre.toUInt().toString(16)}; issues=$issues",
         )
+    }
+
+    @Test
+    fun `the size of an svg picture in em is measured with its own font size`() {
+        // 40 by 40 units with the font size of 20, whose right edge is lime.
+        val picture =
+            """<svg width="2em" height="2em" font-size="20"><rect x="34" width="6" height="40" fill="lime"/></svg>"""
+        val outer = """<svg viewBox="0 0 40 40"><image width="40" height="40" href="picture.svg"/></svg>"""
+        val bitmap =
+            runBlocking {
+                VektorRasterizer
+                    .rasterize(
+                        VektorParser.parse(outer).doc,
+                        IntSize(40, 40),
+                        assetResolver = AssetResolver { picture.encodeToByteArray() },
+                    ).bitmap
+            }
+
+        assertEquals(Color.Green, bitmap.toPixelMap()[37, 20])
     }
 
     @Test

@@ -166,12 +166,18 @@ internal class ParseContext(
     /** The font sizes of the element at the cursor. */
     private val fontSizes =
         FontSizes(
-            ofElement = { fontSizeOf(openElements.currentContext, rulesToTake()) },
-            ofParent = { openElements.currentContext.parent?.let { fontSizeOf(it, rulesToTake()) } ?: DEFAULT_FONT_SIZE },
+            ofElement = { fontSizeOf(openElements.currentContext, sizingRulesToTake()) },
+            ofParent = { openElements.currentContext.parent?.let { fontSizeOf(it, sizingRulesToTake()) } ?: DEFAULT_FONT_SIZE },
         )
 
     /** The fewest rules that were known when an element that is no node of the tree took its own. */
     private var fewestRulesUsed = Int.MAX_VALUE
+
+    /** The rules that set a font size, of all that are known. */
+    private val sizingRules: MutableList<CssRule> = allRules.orEmpty().filterTo(mutableListOf()) { rule -> rule.setsFontSize }
+
+    /** The fewest [sizingRules] that were known when a length was measured with a font size. */
+    private var fewestSizingRulesUsed = Int.MAX_VALUE
 
     /**
      * Rules captured from all inline `<style>` blocks in source order.
@@ -232,6 +238,9 @@ internal class ParseContext(
     /** Append the rules from an inline style block in source order. */
     internal fun recordCssRules(rules: List<CssRule>) {
         capturedCssRules.addAll(rules)
+        if (allRules == null) {
+            rules.filterTo(sizingRules) { rule -> rule.setsFontSize }
+        }
     }
 
     /** Record the authored data attributes for a parsed node. */
@@ -243,16 +252,21 @@ internal class ParseContext(
     }
 
     /**
-     * Whether a style sheet follows an element that is no node of the tree and so took its rules without
-     * those of that sheet. The file must then be read again, [with all rules][withAllRules].
+     * Whether a style sheet follows an element that needed its rules while it was read: one that is no node
+     * of the tree, or one with a length in `em` or `ex` when the sheet sets font sizes. The file must then be
+     * read again, [with all rules][withAllRules].
      */
-    internal fun missedRules(): Boolean = allRules == null && fewestRulesUsed < capturedCssRules.size
+    internal fun missedRules(): Boolean =
+        allRules == null && (fewestRulesUsed < capturedCssRules.size || fewestSizingRulesUsed < sizingRules.size)
 
     /** The rules known now, for an element that takes them while it is read. */
     internal fun rulesToTake(): List<CssRule> {
         fewestRulesUsed = minOf(fewestRulesUsed, capturedCssRules.size)
         return allRules ?: capturedCssRules
     }
+
+    /** The [length] of an attribute of the current element, in user units if it is one of `em` or `ex`. */
+    internal fun measuredWithFont(length: Length): Length? = length.measuredWith(fontSizes)
 
     /** A context to read the same file again, in which the rules collected here are known from the start. */
     internal fun withAllRules(): ParseContext = ParseContext(xml, strict, unknown, css, systemLanguages, cssRules)
@@ -912,6 +926,12 @@ internal class ParseContext(
             nodes.forEach { recordDataAttrs(it.nodeId, data) }
         }
         return nodes
+    }
+
+    /** The rules known now that set a font size, for a length that is measured while its element is read. */
+    private fun sizingRulesToTake(): List<CssRule> {
+        fewestSizingRulesUsed = minOf(fewestSizingRulesUsed, sizingRules.size)
+        return sizingRules
     }
 
     private fun openElement() {

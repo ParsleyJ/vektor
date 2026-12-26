@@ -145,8 +145,8 @@ private fun buildNestedSvgWrapper(
 }
 
 /**
- * The [length] in user units; `null` for a percentage, which here is always one without a viewport to
- * measure it with.
+ * The [length], already measured with the font size, in user units; `null` for a percentage, which here is
+ * always one without a viewport to measure it with.
  */
 private fun inUserUnits(length: Length?): Float? =
     if (length == null || length.unit == LengthUnit.PERCENT) {
@@ -170,10 +170,10 @@ internal fun parseSvg(ctx: ParseContext): SvgSvg {
     // to keep warning ordering unchanged.
     val viewBox = readViewBoxAttr(ctx)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
-    // `em` stays in the model: where the document is shown, it can follow the text around it.
+    // `em` stays in the model, as it was written; only its viewport is measured here.
     val width = ctx.readAttr("width", ::parseSvgLength)
     val height = ctx.readAttr("height", ::parseSvgLength)
-    val rootViewport = rootViewportSize(viewBox, width, height)
+    val rootViewport = rootViewportSize(viewBox, width?.let(ctx::measuredWithFont), height?.let(ctx::measuredWithFont))
     rootViewport?.let(ctx::pushViewport)
     val svg =
         ctx.parseContainer(SVG_ELEMENT) { children, common ->

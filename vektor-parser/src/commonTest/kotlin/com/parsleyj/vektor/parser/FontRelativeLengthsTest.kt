@@ -3,9 +3,11 @@ package com.parsleyj.vektor.parser
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.model.SvgRect
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** `em`, `ex` and percentages of the font size: whose font size they are measured with. */
 class FontRelativeLengthsTest {
@@ -98,6 +100,19 @@ class FontRelativeLengthsTest {
             val root = VektorParser.parse("""<svg width="1em" height="2ex" font-size="20"/>""").doc.root
 
             assertEquals(listOf(Length(1f, LengthUnit.EM), Length(2f, LengthUnit.EX)), listOf(root.width, root.height))
+        }
+
+    @Test
+    fun `percentages measure a font-relative document size with the font size of the root`() =
+        runTest {
+            val sizes = listOf("""font-size="20"""", """style="font-size:20px"""", """class="late"""")
+
+            for (size in sizes) {
+                val content = """<rect x="50%" width="9" height="9"/><style>.late{font-size:20px}</style>"""
+                val root = VektorParser.parse("""<svg width="10em" height="5em" $size>$content</svg>""").doc.root
+
+                assertEquals(100f, assertIs<SvgRect>(root.children.first()).x, size)
+            }
         }
 }
 

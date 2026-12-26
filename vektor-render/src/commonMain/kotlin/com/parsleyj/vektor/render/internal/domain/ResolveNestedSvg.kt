@@ -96,10 +96,7 @@ private fun rasterDimension(
 }
 
 /** Whether both root `width` and `height` of [doc] are absolute lengths. */
-private fun hasIntrinsicSize(doc: SvgDocument): Boolean {
-    val ctxLen = LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE_PX)
-    return absoluteOrNull(doc.root.width)?.resolve(ctxLen) != null && absoluteOrNull(doc.root.height)?.resolve(ctxLen) != null
-}
+private fun hasIntrinsicSize(doc: SvgDocument): Boolean = absoluteOrNull(doc.root.width) != null && absoluteOrNull(doc.root.height) != null
 
 /** Shortest payload whose leading bytes are checked for a binary signature. */
 private const val MIN_SNIFF_LENGTH: Int = 4
@@ -178,7 +175,7 @@ private fun absoluteOrNull(length: Length?): Length? =
  */
 private fun intrinsicSizeOf(doc: SvgDocument): Size {
     val root = doc.root
-    val ctx = LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE_PX)
+    val ctx = LengthContext(viewportRefLength = 0f, fontSize = root.style.fontSize ?: DEFAULT_FONT_SIZE_PX)
     val w = absoluteOrNull(root.width)?.resolve(ctx)
     val h = absoluteOrNull(root.height)?.resolve(ctx)
     if (w != null && h != null) {
