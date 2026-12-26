@@ -260,15 +260,18 @@ class MarkerGroupProjectionTest {
     }
 
     @Test
-    fun `a slot on top of a group finds no group in a marked shape`() {
-        for (style in listOf(markedStyle, markedStyle.copy(markerEnd = null))) {
-            val doc = markedDoc(style = style)
+    fun `a slot on top of a marked shape lands above all of its parts`() {
+        val masked = Style(mask = MaskValue.Ref("m")).over(markedStyle)
+        for (style in listOf(markedStyle, markedStyle.copy(markerEnd = null), masked)) {
+            val doc = markedDoc(style = style, transform = Affine.translate(5f, 0f))
             val slot = NodeId.mint()
 
             val spliced = render(doc).spliceSlots(listOf(slotAt(slot, SpliceAnchor.TopOf(doc.id(EDITED_ID)))))
 
-            assertEquals(listOf(slot), spliced.missingAnchors, "marker-end ${style.markerEnd}")
-            assertEquals(render(doc).withoutIds(), spliced.tree.withoutIds())
+            val siblings = groupContainer(spliced.tree).children
+            assertEquals(listOf(doc.id(EDITED_ID), slot), siblings.map { node -> node.nodeId }, "$style")
+            assertEquals(groupContainer(render(doc)).children.withoutIds(), siblings.dropLast(1).withoutIds())
+            assertEquals(Affine.identity(), spliced.frames[slot])
         }
     }
 

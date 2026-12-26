@@ -37,7 +37,9 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SpliceAnchor
 import com.parsleyj.vektor.core.projection.SplicedTree
+import com.parsleyj.vektor.core.projection.anyNode
 import com.parsleyj.vektor.core.projection.spliceSlots
+import com.parsleyj.vektor.core.projection.walk
 import com.parsleyj.vektor.render.SlotPainter
 import kotlin.math.PI
 import kotlin.math.abs
@@ -52,9 +54,15 @@ private const val SLOT_SKEW_EPSILON = 1e-4f
 
 /** How a diagnostic names a placement target. */
 private const val ELEMENT_LABEL = "element id"
-private const val GROUP_LABEL = "group id"
+private const val ANONYMOUS_LABEL = "an element without an id"
 private const val SLOT_LABEL = "slot"
 private const val DOCUMENT_TOP_LABEL = "the document top"
+
+/**
+ * How small the determinant of a transform without an inverse is, next to the products it is the
+ * difference of. Mirrors what `spliceSlots` leaves without a frame.
+ */
+private const val COLLAPSED_DETERMINANT_RATIO = 1e-6f
 
 /** Smallest slot content size in pixels: a box under a pixel wide still lays out one. */
 private const val MIN_SLOT_PX = 1
@@ -207,7 +215,8 @@ internal fun SlotHost(
         val placed = measureSlots(measurables, entries, frame, viewState.viewTransform * fit, state.hitShapes)
         val tapBoxes = measureTaps(measurables, frame)
         if (isDocumentCurrent) {
-            reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer }, isLoaded)
+            val slots = MeasuredSlots(declared, anchors, placedLayers = placed.mapTo(HashSet()) { box -> box.layer })
+            reporter.report(slots, frame, document, isLoaded)
         }
         layout(constraints.minWidth, constraints.minHeight) {
             for (slot in placed) {
@@ -233,13 +242,24 @@ internal fun publishedFrame(
     }
 
 /**
+ * The slots [declared] in one measure: [anchors], parallel to them, has `null` for a placement that
+ * names no element, and [placedLayers] are the recordings of those that got a place.
+ */
+internal class MeasuredSlots(
+    internal val declared: List<SlotEntry>,
+    internal val anchors: List<SpliceAnchor?>,
+    internal val placedLayers: Set<GraphicsLayer>,
+)
+
+/**
  * Reports slot problems through [onIssue], each at most once per slot while it stays declared:
  * a placement naming no element, an anchor missing from the canvas tree, an anchor inside an
- * element another slot replaces, a missing geometry on a placement with no default box, a clip
- * that cannot be lifted off an unclipped slot, and a skewed frame (the slot's input and
- * semantics drop the skew). A slot that stops being declared is forgotten, so a problem that
- * returns is reported again. A missing anchor is reported only once the pictures of the document
- * are loaded: it can be an image that is not in the tree until then.
+ * element another slot replaces, an anchor under a transform without an inverse, a missing
+ * geometry on a placement with no default box, a clip that cannot be lifted off an unclipped
+ * slot, and a skewed frame (the slot's input and semantics drop the skew). A slot that stops
+ * being declared is forgotten, so a problem that returns is reported again. A missing anchor is
+ * reported only once the pictures of the document are loaded: it can be an image that is not in
+ * the tree until then.
  */
 internal class SlotIssueReporter(
     private val onIssue: (SvgIssue) -> Unit,
@@ -247,12 +267,12 @@ internal class SlotIssueReporter(
     private val reported: MutableSet<SlotProblem> = LinkedHashSet()
 
     internal fun report(
-        declared: List<SlotEntry>,
-        anchors: List<SpliceAnchor?>,
+        slots: MeasuredSlots,
         frame: SlotFrame,
-        placedLayers: Set<GraphicsLayer>,
+        document: SvgDocument,
         isLoaded: Boolean,
     ) {
+        val declared = slots.declared
         val markers = declared.mapTo(HashSet()) { entry -> entry.markerId }
         reported.retainAll { problem -> problem.markerId in markers }
         for (index in declared.indices) {
@@ -260,29 +280,33 @@ internal class SlotIssueReporter(
             val marker = entry.markerId
             val frameCtm = frame.spliced.frames[marker]
             val target = describe(entry.placement)
-            if (anchors[index] == null) {
+            if (slots.anchors[index] == null) {
                 warn(
                     SlotProblem(marker, SlotProblemKind.UnknownElement),
                     SvgIssue(Severity.Warning, "slot '${entry.key}' names $target, which does not exist; it places nothing", null),
                 )
             } else if (marker in frame.spliced.consumedAnchors) {
-                warnConsumed(index, declared, anchors, frame.spliced.consumedAnchors.getValue(marker))
-            } else if (isLoaded && marker in frame.spliced.missingAnchors) {
-                warn(
-                    SlotProblem(marker, SlotProblemKind.MissingAnchor),
-                    SvgIssue(
-                        Severity.Warning,
-                        "slot '${entry.key}' names $target, which is not in the painted tree; it places nothing",
-                        null,
-                    ),
-                )
-            } else if (frameCtm != null && entry.layer !in placedLayers) {
+                warnConsumed(index, slots, frame.spliced.consumedAnchors.getValue(marker))
+            } else if (marker in frame.spliced.missingAnchors) {
+                if (isLoaded) {
+                    warn(
+                        SlotProblem(marker, SlotProblemKind.MissingAnchor),
+                        SvgIssue(
+                            Severity.Warning,
+                            "slot '${entry.key}' names $target, which is not in the painted tree; it places nothing",
+                            null,
+                        ),
+                    )
+                }
+            } else if (frameCtm == null) {
+                warnCollapsed(entry, frame, document)
+            } else if (entry.layer !in slots.placedLayers) {
                 warn(
                     SlotProblem(marker, SlotProblemKind.MissingGeometry),
                     SvgIssue(Severity.Warning, "slot '${entry.key}' has no geometry and no default box for $target; it is hidden", null),
                 )
             }
-            if (marker in frame.spliced.unliftableClips) {
+            if (frameCtm != null && marker in frame.spliced.unliftableClips) {
                 warn(
                     SlotProblem(marker, SlotProblemKind.UnliftableClip),
                     SvgIssue(
@@ -308,16 +332,17 @@ internal class SlotIssueReporter(
     }
 
     /**
-     * Warns that the anchor of the slot at [index] in [declared] is element [replacedId] or inside
-     * it, naming the declared slots that replace it. [anchors] is parallel to [declared]. Runs on
-     * every measure, so it does nothing once the problem is reported.
+     * Warns that the anchor of the slot at [index] in [slots] is element [replacedId] or inside
+     * it, naming the declared slots that replace it. Runs on every measure, so it does
+     * nothing once the problem is reported.
      */
     private fun warnConsumed(
         index: Int,
-        declared: List<SlotEntry>,
-        anchors: List<SpliceAnchor?>,
+        slots: MeasuredSlots,
         replacedId: NodeId,
     ) {
+        val declared = slots.declared
+        val anchors = slots.anchors
         val entry = declared[index]
         val problem = SlotProblem(entry.markerId, SlotProblemKind.ConsumedAnchor)
         if (problem in reported) {
@@ -352,6 +377,42 @@ internal class SlotIssueReporter(
         }
     }
 
+    /**
+     * Warns that the slot of [entry] is under a transform without an inverse, naming the outermost
+     * element of [document] inside which that is so. Like [warnConsumed], it runs on every measure.
+     */
+    private fun warnCollapsed(
+        entry: SlotEntry,
+        frame: SlotFrame,
+        document: SvgDocument,
+    ) {
+        val problem = SlotProblem(entry.markerId, SlotProblemKind.Collapsed)
+        if (problem in reported) {
+            return
+        }
+        val collapsed: List<Renderable> =
+            buildList {
+                frame.spliced.tree.walk(Affine.identity()) { node, ctm ->
+                    if (ctm.isCollapsed) {
+                        add(node)
+                    }
+                }
+            }
+        // The walk meets an element before what is inside it, so the first one is the outermost.
+        val outermost = collapsed.firstOrNull { node -> listOf(node).anyNode { inner -> inner.nodeId == entry.markerId } }
+        val elementId = outermost?.let { node -> document.findById(node.nodeId) }?.id
+        val element: String = elementId?.let { id -> "$ELEMENT_LABEL '$id'" } ?: ANONYMOUS_LABEL
+        warn(
+            problem,
+            SvgIssue(
+                Severity.Warning,
+                "slot '${entry.key}' names ${describe(entry.placement)}, but inside $element the transform has no inverse; " +
+                    "it places nothing",
+                null,
+            ),
+        )
+    }
+
     private fun warn(
         problem: SlotProblem,
         issue: SvgIssue,
@@ -381,6 +442,9 @@ private enum class SlotProblemKind {
      */
     ConsumedAnchor,
 
+    /** The anchor element is under a transform without an inverse. */
+    Collapsed,
+
     /** The placement has no default box and the slot gives no geometry. */
     MissingGeometry,
 
@@ -391,15 +455,12 @@ private enum class SlotProblemKind {
     UnliftableClip,
 }
 
+/** Whether this transform flattens the plane to a line or a point. */
+private val Affine.isCollapsed: Boolean
+    get() = abs(a * d - b * c) <= COLLAPSED_DETERMINANT_RATIO * (abs(a * d) + abs(b * c))
+
 /** What [placement] names, for a diagnostic. */
-private fun describe(placement: SlotPlacement): String =
-    when (placement) {
-        is SlotPlacement.Element -> "$ELEMENT_LABEL '${placement.id}'"
-        is SlotPlacement.Below -> "$ELEMENT_LABEL '${placement.id}'"
-        is SlotPlacement.Above -> "$ELEMENT_LABEL '${placement.id}'"
-        is SlotPlacement.TopOfGroup -> "$GROUP_LABEL '${placement.id}'"
-        SlotPlacement.Top -> DOCUMENT_TOP_LABEL
-    }
+private fun describe(placement: SlotPlacement): String = anchorId(placement)?.let { id -> "$ELEMENT_LABEL '$id'" } ?: DOCUMENT_TOP_LABEL
 
 /**
  * A slot's on-screen layout. The content is [widthPx] × [heightPx] pixels; the recording
@@ -516,7 +577,7 @@ internal class SlotPose(
 
 /**
  * The pose of [entry] in [spliced] under [templateToScreen], or `null` when the slot has no
- * marker or no box. Reads the slot's geometry, so callers see its current state.
+ * frame or no box. Reads the slot's geometry, so callers see its current state.
  */
 internal fun slotPose(
     entry: SlotEntry,
