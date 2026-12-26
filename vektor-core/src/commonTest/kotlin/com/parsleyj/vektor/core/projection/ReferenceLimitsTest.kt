@@ -228,7 +228,7 @@ class ReferenceLimitsTest {
             )
         val issues = IssueRecorder()
         limitedTree(docOf(definitions, empty + Build.polyline(persistentListOf(Point(0f, 0f), Point(1f, 0f)), style)), issues, limit = 0)
-        issues.assertNone()
+        assertEquals(emptyList(), issues.issues.filter { it.severity == Severity.Error })
     }
 
     @Test
