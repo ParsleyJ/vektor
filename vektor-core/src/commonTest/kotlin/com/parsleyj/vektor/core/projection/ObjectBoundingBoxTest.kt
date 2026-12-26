@@ -107,6 +107,15 @@ class ObjectBoundingBoxTest {
         }
     }
 
+    @Test
+    fun `a filter without primitives leaves a straight line drawn and gives no warning`() {
+        val issues = mutableListOf<SvgIssue>()
+
+        drawn(Build.g(Build.line(0f, 10f, 100f, 10f, style = Style(filter = FilterValue.Ref("empty")))), onIssue = { issue -> issues += issue })
+
+        assertTrue(issues.isEmpty(), issues.toString())
+    }
+
     /** The group that [node] is drawn as, next to a filter "f", a mask "m" and a clip path "c" in their default units. */
     private fun drawn(
         node: SvgNode,
@@ -115,6 +124,7 @@ class ObjectBoundingBoxTest {
         val definitions =
             persistentListOf(
                 Build.filter(id = "f", primitives = BLUR),
+                Build.filter(id = "empty", primitives = persistentListOf()),
                 Build.mask(persistentListOf(Build.rect(0f, 0f, 200f, 200f)), id = "m"),
                 Build.clipPath(persistentListOf(Build.rect(0f, 0f, 1f, 1f)), id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX),
                 node,

@@ -135,7 +135,6 @@ internal object FilterProjection {
                     val viewport =
                         doc.viewportAround(svgFilter.nodeId)?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: subjectBounds
                     val region = resolveFilterRegion(svgFilter, subjectBounds, viewport)
-                    reportEmptyRegion(filter.id, region, subjectBounds, onIssue)
                     buildGraph(
                         svgFilter.primitives,
                         onIssue,
@@ -147,7 +146,7 @@ internal object FilterProjection {
                         ),
                         scope,
                         linearRgb = svgFilter.colorInterpolationLinear,
-                    )
+                    )?.also { reportEmptyRegion(filter.id, region, subjectBounds, onIssue) }
                 }
             }
 
@@ -175,7 +174,9 @@ internal object FilterProjection {
      * The bounds of an element with [bounds] once [graph] has filtered it, for
      * [Container.bounds] and the layer the renderer draws the filter in.
      *
-     * For a `<filter>` that is its region. A list of CSS filter functions has
+     * For a `<filter>` that is its region. It cuts the source as well, so a
+     * primitive reads nothing from outside: the reference pictures show that,
+     * while Chrome lets an `feOffset` move the source in. A list of CSS filter functions has
      * no region: [bounds] grow by the **sum** of every node's [spreadPadding], a
      * conservative superset of any input chain (a chained blur-then-offset
      * needs both pads; parallel branches need at most the larger).

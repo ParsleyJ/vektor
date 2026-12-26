@@ -70,6 +70,10 @@ internal object EffectWrapping {
             return raw
         }
         val resolved = style.resolved()
+        val needsNoGroup = resolved.mixBlendMode == BlendMode.Normal || raw.hasBlendMode
+        if (needsNoGroup && style.filter == null && style.mask == null) {
+            return raw
+        }
         val referenceBounds = raw.objectBoundingBox() ?: raw.localBounds
         val effect = FilterProjection.project(scope, style.filter, subjectBounds = referenceBounds)
         val mask =
@@ -78,7 +82,7 @@ internal object EffectWrapping {
                 MaskProjection.MaskResolution.Hidden -> return null
                 is MaskProjection.MaskResolution.Masked -> resolution.spec
             }
-        if (effect == null && mask == null && (resolved.mixBlendMode == BlendMode.Normal || raw.hasBlendMode)) {
+        if (effect == null && mask == null && needsNoGroup) {
             return raw
         }
         val group = raw.asGroup(resolved.mixBlendMode)
