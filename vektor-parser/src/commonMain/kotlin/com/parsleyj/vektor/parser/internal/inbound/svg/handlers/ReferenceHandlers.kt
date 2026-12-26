@@ -6,7 +6,6 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 
 // Reference handlers (split from ElementHandlers.kt): the leaves that
 // point at something else — `<use>` (a document fragment) and `<image>` (an
@@ -26,10 +25,10 @@ internal fun parseUse(
     name: String,
 ): SvgUse? {
     val rawHref = ctx.readHrefAttr()
-    val x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f
-    val y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f
-    val width = ctx.readAttr("width", ::parseSvgFloat)
-    val height = ctx.readAttr("height", ::parseSvgFloat)
+    val x = ctx.readCoordAttr("x", ViewportAxis.HORIZONTAL) ?: 0f
+    val y = ctx.readCoordAttr("y", ViewportAxis.VERTICAL) ?: 0f
+    val width = ctx.readCoordAttr("width", ViewportAxis.HORIZONTAL)
+    val height = ctx.readCoordAttr("height", ViewportAxis.VERTICAL)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {
         ctx.skipToMatchingEnd(name)
@@ -72,10 +71,10 @@ internal fun parseImage(
     name: String,
 ): SvgImage? {
     val rawHref = ctx.readHrefAttr()
-    val x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f
-    val y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f
-    val width = ctx.readAttr("width", ::parseSvgFloat)
-    val height = ctx.readAttr("height", ::parseSvgFloat)
+    val x = ctx.readCoordAttr("x", ViewportAxis.HORIZONTAL) ?: 0f
+    val y = ctx.readCoordAttr("y", ViewportAxis.VERTICAL) ?: 0f
+    val width = ctx.readCoordAttr("width", ViewportAxis.HORIZONTAL)
+    val height = ctx.readCoordAttr("height", ViewportAxis.VERTICAL)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {

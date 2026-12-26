@@ -15,8 +15,12 @@ import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
+import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.MaskSpec
+import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.Isolation
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import com.parsleyj.vektor.core.style.internal.domain.resolved
@@ -61,9 +65,8 @@ internal object ContainerProjection {
         children: List<Renderable>,
         scope: ProjectionScope,
     ): Container? {
-        val childBounds = unionMappedBounds(children)
         val resolved = node.style.resolved()
-        val layers = resolveLayers(node, childBounds, resolved.fontSize, scope) ?: return null
+        val layers = resolveLayers(node, children, resolved.fontSize, scope) ?: return null
         val svgViewBox = viewportRectOf(node)
         return Container(
             nodeId = node.nodeId,
@@ -130,8 +133,10 @@ private class ContainerLayers(
 
 /**
  * Resolve [node]'s `filter`, `clip-path` and `mask` references against the
- * union child bounds [childBounds], with [fontSize] as the font-relative
- * length reference for the clip and mask reference boxes.
+ * union bounds of its projected [children], with [fontSize] as the
+ * font-relative length reference for the clip and mask reference boxes.
+ * Markers are drawn, so they count for the reported bounds, but they are not
+ * geometry, so bounding-box units leave them out.
  *
  * Returns `null` when either clip or mask resolves to fully-empty coverage
  * ([ClipProjection.ClipResolution.Hidden] /
@@ -144,15 +149,25 @@ private class ContainerLayers(
  */
 private fun resolveLayers(
     node: SvgContainer,
-    childBounds: Rect,
+    children: List<Renderable>,
     fontSize: Float,
     scope: ProjectionScope,
 ): ContainerLayers? {
+    val childBounds = unionMappedBounds(children)
+    if (node.style.filter == null && node.style.clipPath == null && node.style.mask == null) {
+        return ContainerLayers(bounds = childBounds, clip = null, effect = null, mask = null)
+    }
+    val referenceBounds =
+        if (children.any { child -> child.holdsMarkers() }) {
+            unionMappedBounds(children.map { child -> child.withoutMarkers() })
+        } else {
+            childBounds
+        }
     val effect =
         FilterProjection.project(
             scope,
             node.style.filter,
-            subjectBounds = childBounds,
+            subjectBounds = referenceBounds,
         )
     val clipDefinition =
         when (
@@ -160,7 +175,7 @@ private fun resolveLayers(
                 ClipProjection.project(
                     scope,
                     node.style.clipPath,
-                    childBounds,
+                    referenceBounds,
                     fontSize = fontSize,
                 )
         ) {
@@ -174,7 +189,7 @@ private fun resolveLayers(
                 MaskProjection.project(
                     scope,
                     node.style.mask,
-                    childBounds,
+                    referenceBounds,
                     fontSize = fontSize,
                 )
         ) {
@@ -224,12 +239,61 @@ private fun viewportRectOf(node: SvgContainer): Rect? =
  * geometry bounds in its local space. An empty (or entirely empty-bounded)
  * child list unions to a zero rect at the origin.
  */
-private fun unionMappedBounds(children: List<Renderable>): Rect =
+internal fun unionMappedBounds(children: List<Renderable>): Rect =
     children
         .map { it.ctm.apply(it.localBounds) }
         .filterNot { it.isEmpty }
         .reduceOrNull(Rect::union)
         ?: Rect(0f, 0f, 0f, 0f)
+
+/**
+ * The children that make up this node's geometry. In the group of a shape and
+ * its markers those are the parts of the shape, which carry the group's own node
+ * id; everywhere else, all children.
+ */
+internal val Container.geometryChildren: List<Renderable>
+    get() = children.filter { child -> child.nodeId == nodeId }.ifEmpty { children }
+
+/** Whether this is the group of a shape and its markers, which holds the shape itself under its own node id. */
+internal val Container.isMarkedShape: Boolean
+    get() = children.size > 1 && children.any { child -> child.nodeId == nodeId }
+
+/** Whether a shape in this subtree draws markers. */
+private fun Renderable.holdsMarkers(): Boolean =
+    when (this) {
+        is Container -> isMarkedShape || children.any { child -> child.holdsMarkers() }
+
+        is PathLike,
+        is ImageLike,
+        is TextLike,
+        is SlotMarker,
+        -> false
+    }
+
+/** This subtree without the markers of its shapes, and with the bounds that leaves; the same instance when there are none. */
+private fun Renderable.withoutMarkers(): Renderable =
+    when (this) {
+        is Container -> {
+            val remaining = geometryChildren.map { child -> child.withoutMarkers() }
+            if (remaining == children) {
+                this
+            } else {
+                val bounds = unionMappedBounds(remaining)
+                copy(
+                    children = remaining.toPersistentList(),
+                    bounds = effect?.let { graph -> FilterProjection.outsetBounds(bounds, graph) } ?: bounds,
+                )
+            }
+        }
+
+        is PathLike,
+        is ImageLike,
+        is TextLike,
+        is SlotMarker,
+        -> {
+            this
+        }
+    }
 
 /**
  * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`

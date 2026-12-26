@@ -26,10 +26,10 @@ internal fun parseSvgViewBox(raw: String): Rect? {
     if (parts.size != VIEW_BOX_COMPONENT_COUNT) {
         return null
     }
-    val x = parts[0].toFloatOrNull() ?: return null
-    val y = parts[1].toFloatOrNull() ?: return null
-    val w = parts[2].toFloatOrNull() ?: return null
-    val h = parts[VIEW_BOX_HEIGHT_INDEX].toFloatOrNull() ?: return null
+    val x = parseSvgFloat(parts[0]) ?: return null
+    val y = parseSvgFloat(parts[1]) ?: return null
+    val w = parseSvgFloat(parts[2]) ?: return null
+    val h = parseSvgFloat(parts[VIEW_BOX_HEIGHT_INDEX]) ?: return null
     return Rect(x, y, w, h)
 }
 
@@ -123,24 +123,23 @@ internal data class PointsParse(
 )
 
 /**
- * Parse the `points` attribute of `<polygon>`/`<polyline>`:
- * coordinates separated by whitespace and/or commas, paired in order.
+ * Parse the `points` attribute of `<polygon>`/`<polyline>`: coordinates
+ * separated by whitespace and/or commas or packed (`40-0`), paired in order.
  */
 internal fun parseSvgPoints(raw: String): PointsParse {
-    val tokens = raw.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
-    val coords = mutableListOf<Float>()
-    var complete = true
-    for (token in tokens) {
-        val value = token.toFloatOrNull()
-        if (value == null) {
-            complete = false
-            break
+    val scanner = SvgNumberScanner(raw.trim())
+    val points = mutableListOf<Point>()
+    scanner.skipListSeparators()
+    while (!scanner.atEnd) {
+        val x = scanner.readNumber()
+        scanner.skipListSeparators()
+        val y = scanner.readNumber()
+        // Junk glued to `y` makes the whole pair unreadable.
+        if (x == null || y == null || !scanner.atNumberBoundary) {
+            return PointsParse(points, complete = false)
         }
-        coords.add(value)
+        points.add(Point(x, y))
+        scanner.skipListSeparators()
     }
-    if (complete && coords.size % 2 != 0) {
-        complete = false
-    }
-    val points = List(coords.size / 2) { i -> Point(coords[2 * i], coords[2 * i + 1]) }
-    return PointsParse(points, complete)
+    return PointsParse(points, complete = true)
 }

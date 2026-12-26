@@ -135,6 +135,23 @@ class ColorTest {
     }
 
     @Test
+    fun `parse - forms that are not CSS numbers leave the color unreadable`() {
+        for (value in listOf("NaN", "Infinity", "-Infinity", "1e999", "1e39", "1f", "1d", "0x10", "0x1.8p2")) {
+            for (color in listOf("rgb($value,0,0)", "rgb(0%,$value%,0%)", "rgba(0,0,0,$value)", "rgba(0,0,0,$value%)")) {
+                assertNull(Color.parse(color), color)
+            }
+            for (hue in listOf(value, "${value}deg", "${value}rad", "${value}turn")) {
+                assertNull(Color.parse("hsl($hue,100%,50%)"), hue)
+            }
+            assertNull(Color.parse("hsl(0,$value%,50%)"), value)
+            assertNull(Color.parse("hsl(0,100%,$value%)"), value)
+        }
+        assertNull(Color.parse("hsl(1e38turn,100%,50%)"))
+        assertNull(Color.parse("hsl(3e38rad,100%,50%)"))
+        assertResolvedClose(Color.Resolved(1f, 0f, 0f, 0.5f), Color.parse("rgba(+2.55E2, 0, -0, .5)"))
+    }
+
+    @Test
     fun `parse - named red`() {
         assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("red"))
     }
