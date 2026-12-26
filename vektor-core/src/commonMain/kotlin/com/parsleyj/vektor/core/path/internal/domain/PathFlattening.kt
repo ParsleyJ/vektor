@@ -57,6 +57,9 @@ internal class FlattenedPath {
     private var firstMoveY = 0f
     private var hasMove = false
 
+    /** The length of all chords; asked for only when the last one is in. */
+    internal val total: Float by lazy(LazyThreadSafetyMode.PUBLICATION) { sumOfLengths() }
+
     internal fun recordFirstMove(
         x: Float,
         y: Float,
@@ -78,20 +81,6 @@ internal class FlattenedPath {
         chords.add(y0)
         chords.add(x1)
         chords.add(y1)
-    }
-
-    internal fun total(): Float {
-        var sum = 0f
-        var i = 0
-        while (i < chords.size) {
-            val x0 = chords[i]
-            val y0 = chords[i + 1]
-            val x1 = chords[i + 2]
-            val y1 = chords[i + CHORD_END_Y_OFFSET]
-            sum += hypot(x1 - x0, y1 - y0)
-            i += FLOATS_PER_CHORD
-        }
-        return sum
     }
 
     /**
@@ -205,6 +194,20 @@ internal class FlattenedPath {
 
     /** The accumulated [chords] as a read-only list. */
     internal fun packedChords(): List<Float> = chords
+
+    private fun sumOfLengths(): Float {
+        var sum = 0f
+        var i = 0
+        while (i < chords.size) {
+            val x0 = chords[i]
+            val y0 = chords[i + 1]
+            val x1 = chords[i + 2]
+            val y1 = chords[i + CHORD_END_Y_OFFSET]
+            sum += hypot(x1 - x0, y1 - y0)
+            i += FLOATS_PER_CHORD
+        }
+        return sum
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
