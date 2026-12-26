@@ -37,6 +37,8 @@ internal actual fun lineTop(selection: Rect): Float = selection.top
 // negative line gap has no effect on a line with letters.
 internal actual fun halfLineGap(emptyText: () -> TextLayoutResult): Float = emptyText().getCursorRect(0).top.coerceAtLeast(0f)
 
+internal actual val isSpacingCutAtLineEnds: Boolean = false
+
 // Compose hints more on macOS, iOS and Windows. In a browser on those systems that rounds every
 // glyph's advance to a whole unit. These are its settings for Linux, where advances are exact.
 @OptIn(ExperimentalTextApi::class)

@@ -53,6 +53,12 @@ internal expect fun lineTop(selection: Rect): Float
 internal expect fun halfLineGap(emptyText: () -> TextLayoutResult): Float
 
 /**
+ * Whether the platform leaves out the outer half of the letter spacing of the first and of the last
+ * letter of a line. The next run stands after the whole spacing, so [LineMeasurer] adds it again.
+ */
+internal expect val isSpacingCutAtLineEnds: Boolean
+
+/**
  * A text laid out on one line, with the metrics it is placed by, in user units. The size of
  * [layout] cannot serve: its width is rounded up to a whole unit and its height to the nearest one.
  *
@@ -108,7 +114,13 @@ internal class LineMeasurer(
             kept.clear()
         }
         val halfLineGap = halfLineGaps.getOrPut(style) { halfLineGap { layOut(AnnotatedString(""), style, direction) } }
-        return layout.toMeasuredLine(halfLineGap).also { kept[layout.multiParagraph] = it }
+        val cutSpacing =
+            if (isSpacingCutAtLineEnds && text.isNotEmpty()) {
+                (text.letterSpacingAt(0, style) + text.letterSpacingAt(text.lastIndex, style)) / 2f
+            } else {
+                0f
+            }
+        return layout.toMeasuredLine(halfLineGap, cutSpacing).also { kept[layout.multiParagraph] = it }
     }
 
     private fun layOut(
@@ -125,19 +137,36 @@ internal class LineMeasurer(
         )
 }
 
-private fun TextLayoutResult.toMeasuredLine(halfLineGap: Float): MeasuredLine {
+private fun AnnotatedString.letterSpacingAt(
+    index: Int,
+    style: TextStyle,
+): Float {
+    val own = spanStyles.lastOrNull { index >= it.start && index < it.end }?.item?.letterSpacing
+    val spacing = own ?: style.letterSpacing
+    return if (spacing.isSp) {
+        spacing.value
+    } else {
+        0f
+    }
+}
+
+private fun TextLayoutResult.toMeasuredLine(
+    halfLineGap: Float,
+    cutSpacing: Float,
+): MeasuredLine {
     val selection = getPathForRange(0, layoutInput.text.length).getBounds()
+    val advance = selection.width + cutSpacing
     // The selection's own left end is no help: with letter spacing Skia moves some letters, and
     // their box, to the middle of their advance.
     val left =
         when (layoutInput.layoutDirection) {
             LayoutDirection.Ltr -> 0f
-            LayoutDirection.Rtl -> size.width - selection.width
+            LayoutDirection.Rtl -> size.width - advance
         }
     return MeasuredLine(
         layout = this,
         left = left,
-        advance = selection.width,
+        advance = advance,
         ascent = firstBaseline - lineTop(selection) - halfLineGap,
         descent = size.height - firstBaseline + halfLineGap,
     )

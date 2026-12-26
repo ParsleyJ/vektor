@@ -57,11 +57,23 @@ class TextScaleTest {
         runTest {
             awaitSkiaRuntime()
             for (s in listOf(1, 100)) {
-                val start = """<text x="${2 * s}" y="${8 * s}" font-size="${3 * s}" word-spacing="${0.5f * s}">"""
-                val whole = draw(s, "${start}Hello i</text>")
-                val split = draw(s, "$start<tspan>Hello </tspan><tspan>i</tspan></text>")
-                assertSameExtent(whole, split, vertical = false, label = "whole vs spans at scale $s")
+                for (spacing in listOf("word-spacing='${0.5f * s}'", "letter-spacing='${0.5f * s}'")) {
+                    val start = """<text x="${2 * s}" y="${8 * s}" font-size="${3 * s}" $spacing>"""
+                    val whole = draw(s, "${start}Hello i</text>")
+                    val split = draw(s, "$start<tspan>Hello </tspan><tspan>i</tspan></text>")
+                    assertSameExtent(whole, split, vertical = false, label = "whole vs spans at scale $s, $spacing")
+                }
             }
+        }
+
+    @Test
+    fun wordSpacingAddsToLetterSpacing() =
+        runTest {
+            awaitSkiaRuntime()
+            val start = """<text x="2" y="8" font-size="3" letter-spacing="1"""
+            val both = draw(1, """$start" word-spacing="4">I I</text>""")
+            val shifted = draw(1, """$start">I <tspan dx="4">I</tspan></text>""")
+            assertSameExtent(both, shifted, vertical = false, label = "word-spacing vs dx")
         }
 
     /** The first piece's letters run with the line in one half of the cases and against it in the other. */

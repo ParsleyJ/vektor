@@ -73,7 +73,7 @@ internal fun FontStyle.toComposeFontStyle(): ComposeFontStyle =
  *
  * Fast path: when `wordSpacing == 0f` (the common case), a plain [AnnotatedString]
  * is returned without any spans. Otherwise, every U+0020 in [content] gets a
- * [SpanStyle] whose `letterSpacing` equals the `wordSpacing` value in `.sp` (1 sp
+ * [SpanStyle] whose `letterSpacing` is the sum of both spacings in `.sp` (1 sp
  * == 1 user unit at [MEASURE_DENSITY]).
  *
  * **Gotcha — trailing-space inclusion:** the span covers the space glyph itself,
@@ -89,7 +89,7 @@ internal fun ResolvedTextStyle.toComposeAnnotatedString(content: String): Annota
         append(content)
         content.forEachIndexed { i, ch ->
             if (ch == ' ') {
-                addStyle(SpanStyle(letterSpacing = wordSpacing.sp), i, i + 1)
+                addStyle(SpanStyle(letterSpacing = (letterSpacing + wordSpacing).sp), i, i + 1)
             }
         }
     }
