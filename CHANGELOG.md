@@ -185,6 +185,18 @@ any artifact publishing happen separately.
   more for a value of a million.
 - On Android, a JPEG with an EXIF orientation is drawn turned, and its width and height are
   those of the turned picture, as on the other platforms.
+- Centred and right-aligned text, several `<tspan>` in a row, `textLength`, vertical text and
+  text on a path are placed by the width of each piece of text with its fraction, no longer
+  rounded up to a whole user unit. The error was visible in drawings with small units. On
+  Android, and in browsers on macOS, iOS and Windows, the width of each letter was rounded as
+  well.
+- Letter spacing no longer pushes upright letters off the column of vertical text.
+- On Skiko targets (JVM, iOS, web) text stands on its baseline at every font size, also when
+  the letters come from a fallback font. It was up to about one user unit too high or too low,
+  and the named baselines, the overline and vertical text were placed from the same rounded
+  height. In a font with a line gap the letters also stood too high by half of that gap. On
+  Android text already stood on its baseline, but line heights there are still whole units, so
+  the named baselines, the overline and vertical text can be off by up to about half a unit.
 
 - Percentages of a `<mask>` or `<pattern>` in `userSpaceOnUse` units measure the viewport the
   definition stands in: the nearest nested `<svg>`, else the root's `viewBox` or absolute size.
@@ -214,6 +226,34 @@ any artifact publishing happen separately.
 - `overflow` from a `<style>` rule decides whether a nested `<svg>` clips its content.
 - Text, images and groups in a `<clipPath>` are still skipped, now with one warning for each
   of them that names the element and the clip.
+- Coordinates and stroke lengths (`stroke-width`, `stroke-dasharray`, `stroke-dashoffset`) now read
+  `mm`, `cm`, `in`, `pt` and `pc`, at 96 user units per inch. A shape with `x="10mm"` used to be drawn
+  at 0, and one with `width="10mm"` not at all, both without a warning.
+- `<use>` and `<image>` now read units and percentages in `x`, `y`, `width` and `height`, such as
+  `<image width="100%">`. Before, only bare numbers counted.
+- `x`, `y`, `dx` and `dy` of text now read units, `px` included, and percentages. Before, `x="10px"`
+  counted as 0 without a warning. A list with an unreadable value still keeps the values before it, now
+  with a warning.
+- `em` and `ex` in coordinates count as if the font size were 16, with a warning. Before, they counted
+  as unset, without one.
+- A percentage in a document without a `viewBox` or a size still counts as unset, now with a warning.
+- Units may be written in upper case, such as `10MM`. A space before the unit, as in `10 mm`, now makes
+  the length unreadable, and so does a unit after `stroke-miterlimit`, both as in browsers.
+- A space between two pieces of text, as in `<tspan>Hello</tspan> <tspan>world</tspan>`, is no longer
+  lost: it is drawn, written, and counts as a character in lists of positions and rotations. White
+  space collapses over the whole text, so no space is doubled where two pieces meet.
+- A line break in text now separates words like a space, as in browsers. Before, `Hello` and `world` on
+  two lines without other blanks were joined.
+- The pieces of text in one `<textPath>` now follow one another along the path. Before, each `<tspan>`
+  started at the beginning of the path, and so did every letter when `rotate` or a list of positions
+  was set.
+- `x`, `dx` and `dy` now move text on a path: `x` and `dx` along it, `dy` away from it. Word spacing
+  moves the letters there too.
+- Text on a path with a `transform` keeps its spacing and turns with the drawn path, and the
+  `transform-origin` of the path counts. A percentage in `startOffset` is one of the drawn path.
+- A single `dx` or `dy` on `<text>` is no longer ignored.
+- The overline of text smaller than about 12 user units is no longer too thick.
+- A `rotate` value on `<text>` or `<tspan>` that is not a number now gives a warning.
 
 ### Added — core capabilities
 

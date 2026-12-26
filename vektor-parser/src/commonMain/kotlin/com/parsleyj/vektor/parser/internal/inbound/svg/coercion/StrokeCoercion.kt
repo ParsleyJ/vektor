@@ -15,13 +15,13 @@ import kotlinx.collections.immutable.toPersistentList
 /**
  * Parse a `stroke-dasharray` value into its dash lengths.
  *
- * Grammar: floats separated by commas and/or whitespace, each permitted a
- * `px` suffix (delegated to [parseSvgNumber]). Semantics, per the
+ * Grammar: lengths separated by commas and/or whitespace, each read by
+ * [parseAbsoluteLength]. Semantics, per the
  * minimal-bundle decision:
  * - `"none"` (and the empty/blank string) → an **empty list**, meaning the
  *   stroke is explicitly solid. This is a *valid* result, distinct from the
  *   `null` failure case.
- * - Any **negative** value, or any token that does not parse as a number,
+ * - Any **negative** value, or any token that does not parse as a length,
  *   invalidates the **whole** list → `null` (caller warns; attribute stays
  *   unset, so the cascade/initial value applies).
  * - **Odd** counts are KEPT as authored; the list is doubled when the
@@ -39,7 +39,7 @@ internal fun parseSvgDashArray(raw: String): ImmutableList<Float>? {
     val tokens = trimmed.split(LIST_SEPARATORS).filter { it.isNotEmpty() }
     val result = mutableListOf<Float>()
     for (token in tokens) {
-        val v = parseSvgNumber(token) ?: return null
+        val v = parseAbsoluteLength(token) ?: return null
         if (v < 0f) {
             return null
         }

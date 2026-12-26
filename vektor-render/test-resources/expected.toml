@@ -203,6 +203,7 @@
 # Scores 100; floor 98 (MARGIN 1).
 "shapes/rect/simple-case.svg" = 98
 "shapes/rect/with-child.svg" = 98
+"shapes/rect/mm-values.svg" = 98
 "shapes/rect/missing-width-attribute-processing.svg" = 98
 "shapes/rect/missing-height-attribute-processing.svg" = 98
 "shapes/rect/negative-width-attribute-processing.svg" = 98
@@ -217,9 +218,8 @@
 # rect — "fail" sentinels (unresolvable length units)
 # ---------------------------------------------------------------------------
 
-# Scores 26–49: physical / font-relative / viewport-relative units not
-# implemented (mm, ch, em, ex, q, rem, vw, vh, vmin, vmax).
-"shapes/rect/mm-values.svg" = "fail"
+# Scores 26–69: font-relative / viewport-relative units not implemented
+# (ch, em, ex, q, rem, vw, vh, vmin, vmax).
 "shapes/rect/ch-values.svg" = "fail"
 "shapes/rect/em-values.svg" = "fail"
 "shapes/rect/ex-values.svg" = "fail"
@@ -460,9 +460,11 @@
 # units land (13/16-era). Tier-1 floor 92 (MARGIN 2, [90,95) bucket).
 "painting/stroke-dasharray/em-units.svg" = 92
 
-# Score ≈ 90-94: physical/percent units treated as 0 → solid stroke, near-match.
+# Score 99.95; floor 98 (MARGIN 1).
+"painting/stroke-dasharray/mm-units.svg" = 98
+
+# Score ≈ 90-94: percentages are not supported → solid stroke, near-match.
 # Skip rather than "fail" so the 90-threshold sentinel does not fire.
-"painting/stroke-dasharray/mm-units.svg" = "skip"
 "painting/stroke-dasharray/percent-units.svg" = "skip"
 
 # ---------------------------------------------------------------------------
@@ -472,6 +474,7 @@
 # Score 99.96; Tier-1 floor 98 (MARGIN 1).
 "painting/stroke-dashoffset/default.svg" = 98
 "painting/stroke-dashoffset/em-units.svg" = 98
+"painting/stroke-dashoffset/mm-units.svg" = 98
 "painting/stroke-dashoffset/negative-value.svg" = 98
 "painting/stroke-dashoffset/px-units.svg" = 98
 
@@ -481,10 +484,6 @@
 
 # Score ≈ 88: percent units not implemented; low enough for "fail" sentinel.
 "painting/stroke-dashoffset/percent-units.svg" = "fail"
-
-# Score 92.61: mm unit parsed as 0, giving wrong dashoffset → near-match.
-# Skip rather than "fail" so the 90-threshold sentinel does not fire.
-"painting/stroke-dashoffset/mm-units.svg" = "skip"
 
 # ---------------------------------------------------------------------------
 # painting/stroke-opacity — graduated
@@ -1404,6 +1403,13 @@
 "text/tspan/xml-space-1.svg" = 90
 "text/tspan/xml-space-2.svg" = 90
 
+# Several runs in one line, with a space between them:
+"text/text-anchor/inheritance-2.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.16
+"text/tspan/mixed.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.43
+"text/tspan/nested.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.20
+"text/tspan/sequential.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.43
+"text/tspan/style-override.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.20
+
 # 50-99: font divergence plus unimplemented details (per-glyph
 # coordinate/rotate lists, xml:space=preserve, emoji shaping,
 # bidi). Too volatile to pin; revisit with bundled-font support.
@@ -1412,7 +1418,6 @@
 "text/font-size/nested-percent-values-2.svg" = "skip"  # 96.78
 "text/font-size/percent-value.svg" = "skip"  # 96.93
 "text/text-anchor/inheritance-1.svg" = "skip"  # 98.54
-"text/text-anchor/inheritance-2.svg" = "skip"  # 97.55
 "text/text-anchor/inheritance-3.svg" = "skip"  # 94.78
 "text/text/complex-grapheme-split-by-tspan.svg" = "skip"  # 96.68
 "text/text/compound-emojis-and-coordinates-list.svg" = "skip"  # 89.63 post-#201 (was 86.52); compound-emoji cluster addressing still splits surrogate pairs
@@ -1431,12 +1436,8 @@
 "text/tspan/mixed-xml-space-1.svg" = "skip"  # 95.77
 "text/tspan/mixed-xml-space-2.svg" = "skip"  # 95.17
 "text/tspan/mixed-xml-space-3.svg" = "skip"  # 98.11
-"text/tspan/mixed.svg" = "skip"  # 94.33
 # Graduated by TXT-11 #201 (nested per-character rotate): live 90.58.
 "text/tspan/nested-rotate.svg" = { score = 88, text_heavy = true, per_target = { jvm = 88, android = 85, ios = 82, web = 78, desktop = 88 } }
-"text/tspan/nested.svg" = "skip"  # 93.22
-"text/tspan/sequential.svg" = "skip"  # 94.33
-"text/tspan/style-override.svg" = "skip"  # 90.98
 "text/tspan/text-shaping-across-multiple-tspan-1.svg" = "skip"  # 98.21
 "text/tspan/text-shaping-across-multiple-tspan-2.svg" = "skip"  # 94.80
 "text/tspan/tspan-bbox-1.svg" = "skip"  # 98.18
@@ -1573,13 +1574,13 @@
 "text/baseline-shift/50percent.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.96 — positive percentage of font-size
 "text/baseline-shift/sub.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.49 — sub at 0.333f
 "text/baseline-shift/inheritance-2.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 98.00 — super on <g> correctly ignored (not inheritable)
-"text/baseline-shift/nested-with-baseline-1.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.23 — 20%+baseline+20% accumulates, baseline doesn't reset
-"text/baseline-shift/nested-with-baseline-2.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.23 — 20%+20%+baseline accumulates
-"text/baseline-shift/nested-super.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 94.84 — two nested super at 0.333f
-"text/baseline-shift/nested-length.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.16 — two nested length=5 accumulate
-"text/baseline-shift/deeply-nested-super.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }  # live 94.78 — five nested super at 0.333f
-"text/baseline-shift/inheritance-4.svg" = { score = 91, text_heavy = true, per_target = { jvm = 91, android = 88, ios = 85, web = 80, desktop = 91 } }  # live 93.67 — super on <text>, ignored on inner tspan (not inheritable)
-"text/baseline-shift/inheritance-5.svg" = { score = 91, text_heavy = true, per_target = { jvm = 91, android = 88, ios = 85, web = 80, desktop = 91 } }  # live 93.67 — super on <text>, inner tspan baseline → 0
+"text/baseline-shift/nested-with-baseline-1.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.74 — 20%+baseline+20% accumulates, baseline doesn't reset
+"text/baseline-shift/nested-with-baseline-2.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.74 — 20%+20%+baseline accumulates
+"text/baseline-shift/nested-super.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.50 — two nested super at 0.333f
+"text/baseline-shift/nested-length.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.49 — two nested length=5 accumulate
+"text/baseline-shift/deeply-nested-super.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.00 — five nested super at 0.333f
+"text/baseline-shift/inheritance-4.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.80 — super on <text>, ignored on inner tspan (not inheritable)
+"text/baseline-shift/inheritance-5.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.80 — super on <text>, inner tspan baseline → 0
 #
 # Honest skip — explicit inherit on a non-inherited property not
 # expressible (styleProp inherit→unset). inheritance-3 sets
@@ -1616,9 +1617,9 @@
 
 # --- text/dominant-baseline + text/alignment-baseline (TXT-9 #195) ---
 # Probe sweep 2026-07-02 (T2 wave). Named baselines approximated from the
-# measured layout box in TextLayout.baselineOffsetFor (no font baseline
-# table on Compose): hanging ≈ 0.8·ascent, mathematical ≈ 0.5·ascent,
-# middle ≈ fontSize/4, central = box centre, edges = box edges.
+# ascent and descent of the measured line in baselineOffsetFor (no font
+# baseline table on Compose): hanging ≈ 0.8·ascent, mathematical ≈ 0.5·ascent,
+# middle ≈ fontSize/4, central = (ascent − descent)/2, edges = ascent and descent.
 # Tier-2 rich text_heavy form, same floor policy as above.
 "text/dominant-baseline/alignment-baseline-and-baseline-shift-on-tspans.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.21
 "text/dominant-baseline/alignment-baseline=baseline-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.59
@@ -1976,11 +1977,13 @@
 #   on-gradient-object-bounding-box.svg (95.09),
 #   on-gradient-user-space-on-use.svg (95.55),
 #   on-pattern-object-bounding-box.svg (63.41),
-#   on-pattern-user-space-on-use.svg (79.79),
-#   on-text-path.svg (96.01).
-#   These apply transform-origin to clipPath/gradient/pattern/textPath
+#   on-pattern-user-space-on-use.svg (79.79).
+#   These apply transform-origin to clipPath/gradient/pattern
 #   transforms (not the element transform attribute) — documented follow-up.
 # ---------------------------------------------------------------------------
+
+# on-text-path: a <textPath> on a path that turns about its transform-origin.
+"structure/transform-origin/on-text-path.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.88
 
 # no-transform: live 100.00 — identity transform-origin, trivially correct.
 # Tier-1 MARGIN 1 → floor 99.
@@ -2993,7 +2996,7 @@
 "text/tref/position-attributes.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.25
 
 # link-to-a-complex-text.svg: tref to <text> with nested tspans; only character data extracted. Live 96.58 → floor 94.
-"text/tref/link-to-a-complex-text.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.58
+"text/tref/link-to-a-complex-text.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.56
 
 # with-a-title-child.svg: <title> child of tref ignored (not character data). Live 99.51 → floor 98.
 "text/tref/with-a-title-child.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.04
@@ -3027,8 +3030,10 @@
 # --- text/textPath (TXT-8 #73) ---
 # Probe sweep 2026-06-28 (issue #73, C10). <textPath> implemented: glyph-walk places each
 # glyph along the referenced <path> arc using arc-length parameterisation; startOffset
-# (length/percent/unit), text-anchor, x/y/dx/dy on enclosing <text>/<tspan>, baseline-shift,
-# letter-spacing, underline decoration, transforms on the referenced path — all supported.
+# (length/percent/unit), text-anchor, x/dx/dy on enclosing <text>/<tspan>, letter-spacing and
+# word-spacing, underline decoration, transforms on the referenced path — all supported.
+# baseline-shift and rotate are not applied on a path, and straight text after a <textPath>
+# goes on at its own pen instead of at the end of the path.
 # Tier-2 text_heavy form; jvm/desktop = margin-policy floor (≥99 → live−1; [95,99) → live−2;
 # [90,95) → live−3); android/ios/web at conventional text-heavy leeway (88/85/80).
 #
@@ -3062,22 +3067,22 @@
 "text/textPath/with-transform-outside-a-referenced-path.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.60
 "text/textPath/with-underline.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.26
 "text/textPath/writing-mode=tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.06
+"text/textPath/closed-path.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.12
+"text/textPath/two-paths.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.03
+"text/textPath/path-with-ClosePath.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.04
+"text/textPath/tspan-with-absolute-position.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.13
+"text/textPath/path-with-subpaths.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.53
 #
 # Graduated ([95,99) → live−2):
-"text/textPath/closed-path.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.65
 "text/textPath/mixed-children-1.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.41
-"text/textPath/two-paths.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.49
 "text/textPath/very-long-text.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.11
 "text/textPath/with-baseline-shift.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.61
 "text/textPath/with-filter.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.58
 "text/textPath/nested.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.55 — nested textPath (spec: only direct text child); renders correctly in VeKTor
-"text/textPath/path-with-ClosePath.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.55
-"text/textPath/tspan-with-absolute-position.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.62
 "text/textPath/complex.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.02
 "text/textPath/mixed-children-2.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.79
-"text/textPath/path-with-subpaths.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.79
 "text/textPath/with-baseline-shift-and-rotate.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.58
-"text/textPath/tspan-with-relative-position.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.52
+"text/textPath/tspan-with-relative-position.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.12
 #
 # Skipped — genuine gaps:
 "text/textPath/link-to-rect.svg" = "skip"  # textPath href to basic shape (non-<path>) unsupported
@@ -3919,7 +3924,6 @@
 "structure/transform-origin/on-gradient-user-space-on-use.svg" = "skip"
 "structure/transform-origin/on-pattern-object-bounding-box.svg" = "skip"
 "structure/transform-origin/on-pattern-user-space-on-use.svg" = "skip"
-"structure/transform-origin/on-text-path.svg" = "skip"
 
 # text/font-kerning — untriaged backlog
 "text/font-kerning/arabic-script.svg" = "skip"

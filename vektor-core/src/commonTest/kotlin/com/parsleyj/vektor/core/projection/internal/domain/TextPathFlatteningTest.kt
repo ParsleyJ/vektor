@@ -14,7 +14,9 @@ import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.projection.TextPathPlacement
+import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.TransformOrigin
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -187,6 +189,37 @@ class TextPathFlatteningTest {
         val placement =
             out.single().textPath.let(::assertNotNull)
         assertEquals(shift, placement.pathTransform, "pathTransform must equal the referenced path's transform")
+    }
+
+    @Test
+    fun `the transform of the referenced path turns about its transform-origin`() {
+        val origin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Len(Length(20f, LengthUnit.USER)))
+        val path =
+            Build.path(
+                d = straightLine(),
+                transform = Affine.scale(3f, 3f),
+                id = "p",
+                style = Style(transformOrigin = origin),
+            )
+        val doc = Build.document(Build.svg(viewBox = Rect(0f, 0f, 200f, 60f), children = persistentListOf(path)))
+        val placement =
+            TextFlattening
+                .flatten(persistentListOf(textPathRun("p", "x")), Style.INITIAL, doc, NoopIssueSink)
+                .single()
+                .textPath
+                .let(::assertNotNull)
+
+        assertEquals(Affine(3f, 0f, 0f, 3f, -200f, -40f), placement.pathTransform)
+    }
+
+    @Test
+    fun `a space beside a textPath is on the line or left out`() {
+        val space = SvgTextRun.Text(" ")
+        val path = textPathRun("p", "on")
+        val text = Build.text(runs = persistentListOf(SvgTextRun.Text("a"), space, path, space, path, space, SvgTextRun.Text("b")))
+        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(Build.path(d = straightLine(), id = "p"), text)))
+
+        assertEquals(listOf("a", "on", "on", " ", "b"), TextFlattening.flatten(text, doc, NoopIssueSink).runs.map { it.content })
     }
 
     // -------------------------------------------------------------------------

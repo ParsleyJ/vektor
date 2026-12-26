@@ -4,7 +4,10 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -179,6 +182,91 @@ class PerCharacterFlatteningTest {
         assertNull(runs[3].x, "the tspan's second character flows from the pen")
         assertEquals(List(4) { 15f }, runs.map { it.rotate }, "single rotate value persists across all chars")
     }
+
+    /** @covers SVG11.10.5.02, SVG11.10.5.03 */
+    @Test
+    fun `a space between two tspans takes a place in every list`() {
+        val runs = persistentListOf(line("ab"), SvgTextRun.Text(" "), line("cd"))
+        val text =
+            Build.text(
+                runs = runs,
+                dxList = persistentListOf(1f, 2f, 3f, 4f),
+                rotate = persistentListOf(10f, 20f, 30f, 40f),
+            )
+        val placed = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+
+        assertEquals(listOf("a", "b", " ", "c", "d"), placed.map { it.content })
+        assertEquals(listOf(1f, 2f, 3f, 4f, 0f), placed.map { it.dx })
+        assertEquals(listOf(10f, 20f, 30f, 40f, 40f), placed.map { it.rotate })
+
+        val byX = Build.text(runs = runs, xList = persistentListOf(0f, 50f, 100f, 150f))
+        val c = TextFlattening.flatten(byX, doc(byX), NoopIssueSink).runs.single { it.content == "c" }
+
+        assertEquals(150f, c.x)
+    }
+
+    @Test
+    fun `a space between two lines is left out`() {
+        val lines =
+            persistentListOf(
+                line("ab", x = 10f, y = 20f),
+                SvgTextRun.Text(" "),
+                line("cd", x = 10f, y = 40f),
+                SvgTextRun.Text(" "),
+                line("ef", y = 60f),
+            )
+        val horizontal = Build.text(runs = lines)
+        val turned = Build.text(runs = lines, rotate = persistentListOf(0f))
+        val vertical = Build.text(runs = lines, style = Style(writingMode = WritingMode.VERTICAL_RL))
+
+        assertEquals("abcd ef", contentOf(horizontal))
+        assertEquals("abcd ef", contentOf(turned))
+        assertEquals("abcdef", contentOf(vertical))
+    }
+
+    @Test
+    fun `a space inside a piece of text stays`() {
+        val runs = persistentListOf(SvgTextRun.Text("ab "), line("cd", x = 10f))
+
+        assertEquals("ab cd", contentOf(Build.text(runs = runs)))
+        assertEquals("ab cd", contentOf(Build.text(runs = runs, rotate = persistentListOf(0f))))
+        assertEquals("a b", contentOf(Build.text(runs = persistentListOf(SvgTextRun.Text("a b")), xList = persistentListOf(0f, 10f, 20f))))
+    }
+
+    @Test
+    fun `an empty line keeps its height`() {
+        val empty = SvgTextRun.Tspan(x = 0f, dy = 20f, runs = persistentListOf(SvgTextRun.Text(" ")))
+        val text =
+            Build.text(
+                runs = persistentListOf(line("ab", x = 0f), empty, SvgTextRun.Tspan(x = 0f, runs = persistentListOf(line("cd")))),
+            )
+        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+
+        assertEquals(listOf("ab" to 0f, "" to 20f, "cd" to 0f), runs.map { it.content to it.dy })
+    }
+
+    @Test
+    fun `dx and dy of the text move its first run`() {
+        val text =
+            Build.text(
+                runs = persistentListOf(line("ab"), SvgTextRun.Text("cd")),
+                dxList = persistentListOf(10f),
+                dyList = persistentListOf(20f),
+            )
+        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+
+        assertEquals(listOf(10f, 0f), runs.map { it.dx })
+        assertEquals(listOf(20f, 0f), runs.map { it.dy })
+    }
+
+    private fun line(
+        content: String,
+        x: Float? = null,
+        y: Float? = null,
+    ): SvgTextRun.Tspan = SvgTextRun.Tspan(x = x, y = y, runs = persistentListOf(SvgTextRun.Text(content)))
+
+    private fun contentOf(text: SvgText): String =
+        TextFlattening.flatten(text, doc(text), NoopIssueSink).runs.joinToString("") { it.content }
 
     private fun doc(text: com.parsleyj.vektor.core.model.SvgText) =
         Build.document(Build.svg(viewBox = null, children = persistentListOf(text)))

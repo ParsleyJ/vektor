@@ -5,8 +5,10 @@ import com.parsleyj.vektor.core.SourceLoc
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgNode
@@ -15,7 +17,9 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_LANGUAGE
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.STYLE_ELEMENT
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
@@ -507,18 +511,7 @@ internal class ParseContext(
     internal fun readLengthAttr(
         name: String,
         percentReference: Float? = null,
-    ): Length? =
-        readAttr(name) { raw ->
-            val length = parseSvgLength(raw)
-            val isOverflow =
-                length?.unit == LengthUnit.PERCENT && percentReference != null &&
-                    finiteOrNull(length.value / PERCENT_SCALE * percentReference) == null
-            if (isOverflow) {
-                null
-            } else {
-                length
-            }
-        }
+    ): Length? = readAttr(name) { raw -> parseSvgLength(raw)?.let { finiteLength(it, percentReference) } }
 
     // --- the parse-time viewport stack ---
 
@@ -547,33 +540,52 @@ internal class ParseContext(
     }
 
     /**
-     * Read a coordinate attribute [name] resolved against the current
-     * viewport: `%` scales the [axis] reference of
-     * [currentViewport] (SVG §7.10 — width for x-coordinates, height for
-     * y-coordinates, the normalized diagonal for radii); bare numbers and
-     * `px` pass through. Other units (physical, font-relative) return
-     * `null` — the caller's default applies, preserving the earlier
-     * behaviour those fixtures pin (`shapes/rect/mm-values` et al stay
-     * red until those units are supported).
+     * Read a coordinate attribute [name] in user units. `%` scales the [axis]
+     * reference of [currentViewport] (SVG §7.10 — width for x-coordinates,
+     * height for y-coordinates, the normalized diagonal for radii). `em` and
+     * `ex` are measured with the default font size, with a warning: the font
+     * size of the element is known only after the style sheets are applied.
      */
     internal fun readCoordAttr(
         name: String,
         axis: ViewportAxis,
     ): Float? {
-        val reference =
-            currentViewport()?.let { viewport ->
-                when (axis) {
-                    ViewportAxis.HORIZONTAL -> viewport.width
-                    ViewportAxis.VERTICAL -> viewport.height
-                    ViewportAxis.DIAGONAL -> sqrt((viewport.width * viewport.width + viewport.height * viewport.height) / 2f)
-                }
-            }
+        val reference = viewportLength(axis)
         val length = readLengthAttr(name, reference) ?: return null
-        return when (length.unit) {
-            LengthUnit.USER, LengthUnit.PX -> length.value
-            LengthUnit.PERCENT -> reference?.let { length.value / PERCENT_SCALE * it }
-            else -> null
+        return coordinates(name, listOf(length), reference).firstOrNull()
+    }
+
+    /**
+     * Read a list of coordinates like [readCoordAttr]. What stands before the
+     * first unreadable one counts, with a warning.
+     */
+    internal fun readCoordListAttr(
+        name: String,
+        axis: ViewportAxis,
+    ): List<Float> {
+        val reference = viewportLength(axis)
+        val lengths = readListAttr(name) { token -> parseSvgLength(token)?.let { finiteLength(it, reference) } }
+        return coordinates(name, lengths, reference)
+    }
+
+    /**
+     * Read the whitespace/comma-separated list [name], each value with [parse].
+     * What stands before the first unreadable value counts, with a warning.
+     */
+    internal fun <T : Any> readListAttr(
+        name: String,
+        parse: (String) -> T?,
+    ): List<T> {
+        val tokens = readAttr(name) { raw -> raw.split(LIST_SEPARATORS).filter { it.isNotEmpty() } }.orEmpty()
+        val values = tokens.map(parse).takeWhile { it != null }.filterNotNull()
+        if (values.size < tokens.size) {
+            recordIssue(
+                Severity.Warning,
+                "could not parse $name=\"${pull.attribute(name)}\"; using the first ${values.size} value(s)",
+                source = currentLoc(),
+            )
         }
+        return values
     }
 
     /** Read `href` with the legacy `xlink:href` spelling as fallback. */
@@ -766,6 +778,54 @@ internal class ParseContext(
             .split(WHITESPACE_RUN)
             .filter { it.isNotEmpty() }
             .toPersistentList()
+    }
+
+    private fun finiteLength(
+        length: Length,
+        percentReference: Float?,
+    ): Length? {
+        val isOverflow =
+            length.unit == LengthUnit.PERCENT && percentReference != null &&
+                finiteOrNull(length.value / PERCENT_SCALE * percentReference) == null
+        return if (isOverflow) {
+            null
+        } else {
+            length
+        }
+    }
+
+    private fun viewportLength(axis: ViewportAxis): Float? =
+        currentViewport()?.let { viewport ->
+            when (axis) {
+                ViewportAxis.HORIZONTAL -> viewport.width
+                ViewportAxis.VERTICAL -> viewport.height
+                ViewportAxis.DIAGONAL -> sqrt((viewport.width * viewport.width + viewport.height * viewport.height) / 2f)
+            }
+        }
+
+    /** The [lengths] of attribute [name] in user units, up to the first percentage without a [reference]. */
+    private fun coordinates(
+        name: String,
+        lengths: List<Length>,
+        reference: Float?,
+    ): List<Float> {
+        val resolved = lengths.takeWhile { it.unit != LengthUnit.PERCENT || reference != null }
+        if (resolved.size < lengths.size) {
+            recordIssue(
+                Severity.Warning,
+                "$name=\"${pull.attribute(name)}\" needs a viewport size, which the document does not give; treating as unset",
+                source = currentLoc(),
+            )
+        }
+        if (resolved.any { it.unit == LengthUnit.EM || it.unit == LengthUnit.EX }) {
+            recordIssue(
+                Severity.Warning,
+                "$name=\"${pull.attribute(name)}\" is measured with the default font size, not the one of the element",
+                source = currentLoc(),
+            )
+        }
+        val context = LengthContext(viewportRefLength = reference ?: 0f, fontSize = DEFAULT_FONT_SIZE)
+        return resolved.map { it.resolve(context) }
     }
 }
 

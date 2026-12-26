@@ -84,8 +84,8 @@ public data class TextLike(
  * document during projection (where the id-map lives), pulls the referenced
  * `<path>`'s [PathData], and captures the transform that maps that path's
  * local coordinates into the `<text>` element's local space as
- * [pathTransform] (the referenced path's own `transform` and any ancestor
- * CTM delta are composed in). [startOffset] is the along-path distance to
+ * [pathTransform] (the referenced path's own `transform`, about its
+ * `transform-origin`). [startOffset] is the along-path distance to
  * the first glyph, carried unresolved as a [Length] so a `%` value resolves
  * against the path's total length at layout time.
  *
@@ -93,8 +93,8 @@ public data class TextLike(
  *   local coordinate space.
  * @property pathTransform maps [path]-local coordinates into the `<text>`
  *   element's local space (referenced-path transform composed in).
- * @property startOffset along-path distance to the first glyph; `%` resolves
- *   against [path]'s total length.
+ * @property startOffset along-path distance to the first glyph, measured
+ *   after [pathTransform]; `%` resolves against the total length there.
  */
 public data class TextPathPlacement(
     val path: PathData,
@@ -133,7 +133,7 @@ public data class ResolvedTextRun(
      * the run is laid along the straight `<text>` baseline (the existing
      * behaviour for every non-textPath run). When non-null, the renderer
      * lays the run's glyphs along [TextPathPlacement.path] instead of along
-     * the pen baseline.
+     * the pen baseline. The runs of one `<textPath>` hold the same instance.
      *
      * Defaulted so all pre-existing `ResolvedTextRun(...)` / `copy` call sites
      * remain source-compatible (mirrors the defaulted [direction]/[unicodeBidi]
