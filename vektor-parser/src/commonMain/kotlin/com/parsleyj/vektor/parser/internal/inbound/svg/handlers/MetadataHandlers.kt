@@ -72,11 +72,6 @@ private fun parseTextContent(
             }
         }
     }
-    ctx.recordIssue(
-        Severity.Warning,
-        "reached end of input without closing <$startName>",
-        source = ctx.currentLoc(),
-    )
     return sb.toString().trim()
 }
 

@@ -25,7 +25,7 @@ import com.parsleyj.vektor.core.SvgIssue
  * or allowlist them across releases.
  *
  * ### What is excluded
- * Recovery warnings (unclosed tags, bad attribute values) and fatal errors are
+ * Recovery issues (unclosed tags, bad attribute values) and fatal errors are
  * **not** included — those are malformed-input or author-error signals, not scope
  * gaps. Unknown filter primitives, unknown children of text elements, unknown CSS
  * filter functions and unknown style properties are reported as issues, but have no

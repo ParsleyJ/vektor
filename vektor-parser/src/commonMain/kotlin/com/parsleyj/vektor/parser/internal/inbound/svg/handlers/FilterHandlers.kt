@@ -161,11 +161,6 @@ private fun parseFilterPrimitives(
             }
         }
     }
-    ctx.recordIssue(
-        Severity.Warning,
-        "reached end of input without closing <$parentName>",
-        source = ctx.currentLoc(),
-    )
     return primitives
 }
 

@@ -134,7 +134,7 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            finishTile(ctx, ctx.parseContainerChildren("pattern"))
+            finishTile(ctx, ctx.parseContainerChildren())
         }
     return Build.pattern(
         id = id,
@@ -220,11 +220,6 @@ private fun parseGradientStops(
             }
         }
     }
-    ctx.recordIssue(
-        Severity.Warning,
-        "reached end of input without closing <$parentName>",
-        source = ctx.currentLoc(),
-    )
     return stops
 }
 
