@@ -65,19 +65,19 @@ class EmbeddedPictureLimitsTest {
 
     @Test
     fun `an image left out for the limit is reported with that reason`() {
-        val icon = """<image width="8" height="8" href="icon.svg"/>"""
+        val icons = listOf("a", "b").joinToString("") { """<image width="8" height="8" href="$it.svg"/>""" }
         val resolver = AssetResolver { picture("<rect/>").encodeToByteArray() }
         val result =
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
-                    document(icon.repeat(2)),
+                    document(icons),
                     IntSize(CELL, CELL),
                     assetResolver = resolver,
                     maxCreatedElements = 0,
                 )
             }
         assertEquals(
-            listOf("image href 'icon.svg' resolved but did not decode (maxCreatedElements is reached); leaving unresolved"),
+            listOf("image href 'b.svg' resolved but did not decode (maxCreatedElements is reached); leaving unresolved"),
             result.issues.map { it.message }.filter { "href" in it },
         )
     }
