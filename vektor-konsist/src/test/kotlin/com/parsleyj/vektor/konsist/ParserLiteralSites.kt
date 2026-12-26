@@ -345,6 +345,10 @@ internal fun isParserInlineDiagnostic(
                 argument.isArgument(call, "message", 0)
         }
 
+        "onError" -> {
+            receiver == null && file == "xml/XmlPull" && argument.isArgument(call, "message", 0)
+        }
+
         else -> {
             false
         }

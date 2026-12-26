@@ -125,7 +125,7 @@ internal class ParseContext(
     // The rules of every style sheet, when an earlier reading of the same file collected them.
     private val allRules: List<CssRule>? = null,
 ) {
-    internal val pull: XmlPull = XmlPull(xml)
+    internal val pull: XmlPull = XmlPull(xml) { message -> recordIssue(Severity.Error, message, source = currentLoc()) }
     private val issues: MutableList<SvgIssue> = mutableListOf()
     private val sourceMap = SourceMap(xml)
 
@@ -782,15 +782,15 @@ internal class ParseContext(
             if (pull.selfClose) {
                 emptyList()
             } else {
-                parseContainerChildren(name)
+                parseContainerChildren()
             }
         val node = build(children.toPersistentList(), common)
         record(node.nodeId, name, common)
         return node
     }
 
-    /** Recurse the container [parentName]'s children, dispatching each START. */
-    internal fun parseContainerChildren(parentName: String): List<SvgNode> {
+    /** Recurse the current container's children, dispatching each START. */
+    internal fun parseContainerChildren(): List<SvgNode> {
         val out = mutableListOf<SvgNode>()
         while (pull.next() != XmlEvent.EOF) {
             when (pull.event) {
@@ -799,14 +799,6 @@ internal class ParseContext(
                 }
 
                 XmlEvent.END -> {
-                    if (pull.name == parentName) {
-                        return out
-                    }
-                    recordIssue(
-                        Severity.Warning,
-                        "unexpected </${pull.name.issueName()}> inside <${parentName.issueName()}>",
-                        source = currentLoc(),
-                    )
                     return out
                 }
 
@@ -817,11 +809,6 @@ internal class ParseContext(
                 }
             }
         }
-        recordIssue(
-            Severity.Warning,
-            "reached end of input without closing <${parentName.issueName()}>",
-            source = currentLoc(),
-        )
         return out
     }
 
@@ -850,7 +837,7 @@ internal class ParseContext(
                 if (isSelfClose) {
                     emptyList()
                 } else {
-                    parseContainerChildren(name)
+                    parseContainerChildren()
                 }
             }
         }

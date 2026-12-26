@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.xml
 
+import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
+
 private const val INITIAL_ATTRIBUTE_CAPACITY = 8
 private const val DOCTYPE_OPEN = "<!DOCTYPE"
 private const val DECLARATION_OPEN = "<!"
@@ -50,14 +52,20 @@ internal class XmlAttr(
  *    matched the top-of-stack. This port instead exposes
  *    [selfClose] on the START itself, so the driver decides at
  *    START time whether to push or finalize. No synthetic ENDs
- *    flow downstream.
+ *    flow downstream for it.
  *
  * 2. **Entity table hoisted.** Named XML entities are looked up via
  *    the module-level [NAMED_ENTITIES] map rather than the
  *    POC's per-call `when` ladder.
+ *
+ * Every START that is not self-closing gets exactly one END of its name, in the right order, also in a
+ * file whose tags do not match: a closing tag of no open element gives no event, one of an outer element
+ * first ends what is open inside it, and so does the end of the file. [onError] is told about each
+ * fault, with [eventOffset] at its place.
  */
 internal class XmlPull(
     private val src: String,
+    private val onError: (message: String) -> Unit,
 ) {
     private val eventReader = EventReader()
     internal var event: XmlEvent = XmlEvent.EOF
@@ -124,15 +132,7 @@ internal class XmlPull(
     internal fun next(): XmlEvent {
         attrList.clear()
         selfClose = false
-        while (pos < src.length) {
-            val nextEvent = eventReader.read()
-            if (nextEvent != null) {
-                return nextEvent
-            }
-        }
-        event = XmlEvent.EOF
-        eventOffset = pos
-        return event
+        return eventReader.next()
     }
 
     private fun skipUntil(needle: String) {
@@ -294,7 +294,59 @@ internal class XmlPull(
     }
 
     private inner class EventReader {
-        fun read(): XmlEvent? {
+        private val open = OpenTags()
+
+        /** The name in the closing tag that was read last, until its element ends. */
+        private var closing: String? = null
+        private var isCutOff = false
+
+        fun next(): XmlEvent {
+            while (true) {
+                val outer = closing
+                if (outer != null) {
+                    return endBefore(outer)
+                }
+                if (pos >= src.length) {
+                    return endOfInput()
+                }
+                val found = read()
+                if (found != null) {
+                    return found
+                }
+            }
+        }
+
+        /** The END of the innermost open element, on the way to the one that [outer] closes. */
+        private fun endBefore(outer: String): XmlEvent {
+            if (open.innermost == outer) {
+                closing = null
+            } else {
+                onError("<${open.innermost.issueName()}> is not closed before </${outer.issueName()}>")
+            }
+            return endInnermost()
+        }
+
+        private fun endOfInput(): XmlEvent {
+            eventOffset = pos
+            if (open.isEmpty) {
+                event = XmlEvent.EOF
+                return event
+            }
+            if (!isCutOff) {
+                isCutOff = true
+                onError("reached end of input without closing <${open.innermost.issueName()}>")
+            }
+            return endInnermost()
+        }
+
+        private fun endInnermost(): XmlEvent {
+            name = open.innermost
+            open.removeInnermost()
+            event = XmlEvent.END
+            return event
+        }
+
+        private fun read(): XmlEvent? {
             if (src[pos] != '<') {
                 return readTextEvent()
             }
@@ -314,7 +366,8 @@ internal class XmlPull(
                 }
 
                 '/' -> {
-                    readEndEvent()
+                    readClosingTag()
+                    null
                 }
 
                 else -> {
@@ -359,7 +412,7 @@ internal class XmlPull(
             return event
         }
 
-        private fun readEndEvent(): XmlEvent {
+        private fun readClosingTag() {
             // </name>
             eventOffset = pos
             pos += 2
@@ -368,9 +421,11 @@ internal class XmlPull(
             if (pos < src.length && src[pos] == '>') {
                 pos++
             }
-            event = XmlEvent.END
-            name = ne
-            return event
+            if (open.holds(ne)) {
+                closing = ne
+            } else {
+                onError("</${ne.issueName()}> closes no open element")
+            }
         }
 
         private fun readStartEvent(): XmlEvent {
@@ -390,6 +445,9 @@ internal class XmlPull(
             event = XmlEvent.START
             name = ne
             selfClose = isSelfClose
+            if (!isSelfClose) {
+                open.add(ne)
+            }
             return event
         }
 
@@ -411,6 +469,27 @@ internal class XmlPull(
             event = XmlEvent.TEXT
             return event
         }
+    }
+}
+
+/** The names of the elements that are open, which can be many: a file may nest them without end. */
+private class OpenTags {
+    private val names = ArrayList<String>()
+    private val counts = HashMap<String, Int>()
+
+    val isEmpty: Boolean get() = names.isEmpty()
+    val innermost: String get() = names.last()
+
+    fun holds(name: String): Boolean = counts.getOrElse(name) { 0 } > 0
+
+    fun add(name: String) {
+        names += name
+        counts[name] = counts.getOrElse(name) { 0 } + 1
+    }
+
+    fun removeInnermost() {
+        val name = names.removeAt(names.lastIndex)
+        counts[name] = counts.getValue(name) - 1
     }
 }
 

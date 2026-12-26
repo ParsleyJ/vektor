@@ -99,9 +99,9 @@ class IssueMessageTest {
             for (primitive in listOf("feMerge", "feComponentTransfer")) {
                 assertBounded(VektorParser.parse("<svg><filter><$primitive><$name/></$primitive></filter></svg>"), "inside <$primitive>")
             }
-            assertBounded(VektorParser.parse("<svg><g></$name></svg>"), "unexpected </")
+            assertBounded(VektorParser.parse("<svg><g></$name></svg>"), "closes no open element")
             assertBounded(VektorParser.parse("<svg><$name>", unknown = UnknownPolicy.RecurseChildren), "without closing <n")
-            assertBounded(VektorParser.parse("<svg><$name></g>", unknown = UnknownPolicy.RecurseChildren), "</g> inside <n")
+            assertBounded(VektorParser.parse("<svg><$name></svg>", unknown = UnknownPolicy.RecurseChildren), "is not closed before </svg>")
         }
 
     @Test

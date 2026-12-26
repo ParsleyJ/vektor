@@ -128,11 +128,6 @@ internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
             }
         }
     }
-    ctx.recordIssue(
-        Severity.Warning,
-        "reached end of input without closing <feMerge>",
-        source = ctx.currentLoc(),
-    )
     return FilterPrimitive.Merge(nodeInputs = nodeInputs.toPersistentList(), input = io.input, result = io.result)
 }
 

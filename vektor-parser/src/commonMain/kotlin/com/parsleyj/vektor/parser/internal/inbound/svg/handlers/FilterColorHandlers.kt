@@ -195,11 +195,6 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
             }
         }
     }
-    ctx.recordIssue(
-        Severity.Warning,
-        "reached end of input without closing <feComponentTransfer>",
-        source = ctx.currentLoc(),
-    )
     return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = io.input, result = io.result)
 }
 

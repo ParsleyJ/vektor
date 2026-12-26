@@ -27,7 +27,7 @@ private const val ELEMENT_FEATURE_PREFIX = "element:"
  * or allowlist them across releases.
  *
  * ### What is excluded
- * Recovery warnings (unclosed tags, unknown style properties, bad attribute
+ * Recovery issues (unclosed tags, unknown style properties, bad attribute
  * values) and fatal errors are **not** included — those are malformed-input
  * or author-error signals, not scope gaps. An empty set does **not** mean
  * "no issues at all"; call [ParseResult.issues] directly for the full list.

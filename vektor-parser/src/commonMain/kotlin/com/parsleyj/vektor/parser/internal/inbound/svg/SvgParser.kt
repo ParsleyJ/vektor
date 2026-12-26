@@ -78,7 +78,7 @@ internal class SvgParser(
     /**
      * Run the parse pipeline. Five stages, in fixed order:
      *
-     * 1. **Scan** ([advanceToFirstStart]) — XML pull to the first start
+     * 1. **Scan** ([advanceToStart]) — XML pull to the first start
      *    tag, which must be the root `<svg>`.
      * 2. **Tree build** ([parseSvg]) — recursive-descent build of the raw
      *    node tree via the `elementHandlers` dispatch table. An element that
@@ -101,7 +101,7 @@ internal class SvgParser(
      *    in strict mode).
      */
     internal fun parse(): ParseResult {
-        advanceToFirstStart()
+        advanceToStart()
         if (ctx.pull.event != XmlEvent.START || ctx.pull.name != SVG_ELEMENT) {
             ctx.recordIssue(
                 Severity.Error,
@@ -113,9 +113,10 @@ internal class SvgParser(
         var parsedRoot = buildTree()
         if (ctx.missedRules()) {
             ctx = ctx.withAllRules()
-            advanceToFirstStart()
+            advanceToStart()
             parsedRoot = buildTree()
         }
+        reportTrailingElement()
         val root = applyDataAttributes(ctx.dataAttrs, parsedRoot)
         val styled =
             if (ctx.css == CssPolicy.None) {
@@ -136,11 +137,23 @@ internal class SvgParser(
         return finalize(Build.document(pruned))
     }
 
-    private fun advanceToFirstStart() {
+    private fun advanceToStart() {
         while (ctx.pull.next() != XmlEvent.EOF) {
             if (ctx.pull.event == XmlEvent.START) {
                 return
             }
+        }
+    }
+
+    /** The root has ended: nothing reads an element that follows it. */
+    private fun reportTrailingElement() {
+        advanceToStart()
+        if (ctx.pull.event == XmlEvent.START) {
+            ctx.recordIssue(
+                Severity.Error,
+                "skipping ${ctx.describeCurrent()} and what follows it: the file goes on after </$SVG_ELEMENT>",
+                source = ctx.currentLoc(),
+            )
         }
     }
 
