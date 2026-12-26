@@ -19,7 +19,7 @@ public fun VektorRasterizer.imageDecoder(
     budget: CreationBudget,
     onIssue: (SvgIssue) -> Unit,
     fontResolver: FontResolver?,
-): ImageDecoder = svgAwareDecoder(this, DefaultImageDecoder, resolver, fontResolver, EmbeddedPictureCount(budget, onIssue))
+): ImageDecoder = svgAwareDecoder(this, warningImageDecoder(onIssue), resolver, fontResolver, EmbeddedPictureCount(budget, onIssue))
 
 /** [VektorRasterizer.prepareSvgUnloaded] with what the pictures of [document] left of a [budget]. */
 @InternalVektorApi

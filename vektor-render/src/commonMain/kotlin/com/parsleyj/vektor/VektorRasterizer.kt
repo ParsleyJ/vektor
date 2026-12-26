@@ -67,6 +67,7 @@ import com.parsleyj.vektor.render.internal.outbound.encodeImage
 import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.reportUnresolvedFonts
+import com.parsleyj.vektor.render.warningImageDecoder
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
@@ -144,7 +145,7 @@ public open class VektorRasterizer internal constructor(
      * @param maxCreatedElements how many elements the references of [document] and of the SVG pictures inside
      *   it may create together; see [DEFAULT_MAX_CREATED_ELEMENTS].
      * @param onIssue receiver for runtime [SvgIssue]s (unresolved
-     *   references, undecodable images, …). Defaults to dropping them. Still fires
+     *   references, undecodable or reduced images, …). Defaults to dropping them. Still fires
      *   live as each issue is emitted; the same issues are also collected into the
      *   returned [RasterizeResult.issues]. For an observable channel see
      *   [com.parsleyj.vektor.compose.rememberSvgIssues].
@@ -211,7 +212,7 @@ public open class VektorRasterizer internal constructor(
                             collector.report(issue)
                         },
                     )
-                val svgDecoder = svgAwareDecoder(this, DefaultImageDecoder, assetResolver, fontResolver, pictures)
+                val svgDecoder = svgAwareDecoder(this, warningImageDecoder(collector::report), assetResolver, fontResolver, pictures)
                 val loaded =
                     loadAssets(document, failures.watch(assetResolver), failures.watch(imageDecoder ?: svgDecoder), collector::report)
                 val store =
@@ -495,7 +496,7 @@ public open class VektorRasterizer internal constructor(
     ): PreparedSvg {
         val budget = CreationBudget(maxCreatedElements)
         val pictures = EmbeddedPictureCount(budget, onIssue)
-        val decoder = svgAwareDecoder(this, DefaultImageDecoder, resolver, fontResolver, pictures)
+        val decoder = svgAwareDecoder(this, warningImageDecoder(onIssue), resolver, fontResolver, pictures)
         val loaded = loadAssets(document, resolver, decoder, onIssue)
         val tree = RenderKoin.projectDocument(loaded, treeProjector, budget, onIssue, store = null)
         return PreparedSvg(this, loaded.root.viewBox, tree, loaded, dependsOnFontResolver = decoder.decodedSvg)

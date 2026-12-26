@@ -231,10 +231,10 @@ public data class DecodedImage(
  * decoded images carry [ImageRef.Resolved] refs.
  *
  * **Behaviour**
- * - Each unresolved href is passed to [resolver]; the resulting bytes
- *   are passed to [decoder].
- * - On any failure (resolver or decoder returns `null` or throws, or the
- *   href is a nested-SVG data URI — see Gotchas), the node stays
+ * - Each distinct unresolved href is passed to [resolver] once per call, across
+ *   `<image>`, pattern tiles and `feImage`. Its bytes are decoded once and the
+ *   resulting image or failure is shared by every reference.
+ * - On any failure (resolver or decoder returns `null` or throws), the node stays
  *   [ImageRef.Unresolved] and a [Severity.Warning] [SvgIssue] is emitted
  *   via [onIssue]; after an exception it says why.
  * - The function never throws for asset-resolution problems. A cancelled
@@ -253,13 +253,12 @@ public data class DecodedImage(
  * @param decoder decodes encoded bytes into a [DecodedImage], or `null`
  *   when the payload is not a supported image format.
  * @param onIssue receives a [Severity.Warning] [SvgIssue] for every
- *   href that could not be fully resolved and decoded.
+ *   reference that could not be fully resolved and decoded.
  *
  * **Gotchas**
- * - `data:image/svg+xml,...` hrefs are intentionally **not** resolved.
- *   Nested SVG-in-`<image>` is unsupported; the node is left
- *   [ImageRef.Unresolved] and a Warning [SvgIssue] is emitted. Use
- *   `<use>` or inline the SVG markup instead.
+ * - The supplied decoder determines whether a nested SVG can be decoded.
+ *   `DefaultImageDecoder` handles raster pictures only. It makes very large
+ *   ones smaller without a warning here.
  */
 public suspend fun loadAssets(
     doc: SvgDocument,

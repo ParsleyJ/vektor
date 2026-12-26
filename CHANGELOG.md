@@ -11,6 +11,8 @@ any artifact publishing happen separately.
 
 ### Changed — breaking
 
+- `loadAssets`, `rasterize` and `Vektor` read and decode a picture that a document uses several times once. An
+  `AssetResolver` gets one call for it instead of one for each use; a failure still gives a warning for each use.
 - **Slots are declared with `Vektor(...) { Slot(...) }`** — the `slotResolver`
   parameter, `SlotResolver`, `slotResolver { }` and `SlotInfo` are removed. Both
   `Vektor` overloads take a trailing `slots: @Composable VektorSlotScope.() -> Unit`;
@@ -151,6 +153,8 @@ any artifact publishing happen separately.
   written with CSS escapes, when it closes a CSS comment that starts before it, or when it
   comes after a quote or parenthesis that ends the URI early. The names in
   `unsupportedFeatures()` and in the error for an unknown page are cut in the same way.
+- An embedded PNG, JPEG or WebP of more than 16,777,216 pixels (4096 × 4096) is drawn from a smaller copy, over the
+  same area and with a warning that names both sizes. A few KB of PNG could fill the memory before.
 - Files that nest elements without bound, or whose references multiply, no longer end the
   process with a stack overflow or out-of-memory error. The parser reads 256 levels of
   nested elements, a nested `<svg>` counting as three, and as many nested style sheet

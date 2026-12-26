@@ -1,8 +1,14 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.render.DefaultImageDecoder
+import kotlin.math.sqrt
+
+/** Allows ordinary phone photos and keeps a four-byte raster below Android's bitmap draw limit. */
+internal const val MAX_PICTURE_PIXELS: Long = 4096L * 4096L
 
 /**
  * The built-in renderer's own [ImageRef.CustomKey], minted by
@@ -12,7 +18,33 @@ import com.parsleyj.vektor.render.DefaultImageDecoder
  */
 internal class BitmapKey(
     internal val bitmap: ImageBitmap,
+    internal val reducedFrom: IntSize? = null,
 ) : ImageRef.CustomKey
 
 /** Platform codec hook for [DefaultImageDecoder]; `null` = undecodable. */
-internal expect fun decodeImageBytes(bytes: ByteArray): ImageBitmap?
+internal expect fun decodeImageBytes(bytes: ByteArray): DecodedImage?
+
+/** Keep the source dimensions for layout even when the platform decoded fewer pixels. */
+internal fun decodedRaster(
+    bitmap: ImageBitmap,
+    intrinsic: IntSize,
+): DecodedImage {
+    val reduced =
+        if (intrinsic.width.toLong() * intrinsic.height > MAX_PICTURE_PIXELS) {
+            intrinsic
+        } else {
+            null
+        }
+    return DecodedImage(intrinsic.width, intrinsic.height, BitmapKey(bitmap, reduced))
+}
+
+/** Fit a raster to the area limit, rounding down to keep both dimensions within the budget. */
+internal fun reducedRasterSize(
+    width: Int,
+    height: Int,
+): IntSize {
+    val ratio = sqrt(MAX_PICTURE_PIXELS.toDouble() / (width.toLong() * height))
+    val targetWidth = (width * ratio).toInt().coerceIn(1, MAX_PICTURE_PIXELS.toInt())
+    val targetHeight = (height * ratio).toInt().coerceIn(1, (MAX_PICTURE_PIXELS / targetWidth).toInt())
+    return IntSize(targetWidth, targetHeight)
+}

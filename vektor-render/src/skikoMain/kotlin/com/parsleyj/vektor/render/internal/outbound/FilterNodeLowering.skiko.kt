@@ -394,13 +394,17 @@ internal fun skiaImageFilterFor(
             // RESOLVED placement rect (authored subregion components; unset
             // ones default to position 0 / natural size) per
             // preserveAspectRatio; the authored subregion also crops.
-            val bitmap = (spec.image.key as? BitmapKey)?.bitmap
+            val bitmapKey = spec.image.key as? BitmapKey
+            val bitmap = bitmapKey?.bitmap
             if (bitmap == null) {
                 // Foreign decoder key this renderer cannot draw: empty output.
                 ImageFilter.makeShader(Shader.makeColor(0), crop = crop ?: region.toIRect())
             } else {
                 val dst = subregion ?: region
-                val imageRect = Rect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
+                val original = bitmapKey.reducedFrom
+                val width = (original?.width ?: bitmap.width).toFloat()
+                val height = (original?.height ?: bitmap.height).toFloat()
+                val imageRect = Rect(0f, 0f, width, height)
                 val fit =
                     Affine.translate(dst.x, dst.y) *
                         viewBoxFit(imageRect, Size(dst.width, dst.height), spec.fit)
@@ -409,7 +413,7 @@ internal fun skiaImageFilterFor(
                 val imageFilter =
                     ImageFilter.makeImage(
                         image = Image.makeFromBitmap(bitmap.asSkiaBitmap()),
-                        src = SkiaRect.makeXYWH(0f, 0f, imageRect.width, imageRect.height),
+                        src = SkiaRect.makeXYWH(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()),
                         dst = SkiaRect.makeLTRB(p0.x, p0.y, p1.x, p1.y),
                         mode = SamplingMode.LINEAR,
                     )

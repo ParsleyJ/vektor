@@ -30,8 +30,8 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.imageDecoder
+import com.parsleyj.vektor.render.warningImageDecoder
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -52,7 +52,8 @@ private val LOADING_PICTURE: DecodedImage = DecodedImage(width = 0, height = 0, 
  * The resolver and decoder of one [loadAssets] call. It decodes the pictures that
  * [VektorRasterizer.prepareSvg] decodes, nested SVG included, and keeps them in [byHref], so the
  * next document can show the ones it shares before its own load ends. What nested SVG creates is
- * charged to [budget]. [onIssue] gets the errors of nested SVG and the warnings for the images in it.
+ * charged to [budget]. [onIssue] gets the errors of nested SVG, the
+ * warnings for the images in it, and one for each picture that is too large.
  *
  * **Gotcha:** [decode] pairs a picture with the last resolved reference, because [loadAssets]
  * decodes each payload before it reads the next.
@@ -64,6 +65,7 @@ internal class PictureLoad(
     onIssue: (SvgIssue) -> Unit,
 ) : AssetResolver,
     ImageDecoder {
+    private val rasterDecoder: ImageDecoder = warningImageDecoder(onIssue)
     private val svgDecoder: ImageDecoder = VektorRasterizer.imageDecoder(assetResolver, budget, onIssue, fontResolver)
     private val decoded: MutableMap<String, DecodedImage> = mutableMapOf()
     private var lastHref: String = ""
@@ -82,7 +84,7 @@ internal class PictureLoad(
     }
 
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
-        val picture = DefaultImageDecoder.decode(bytes) ?: decodeSvg(bytes) ?: return null
+        val picture = rasterDecoder.decode(bytes) ?: decodeSvg(bytes) ?: return null
         decoded[lastHref] = picture
         return picture
     }

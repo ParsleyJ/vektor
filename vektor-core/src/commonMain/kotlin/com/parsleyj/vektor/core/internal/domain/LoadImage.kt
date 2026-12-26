@@ -10,9 +10,45 @@ import kotlinx.coroutines.flow.FlowCollector
 private const val NOT_RESOLVED: String = "did not resolve"
 private const val NOT_DECODED: String = "resolved but did not decode"
 
+/** One asset load's results, shared by every kind of image reference in that document. */
+internal class ImageLoads(
+    private val source: AssetSource,
+    private val codec: ImageCodec,
+) {
+    private val byHref: MutableMap<String, ImageLoad> = mutableMapOf()
+
+    /** Return the shared decode for [href], or [warn] at this reference if it failed. */
+    public suspend fun resolve(
+        href: String,
+        warn: (String) -> Unit,
+    ): DecodedImage? {
+        currentCoroutineContext().ensureActive()
+        return when (val result = byHref.getOrPut(href) { loadImage(href, source, codec) }) {
+            is ImageLoad.Decoded -> {
+                result.image
+            }
+
+            is ImageLoad.Failed -> {
+                warn(result.problem)
+                null
+            }
+        }
+    }
+}
+
+private sealed interface ImageLoad {
+    data class Decoded(
+        val image: DecodedImage,
+    ) : ImageLoad
+
+    data class Failed(
+        val problem: String,
+    ) : ImageLoad
+}
+
 /**
  * Read [href] and decode the bytes. When either call returns `null` or
- * throws, call [warn] once with what went wrong and return `null`.
+ * throws, return what went wrong so each referencing element can report it.
  *
  * Whether the calling coroutine is still active decides between a cancelled
  * load and a failed image, not the type of the exception. A cancelled caller
@@ -26,12 +62,11 @@ private const val NOT_DECODED: String = "resolved but did not decode"
  * the application's own `onIssue` throws while a nested SVG is drawn counts as
  * that picture failing.
  */
-internal suspend inline fun loadImage(
+private suspend fun loadImage(
     href: String,
     source: AssetSource,
     codec: ImageCodec,
-    warn: (problem: String) -> Unit,
-): DecodedImage? {
+): ImageLoad {
     var problem = NOT_RESOLVED
     val decoded =
         try {
@@ -46,14 +81,14 @@ internal suspend inline fun loadImage(
             throw error
         } catch (error: Throwable) {
             currentCoroutineContext().ensureActive()
-            warn("$problem (${describeOnOneLine(error)})")
-            return null
+            return ImageLoad.Failed("$problem (${describeOnOneLine(error)})")
         }
     currentCoroutineContext().ensureActive()
-    if (decoded == null) {
-        warn(problem)
+    return if (decoded == null) {
+        ImageLoad.Failed(problem)
+    } else {
+        ImageLoad.Decoded(decoded)
     }
-    return decoded
 }
 
 /** Longest reason a warning quotes from an exception. */

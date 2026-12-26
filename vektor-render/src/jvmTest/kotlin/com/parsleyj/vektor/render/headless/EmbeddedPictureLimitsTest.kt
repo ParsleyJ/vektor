@@ -127,14 +127,14 @@ class EmbeddedPictureLimitsTest {
     fun `files that show each other many times stop at the limit`() {
         val files =
             (1..FILE_LEVELS).associate { level ->
-                val images = """<image width="8" height="8" href="${level + 1}.svg"/>""".repeat(IMAGES_PER_FILE)
+                val images = (1..IMAGES_PER_FILE).joinToString("") { """<image width="8" height="8" href="${level + 1}.svg?$it"/>""" }
                 "$level.svg" to picture(images + SQUARE.repeat(SQUARES_PER_FILE))
             }
         val reads = mutableListOf<String>()
         val resolver =
             AssetResolver { href ->
                 reads += href
-                files[href]?.encodeToByteArray()
+                files[href.substringBefore('?')]?.encodeToByteArray()
             }
 
         val errors = errorsOf("""<image width="8" height="8" href="1.svg"/>""", resolver)
