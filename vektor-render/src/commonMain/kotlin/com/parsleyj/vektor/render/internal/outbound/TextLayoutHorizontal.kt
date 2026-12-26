@@ -29,6 +29,8 @@ import com.parsleyj.vektor.core.style.TextAnchor
  *   `lengthAdjust="spacingAndGlyphs"` group: the draw step
  *   scales the run about its pen point `(penX + anchorShift, penY)` and
  *   the pen advance already accounts for it. `1` (the default) = natural.
+ * @property pathGlyphs the glyphs of a run on a path, which are drawn there
+ *   instead of at the pen.
  */
 internal data class PlacedRun(
     val run: ResolvedTextRun,
@@ -36,6 +38,7 @@ internal data class PlacedRun(
     val penX: Float,
     val penY: Float,
     val scaleX: Float = 1f,
+    val pathGlyphs: List<PathPlacedGlyph> = emptyList(),
 ) {
     /** Scaled run width, excluding any extra gap before the next run. */
     internal val advance: Float = line.advance * scaleX
@@ -71,6 +74,8 @@ internal data class TextLayout(
  * run's own [ResolvedTextStyle.textAnchor], NOT [TextLike.textAnchor].
  * SVG's `y` is the BASELINE, so each placed run keeps its baseline
  * [PlacedRun.penY], and the draw step puts the painted baseline there.
+ * A run on a path moves the pen the same way, but its glyphs stand where
+ * [placeRunsOnPaths] puts them.
  *
  * Measurement passes an explicit `Density(1f)` ([MEASURE_DENSITY]) —
  * SVG user units are the drawing units; any device scale arrives
@@ -81,8 +86,9 @@ internal fun layoutText(
     measurer: LineMeasurer,
     fontResolver: FontResolver? = null,
 ): TextLayout {
+    val pathGlyphs = placeRunsOnPaths(node, measurer, fontResolver)
     val measured =
-        node.runs.map { run ->
+        node.runs.mapIndexed { i, run ->
             MeasuredRun(
                 run,
                 measurer.measure(
@@ -90,21 +96,23 @@ internal fun layoutText(
                     style = run.style.toComposeTextStyle(fontResolver),
                     direction = run.style.direction,
                 ),
+                pathGlyphs[i],
             )
         }
     val adjustments = resolveLengthAdjustments(node, measured)
     return PenAccumulator(node.anchor)
         .also { accumulator ->
             measured.forEachIndexed { i, m ->
-                accumulator.place(m.run, m.line, adjustments[i])
+                accumulator.place(m, adjustments[i])
             }
         }.finish()
 }
 
-/** One run with its measured text, paired once in [layoutText]. */
+/** One run with its measured text and its glyphs on a path, paired once in [layoutText]. */
 private data class MeasuredRun(
     val run: ResolvedTextRun,
     val line: MeasuredLine,
+    val pathGlyphs: List<PathPlacedGlyph>,
 )
 
 /**
@@ -230,8 +238,8 @@ private class PenAccumulator(
     private val chunks = mutableListOf<MutableList<PlacedRun>>()
 
     /**
-     * Measure and position one [run] in the running pen state, appending a
-     * [PlacedRun] to the current chunk (or opening a new chunk if [run] carries
+     * Position one [measured] run in the running pen state, appending a
+     * [PlacedRun] to the current chunk (or opening a new chunk if the run carries
      * an absolute `x` reset).
      *
      * The run is placed at `penY − run.baselineShift + baselineOffset`: SVG Y
@@ -246,15 +254,14 @@ private class PenAccumulator(
      * [RunAdjustment.scaleX] and
      * [RunAdjustment.extraAdvance] appends the spacing share.
      *
-     * @param run the resolved text run to place.
-     * @param line the measured text of [run].
+     * @param measured the text run to place.
      * @param adjustment the run's pre-resolved `textLength` correction.
      */
     fun place(
-        run: ResolvedTextRun,
-        line: MeasuredLine,
+        measured: MeasuredRun,
         adjustment: RunAdjustment,
     ) {
+        val run = measured.run
         val startsChunk = chunks.isEmpty() || run.x != null
         run.x?.let { penX = it }
         run.y?.let { penY = it }
@@ -263,8 +270,8 @@ private class PenAccumulator(
         if (startsChunk) {
             chunks += mutableListOf<PlacedRun>()
         }
-        val baselineOffset = baselineOffsetFor(run.style, line)
-        val placed = PlacedRun(run, line, penX, penY - run.baselineShift + baselineOffset, adjustment.scaleX)
+        val baseline = penY - run.baselineShift + baselineOffsetFor(run.style, measured.line)
+        val placed = PlacedRun(run, measured.line, penX, baseline, adjustment.scaleX, measured.pathGlyphs)
         chunks.last() += placed
         penX += placed.advance + adjustment.extraAdvance
     }

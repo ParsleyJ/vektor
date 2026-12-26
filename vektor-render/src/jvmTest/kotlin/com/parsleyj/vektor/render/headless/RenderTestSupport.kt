@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -66,6 +67,24 @@ internal object RenderTestSupport {
         }.bitmap.toPixelMap()
 
     /**
+     * How many pixels of the drawings [first] and [second], the content of a 400x200 `<svg>`, differ
+     * by more than [DEFAULT_EPS] in a channel. Fails when [first] draws nothing.
+     */
+    internal fun differingPixels(
+        first: String,
+        second: String,
+    ): Int {
+        val one = pixelsOf(first)
+        val two = pixelsOf(second)
+        assertTrue(one.inkIn(0, 0, one.width, one.height) > 0, "nothing drawn: $first")
+        return (0 until one.width * one.height).count { i ->
+            val a = one[i % one.width, i / one.width]
+            val b = two[i % one.width, i / one.width]
+            maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue)) > DEFAULT_EPS
+        }
+    }
+
+    /**
      * Assert color channel [actual] is within [eps] of [expected], failing
      * with [message] (or a default) otherwise. The one channel-closeness
      * assert for the headless render suite.
@@ -80,6 +99,11 @@ internal object RenderTestSupport {
             abs(expected - actual) <= eps,
             message ?: "expected $actual within $eps of $expected",
         )
+    }
+
+    private fun pixelsOf(content: String): PixelMap {
+        val svg = """<svg xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 200">$content</svg>"""
+        return rasterizeToPixels(runBlocking { VektorParser.parse(svg).doc }, IntSize(400, 200))
     }
 }
 

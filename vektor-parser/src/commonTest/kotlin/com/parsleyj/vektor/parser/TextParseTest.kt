@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -127,4 +128,108 @@ class TextParseTest {
                 )
             assertEquals(16f, t.style.fontSize.let { checkNotNull(it) }, absoluteTolerance = 1e-3f)
         }
+
+    @Test
+    fun `white space collapses across the runs as in one string`() =
+        runTest {
+            for (case in COLLAPSED) {
+                assertEquals(case.value, outline(textOf(case.key).runs), case.key)
+            }
+        }
+
+    @Test
+    fun `a text reads back the same after writing`() =
+        runTest {
+            for (body in COLLAPSED.keys) {
+                val first = VektorParser.parse(documentWith(body)).doc
+                val again = VektorParser.parse(writeSvg(first).svg).doc
+
+                assertEquals(first.structure(), again.structure(), body)
+            }
+        }
+
+    @Test
+    fun `a rotation that is not a number is reported`() =
+        runTest {
+            val messages =
+                mapOf(
+                    "abc" to listOf("could not parse rotate=\"abc\"; using the first 0 value(s)"),
+                    "10 abc 20" to listOf("could not parse rotate=\"10 abc 20\"; using the first 1 value(s)"),
+                    "10 20" to emptyList(),
+                )
+            for (case in messages) {
+                val onText = VektorParser.parse("""<svg><text rotate="${case.key}">ab</text></svg>""")
+                val onTspan = VektorParser.parse("""<svg><text><tspan rotate="${case.key}">ab</tspan></text></svg>""")
+
+                assertEquals(case.value, onText.issues.map { it.message }, "text ${case.key}")
+                assertEquals(case.value, onTspan.issues.map { it.message }, "tspan ${case.key}")
+            }
+        }
+
+    @Test
+    fun `the numbers before an unreadable rotation still turn the letters`() =
+        runTest {
+            val text =
+                VektorParser
+                    .parse("""<svg><text rotate="10 abc 20">ab</text></svg>""")
+                    .doc.root.children
+                    .single()
+
+            assertEquals(listOf(10f), assertIs<SvgText>(text).rotate)
+        }
 }
+
+/** The content of a `<text>`, and its runs with one kind of bracket for each kind of element. */
+private val COLLAPSED: Map<String, String> =
+    mapOf(
+        "<tspan>Hello</tspan> <tspan>world</tspan>" to "[Hello] [world]",
+        "<tspan>Hello</tspan>\n<tspan>world</tspan>" to "[Hello] [world]",
+        "Hello\nworld" to "Hello world",
+        "<tspan>Hello </tspan> <tspan> world</tspan>" to "[Hello ][world]",
+        " <tspan>\n Hello </tspan>\t<tspan> world </tspan> " to "[Hello ][world]",
+        " <a href=\"#x\"> Hello </a> <a href=\"#x\"> world </a> " to "<Hello ><world>",
+        " <textPath href=\"#p\"> Hello <tspan> world </tspan> </textPath> " to "(Hello [world])",
+        "Hello <tspan> </tspan> world" to "Hello []world",
+        "Hello<tspan> </tspan>world" to "Hello[ ]world",
+        "Hello <title>said</title> world" to "Hello world",
+        "Hello<!-- a --> <!-- b -->world" to "Hello world",
+        "Hello <tref href=\"#t\"/> world " to "Hello {t} world",
+        "<tspan>\u00a0Hello\u00a0</tspan>\u00a0<tspan>world</tspan>" to "[\u00a0Hello\u00a0]\u00a0[world]",
+        " \n " to "",
+    )
+
+private fun documentWith(body: String): String =
+    """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><text>$body</text></svg>"""
+
+private suspend fun textOf(body: String): SvgText {
+    val children =
+        VektorParser
+            .parse(documentWith(body))
+            .doc.root.children
+    return assertIs<SvgText>(children.single())
+}
+
+private fun outline(runs: List<SvgTextRun>): String =
+    runs.joinToString("") { run ->
+        when (run) {
+            is SvgTextRun.Text -> {
+                run.content
+            }
+
+            is SvgTextRun.Tspan -> {
+                if (run.href == null) {
+                    "[${outline(run.runs)}]"
+                } else {
+                    "<${outline(run.runs)}>"
+                }
+            }
+
+            is SvgTextRun.Tref -> {
+                "{${run.href}}"
+            }
+
+            is SvgTextRun.TextPath -> {
+                "(${outline(run.runs)})"
+            }
+        }
+    }

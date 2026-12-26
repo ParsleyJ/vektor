@@ -5,9 +5,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.drawText
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.WritingMode
 import com.parsleyj.vektor.render.internal.domain.HALF_TURN_DEGREES
 import kotlin.math.PI
@@ -26,7 +24,7 @@ private const val OVERLINE_OFFSET_FACTOR: Float = 0.3f
 // Text DRAWING: the draw-side consumers of the pure layout
 // pass — extracted from ComposeCanvasRenderer so shape/compositing code and
 // text code live apart. Layout stays pure ([layoutText], [layoutVerticalText],
-// [placeGlyphsOnPath]); this file only turns placed runs/glyphs into
+// [placeRunsOnPaths]); this file only turns placed runs/glyphs into
 // drawText calls.
 
 /**
@@ -69,9 +67,8 @@ internal fun drawTextNode(
                     }
                     val fill = placed.run.style.fill ?: continue
                     val runColor = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
-                    val placement = placed.run.textPath
-                    if (placement != null) {
-                        drawPathRun(placed.run, placement, runColor, measurer, fontResolver)
+                    if (placed.run.textPath != null) {
+                        drawPathGlyphs(placed.pathGlyphs, runColor)
                     } else {
                         val runStartX = placed.penX + chunk.anchorShift
                         val pen = Offset(runStartX, placed.penY)
@@ -188,22 +185,18 @@ private fun drawVerticalTextNode(
 }
 
 /**
- * Draw a single `<textPath>` run: each glyph is translated to its
+ * Draw the [glyphs] of a `<textPath>` run: each is translated to its
  * arc-length position, rotated so its baseline is tangent to the curve,
- * and vertically offset so its baseline sits on the path arc. Glyphs
- * already outside `[0, total]` are absent from the input list and are
- * not drawn. The per-glyph [PathPlacedGlyph.line] carries the
+ * and vertically offset so its baseline sits on the path arc, or beside it by
+ * its `dy`. Glyphs already outside `[0, total]` are absent from the input list
+ * and are not drawn. The per-glyph [PathPlacedGlyph.line] carries the
  * pre-measured advance and baseline used here; no additional measurement
  * is performed.
  */
-private fun DrawScope.drawPathRun(
-    run: ResolvedTextRun,
-    placement: TextPathPlacement,
+private fun DrawScope.drawPathGlyphs(
+    glyphs: List<PathPlacedGlyph>,
     runColor: ComposeColor,
-    measurer: LineMeasurer,
-    fontResolver: FontResolver?,
 ) {
-    val glyphs = placeGlyphsOnPath(run, placement, measurer, fontResolver)
     for (pg in glyphs) {
         withTransform(
             transformBlock = {
@@ -212,7 +205,7 @@ private fun DrawScope.drawPathRun(
             },
         ) {
             // Centre glyph horizontally on the mid-advance point and
-            // put the baseline on the path arc.
+            // put the baseline there.
             drawMeasuredLine(pg.line, runColor, Offset(-pg.line.advance / 2f, 0f))
         }
     }
@@ -228,8 +221,7 @@ private fun DrawScope.drawPathRun(
  *
  *   `y = baselineY - ascent - ascent * 0.3f`
  *
- * Stroke width is `ascent / 12`, floored at 1 px — proportional to
- * font size.
+ * Stroke width is `ascent / 12` — proportional to font size.
  *
  * **Gotcha — fill only:** [color] is the run's resolved fill colour. No
  * stroke paint and no independent decoration colour are applied (known limitation;
@@ -249,7 +241,7 @@ private fun DrawScope.drawOverline(
     ascent: Float,
     color: ComposeColor,
 ) {
-    val strokeWidth = (ascent / OVERLINE_THICKNESS_DIVISOR).coerceAtLeast(1f)
+    val strokeWidth = ascent / OVERLINE_THICKNESS_DIVISOR
     val lineY = baselineY - ascent - ascent * OVERLINE_OFFSET_FACTOR
     drawLine(
         color = color,

@@ -564,20 +564,28 @@ internal class ParseContext(
         axis: ViewportAxis,
     ): List<Float> {
         val reference = viewportLength(axis)
+        val lengths = readListAttr(name) { token -> parseSvgLength(token)?.let { finiteLength(it, reference) } }
+        return coordinates(name, lengths, reference)
+    }
+
+    /**
+     * Read the whitespace/comma-separated list [name], each value with [parse].
+     * What stands before the first unreadable value counts, with a warning.
+     */
+    internal fun <T : Any> readListAttr(
+        name: String,
+        parse: (String) -> T?,
+    ): List<T> {
         val tokens = readAttr(name) { raw -> raw.split(LIST_SEPARATORS).filter { it.isNotEmpty() } }.orEmpty()
-        val lengths =
-            tokens
-                .map { token -> parseSvgLength(token)?.let { finiteLength(it, reference) } }
-                .takeWhile { it != null }
-                .filterNotNull()
-        if (lengths.size < tokens.size) {
+        val values = tokens.map(parse).takeWhile { it != null }.filterNotNull()
+        if (values.size < tokens.size) {
             recordIssue(
                 Severity.Warning,
-                "could not parse $name=\"${pull.attribute(name)}\"; using the first ${lengths.size} value(s)",
+                "could not parse $name=\"${pull.attribute(name)}\"; using the first ${values.size} value(s)",
                 source = currentLoc(),
             )
         }
-        return coordinates(name, lengths, reference)
+        return values
     }
 
     /** Read `href` with the legacy `xlink:href` spelling as fallback. */

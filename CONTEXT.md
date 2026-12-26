@@ -161,7 +161,8 @@ evaluates mask luminance in sRGB); affected fixtures skip with reasons in
 
 Glyphs placed by arc length along a referenced `<path>` via
 `PathData.frameAtLength`; supports `href`-to-path, `startOffset` (user units
-or %), `text-anchor`. Out-of-range glyphs are dropped, not clamped. Href
+or %), `text-anchor`, `x`/`dx` along the path and `dy` away from it. The path is
+measured after its `transform`. Out-of-range glyphs are dropped, not clamped. Href
 resolution happens in projection (renderer never sees the document); failure
 falls back to plain inline text. Geometry spec, boundary rules, and the
 skipped SVG2 forms: **ADR-0015**.
