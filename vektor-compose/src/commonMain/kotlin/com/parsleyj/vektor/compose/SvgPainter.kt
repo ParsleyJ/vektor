@@ -2,6 +2,8 @@ package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -17,6 +19,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
+import com.parsleyj.vektor.compose.internal.inbound.PreparedDocument
 import com.parsleyj.vektor.compose.internal.inbound.composeContentFit
 import com.parsleyj.vektor.compose.internal.inbound.intrinsicSizeOf
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
@@ -25,24 +28,28 @@ import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 
 /**
  * Compose [Painter] adapter that draws a prepared [SvgDocument] through
  * VeKTor's draw pipeline. Intended to be created only by [rememberSvgPainter].
+ *
+ * [preparation] is read while drawing and measuring, never in the composition of
+ * the caller: a finished load would compose the caller again, and one that makes
+ * a new resolver each time would then load the document without end.
  */
 private class SvgPainter(
-    private val prepared: PreparedSvg,
+    private val preparation: State<PreparedDocument>,
     private val contentScale: ContentScale,
     private val alignment: Alignment,
     private val layoutDirection: LayoutDirection,
     private val textMeasurer: TextMeasurer?,
     private val fontResolver: FontResolver?,
 ) : Painter() {
-    override val intrinsicSize: Size = intrinsicSizeOf(prepared.viewBox)
+    override val intrinsicSize: Size by derivedStateOf { intrinsicSizeOf(preparation.value.prepared.viewBox) }
 
     override fun DrawScope.onDraw() {
+        val prepared = preparation.value.prepared
         val fit =
             composeContentFit(
                 viewBox = prepared.viewBox,
@@ -60,13 +67,14 @@ private class SvgPainter(
  * `Icon`, `Modifier.paint()`, button icon slots, etc. — so VeKTor documents
  * compose with the full Compose ecosystem without wrapping in a custom widget.
  *
- * Prepares and memoizes the document asynchronously through the same
- * load + project + draw seam as `Vektor`: frame 0 draws the document immediately
- * with unresolved images reserving their bounds, then the fully loaded tree swaps
- * in when asset load completes. The returned [Painter] reuses VeKTor's render
- * pipeline with no duplicate draw logic.
+ * Prepares and memoizes the document through the same project + load + draw
+ * seam as `Vektor`: the painter draws a new document at once, with the images
+ * that are still loading reserving their bounds, then the fully loaded tree
+ * swaps in when the asset load completes. An edit keeps the pictures that are
+ * already loaded. The returned [Painter] reuses VeKTor's render pipeline with
+ * no duplicate draw logic.
  *
- * [intrinsicSize][Painter.intrinsicSize] is the document's viewBox extent, or
+ * [intrinsicSize][Painter.intrinsicSize] is the viewBox extent of [document], or
  * [Size.Unspecified] when the document has no viewBox (Compose then sizes the
  * painter entirely from layout constraints). Fit is driven by [contentScale] +
  * [alignment] for parity with `androidx.compose.foundation.Image`, **not** by
@@ -107,7 +115,8 @@ private class SvgPainter(
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via
  *   [androidx.compose.runtime.rememberUpdatedState], so a callback swapped
- *   mid-load still receives that load's issues. Defaults to dropping them.
+ *   mid-load still receives that load's issues. An image that is still loading
+ *   gives no issue. Defaults to dropping them.
  */
 @Composable
 public fun rememberSvgPainter(
@@ -120,19 +129,21 @@ public fun rememberSvgPainter(
     onIssue: (SvgIssue) -> Unit = {},
 ): Painter {
     val currentOnIssue by rememberUpdatedState(onIssue)
-    // Stable wrapper re-reading the state at EMISSION time, so a prepareSvg
+    // Stable wrapper re-reading the state at EMISSION time, so a load
     // suspended across an onIssue swap still reports to the live callback
     // (same contract as [Vektor]).
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
+    val preparation = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
     if (fontResolver != null) {
         LaunchedEffect(document, fontResolver, maxCreatedElements) {
-            reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document, maxCreatedElements).tree, fontResolver, liveOnIssue)
+            // Not the bare document, for the same reason as in [Vektor].
+            val tree = VektorRasterizer.prepareSvgUnloaded(preparation.value.source, maxCreatedElements).tree
+            reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
         }
     }
-    val prepared by producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
     val textMeasurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
-    return remember(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {
-        SvgPainter(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver)
+    return remember(preparation, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {
+        SvgPainter(preparation, contentScale, alignment, layoutDirection, textMeasurer, fontResolver)
     }
 }

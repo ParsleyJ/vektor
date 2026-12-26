@@ -49,6 +49,7 @@ import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
+import com.parsleyj.vektor.render.imageDecoder
 import com.parsleyj.vektor.render.internal.di.RenderKoin
 import com.parsleyj.vektor.render.internal.di.nestedSvgParser
 import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
@@ -59,11 +60,13 @@ import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NoProjectionCache
 import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
+import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.render.internal.outbound.LoadFailures
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
 import com.parsleyj.vektor.render.internal.outbound.encodeImage
 import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives
+import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
@@ -100,7 +103,7 @@ public open class VektorRasterizer internal constructor(
     private val sharedBudget: CreationBudget? = null,
 ) {
     // Built once per rasterizer, so a cache hit allocates no projector.
-    private val treeProjector: TreeProjector = PipelineTreeProjector(pipeline)
+    internal val treeProjector: TreeProjector = PipelineTreeProjector(pipeline)
 
     // Built once per rasterizer: the nested-SVG parser port every decoder shares.
     internal val nestedParser: NestedSvgParser = nestedSvgParser(this)
@@ -146,6 +149,8 @@ public open class VektorRasterizer internal constructor(
      *   live as each issue is emitted; the same issues are also collected into the
      *   returned [RasterizeResult.issues]. For an observable channel see
      *   [com.parsleyj.vektor.compose.rememberSvgIssues].
+     * @param imageDecoder decodes the bytes of an `<image>`; `null` is the default decoder, which also draws
+     *   SVG pictures. Pass the same instance across calls: another one misses the projection cache.
      * @return a [RasterizeResult] carrying the `size.width × size.height` pixel
      *   bitmap and the issues emitted during the render.
      */
@@ -192,7 +197,13 @@ public open class VektorRasterizer internal constructor(
         // Prepare-time, once per call (never inside the draw block), through
         // the projection cache; the dropped-effect diagnosis runs on hit and miss.
         val cacheKey =
-            DocProjectionKey(document = document, resolverToken = assetResolver, viewport = null, maxCreatedElements = maxCreatedElements)
+            DocProjectionKey(
+                document = document,
+                resolverToken = assetResolver,
+                viewport = null,
+                maxCreatedElements = maxCreatedElements,
+                decoderToken = imageDecoder,
+            )
         val tree =
             RenderKoin.reuseProjection(projectionCache, cacheKey, fontResolver, collector::report) ?: run {
                 // SVG-in-image: the default decoder falls back to
@@ -498,11 +509,29 @@ public open class VektorRasterizer internal constructor(
     }
 
     /**
-     * Synchronous projection of the **unloaded** [document] (no asset load),
-     * used as the Compose `produceState` initial value so frame 0 draws the
-     * document immediately — unresolved `<image>` nodes reserve their bounds and
-     * paint nothing until the `suspend` [prepareSvg] swaps in the loaded version
-     * once its asset load completes.
+     * The decoder that [prepareSvg] loads pictures with: raster images through
+     * [DefaultImageDecoder], and SVG pictures drawn off-screen, for a caller that runs
+     * [loadAssets] itself. It throws when an SVG picture cannot be drawn, and [loadAssets]
+     * then says why in its warning.
+     *
+     * @param resolver supplies the images inside an SVG picture.
+     * @param onIssue receives the errors of the SVG pictures, and a warning for each image inside one
+     *   whose loading threw.
+     * @param fontResolver supplies blocking fonts by name to the text inside an SVG picture.
+     * @param maxCreatedElements limits what the references inside the SVG pictures create, as in
+     *   [rasterize]. One decoder counts all pictures that it decodes, so make one for each load.
+     */
+    public fun imageDecoder(
+        resolver: AssetResolver,
+        onIssue: (SvgIssue) -> Unit = {},
+        fontResolver: FontResolver? = null,
+        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+    ): ImageDecoder = imageDecoder(resolver, CreationBudget(maxCreatedElements), onIssue, fontResolver)
+
+    /**
+     * Synchronous projection of [document] as it is, without an asset load:
+     * unresolved `<image>` nodes reserve their bounds and paint nothing. The Compose
+     * surfaces draw a new document with it at once, before its asset load completes.
      *
      * [maxCreatedElements] limits what references create, as in [rasterize].
      *
@@ -512,10 +541,7 @@ public open class VektorRasterizer internal constructor(
         document: SvgDocument,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
-    ): PreparedSvg {
-        val tree = RenderKoin.projectDocument(document, treeProjector, CreationBudget(maxCreatedElements), onIssue, store = null)
-        return PreparedSvg(this, document.root.viewBox, tree, document)
-    }
+    ): PreparedSvg = prepareSvgUnloaded(document, CreationBudget(maxCreatedElements), onIssue)
 
     /**
      * Draw every element of [tree] into [scope] through the injected

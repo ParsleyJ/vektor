@@ -9,9 +9,6 @@ import com.parsleyj.vektor.core.ImageDecoder
  * into a warning, so without this the render tier could not tell a failed
  * load, worth another try, from an image that is unknown or undecodable.
  * One instance serves one load, which loads its images one at a time.
- *
- * **Gotcha:** it must not hold the caller's `onIssue`. The watched resolver of a
- * nested SVG is part of its cache key, and the shared cache outlives the caller.
  */
 internal class LoadFailures {
     private var noted: Int = 0

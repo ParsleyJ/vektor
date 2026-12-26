@@ -91,6 +91,10 @@ any artifact publishing happen separately.
   in the document cache, where 40 large ones filled a heap of 512 MB.
 - A `feTurbulence` with a very high `numOctaves` draws the picture that 20 octaves give,
   instead of failing or losing parts of it.
+- `rememberSvgPainter` no longer loads the document again on every frame when its caller
+  makes a new `AssetResolver` in each composition, as in
+  `rememberSvgPainter(document, assetResolver = MyResolver())`. A finished load now only
+  draws the painter again; it no longer recomposes the caller.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid
@@ -108,14 +112,34 @@ any artifact publishing happen separately.
 - A cancelled asset load stops once its `AssetResolver` returns, even when the
   resolver ignores cancellation. Changing a `Vektor` or `rememberSvgPainter`
   document no longer lets the previous document's late load replace the new one.
+- `Vektor(document, …)` and `rememberSvgPainter` draw a new document at once. The previous
+  drawing no longer stays until the new document's pictures are loaded, and an edit keeps the
+  pictures that are already loaded on screen. The intrinsic size of the painter follows too.
+- `Vektor(document, …)` and `rememberSvgPainter` project an unchanged document once, not on
+  every recomposition of the caller.
+- `Vektor(document, …)` and `rememberSvgPainter` no longer report a picture as not loaded while
+  it is still loading. If the load fails, the issues arrive once, when it ends.
+- The slots of `Vektor(document, …)` stay on their elements when the document changes. The
+  warning for a slot whose element is not in the painted tree now comes when the pictures of
+  the document are loaded.
+- `Vektor(svg, …)` no longer warns about a slot that does not fit the previous drawing while a
+  new text is being parsed. A slot that does not fit the new text either warns when that text
+  is drawn, unless it has warned before.
 - Re-projection after an edit no longer reuses stale output for an unchanged element.
   This happened under an ancestor whose `transform` changed, or after the root `viewBox` changed.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
   - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
+- `rasterize` with another `imageDecoder` no longer returns the drawing that the first decoder made
+  of the same document.
+- SVG pictures inside a document no longer take places in the cache of `rasterize`, where they
+  could never be found again.
 
 ### Added — core capabilities
 
+- **`VektorRasterizer.imageDecoder(resolver, onIssue, fontResolver)`** — the decoder
+  `prepareSvg` loads pictures with, SVG pictures included, for callers that run
+  `loadAssets` themselves.
 - **Hit testing** — `hitTest` and `hitTestAll` on a projected `List<Renderable>` map a
   document point to the topmost node under it, or to every node under it, topmost first
   (ADR-0032). Clips gate hits; the viewport does not.

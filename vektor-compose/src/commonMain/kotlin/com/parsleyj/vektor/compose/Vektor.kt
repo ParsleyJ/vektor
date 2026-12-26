@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -33,6 +34,7 @@ import com.parsleyj.vektor.compose.internal.domain.viewZoom
 import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
 import com.parsleyj.vektor.compose.internal.inbound.FlashRect
 import com.parsleyj.vektor.compose.internal.inbound.LinkOverlayBox
+import com.parsleyj.vektor.compose.internal.inbound.LocalIsDocumentCurrent
 import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
 import com.parsleyj.vektor.compose.internal.inbound.NANOS_PER_MILLI
 import com.parsleyj.vektor.compose.internal.inbound.SlotBox
@@ -68,19 +70,18 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
 /**
  * Compose entry point — draw [document] into a [Canvas].
  *
- * `<image>` assets resolve asynchronously through the [VektorRasterizer.prepareSvg] seam
- * (load + projection): the document renders immediately (seeded by
- * [VektorRasterizer.prepareSvgUnloaded] so unresolved images reserve their bounds and
- * paint nothing), and a [produceState] keyed on [document] +
- * [assetResolver] swaps in the loaded, prepared
- * document when its asset load completes. Documents without images
- * resolve to the same instance and pay nothing.
+ * The first frame of a [document] shows that document, also when it replaces another one. Its
+ * `<image>` assets resolve asynchronously: an image that is still loading reserves its bounds and
+ * paints nothing, and the loaded pictures appear together when the load ends. Pictures that the
+ * last load decoded are drawn from the first frame when the new document refers to them too and is
+ * an edit of the last one or comes with an equal [assetResolver], so edits do not make them blink.
+ * With a new [assetResolver] and the same [document], the loaded pictures stay on screen until the
+ * new load ends.
  *
- * The prepared value (carrying the projected `Renderable` tree) is
- * memoized on the same keys: recompositions that supply the same
- * [document] instance pay no re-projection
- * cost. When [document] changes identity (e.g. after mutation via the
- * document API), it is re-prepared from the root.
+ * The projected `Renderable` tree is memoized on [document]: recompositions that supply the same
+ * instance pay no re-projection cost, and a load projects again only when it changed a picture.
+ * When [document] changes identity (e.g. after mutation via the document API), it is projected
+ * from the root.
  *
  * The prepared tree holds **viewBox-space** renderables. The viewBox→canvas
  * fit is computed per frame inside the draw lambda by [composeContentFit]
@@ -127,8 +128,8 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
  *   - any other string: used verbatim, overriding the document's title/desc.
  * @param assetResolver maps `<image>` hrefs to encoded bytes. The default
  *   handles `data:` URIs only; chain a custom resolver for files/network.
- *   Pass a remembered/stable instance: the resolver keys the prepared memo,
- *   so an instance created inline in composition re-projects the document on
+ *   Pass a remembered/stable instance: the resolver keys the asset load,
+ *   so an instance created inline in composition loads the pictures again on
  *   every recomposition. When it throws, that image is left out and a warning
  *   to [onIssue] says why; it is asked again once [document] or the resolver changes.
  * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
@@ -137,6 +138,8 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
  *   so a callback swapped mid-load still receives that load's issues.
+ *   An image that is still loading gives no issue. A slot whose element is not in the painted
+ *   tree is reported when the load of [document] ends, any other slot problem at once.
  *   Defaults to dropping them.
  * @param viewState the zoom and pan applied after the content fit, and the geometry queries
  *   (template to screen and back, each slot's screen transform and bounds) that place host
@@ -226,31 +229,31 @@ public fun Vektor(
                 }
             }
         }
-    // produceState is keyed on (document, assetResolver) — NOT onIssue — so a fresh onIssue with those
-    // keys unchanged leaves the IN-FLIGHT prepareSvg reporting to the OLD
+    // The load is keyed on (document, assetResolver) — NOT onIssue — so a fresh onIssue with those
+    // keys unchanged leaves the IN-FLIGHT load reporting to the OLD
     // callback. rememberUpdatedState yields a State whose .value tracks the
-    // latest onIssue WITHOUT re-keying produceState (no extra recomposition,
+    // latest onIssue WITHOUT re-keying the load (no extra recomposition,
     // no asset re-load). Passing currentOnIssue as an ARGUMENT would freeze
-    // the value read at call time — a prepareSvg suspended across an A→B swap
+    // the value read at call time — a load suspended across an A→B swap
     // would still emit to A — so every emitting path below gets liveOnIssue,
     // a stable wrapper that re-reads the state at EMISSION time.
     val currentOnIssue by rememberUpdatedState(onIssue)
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
+    // One seam: project + load. The projection always belongs to `document`: it is made in the
+    // composition that brings the document, without the pictures that are still loading, and
+    // replaced when their load ends. Keyed on what it depends on and nothing else, so a resize
+    // never re-projects.
+    val preparation by producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
+    val prepared = preparation.prepared
+    val viewBox = prepared.viewBox
     if (fontResolver != null) {
         LaunchedEffect(document, fontResolver, maxCreatedElements) {
-            reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document, maxCreatedElements).tree, fontResolver, liveOnIssue)
+            // Projects the source already on screen: projecting the bare document here would leave the
+            // issues of its unresolved pictures in the projection memo, and the load would not give them.
+            val tree = VektorRasterizer.prepareSvgUnloaded(preparation.source, maxCreatedElements).tree
+            reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
         }
     }
-    // One seam: load + project, async. Seeded with the synchronous projection
-    // of the UNLOADED document so frame 0 draws the document immediately
-    // (unresolved images reserve their bounds), then prepareSvg swaps in the
-    // loaded version when its asset load completes. Keyed on everything the
-    // projection depends on — the document and asset resolver — and nothing
-    // else, so a resize
-    // never re-projects. The font resolver joins the keys only when the last
-    // load rasterized a nested-SVG <image>.
-    val prepared by producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
-    val viewBox = prepared.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
     val textMeasurer = rememberTextMeasurer()
@@ -457,6 +460,7 @@ public fun Vektor(
                     canvasTree = canvasTree,
                     fit = fit,
                     reporter = reporter,
+                    isLoaded = preparation.isLoaded,
                     tapTargets = tapTargets,
                     slotScope = DefaultVektorSlotScope,
                     taps = {
@@ -559,6 +563,12 @@ public fun Vektor(
  * All layout, scaling, asset-resolution, and slot parameters have the same
  * semantics as [Vektor] (document overload).
  *
+ * Slots that change together with [svg] follow at once, while the drawing changes when the new
+ * text is parsed. To change both in the same frame, parse with [VektorParser.parse] and pass the
+ * document and its slots to the document overload together. Slot problems are reported only
+ * while the drawing is that of the current [svg], so none is reported while the text changes on
+ * every frame.
+ *
  * [onPointerEvent] and [onLinkActivate] run on Compose's UI thread. Parse issues
  * reach [onIssue] from a [LaunchedEffect]; render issues follow the document
  * overload's threading rules. This overload retains the immutable [SvgDocument].
@@ -638,40 +648,45 @@ public fun Vektor(
     // Memoize parse on the string AND the parse-shaping params. parse is
     // suspend, so run it in a produceState keyed on (svg, strict, unknown).
     // Initial value null => render nothing until the first parse completes.
-    val parsed by produceState<ParseResult?>(null, svg, strict, unknown) {
-        value = VektorParser.parse(svg, strict = strict, unknown = unknown)
+    // The value keeps the previous parse until the new one completes.
+    val parsed by produceState<ParsedText?>(null, svg, strict, unknown) {
+        value = ParsedText(svg, strict, unknown, VektorParser.parse(svg, strict = strict, unknown = unknown))
     }
-    val result = parsed
-    when (result) {
+    val shown = parsed
+    when (shown) {
         null -> {
             Box(modifier) {}
         }
 
         else -> {
+            val result = shown.result
             // Replay parse issues into the live onIssue exactly once per parse
             // result, NOT every recomposition. LaunchedEffect keyed on the
             // ParseResult identity (which is memoized on svg/strict/unknown).
             LaunchedEffect(result) {
                 result.issues.forEach { currentOnIssue(it) }
             }
-            Vektor(
-                document = result.doc,
-                modifier = modifier,
-                contentScale = contentScale,
-                alignment = alignment,
-                contentDescription = contentDescription,
-                assetResolver = assetResolver,
-                fontResolver = fontResolver,
-                maxCreatedElements = maxCreatedElements,
-                onIssue = currentOnIssue,
-                viewState = viewState,
-                inputTargets = inputTargets,
-                onInputTarget = onInputTarget,
-                debug = debug,
-                onLinkActivate = onLinkActivate,
-                onPointerEvent = onPointerEvent,
-                slots = slots,
-            )
+            // While the previous text is on screen, the slots may already be those of the new one.
+            CompositionLocalProvider(LocalIsDocumentCurrent provides shown.isParseOf(svg, strict, unknown)) {
+                Vektor(
+                    document = result.doc,
+                    modifier = modifier,
+                    contentScale = contentScale,
+                    alignment = alignment,
+                    contentDescription = contentDescription,
+                    assetResolver = assetResolver,
+                    fontResolver = fontResolver,
+                    maxCreatedElements = maxCreatedElements,
+                    onIssue = currentOnIssue,
+                    viewState = viewState,
+                    inputTargets = inputTargets,
+                    onInputTarget = onInputTarget,
+                    debug = debug,
+                    onLinkActivate = onLinkActivate,
+                    onPointerEvent = onPointerEvent,
+                    slots = slots,
+                )
+            }
         }
     }
 }
@@ -699,3 +714,17 @@ private object DefaultVektorSlotScope : VektorSlotScope {
 
 /** The default `slots` lambda: declares nothing, so [Vektor] keeps its canvas-only path. */
 private val NoSlots: @Composable VektorSlotScope.() -> Unit = {}
+
+/** The [result] of parsing [svg] with [strict] and [unknown]. */
+private class ParsedText(
+    private val svg: String,
+    private val strict: Boolean,
+    private val unknown: UnknownPolicy,
+    val result: ParseResult,
+) {
+    fun isParseOf(
+        svg: String,
+        strict: Boolean,
+        unknown: UnknownPolicy,
+    ): Boolean = this.svg == svg && this.strict == strict && this.unknown == unknown
+}

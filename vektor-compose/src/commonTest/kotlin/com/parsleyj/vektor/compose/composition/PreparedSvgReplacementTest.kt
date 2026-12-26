@@ -9,6 +9,7 @@ import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.use
+import com.parsleyj.vektor.compose.internal.inbound.PreparedDocument
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
@@ -22,7 +23,6 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.PreparedSvg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -31,8 +31,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Characterization of document replacement in `producePreparedSvg`: what the
- * prepared value shows when the document key changes while a load is still
+ * Document replacement in `producePreparedSvg`: what the prepared value
+ * shows when the document key changes while a load is still
  * suspended in the asset resolver.
  *
  * Document A holds one `<image>` whose resolver call waits on a gate;
@@ -76,9 +76,7 @@ internal class PreparedSvgReplacementTest {
             waitForIdle()
             document.value = DOCUMENT_A
             waitForIdle()
-            // The previous loaded value stays until the new load assigns; the
-            // unloaded seed of A is not shown again.
-            assertEquals("B", holder.label())
+            assertEquals("A unloaded", holder.label())
 
             resolver.gate.complete(Unit)
             waitUntil { resolver.returned == 1 }
@@ -128,17 +126,48 @@ internal class PreparedSvgReplacementTest {
             assertEquals(3, holder.shapes())
             assertEquals(emptyList(), issues)
         }
+
+    @Test
+    fun `a document and the picture in it share the element limit and report it once`() =
+        runComposeUiTest {
+            // The picture creates two copies and the document two more.
+            val limits = listOf(2, 3, 4)
+            val holders = limits.map { StateHolder() }
+            val issues = limits.map { mutableListOf<SvgIssue>() }
+            setContent {
+                limits.forEachIndexed { index, limit ->
+                    holders[index].state = producePreparedSvg(COPIES_WITH_PICTURE, COPIES_RESOLVER, null, limit, issues[index]::add)
+                }
+            }
+            waitForIdle()
+
+            assertEquals(listOf(1, 2, 3), holders.map { it.shapes() })
+            assertEquals(listOf(1, 1, 0), issues.map { it.size })
+        }
+
+    @Test
+    fun `a document over the element limit reports it once although it is projected again with its picture`() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            val holder = StateHolder()
+            val resolver = AssetResolver { DataUriAssetResolver().resolve(RED_PNG) }
+            setContent { holder.state = producePreparedSvg(COPIES_WITH_PICTURE, resolver, null, 1, issues::add) }
+            waitForIdle()
+
+            assertEquals(2, holder.shapes())
+            assertEquals(1, issues.size)
+        }
 }
 
 /** Receives the prepared state from composition so the test can read it. */
 private class StateHolder {
-    var state: State<PreparedSvg>? = null
+    var state: State<PreparedDocument>? = null
 
     fun label(): String = label(prepared())
 
-    fun shapes(): Int = shapes(prepared().tree)
+    fun shapes(): Int = shapes(prepared().prepared.tree)
 
-    private fun prepared(): PreparedSvg = requireNotNull(state) { "content not composed" }.value
+    private fun prepared(): PreparedDocument = requireNotNull(state) { "content not composed" }.value
 }
 
 /**
@@ -165,18 +194,20 @@ private class GatedResolver(
     }
 }
 
-private fun label(prepared: PreparedSvg): String =
-    when (prepared.viewBox?.width) {
-        A_WIDTH -> "A " + imageState(prepared.tree)
+private fun label(preparation: PreparedDocument): String =
+    when (preparation.prepared.viewBox?.width) {
+        A_WIDTH -> "A " + imageState(preparation)
         B_WIDTH -> "B"
-        else -> "unknown viewBox ${prepared.viewBox}"
+        else -> "unknown viewBox ${preparation.prepared.viewBox}"
     }
 
-private fun imageState(tree: List<Renderable>): String {
-    val image = images(tree).single()
-    return when (image.source) {
+private fun imageState(preparation: PreparedDocument): String {
+    if (!preparation.isLoaded) {
+        return "unloaded"
+    }
+    return when (images(preparation.prepared.tree).single().source) {
         is ImageRef.Resolved -> "loaded"
-        is ImageRef.Unresolved -> "unloaded"
+        is ImageRef.Unresolved -> "unresolved"
     }
 }
 
@@ -211,6 +242,23 @@ private val DOCUMENT_B: SvgDocument =
     }
 
 /** A shape and two references to it. */
+private const val COPIES_HREF = "copies.svg"
+
+private val COPIES_RESOLVER: AssetResolver =
+    AssetResolver {
+        """<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect id="r" width="4" height="4"/><use href="#r"/><use href="#r"/></svg>"""
+            .encodeToByteArray()
+    }
+
+private val COPIES_WITH_PICTURE: SvgDocument =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, A_WIDTH, A_WIDTH)) {
+            rect(x = 0f, y = 0f, width = A_WIDTH, height = A_WIDTH, id = "r")
+            image(href = COPIES_HREF, width = A_WIDTH, height = A_WIDTH)
+            repeat(2) { use(href = "#r") }
+        }
+    }
+
 private val COPIES: SvgDocument =
     Build.document {
         svg(viewBox = Rect(0f, 0f, A_WIDTH, A_WIDTH)) {

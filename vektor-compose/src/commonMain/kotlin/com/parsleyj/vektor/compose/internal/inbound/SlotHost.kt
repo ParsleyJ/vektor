@@ -2,7 +2,10 @@ package com.parsleyj.vektor.compose.internal.inbound
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -58,6 +61,13 @@ private const val MIN_SLOT_PX = 1
 
 /** Degrees in a half turn, used to convert degrees to radians. */
 private const val HALF_TURN_DEGREES: Float = 180f
+
+/**
+ * `false` while a `Vektor` with SVG text shows the previous text, which its slots may no longer
+ * be made for: the [SlotHost] of that `Vektor` reports nothing until the current text is on
+ * screen. It is `true` again for the slots' content.
+ */
+internal val LocalIsDocumentCurrent: ProvidableCompositionLocal<Boolean> = compositionLocalOf { true }
 
 /**
  * One splice of the declared slots into the canvas tree: what the template draw reads.
@@ -143,6 +153,10 @@ internal class SlotHostState {
  * handles a change first and a change it leaves unconsumed reaches the box below. A slot under template clips
  * has the clips' intersection as its hit shape, so a touch in a clipped-away corner falls
  * through.
+ *
+ * Until [isLoaded], [canvasTree] lacks the pictures still loading, and an image without a size of
+ * its own is not in it at all, so [reporter] holds back a missing anchor. Until
+ * [LocalIsDocumentCurrent], nothing is reported.
  */
 @Composable
 internal fun SlotHost(
@@ -151,6 +165,7 @@ internal fun SlotHost(
     canvasTree: List<Renderable>,
     fit: Affine,
     reporter: SlotIssueReporter,
+    isLoaded: Boolean,
     tapTargets: Set<NodeId>,
     slotScope: VektorSlotScope,
     taps: @Composable () -> Unit,
@@ -158,12 +173,16 @@ internal fun SlotHost(
 ) {
     val state = viewState.slotHost
     val instrumentation = LocalVektorInstrumentation.current
+    val isDocumentCurrent = LocalIsDocumentCurrent.current
     DisposableEffect(state) {
         onDispose { state.declared = emptyMap() }
     }
     Layout(
         content = {
-            slotScope.slots()
+            // A `Vektor` in a slot has a document of its own, made for its own slots.
+            CompositionLocalProvider(LocalIsDocumentCurrent provides true) {
+                slotScope.slots()
+            }
             taps()
         },
         modifier = Modifier.fillMaxSize(),
@@ -187,7 +206,9 @@ internal fun SlotHost(
         state.hitShapes.retain(declared.mapTo(HashSet()) { entry -> entry.markerId })
         val placed = measureSlots(measurables, entries, frame, viewState.viewTransform * fit, state.hitShapes)
         val tapBoxes = measureTaps(measurables, frame)
-        reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer })
+        if (isDocumentCurrent) {
+            reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer }, isLoaded)
+        }
         layout(constraints.minWidth, constraints.minHeight) {
             for (slot in placed) {
                 slot.layout.applyTo(slot.layer)
@@ -217,7 +238,8 @@ internal fun publishedFrame(
  * element another slot replaces, a missing geometry on a placement with no default box, a clip
  * that cannot be lifted off an unclipped slot, and a skewed frame (the slot's input and
  * semantics drop the skew). A slot that stops being declared is forgotten, so a problem that
- * returns is reported again.
+ * returns is reported again. A missing anchor is reported only once the pictures of the document
+ * are loaded: it can be an image that is not in the tree until then.
  */
 internal class SlotIssueReporter(
     private val onIssue: (SvgIssue) -> Unit,
@@ -229,6 +251,7 @@ internal class SlotIssueReporter(
         anchors: List<SpliceAnchor?>,
         frame: SlotFrame,
         placedLayers: Set<GraphicsLayer>,
+        isLoaded: Boolean,
     ) {
         val markers = declared.mapTo(HashSet()) { entry -> entry.markerId }
         reported.retainAll { problem -> problem.markerId in markers }
@@ -244,7 +267,7 @@ internal class SlotIssueReporter(
                 )
             } else if (marker in frame.spliced.consumedAnchors) {
                 warnConsumed(index, declared, anchors, frame.spliced.consumedAnchors.getValue(marker))
-            } else if (marker in frame.spliced.missingAnchors) {
+            } else if (isLoaded && marker in frame.spliced.missingAnchors) {
                 warn(
                     SlotProblem(marker, SlotProblemKind.MissingAnchor),
                     SvgIssue(

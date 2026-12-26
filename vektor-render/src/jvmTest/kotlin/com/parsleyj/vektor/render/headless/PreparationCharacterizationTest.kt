@@ -66,7 +66,7 @@ class PreparationCharacterizationTest {
     }
 
     @Test
-    fun `a rasterize miss with a nested svg stores the outer tree only, font-dependent`() {
+    fun `a rasterize miss with a nested svg stores the outer tree only, as font-dependent`() {
         val cache = RecordingCache(cached = null)
         val resolver = MapResolver(mapOf(NESTED_HREF to NESTED_SVG.encodeToByteArray()))
         val doc = imageDocument(NESTED_HREF)

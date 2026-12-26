@@ -82,6 +82,8 @@ internal object NoProjectionCache : DocumentProjectionCache {
  *   share one cache entry.
  * @property maxCreatedElements the limit the projection ran with: a higher one
  *   can give a larger tree.
+ * @property decoderToken the caller's image decoder, or `null` for the default
+ *   one. Compared like [resolverToken].
  *
  * The `FontResolver` is deliberately NOT a key axis: only trees whose load
  * rasterized a nested SVG depend on it, which is known after loading, so
@@ -92,4 +94,5 @@ internal data class DocProjectionKey(
     val resolverToken: Any,
     val viewport: Rect?,
     val maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+    val decoderToken: Any? = null,
 )

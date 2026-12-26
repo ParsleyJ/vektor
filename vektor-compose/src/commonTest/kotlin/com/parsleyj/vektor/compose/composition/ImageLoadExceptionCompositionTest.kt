@@ -83,6 +83,29 @@ class ImageLoadExceptionCompositionTest {
         }
 
     @Test
+    fun `a failed picture inside an SVG picture gives one warning`() =
+        runComposeUiTest {
+            val document = VektorParser.parse(PICTURE_AND_RECT).doc
+            val resolver =
+                AssetResolver { href ->
+                    check(href == "logo.png") { "offline" }
+                    SVG_WITH_PICTURE.encodeToByteArray()
+                }
+            val issues = mutableListOf<SvgIssue>()
+            setContent {
+                Box(Modifier.testTag("canvas")) {
+                    Vektor(document, Modifier.size(100.dp), assetResolver = resolver, onIssue = issues::add)
+                }
+            }
+            waitForIdle()
+            assertDrawn(picture = Color.Red)
+            assertEquals(
+                listOf("image href 'inner.png' did not resolve (offline); leaving unresolved"),
+                issues.map { it.message },
+            )
+        }
+
+    @Test
     fun `an SVG picture whose font resolver throws appears once a new one works`() =
         runComposeUiTest {
             val document = VektorParser.parse(PICTURE_AND_RECT).doc
@@ -147,6 +170,11 @@ private const val PICTURE_AND_RECT =
 private const val BROKEN_SVG =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="8" height="8">""" +
         """<filter id="f"><feGaussianBlur stdDeviation="1e39"/></filter><rect width="8" height="8" filter="url(#f)"/></svg>"""
+
+/** Red all over, beneath a picture of its own. */
+private const val SVG_WITH_PICTURE =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="8" height="8">""" +
+        """<rect width="8" height="8" fill="red"/><image href="inner.png" width="8" height="8"/></svg>"""
 
 /** Red all over; its text makes the font resolver run. */
 private const val SVG_WITH_TEXT =

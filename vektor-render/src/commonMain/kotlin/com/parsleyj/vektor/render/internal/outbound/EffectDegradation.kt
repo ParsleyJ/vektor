@@ -20,11 +20,10 @@ import com.parsleyj.vektor.render.internal.domain.collectAndroidDroppedFilterPri
  * - **Skiko** (jvm/js/wasm/ios) lowers the FULL filter graph, so its actual
  *   is a no-op.
  *
- * **Gotcha:** the Compose surfaces project twice per document — once
- * synchronously via [VektorRasterizer.prepareSvgUnloaded] for frame 0, then again via
- * [VektorRasterizer.prepareSvg] once assets load — so an observer there sees each degradation
- * warning once per projection, exactly like every other projection-time issue
- * (unresolved href, undecodable asset).
+ * **Gotcha:** the Compose surfaces project a document with pictures twice — for
+ * its first frame, then with the loaded pictures — and drop the issues of the second
+ * projection that the first one gave, so an observer there sees each degradation
+ * warning once per document.
  */
 internal expect fun reportDroppedEffectPrimitives(
     tree: List<Renderable>,

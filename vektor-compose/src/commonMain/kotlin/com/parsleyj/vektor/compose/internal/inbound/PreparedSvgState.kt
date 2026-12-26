@@ -1,29 +1,50 @@
 package com.parsleyj.vektor.compose.internal.inbound
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.CreationBudget
+import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.render.PreparedSvg
+import com.parsleyj.vektor.render.prepareSvgUnloaded
 
 /**
- * The inputs of the last completed [VektorRasterizer.prepareSvg], so a relaunch caused only by
- * the font key turning on can skip a load that already used the same inputs.
- * The font resolver counts only while the last load depended on it.
+ * What to draw for one document: the projection of [source], which is the document with its
+ * pictures or, until [isLoaded], with a stand-in for each picture that is still loading.
+ *
+ * @property reported the issues that the projections of this document have given so far.
+ */
+internal class PreparedDocument(
+    internal val source: SvgDocument,
+    internal val prepared: PreparedSvg,
+    internal val isLoaded: Boolean,
+    internal val reported: List<SvgIssue>,
+)
+
+/**
+ * The last load that ended: its inputs, its [pictures] and the [result] it left on screen. A plain
+ * class: identity is all the state needs.
  */
 private class LoadStamp(
     val document: SvgDocument,
     val assetResolver: AssetResolver,
     val fontResolver: FontResolver?,
     val maxCreatedElements: Int,
-    val dependsOnFontResolver: Boolean,
+    val pictures: PictureLoad,
+    val result: PreparedDocument,
 ) {
     fun sameInputs(
         document: SvgDocument,
@@ -31,19 +52,66 @@ private class LoadStamp(
         fontResolver: FontResolver?,
         maxCreatedElements: Int,
     ): Boolean =
-        this.document === document &&
-            this.maxCreatedElements == maxCreatedElements &&
+        this.document === document && this.maxCreatedElements == maxCreatedElements &&
             this.assetResolver == assetResolver &&
-            (!dependsOnFontResolver || this.fontResolver == fontResolver)
+            (!pictures.dependsOnFontResolver || this.fontResolver == fontResolver)
+
+    /**
+     * The pictures that [next] can show before its own load ends. The same reference is the same
+     * picture when [nextResolver] is the resolver of this load, or when [next] is an edit of the
+     * same document: with another document and another resolver it can be any picture. An edit that
+     * arrives together with a new font resolver shows a nested SVG picture in the old font until
+     * its load ends.
+     */
+    fun picturesFor(
+        next: SvgDocument,
+        nextResolver: AssetResolver,
+    ): Map<String, DecodedImage> =
+        if (assetResolver == nextResolver || next.isEditOf(document)) {
+            pictures.byHref
+        } else {
+            emptyMap()
+        }
 }
 
 /**
- * Load + project [document] asynchronously, seeded with the unloaded
- * projection so frame 0 draws immediately. Keyed on the document, the asset
- * resolver and [maxCreatedElements]; [fontResolver] joins the keys only once the last
- * load rasterized a nested-SVG `<image>` ([PreparedSvg.dependsOnFontResolver]). A document without nested SVG images
- * therefore never re-loads
- * on a resolver change, even an unremembered one.
+ * Whether this document comes from [other] by editing: an edit keeps the instance of every node it
+ * does not touch, and moving a picture keeps its reference. Ids prove nothing, because they restart
+ * in every parsed document.
+ */
+private fun SvgDocument.isEditOf(other: SvgDocument): Boolean {
+    var isEdit = false
+    walk { node ->
+        val before = other.findById(node.nodeId)
+        isEdit = isEdit || before === node || (before != null && isSamePicture(before, node))
+    }
+    return isEdit
+}
+
+private fun isSamePicture(
+    before: SvgNode,
+    after: SvgNode,
+): Boolean {
+    val picture = pictureOf(after)
+    return picture != null && picture === pictureOf(before)
+}
+
+/**
+ * Project [document] at once, then load its pictures and project it again if there were any.
+ *
+ * The returned state belongs to [document]: a new document gets a new state in the same
+ * composition, so nothing is ever drawn, laid out or judged against another document. Its first
+ * value is a projection without the pictures that are not loaded yet. The pictures the last load
+ * decoded for the same references are already in it, so an edit keeps them on screen.
+ *
+ * An unchanged document is projected once, plus once for each load that changes its pictures. The
+ * load re-runs on a [document], [assetResolver] or [maxCreatedElements] change, and until it ends the
+ * state keeps its value. A [fontResolver] change re-runs it only when the last load rasterized a nested-SVG
+ * `<image>` ([PictureLoad.dependsOnFontResolver]). Text in the document itself resolves fonts at
+ * draw time, so for any other document the resolver only repaints.
+ *
+ * [onIssue] gets the issues of a projection when it is made and those of a load as it runs, each
+ * once. A picture that is still loading gives none.
  */
 @Composable
 internal fun producePreparedSvg(
@@ -52,30 +120,80 @@ internal fun producePreparedSvg(
     fontResolver: FontResolver?,
     maxCreatedElements: Int,
     onIssue: (SvgIssue) -> Unit,
-): State<PreparedSvg> {
-    val stamp: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
+): State<PreparedDocument> {
+    val lastLoad: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
     val instrumentation = LocalVektorInstrumentation.current
-    val fontKey =
-        if (stamp.value?.dependsOnFontResolver == true) {
+    // Derived, so that a finished load composes the caller again only when the answer changes.
+    val dependsOnFontResolver by remember { derivedStateOf { lastLoad.value?.pictures?.dependsOnFontResolver == true } }
+    val fontKey: FontResolver? =
+        if (dependsOnFontResolver) {
             fontResolver
         } else {
             null
         }
-    // The unloaded seed below is projected on every composition of this function.
-    instrumentation?.countProjection()
-    return produceState(
-        initialValue = VektorRasterizer.prepareSvgUnloaded(document, maxCreatedElements, onIssue),
-        document,
-        assetResolver,
-        fontKey,
-        maxCreatedElements,
-    ) {
-        if (stamp.value?.sameInputs(document, assetResolver, fontResolver, maxCreatedElements) == true) {
-            return@produceState
+    val state: MutableState<PreparedDocument> =
+        remember(document, maxCreatedElements) {
+            // Not observed: the caller would be composed again when the load ends.
+            val last = Snapshot.withoutReadObservation { lastLoad.value }
+            mutableStateOf(
+                if (last != null && last.document === document && last.maxCreatedElements == maxCreatedElements) {
+                    last.result
+                } else {
+                    val source = document.withPictures(last?.picturesFor(document, assetResolver).orEmpty())
+                    firstProjection(source, maxCreatedElements, onIssue, instrumentation)
+                },
+            )
         }
-        instrumentation?.countProjection()
-        val loaded = VektorRasterizer.prepareSvg(document, assetResolver, onIssue, fontResolver, maxCreatedElements)
-        value = loaded
-        stamp.value = LoadStamp(document, assetResolver, fontResolver, maxCreatedElements, loaded.dependsOnFontResolver)
+    LaunchedEffect(document, assetResolver, fontKey, maxCreatedElements) {
+        if (lastLoad.value?.sameInputs(document, assetResolver, fontResolver, maxCreatedElements) == true) {
+            return@LaunchedEffect
+        }
+        // The pictures come first and the document gets what they leave, as in a single headless call.
+        val budget = CreationBudget(maxCreatedElements)
+        val pictures = PictureLoad(assetResolver, fontResolver, budget, onIssue)
+        val loaded = loadAssets(document, pictures, pictures, onIssue)
+        val result = finishLoad(state.value, loaded, budget, onIssue, instrumentation)
+        state.value = result
+        lastLoad.value = LoadStamp(document, assetResolver, fontResolver, maxCreatedElements, pictures, result)
     }
+    return state
+}
+
+/** The projection of [source], a document before its load. */
+private fun firstProjection(
+    source: SvgDocument,
+    maxCreatedElements: Int,
+    onIssue: (SvgIssue) -> Unit,
+    instrumentation: VektorInstrumentation?,
+): PreparedDocument {
+    val issues = mutableListOf<SvgIssue>()
+    instrumentation?.countProjection()
+    val prepared = VektorRasterizer.prepareSvgUnloaded(source, maxCreatedElements, issues::add)
+    issues.forEach(onIssue)
+    return PreparedDocument(source, prepared, isLoaded = false, reported = issues)
+}
+
+/**
+ * The projection of [loaded], which is the one in [current] when the load changed nothing.
+ * [onIssue] gets only the issues that [current] has not reported already. Issues are compared by
+ * content: an image that is not loaded can bring an issue with the same text as one of another
+ * element, and the two are then reported as one. What the pictures created is gone from [budget].
+ */
+private fun finishLoad(
+    current: PreparedDocument,
+    loaded: SvgDocument,
+    budget: CreationBudget,
+    onIssue: (SvgIssue) -> Unit,
+    instrumentation: VektorInstrumentation?,
+): PreparedDocument {
+    if (loaded === current.source) {
+        return PreparedDocument(loaded, current.prepared, isLoaded = true, reported = current.reported)
+    }
+    val issues = mutableListOf<SvgIssue>()
+    instrumentation?.countProjection()
+    val prepared = VektorRasterizer.prepareSvgUnloaded(loaded, budget, issues::add)
+    val repeated = current.reported.toMutableList()
+    val unreported = issues.filterNot(repeated::remove)
+    unreported.forEach(onIssue)
+    return PreparedDocument(loaded, prepared, isLoaded = true, reported = current.reported + unreported)
 }
