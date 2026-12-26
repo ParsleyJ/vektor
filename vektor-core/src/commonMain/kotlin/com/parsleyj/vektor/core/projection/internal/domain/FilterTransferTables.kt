@@ -219,9 +219,9 @@ private fun buildLutTable(values: ImmutableList<Float>): ImmutableList<Int> {
             val kf = c * (n - 1)
             val k = floor(kf).toInt().coerceIn(0, n - 2)
             val t = kf - k
-            // Not values[k] + t * (difference): the difference of two large values overflows.
-            val cPrime = (1f - t) * values[k] + t * values[k + 1]
-            (cPrime.coerceIn(0f, 1f) * 255f).roundToInt()
+            // In Double: the difference of two large values overflows a Float.
+            val cPrime = values[k] + t * (values[k + 1].toDouble() - values[k])
+            (cPrime.coerceIn(0.0, 1.0) * 255).roundToInt()
         }.toPersistentList()
 }
 

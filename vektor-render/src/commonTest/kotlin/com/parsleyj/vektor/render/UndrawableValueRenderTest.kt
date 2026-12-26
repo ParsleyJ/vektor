@@ -24,6 +24,7 @@ class UndrawableValueRenderTest {
                     """<linearGradient id="p" gradientTransform="rotate(30) scale(1e-7)">$stops</linearGradient>""",
                     """<radialGradient id="p" gradientUnits="userSpaceOnUse" cx="3.4e38" fx="-3.4e38" r="9">$stops</radialGradient>""",
                     """<radialGradient id="p" fx="0" gradientTransform="scale(3.4e38)">$stops</radialGradient>""",
+                    """<linearGradient id="p" gradientTransform="matrix(1 1 1 1.00000001 0 0)">$stops</linearGradient>""",
                 ).map { "$it<rect width='20' height='20' fill='url(#p)'/>" }
             val turnedOnHairline =
                 """<linearGradient id="p" gradientTransform="rotate(90)">$stops</linearGradient>
@@ -41,12 +42,23 @@ class UndrawableValueRenderTest {
                     """<filter id="p"><feDiffuseLighting><feSpotLight x="3.4e38" pointsAtX="-3.4e38"/></feDiffuseLighting></filter>""",
                     """<filter id="p"><feComponentTransfer><feFuncG type="table" tableValues="3.4e38 -3.4e38"/></feComponentTransfer></filter>""",
                 ).map { "$it<rect width='20' height='20' filter='url(#p)'/>" }
+            val inBoxes =
+                listOf(
+                    """<feOffset dx="3.4e38"/>""",
+                    """<feGaussianBlur stdDeviation="3.4e38"/>""",
+                    """<feDropShadow dx="3.4e38" stdDeviation="3.4e38"/>""",
+                    """<feDisplacementMap scale="3.4e38"/>""",
+                ).map { """<filter id="p" primitiveUnits="objectBoundingBox">$it</filter><rect width="7" height="7" filter="url(#p)"/>""" }
+            val inTallBoxes =
+                listOf("""<feGaussianBlur stdDeviation="0"/>""", """<feDisplacementMap scale="0"/>""").map {
+                    """<filter id="p" primitiveUnits="objectBoundingBox">$it</filter><rect width="7" height="1e20" filter="url(#p)"/>"""
+                }
             val hugeSubject =
                 """<filter id="p" primitiveUnits="objectBoundingBox" width="1e-30"><feSpecularLighting><fePointLight/></feSpecularLighting></filter>
                 <rect width="3.4e38" height="20" filter="url(#p)"/>"""
 
             val failing =
-                (gradients + turnedOnHairline + dashes + filters + hugeSubject).filter { content ->
+                (gradients + turnedOnHairline + dashes + filters + inBoxes + inTallBoxes + hugeSubject).filter { content ->
                     runCatching { pixels(content)[LAST, LAST] }.getOrNull() != Color.Green
                 }
             assertEquals(emptyList(), failing)

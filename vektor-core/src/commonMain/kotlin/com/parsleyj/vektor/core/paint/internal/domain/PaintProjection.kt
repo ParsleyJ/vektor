@@ -537,7 +537,7 @@ private fun resolvePaintServer(
         onIssue.report(
             SvgIssue(
                 Severity.Warning,
-                "url(#$refId) has a non-invertible gradient transform; painting nothing",
+                "url(#$refId) has a gradient transform without a usable inverse; painting nothing",
                 null,
             ),
         )
@@ -565,17 +565,20 @@ private fun resolvePaintServer(
     }
 }
 
+/** [entry] with the 32 bits that a graphics library gets; a Float on JS has more. */
+private fun asDrawn(entry: Float): Double = Float.fromBits(entry.toRawBits()).toDouble()
+
 /**
  * Whether a gradient can be drawn through [map]: it has an inverse and both fit in Floats.
  * With a rotation or a skew the determinant must also be above [MIN_ROTATED_DETERMINANT].
  */
 private fun isDrawable(map: Affine): Boolean {
-    val a = map.a.toDouble()
-    val b = map.b.toDouble()
-    val c = map.c.toDouble()
-    val d = map.d.toDouble()
-    val e = map.e.toDouble()
-    val f = map.f.toDouble()
+    val a = asDrawn(map.a)
+    val b = asDrawn(map.b)
+    val c = asDrawn(map.c)
+    val d = asDrawn(map.d)
+    val e = asDrawn(map.e)
+    val f = asDrawn(map.f)
     val determinant = a * d - b * c
     val minimum =
         if (b == 0.0 && c == 0.0) {
