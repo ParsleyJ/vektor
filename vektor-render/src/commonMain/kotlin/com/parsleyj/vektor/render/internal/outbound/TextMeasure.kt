@@ -8,6 +8,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import com.parsleyj.vektor.core.style.Direction
 
 /**
@@ -67,8 +68,8 @@ internal expect val isSpacingCutAtLineEnds: Boolean
  * line.
  *
  * @property layout the text's layout, for drawing.
- * @property left where the text's [advance] begins in the layout box. A right-to-left text stands at
- *   the right of the box, whose width is rounded up.
+ * @property left where the text's [advance] begins in the layout box, which can be left of it. A
+ *   right-to-left text stands at the right of the box, whose width is rounded up.
  * @property advance width of the text, spaces at its end included.
  * @property ascent distance from the line's top to the baseline its glyphs are painted on, half of
  *   the font's line gap included; a whole number on Android. On Skiko it is not rounded, but the
@@ -114,13 +115,7 @@ internal class LineMeasurer(
             kept.clear()
         }
         val halfLineGap = halfLineGaps.getOrPut(style) { halfLineGap { layOut(AnnotatedString(""), style, direction) } }
-        val cutSpacing =
-            if (isSpacingCutAtLineEnds && text.isNotEmpty()) {
-                (text.letterSpacingAt(0, style) + text.letterSpacingAt(text.lastIndex, style)) / 2f
-            } else {
-                0f
-            }
-        return layout.toMeasuredLine(halfLineGap, cutSpacing).also { kept[layout.multiParagraph] = it }
+        return layout.toMeasuredLine(halfLineGap).also { kept[layout.multiParagraph] = it }
     }
 
     private fun layOut(
@@ -137,31 +132,35 @@ internal class LineMeasurer(
         )
 }
 
-private fun AnnotatedString.letterSpacingAt(
-    index: Int,
-    style: TextStyle,
-): Float {
-    val own = spanStyles.lastOrNull { index >= it.start && index < it.end }?.item?.letterSpacing
-    val spacing = own ?: style.letterSpacing
-    return if (spacing.isSp) {
-        spacing.value
+private fun TextLayoutResult.letterSpacingAt(index: Int): TextUnit {
+    val span = layoutInput.text.spanStyles.lastOrNull { index >= it.start && index < it.end }
+    return span?.item?.letterSpacing ?: layoutInput.style.letterSpacing
+}
+
+private fun halfOf(spacing: TextUnit): Float =
+    if (spacing.isSp) {
+        spacing.value / 2f
     } else {
         0f
     }
-}
 
-private fun TextLayoutResult.toMeasuredLine(
-    halfLineGap: Float,
-    cutSpacing: Float,
-): MeasuredLine {
-    val selection = getPathForRange(0, layoutInput.text.length).getBounds()
-    val advance = selection.width + cutSpacing
+private fun TextLayoutResult.toMeasuredLine(halfLineGap: Float): MeasuredLine {
+    val text = layoutInput.text
+    val selection = getPathForRange(0, text.length).getBounds()
+    var advance = selection.width
+    var lead = 0f
+    if (isSpacingCutAtLineEnds && text.isNotEmpty()) {
+        val cutAtStart = halfOf(letterSpacingAt(0))
+        advance += cutAtStart + halfOf(letterSpacingAt(text.lastIndex))
+        // A space at the start has the word spacing too, so it loses more than the letter that starts another run.
+        lead = cutAtStart - halfOf(layoutInput.style.letterSpacing)
+    }
     // The selection's own left end is no help: with letter spacing Skia moves some letters, and
     // their box, to the middle of their advance.
     val left =
         when (layoutInput.layoutDirection) {
-            LayoutDirection.Ltr -> 0f
-            LayoutDirection.Rtl -> size.width - advance
+            LayoutDirection.Ltr -> -lead
+            LayoutDirection.Rtl -> size.width - advance + lead
         }
     return MeasuredLine(
         layout = this,
