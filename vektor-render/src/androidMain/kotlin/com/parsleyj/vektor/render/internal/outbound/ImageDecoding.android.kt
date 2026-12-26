@@ -26,7 +26,7 @@ internal actual fun decodeImageBytes(bytes: ByteArray): DecodedImage? {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     val width = options.outWidth
     val height = options.outHeight
-    if (width <= 0 || height <= 0) {
+    if (width <= 0 || height <= 0 || width.toLong() * height > MAX_DECLARED_PIXELS) {
         return null
     }
     val turn =

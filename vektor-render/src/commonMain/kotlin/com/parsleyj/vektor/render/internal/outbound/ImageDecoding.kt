@@ -10,6 +10,14 @@ import kotlin.math.sqrt
 /** Allows ordinary phone photos and keeps a four-byte raster below Android's bitmap draw limit. */
 internal const val MAX_PICTURE_PIXELS: Long = 4096L * 4096L
 
+private const val BYTES_PER_PIXEL: Int = 4
+
+/**
+ * A picture that declares more pixels is refused before they are read: decoded in full it would need more than 2 GB.
+ * A file of a few hundred bytes can declare that, and a progressive JPEG takes the memory even for a smaller copy.
+ */
+internal const val MAX_DECLARED_PIXELS: Long = (Int.MAX_VALUE / BYTES_PER_PIXEL).toLong()
+
 /**
  * The built-in renderer's own [ImageRef.CustomKey], minted by
  * [DefaultImageDecoder] (D18): the decoded bitmap rides inside it, and
