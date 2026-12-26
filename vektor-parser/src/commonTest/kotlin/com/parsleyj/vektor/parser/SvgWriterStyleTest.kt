@@ -1,9 +1,13 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.TransformOrigin
 import com.parsleyj.vektor.core.style.presentationPropertyNames
 import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.set
@@ -275,14 +279,17 @@ class SvgWriterStyleTest {
     @Test
     fun `a transform origin that depends on more than the matrix stays a property`() =
         runTest {
-            val inEm = """<g font-size="20"><rect width="1" height="1" transform="scale(2)" transform-origin="1em 50%"/></g>"""
-            val written = roundTrip("""<svg viewBox="0 0 100 80">$inEm</svg>""").written
-            assertTrue("""transform="matrix(2 0 0 2 0 0)" transform-origin="1em 50%"/>""" in written, written)
-            val nested =
-                roundTrip(
-                    """<svg viewBox="0 0 9 9"><svg width="9" height="9" transform="scale(2)" transform-origin="1em 0"/></svg>""",
-                ).written
-            assertTrue("""<svg width="9" height="9" transform="matrix(2 0 0 2 0 0)" transform-origin="1em 0"/>""" in nested, nested)
+            val inEm =
+                Style(transformOrigin = TransformOrigin(OriginComponent.Len(Length(1f, LengthUnit.EM)), OriginComponent.Percent(0.5f)))
+            for (element in listOf("rect", "svg")) {
+                val doc =
+                    VektorParser
+                        .parse(
+                            """<svg viewBox="0 0 9 9"><$element id="a" width="9" height="9" transform="scale(2)"/></svg>""",
+                        ).doc
+                val written = writeSvg(doc.set("a", Attributes.Style, inEm)).svg
+                assertTrue("""height="9" transform="matrix(2 0 0 2 0 0)" transform-origin="1em 50%"/>""" in written, written)
+            }
             for (content in listOf(
                 """<rect width="1" height="1" transform="translate(3)" transform-origin="10 20"/>""",
                 """<rect width="1" height="1" transform-origin="10 20"/>""",
