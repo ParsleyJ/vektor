@@ -208,7 +208,14 @@ Vektor(document = doc) {
 The content is measured at the box's on-screen pixel size. Slot placement supports
 translate, scale and rotation; a skew on an ancestor transform is painted, but the
 slot's input and semantics are placed without it, and `onIssue` reports a
-`Warning`.
+`Warning`. A slot under a transform without an inverse, such as `scale(0)`, is left
+out with a `Warning` until the transform changes.
+
+Other placements keep the element: `Below` and `Above` paint next to it, and
+`TopOfGroup` paints right after everything it paints. In a group, that is above its
+children and under the group's own transform, clip, mask and opacity. A single element
+(a shape, an image, a text) holds no slot, so there `TopOfGroup` is the same as `Above`,
+and only the effects of the element's parents apply.
 
 ## Rasterize to PNG, headless
 

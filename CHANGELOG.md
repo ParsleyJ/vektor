@@ -31,11 +31,17 @@ any artifact publishing happen separately.
 - **`SplicedTree.consumedAnchors`** — a slot whose anchor sits inside an element
   another slot replaces is now reported in the new `consumedAnchors` map (marker id
   to the outermost replaced element's id) and no longer in `missingAnchors`. A `TopOf`
-  slot on an element another slot replaces is reported there too, mapped to that
-  element. `missingAnchors` keeps anchors absent from the painted tree and `TopOf`
-  anchors on a leaf, which has no children to paint above. `SplicedTree` gained the
+  slot on a group another slot replaces is reported there too, mapped to that
+  group. `missingAnchors` keeps anchors absent from the painted tree. `SplicedTree` gained the
   parameter after `missingAnchors`, with no default, so direct constructor callers
   must pass it; its later components shift by one.
+- **`SlotPlacement.TopOfGroup` works on a single element** — on a shape, an image or a
+  text, the slot is painted right after everything the element paints, at the same place
+  as `Above`; before, it placed nothing and warned that the element was not in the painted
+  tree. The element's own transform, clip, mask, filter, opacity and blend don't apply to
+  the slot. That is new for an element with a mask or a filter, and for an image or a text
+  with a blend mode: there the slot was painted inside them. A slot on a group is still
+  inside the group's. `SpliceAnchor.TopOf` follows the same rule.
 - **Links hit their painted shape** — a link's tap area is now the painted shape of
   its content, not its bounding box, and links stack with slots and input targets
   in paint order: whatever paints on top gets the tap first.
@@ -109,8 +115,13 @@ any artifact publishing happen separately.
 - A slot whose element sits inside an element another slot replaces now warns that
   its element is inside that replaced element and names the replacing slot,
   instead of claiming its element is not in the painted tree. A `TopOfGroup` slot on
-  an element another slot replaces warns that it is replaced, naming that slot.
+  a group another slot replaces warns that it is replaced, naming that slot.
   Both still place nothing.
+- A slot under a transform without an inverse, such as `scale(0)`, is left out: it has no
+  bounds and takes no input, and one warning names the slot and the element that has the
+  transform. Before, it was laid out at 1×1 pixel, not drawn, and nothing was reported. The
+  slot comes back, with its state, when an edit gives the transform an inverse.
+  `SplicedTree.frames` has no entry for such a slot.
 - Horizontal `ideographic` alignment and dominant baselines approximate the em-box
   bottom using normalized layout ascent and descent, instead of the layout-box bottom
   used by `text-after-edge` (#353). Vertical layout still ignores baseline offsets.

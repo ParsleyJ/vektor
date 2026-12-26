@@ -708,34 +708,126 @@ class SlotSpliceTest {
         assertEquals(listOf(slotA), envelope.children.map { it.nodeId })
     }
 
-    /** R6, pins current behaviour: top-of on a wrapped leaf lands inside the wrapper, above the leaf. */
+    /** R6: a single element holds no slot, so top-of lands just above it, outside its own mask, filter, clip and opacity. */
     @Test
-    fun `topof_on_wrapped_leaf_lands_inside_the_wrapper`() {
-        val inner = leaf(ctm = Affine.translate(5f, 0f))
-        val wrapper = filterWrapper(inner)
+    fun `topof_on_a_single_element_lands_just_above_it`() {
+        val shift = Affine.translate(5f, 0f)
+        val inner = leaf(ctm = shift)
+        val elements =
+            listOf(
+                leaf(ctm = shift, clip = clipDefinition(), opacity = 0.5f),
+                maskWrapper(inner),
+                filterWrapper(inner),
+                image(square),
+                text(square),
+            )
+        for (element in elements) {
+            val next = leaf()
+            val parentClip = clipDefinition(width = 8f)
+            val parent = group(listOf(element, next), ctm = Affine.translate(3f, 0f), clip = parentClip)
 
-        val result = listOf<Renderable>(wrapper).spliceSlots(listOf(splice(slotA, SpliceAnchor.TopOf(inner.nodeId))))
+            val result = listOf<Renderable>(parent).spliceSlots(listOf(splice(slotA, SpliceAnchor.TopOf(element.nodeId))))
 
-        val kept = assertIs<Container>(result.tree.single())
-        assertEquals(filterGraph(), kept.effect)
-        assertEquals(listOf(inner.nodeId, slotA), kept.children.map { it.nodeId })
-        val marker = assertIs<SlotMarker>(kept.children[1])
-        assertEquals(SlotUnderlyingKind.Runtime, marker.underlyingKind)
-        assertEquals(Affine.identity(), marker.ctm)
-        assertEquals(Affine.translate(5f, 0f), result.frames[slotA])
+            val kept = assertIs<Container>(result.tree.single())
+            assertEquals(listOf(element.nodeId, slotA, next.nodeId), kept.children.map { it.nodeId })
+            assertEquals(element, kept.children.first())
+            assertEquals(SlotUnderlyingKind.Runtime, assertIs<SlotMarker>(kept.children[1]).underlyingKind)
+            assertEquals(Affine.translate(3f, 0f), result.frames[slotA])
+            assertEquals(listOf(parentClip), result.clipChains.getValue(slotA).map { it.clip })
+            assertTrue(result.missingAnchors.isEmpty())
+        }
+    }
+
+    /** R10: top-of and above a single element are one place, so order and declaration decide between them. */
+    @Test
+    fun `topof_and_above_a_single_element_share_one_order`() {
+        val a = leaf()
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.TopOf(a.nodeId), order = 1, declarationIndex = 0),
+                splice(slotB, SpliceAnchor.Above(a.nodeId), order = 0, declarationIndex = 1),
+                splice(slotC, SpliceAnchor.TopOf(a.nodeId), order = 0, declarationIndex = 2),
+            )
+
+        val result = listOf<Renderable>(a).spliceSlots(slots)
+
+        assertEquals(listOf(a.nodeId, slotB, slotC, slotA), result.tree.map { it.nodeId })
+    }
+
+    /** R6: the slot that replaces a single element takes its place, and top-of stays just above it. */
+    @Test
+    fun `topof_on_a_replaced_single_element_lands_above_its_envelope`() {
+        val a = leaf()
+        val slots =
+            listOf(
+                splice(slotA, SpliceAnchor.Replace(a.nodeId)),
+                splice(slotB, SpliceAnchor.TopOf(a.nodeId), declarationIndex = 1),
+            )
+
+        val result = listOf<Renderable>(a).spliceSlots(slots)
+
+        assertEquals(listOf(a.nodeId, slotB), result.tree.map { it.nodeId })
+        assertTrue(result.consumedAnchors.isEmpty())
         assertTrue(result.missingAnchors.isEmpty())
     }
 
-    /** R6, pins current behaviour: top-of on an unwrapped leaf is reported missing. */
+    /** R6: an empty group is a group, so the slot goes into it. */
     @Test
-    fun `topof_on_plain_leaf_is_missing`() {
-        val a = leaf()
+    fun `topof_on_an_empty_group_lands_inside_it`() {
+        val g = group(emptyList(), ctm = Affine.translate(4f, 0f))
 
-        val result = listOf<Renderable>(a).spliceSlots(listOf(splice(slotA, SpliceAnchor.TopOf(a.nodeId))))
+        val result = listOf<Renderable>(g).spliceSlots(listOf(splice(slotA, SpliceAnchor.TopOf(g.nodeId))))
 
-        assertEquals(listOf(slotA), result.missingAnchors)
-        assertEquals(listOf<Renderable>(a), result.tree)
-        assertTrue(result.frames.isEmpty())
+        assertEquals(listOf(slotA), assertIs<Container>(result.tree.single()).children.map { it.nodeId })
+        assertEquals(Affine.translate(4f, 0f), result.frames[slotA])
+    }
+
+    /** A slot under a transform without an inverse has no frame, whatever its anchor; the slot beside the group keeps its own. */
+    @Test
+    fun `a_transform_without_an_inverse_leaves_no_frame`() {
+        val flat = Affine.scale(1f, 0f)
+        val collapsing =
+            listOf(
+                Affine.scale(0f, 0f),
+                flat,
+                Affine.rotate(0.5f) * flat * Affine.rotate(0.3f),
+                Affine(1f, 2f, 2f, 4f, 0f, 0f),
+            )
+        for (ctm in collapsing) {
+            val child = leaf()
+            val g = group(listOf(group(listOf(child), ctm = Affine.rotate(0.7f))), ctm = ctm)
+            for (anchor in listOf(SpliceAnchor.Replace(child.nodeId), SpliceAnchor.Above(child.nodeId), SpliceAnchor.TopOf(g.nodeId))) {
+                val slots = listOf(splice(slotA, anchor), splice(slotB, SpliceAnchor.Above(g.nodeId)))
+
+                val result = listOf<Renderable>(g).spliceSlots(slots, fit = Affine.scale(2f, 2f))
+
+                assertEquals(setOf(slotB), result.frames.keys, "$anchor under $ctm")
+                assertTrue(result.missingAnchors.isEmpty())
+                assertTrue(result.consumedAnchors.isEmpty())
+            }
+        }
+    }
+
+    /** A very small scale still has an inverse, so content in large units keeps its slot. */
+    @Test
+    fun `a_very_small_scale_keeps_the_frame`() {
+        val tiny = Affine.scale(0.0001f, 0.0001f)
+        val g = group(listOf(leaf()), ctm = tiny)
+
+        val result = listOf<Renderable>(g).spliceSlots(listOf(splice(slotA, SpliceAnchor.TopOf(g.nodeId))))
+
+        assertEquals(tiny, result.frames[slotA])
+    }
+
+    /** A canvas with no size collapses the fit, which says nothing about the groups: no slot loses its frame. */
+    @Test
+    fun `a_fit_without_an_inverse_keeps_the_frames`() {
+        val nothing = Affine.scale(0f, 0f)
+        val a = leaf(ctm = nothing)
+
+        val result = listOf<Renderable>(a).spliceSlots(listOf(splice(slotA, SpliceAnchor.Above(a.nodeId))), fit = nothing)
+
+        assertEquals(setOf(slotA), result.frames.keys)
     }
 
     private fun replacedBox(

@@ -280,7 +280,7 @@ class SlotLifecycleTest {
             val warnings = issues.filter { it.severity == Severity.Warning && "places nothing" in it.message }
             assertEquals(
                 listOf(
-                    "slot 'top' names group id 'group', which is replaced by slot 'a', slot 'b'; it places nothing",
+                    "slot 'top' names element id 'group', which is replaced by slot 'a', slot 'b'; it places nothing",
                     "slot 'deep' names element id 'child', which is inside element id 'group', " +
                         "replaced by slot 'a', slot 'b'; it places nothing",
                 ),

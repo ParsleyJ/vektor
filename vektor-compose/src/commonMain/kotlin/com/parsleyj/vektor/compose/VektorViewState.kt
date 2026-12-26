@@ -56,7 +56,8 @@ public class VektorViewState internal constructor() {
      * Slot box space (`0..box.width × 0..box.height`, user units) to screen, in floats with no
      * rounding: every ancestor transform, the fit and [viewTransform], then the box position,
      * rotation and scale of the slot declared with [key]. `null` if that slot was not placed by
-     * the last layout (never declared, its anchor is missing, or it has no box).
+     * the last layout (never declared, its anchor is missing, it is under a transform without an
+     * inverse, or it has no box).
      */
     public fun slotTransform(key: Any): Affine? = pose(key)?.boxToScreen
 

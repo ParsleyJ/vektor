@@ -255,7 +255,7 @@ internal val Container.geometryChildren: List<Renderable>
     get() = children.filter { child -> child.nodeId == nodeId }.ifEmpty { children }
 
 /** Whether this is the group of a shape and its markers, which holds the shape itself under its own node id. */
-internal val Container.isMarkedShape: Boolean
+private val Container.isMarkedShape: Boolean
     get() = children.size > 1 && children.any { child -> child.nodeId == nodeId }
 
 /** Whether a shape in this subtree draws markers. */
