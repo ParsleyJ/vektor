@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.core.path
 
 import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.path.internal.domain.flatten
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public extension functions
@@ -20,7 +19,7 @@ import com.parsleyj.vektor.core.path.internal.domain.flatten
  * [PathCommand.MoveTo] is a pen-up jump and contributes no length.
  * Empty paths and paths with no drawn segments return `0f`.
  */
-public fun PathData.length(): Float = flatten(this).total()
+public fun PathData.length(): Float = flattened.total
 
 /**
  * The [Point] at normalized arc-length fraction [t] ∈ [0, 1] along
@@ -38,8 +37,8 @@ public fun PathData.length(): Float = flatten(this).total()
  * exists, otherwise `Point(0f, 0f)`.
  */
 public fun PathData.pointAtLength(t: Float): Point {
-    val flat = flatten(this)
-    val total = flat.total()
+    val flat = flattened
+    val total = flat.total
     val sentinel = flat.startPointOrOrigin()
     if (total <= 0f) {
         return sentinel
@@ -81,8 +80,8 @@ public data class PathFrame(
  * [length] and [pointAtLength].
  */
 public fun PathData.tangentAtLength(t: Float): Point {
-    val flat = flatten(this)
-    val total = flat.total()
+    val flat = flattened
+    val total = flat.total
     val sentinel = flat.startPointOrOrigin()
     if (total <= 0f) {
         return Point(1f, 0f)
@@ -103,8 +102,8 @@ public fun PathData.tangentAtLength(t: Float): Point {
  * direction, zero-length path → `Point(1f, 0f)`).
  */
 public fun PathData.frameAtLength(t: Float): PathFrame {
-    val flat = flatten(this)
-    val total = flat.total()
+    val flat = flattened
+    val total = flat.total
     val sentinel = flat.startPointOrOrigin()
     if (total <= 0f) {
         return PathFrame(sentinel, Point(1f, 0f))
