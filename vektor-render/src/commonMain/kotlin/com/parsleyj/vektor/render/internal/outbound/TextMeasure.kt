@@ -53,11 +53,18 @@ internal expect fun lineTop(selection: Rect): Float
  */
 internal expect fun halfLineGap(emptyText: () -> TextLayoutResult): Float
 
-/**
- * Whether the platform leaves out the outer half of the letter spacing of the first and of the last
- * letter of a line. The next run stands after the whole spacing, so [LineMeasurer] adds it again.
- */
-internal expect val isSpacingCutAtLineEnds: Boolean
+/** Where the platform puts the letter spacing. SVG wants it after each letter, and [LineMeasurer] sees to that. */
+internal enum class SpacingPlace {
+    AFTER_LETTERS,
+
+    /** One half on each side of a letter. */
+    AROUND_LETTERS,
+
+    /** As [AROUND_LETTERS], but without the outer half of the first and of the last letter of a line. */
+    INSIDE_LINE,
+}
+
+internal expect val spacingPlace: SpacingPlace
 
 /**
  * A text laid out on one line, with the metrics it is placed by, in user units. The size of
@@ -149,11 +156,14 @@ private fun TextLayoutResult.toMeasuredLine(halfLineGap: Float): MeasuredLine {
     val selection = getPathForRange(0, text.length).getBounds()
     var advance = selection.width
     var lead = 0f
-    if (isSpacingCutAtLineEnds && text.isNotEmpty()) {
+    if (spacingPlace != SpacingPlace.AFTER_LETTERS) {
+        lead = -halfOf(layoutInput.style.letterSpacing)
+    }
+    if (spacingPlace == SpacingPlace.INSIDE_LINE && text.isNotEmpty()) {
+        // A space at the start has the word spacing too, so it loses more than another letter.
         val cutAtStart = halfOf(letterSpacingAt(0))
         advance += cutAtStart + halfOf(letterSpacingAt(text.lastIndex))
-        // A space at the start has the word spacing too, so it loses more than the letter that starts another run.
-        lead = cutAtStart - halfOf(layoutInput.style.letterSpacing)
+        lead += cutAtStart
     }
     // The selection's own left end is no help: with letter spacing Skia moves some letters, and
     // their box, to the middle of their advance.

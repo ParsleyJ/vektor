@@ -19,4 +19,9 @@ internal actual fun lineTop(selection: Rect): Float = 0f
 
 internal actual fun halfLineGap(emptyText: () -> TextLayoutResult): Float = 0f
 
-internal actual val isSpacingCutAtLineEnds: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+internal actual val spacingPlace: SpacingPlace =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+        SpacingPlace.INSIDE_LINE
+    } else {
+        SpacingPlace.AROUND_LETTERS
+    }
