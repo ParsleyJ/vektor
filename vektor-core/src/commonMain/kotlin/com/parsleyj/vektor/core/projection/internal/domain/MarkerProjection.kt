@@ -97,9 +97,9 @@ internal object MarkerProjection {
      *     count exceeds 2).
      *  2. For each placement select the referenced marker id from
      *     [resolvedStyle] (`markerStart` / `markerMid` / `markerEnd`); resolve it
-     *     through [SvgDocument.markerById]. A null ref or a missing/cyclic id
-     *     contributes nothing for that placement (lenient, like the sibling
-     *     collaborators).
+     *     through [SvgDocument.markerById]. A null ref, a placement without a vertex or a
+     *     missing/cyclic id contributes nothing (lenient, like the sibling
+     *     collaborators); only the last is reported.
      *  3. Per applying vertex build the marker content-to-user CTM:
      *     `translate(vertex.point) · rotate(orientAngleDegrees(…)) · scale(unitsScale)`,
      *     where `unitsScale = if (marker.markerUnits == USER_SPACE_ON_USE) 1 else
@@ -174,6 +174,10 @@ internal object MarkerProjection {
         for (entry in placements) {
             val placement = entry.first
             val markerId = entry.second
+            val placementVertices = selectVerticesForPlacement(vertices, placement)
+            if (placementVertices.isEmpty()) {
+                continue
+            }
             if (markerId in visited) {
                 onIssue.report(
                     SvgIssue(
@@ -190,9 +194,6 @@ internal object MarkerProjection {
                 onIssue.reportMissing(propertyOf(placement), markerId)
                 continue
             }
-
-            // Select the vertices for this placement.
-            val placementVertices = selectVerticesForPlacement(vertices, placement)
 
             // Resolve marker geometry lengths against the viewport. em/ex lengths
             // resolve against the <marker> element's own cascaded font-size — the
