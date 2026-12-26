@@ -50,8 +50,7 @@ internal object EffectWrapping {
      * An element that is a group already, because of its markers ([withMarkers]), takes the mask
      * and the filter itself. [raw] is returned unchanged when it needs no group:
      *   - with neither a filter nor a mask, unless it is an image or a text with a blend mode,
-     *     which only a group can carry;
-     *   - when the filter or the mask can't be resolved ([FilterProjection.project] has reported it);
+     *     which only a group can carry; one that can't be resolved counts as absent;
      *   - in [ProjectionMode.ClipSilhouette] (see [ProjectionScope.lower] for the rule).
      *
      * Returns `null` when [raw] is `null` (degenerate / culled shape) and when the mask is empty:
