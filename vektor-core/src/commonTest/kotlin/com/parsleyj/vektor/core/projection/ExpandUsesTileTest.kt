@@ -9,12 +9,15 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgGraphic
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -290,6 +293,24 @@ class ExpandUsesTileTest {
             outPat,
             "a shape-only-tile pattern must be returned reference-equal by ExpandUses",
         )
+    }
+
+    @Test
+    fun `a reference finds the original of a definition that a use copied before it`() {
+        val none = persistentListOf<SvgNode>()
+        val definitions =
+            persistentListOf(
+                Build.pattern(id = "pattern"),
+                Build.mask(none, id = "mask"),
+                Build.marker(none, id = "marker"),
+                Build.clipPath(none, id = "clip"),
+                Build.linearGradient(id = "linear"),
+                Build.radialGradient(id = "radial"),
+            )
+        val children = persistentListOf(Build.use(href = "#s"), Build.symbol(definitions, id = "s"))
+        val (out, _) = expandCollecting(SvgDocument.fromRoot(Build.svg(viewBox = Rect(0f, 0f, 10f, 10f), children = children)))
+
+        assertEquals(definitions.map { it.nodeId }, definitions.map { out.nodeById(it.id.let(::assertNotNull))?.nodeId })
     }
 
     // =========================================================================
