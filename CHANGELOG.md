@@ -111,6 +111,8 @@ any artifact publishing happen separately.
   be read gives one issue instead of two.
 - Selectors with many steps, files with many warnings, and long `filter` values without a
   function no longer take time that grows out of proportion to their size.
+- A style sheet rule with a long value, such as a `clip-path: polygon(...)` with thousands of
+  points, no longer takes the parser that memory and time again for each element it matches.
 - A `feTurbulence` with a very high `numOctaves` draws the picture that 20 octaves give,
   instead of failing or losing parts of it.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on

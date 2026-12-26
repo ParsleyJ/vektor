@@ -4,7 +4,6 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.internal.domain.GeometryUpdate
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueFragment
-import com.parsleyj.vektor.parser.internal.inbound.svg.unreadableReason
 
 // CSS cascade (split from CssStyleSheet.kt): specificity, selector
 // matching, and the presentation/author/inline/!important merge fold.
@@ -272,9 +271,9 @@ internal fun matchAndMerge(
 
 /**
  * Folds declarations, weakest first, onto the [style] and the node-level
- * properties of one element, coercing each value through the shared handler
- * table. The single funnel for the `style=""` attribute and the CSS cascade. A
- * declaration that has no effect is reported and changes nothing.
+ * properties of one element. The single funnel for the `style=""` attribute and
+ * the CSS cascade. A declaration that has no effect is reported and changes
+ * nothing.
  *
  * [tag] is the element's name, or `null` where the node-level properties cannot
  * be set: on a text run, and without the cascade that applies them.
@@ -291,57 +290,34 @@ internal class DeclarationFolder(
         declaration: StyleDeclaration,
         warn: (message: String) -> Unit,
     ) {
-        val handler = reader.lookupStyleHandler(declaration.property)
-        when {
-            handler != null -> {
-                style = handler.apply(style, declaration.value) { detail -> warnUnreadable(declaration, detail, warn) }
-            }
-
-            !isNodeLevelProperty(declaration.property, tag) -> {
-                warn("unknown style property '${issueFragment(declaration.property, declaration.followsDataUri)}'; skipped")
-            }
-
-            declaration.property == TRANSFORM_PROPERTY -> {
-                foldNodeLevel(declaration, warn, ::parseCssTransform) { transform = it }
-            }
-
-            else -> {
-                val property = declaration.property
-                foldNodeLevel(declaration, warn, { coerceGeometryUpdate(property, it) }) { geometry[property] = it }
+        val property = declaration.property
+        if (reader.lookupStyleHandler(property) == null && !isNodeLevelProperty(property, tag)) {
+            warn("unknown style property '${issueFragment(property, declaration.followsDataUri)}'; skipped")
+        } else {
+            when (val value = declaration.valueBy(reader)) {
+                is DeclaredValue.StyleChange -> style = value.applyTo(style)
+                is DeclaredValue.Transform -> transform = value.transform
+                is DeclaredValue.Geometry -> geometry[property] = value.update
+                is DeclaredValue.Unreadable -> warnUnreadable(declaration, value.reason, warn)
             }
         }
     }
 
     internal fun result(): CascadeResult = CascadeResult(style, transform, geometry.values.filterNotNull())
-
-    /** Hand the value of a node-level [declaration] to [set]; one that [clearsProperty] takes back what an earlier one set. */
-    private fun <T> foldNodeLevel(
-        declaration: StyleDeclaration,
-        warn: (message: String) -> Unit,
-        parse: (String) -> T?,
-        set: (T?) -> Unit,
-    ) {
-        val value = parse(declaration.value)
-        if (value == null && !clearsProperty(declaration.value)) {
-            warnUnreadable(declaration, detail = null, warn)
-        } else {
-            set(value)
-        }
-    }
 }
 
-/** Report to [warn] that the value of a [declaration] cannot be read, with the [detail] that is known about the reason. */
+/** Report to [warn] that the value of a [declaration] cannot be read, for this [reason][DeclaredValue.Unreadable.reason]. */
 internal fun warnUnreadable(
     declaration: StyleDeclaration,
-    detail: String?,
+    reason: String,
     warn: (message: String) -> Unit,
 ) {
     val value = issueFragment(declaration.value, declaration.followsDataUri)
-    val reason =
+    val end =
         if (declaration.followsDataUri) {
             ""
         } else {
-            unreadableReason(declaration.value, detail)
+            reason
         }
-    warn("could not parse ${declaration.property}: $value; ignoring the declaration$reason")
+    warn("could not parse ${declaration.property}: $value; ignoring the declaration$end")
 }

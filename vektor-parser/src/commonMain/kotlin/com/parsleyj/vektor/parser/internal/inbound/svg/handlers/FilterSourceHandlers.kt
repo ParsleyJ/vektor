@@ -5,7 +5,6 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColor
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumberList
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
@@ -33,8 +32,8 @@ internal fun parseFeDropShadow(ctx: ParseContext): FilterPrimitive.DropShadow {
     val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 2f
     val stdDeviation = ctx.readAttr("stdDeviation", ::parseSvgFloat) ?: 2f
     val declarations = ctx.readDeclarations()
-    val floodColor = resolveFloodColor(ctx.readProperty(FLOOD_COLOR_PROPERTY, declarations, ::parseSvgColor))
-    val floodOpacity = ctx.readProperty(FLOOD_OPACITY_PROPERTY, declarations, ::parseSvgOpacity) ?: 1f
+    val floodColor = resolveFloodColor(ctx.readColor(FLOOD_COLOR_PROPERTY, declarations))
+    val floodOpacity = ctx.readOpacity(FLOOD_OPACITY_PROPERTY, declarations) ?: 1f
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     return FilterPrimitive.DropShadow(
@@ -77,8 +76,8 @@ internal fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     val declarations = ctx.readDeclarations()
-    val floodColor = resolveFloodColor(ctx.readProperty(FLOOD_COLOR_PROPERTY, declarations, ::parseSvgColor))
-    val floodOpacity = ctx.readProperty(FLOOD_OPACITY_PROPERTY, declarations, ::parseSvgOpacity) ?: 1f
+    val floodColor = resolveFloodColor(ctx.readColor(FLOOD_COLOR_PROPERTY, declarations))
+    val floodOpacity = ctx.readOpacity(FLOOD_OPACITY_PROPERTY, declarations) ?: 1f
     return FilterPrimitive.Flood(
         floodColor = floodColor,
         floodOpacity = floodOpacity,

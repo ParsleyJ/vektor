@@ -52,8 +52,30 @@ internal data class CascadeResult(
     val geometry: List<GeometryUpdate> = emptyList(),
 )
 
+/** Read the value of a node-level [property]; one that [clearsProperty] takes back what a weaker declaration set. */
+internal fun readNodeLevelValue(
+    property: String,
+    raw: String,
+): DeclaredValue =
+    if (property == TRANSFORM_PROPERTY) {
+        nodeLevelValue(raw, parseCssTransform(raw), DeclaredValue::Transform)
+    } else {
+        nodeLevelValue(raw, coerceGeometryUpdate(property, raw), DeclaredValue::Geometry)
+    }
+
+private fun <T> nodeLevelValue(
+    raw: String,
+    parsed: T?,
+    valueOf: (T?) -> DeclaredValue,
+): DeclaredValue =
+    if (parsed == null && !clearsProperty(raw)) {
+        DeclaredValue.Unreadable()
+    } else {
+        valueOf(parsed)
+    }
+
 /** Parse the value of a CSS `transform`: `none`, or the transform list of the attribute, so without units. */
-internal fun parseCssTransform(raw: String): Affine? =
+private fun parseCssTransform(raw: String): Affine? =
     if (raw.trim() == NONE_KEYWORD) {
         Affine.identity()
     } else {
@@ -83,7 +105,7 @@ private val NUMERIC_GEOMETRY_UPDATES: Map<String, (Float) -> GeometryUpdate> =
     )
 
 /** Coerce one geometry declaration into a [GeometryUpdate], or `null` when the value does not parse. */
-internal fun coerceGeometryUpdate(
+private fun coerceGeometryUpdate(
     property: String,
     raw: String,
 ): GeometryUpdate? =

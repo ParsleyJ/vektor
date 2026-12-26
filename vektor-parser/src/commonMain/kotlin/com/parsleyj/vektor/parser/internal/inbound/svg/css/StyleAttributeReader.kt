@@ -211,10 +211,15 @@ internal class StyleAttributeReader(
                 continue
             }
             val raw = attribute(handler.cssName) ?: continue
-            style =
-                handler.apply(style, raw) { detail ->
-                    warn("could not parse ${handler.cssName}=\"${raw.issueValue()}\"; treating as unset${unreadableReason(raw, detail)}")
+            when (val value = handler.read(raw)) {
+                is DeclaredValue.StyleChange -> {
+                    style = value.applyTo(style)
                 }
+
+                is DeclaredValue.Unreadable -> {
+                    warn("could not parse ${handler.cssName}=\"${raw.issueValue()}\"; treating as unset${value.reason}")
+                }
+            }
         }
         return style
     }
@@ -235,16 +240,16 @@ internal class StyleAttributeReader(
     // Package-internal accessor for the DeclarationFolder.
     internal fun lookupStyleHandler(cssName: String): StyleDeclHandler? = styleHandlersByName[cssName]
 
+    /** Read the [value] of [property], which is in the table or a node-level one. */
+    internal fun readDeclaredValue(
+        property: String,
+        value: String,
+    ): DeclaredValue = lookupStyleHandler(property)?.read?.invoke(value) ?: readNodeLevelValue(property, value)
+
     /**
-     * Folds one declared value for a single presentation property onto a
-     * [Style]. When the value cannot be read, the handler returns the style
-     * as it was and calls `unreadable` with what more it knows about the
-     * reason, or with `null`; the caller words the warning, so one handler
-     * serves presentation attributes and declarations.
-     *
-     * Package-internal (not private) so that the [DeclarationFolder] can
-     * invoke handlers retrieved via [lookupStyleHandler] without going
-     * through a wrapper lambda.
+     * Reads the values of a single presentation property. The caller words
+     * the warning for an unreadable one, so one handler serves presentation
+     * attributes and declarations.
      */
     internal class StyleDeclHandler(
         internal val cssName: String,
@@ -258,7 +263,7 @@ internal class StyleAttributeReader(
          * them normally. Defaults to `false` (a normal presentation property).
          */
         internal val cssOnly: Boolean = false,
-        internal val apply: (acc: Style, value: String, unreadable: (detail: String?) -> Unit) -> Style,
+        internal val read: (value: String) -> DeclaredValue.OfStyle,
     )
 
     /**
@@ -272,16 +277,15 @@ internal class StyleAttributeReader(
         parse: (String) -> T?,
         cssOnly: Boolean = false,
         clearingKeyword: String? = null,
-    ) = StyleDeclHandler(cssName, cssOnly) { acc, value, unreadable ->
+    ) = StyleDeclHandler(cssName, cssOnly) { value ->
         if (clearsProperty(value) || (clearingKeyword != null && value.trim() == clearingKeyword)) {
-            set(acc, null)
+            changeWith(set, null)
         } else {
             val parsed = parse(value)
             if (parsed == null) {
-                unreadable(null)
-                acc
+                DeclaredValue.Unreadable()
             } else {
-                set(acc, parsed)
+                changeWith(set, parsed)
             }
         }
     }
@@ -294,16 +298,15 @@ internal class StyleAttributeReader(
     private fun paintProp(
         cssName: String,
         set: (Style, Paint?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, unreadable ->
+    ) = StyleDeclHandler(cssName) { value ->
         if (clearsProperty(value)) {
-            set(acc, null)
+            changeWith(set, null)
         } else {
             val paint = parseSvgPaint(value).paint
             if (paint == null) {
-                unreadable(null)
-                acc
+                DeclaredValue.Unreadable()
             } else {
-                set(acc, paint)
+                changeWith(set, paint)
             }
         }
     }
@@ -321,22 +324,21 @@ internal class StyleAttributeReader(
     private fun urlRefProp(
         cssName: String,
         set: (Style, String?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, unreadable ->
+    ) = StyleDeclHandler(cssName) { value ->
         if (clearsProperty(value)) {
-            set(acc, null)
+            changeWith(set, null)
         } else {
             when (val parsed = parseSvgClipRef(value)) {
                 is ClipRefParse.Ref -> {
-                    set(acc, parsed.id)
+                    changeWith(set, parsed.id)
                 }
 
                 ClipRefParse.None -> {
-                    set(acc, null)
+                    changeWith(set, null)
                 }
 
                 ClipRefParse.Invalid -> {
-                    unreadable(null)
-                    acc
+                    DeclaredValue.Unreadable()
                 }
             }
         }
@@ -355,22 +357,21 @@ internal class StyleAttributeReader(
      * normal last-wins cascade (the longhands are registered after this handler).
      */
     private fun markerShorthandProp(cssName: String) =
-        StyleDeclHandler(cssName) { acc, value, unreadable ->
+        StyleDeclHandler(cssName) { value ->
             if (clearsProperty(value)) {
-                acc.copy(markerStart = null, markerMid = null, markerEnd = null)
+                DeclaredValue.StyleChange { it.copy(markerStart = null, markerMid = null, markerEnd = null) }
             } else {
                 when (val parsed = parseSvgClipRef(value)) {
                     is ClipRefParse.Ref -> {
-                        acc.copy(markerStart = parsed.id, markerMid = parsed.id, markerEnd = parsed.id)
+                        DeclaredValue.StyleChange { it.copy(markerStart = parsed.id, markerMid = parsed.id, markerEnd = parsed.id) }
                     }
 
                     ClipRefParse.None -> {
-                        acc.copy(markerStart = null, markerMid = null, markerEnd = null)
+                        DeclaredValue.StyleChange { it.copy(markerStart = null, markerMid = null, markerEnd = null) }
                     }
 
                     ClipRefParse.Invalid -> {
-                        unreadable(null)
-                        acc
+                        DeclaredValue.Unreadable()
                     }
                 }
             }
@@ -393,30 +394,28 @@ internal class StyleAttributeReader(
     private fun clipPathProp(
         cssName: String,
         set: (Style, ClipPathValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, unreadable ->
+    ) = StyleDeclHandler(cssName) { value ->
         if (clearsProperty(value)) {
-            set(acc, null)
+            changeWith(set, null)
         } else if (isBasicShapeClip(value)) {
             val parsed = parseSvgBasicShapeClip(value)
             if (parsed == null) {
-                unreadable(null)
-                acc
+                DeclaredValue.Unreadable()
             } else {
-                set(acc, parsed)
+                changeWith(set, parsed)
             }
         } else {
             when (val parsed = parseSvgClipRef(value)) {
                 is ClipRefParse.Ref -> {
-                    set(acc, ClipPathValue.Ref(parsed.id))
+                    changeWith(set, ClipPathValue.Ref(parsed.id))
                 }
 
                 ClipRefParse.None -> {
-                    set(acc, null)
+                    changeWith(set, null)
                 }
 
                 ClipRefParse.Invalid -> {
-                    unreadable(null)
-                    acc
+                    DeclaredValue.Unreadable()
                 }
             }
         }
@@ -439,22 +438,21 @@ internal class StyleAttributeReader(
     private fun maskProp(
         cssName: String,
         set: (Style, MaskValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, unreadable ->
+    ) = StyleDeclHandler(cssName) { value ->
         if (clearsProperty(value)) {
-            set(acc, null)
+            changeWith(set, null)
         } else {
             when (val parsed = parseSvgClipRef(value)) {
                 is ClipRefParse.Ref -> {
-                    set(acc, MaskValue.Ref(parsed.id))
+                    changeWith(set, MaskValue.Ref(parsed.id))
                 }
 
                 ClipRefParse.None -> {
-                    set(acc, MaskValue.None)
+                    changeWith(set, MaskValue.None)
                 }
 
                 ClipRefParse.Invalid -> {
-                    unreadable(null)
-                    acc
+                    DeclaredValue.Unreadable()
                 }
             }
         }
@@ -480,38 +478,42 @@ internal class StyleAttributeReader(
     private fun filterProp(
         cssName: String,
         set: (Style, FilterValue?) -> Style,
-    ) = StyleDeclHandler(cssName) { acc, value, unreadable ->
+    ) = StyleDeclHandler(cssName) { value ->
         if (clearsProperty(value)) {
-            set(acc, null)
+            changeWith(set, null)
         } else if (value.trim().startsWith(CSS_URL_PREFIX)) {
             when (val parsed = parseSvgClipRef(value)) {
                 is ClipRefParse.Ref -> {
-                    set(acc, FilterValue.Ref(parsed.id))
+                    changeWith(set, FilterValue.Ref(parsed.id))
                 }
 
                 ClipRefParse.None -> {
-                    set(acc, null)
+                    changeWith(set, null)
                 }
 
                 ClipRefParse.Invalid -> {
-                    unreadable(null)
-                    acc
+                    DeclaredValue.Unreadable()
                 }
             }
         } else if (value.trim() == NONE_KEYWORD) {
-            set(acc, null)
+            changeWith(set, null)
         } else {
             var detail: String? = null
             val primitives = parseCssFilterFunctions(value) { detail = it }
             if (primitives == null) {
-                unreadable(detail)
-                acc
+                DeclaredValue.Unreadable(unreadableReason(value, detail))
             } else {
-                set(acc, FilterValue.Inline(primitives))
+                changeWith(set, FilterValue.Inline(primitives))
             }
         }
     }
 }
+
+/** The change that [set]s [value] on every style it is applied to. */
+private fun <T> changeWith(
+    set: (Style, T?) -> Style,
+    value: T?,
+): DeclaredValue.StyleChange = DeclaredValue.StyleChange { set(it, value) }
 
 /** The keywords besides `inherit` that CSS has for every property. */
 private const val RESET_KEYWORD_NAMES = "initial unset revert revert-layer"
