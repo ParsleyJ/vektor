@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
 import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
 import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
@@ -90,7 +91,7 @@ internal fun reportEmptyRegion(
         onIssue.report(
             SvgIssue(
                 Severity.Warning,
-                "the region of url(#$id) has no area, so the element is not drawn; " +
+                "the region of url(#${id.issueValue()}) has no area, so the element is not drawn; " +
                     "the element's bounding box is ${bbox.width} by ${bbox.height}",
                 source = null,
             ),
