@@ -706,7 +706,7 @@ internal class ParseContext(
      * here, so none of them can overflow the stack on a deeply nested file.
      * It is inline, like the functions it calls, to put fewer frames on the stack for each level.
      */
-    internal inline fun <T> readChildElement(read: () -> List<T>): List<T> {
+    internal inline fun <T> readChildElement(crossinline read: () -> List<T>): List<T> {
         if (openLevels >= MAX_NESTING_LEVELS) {
             reportTooDeep()
             if (!pull.selfClose) {
@@ -722,7 +722,7 @@ internal class ParseContext(
      * known to the selectors that are matched meanwhile: as the ancestor of what it contains and as the
      * preceding sibling of the next element.
      */
-    internal inline fun <T> readElement(read: () -> T): T {
+    internal inline fun <T> readElement(crossinline read: () -> T): T {
         val isKnownToSelectors = css != CssPolicy.None
         if (isKnownToSelectors) {
             openElement()
@@ -737,7 +737,7 @@ internal class ParseContext(
     /** Run [read] with [levels] more levels of the built tree open around the cursor. */
     internal inline fun <T> descend(
         levels: Int,
-        read: () -> T,
+        crossinline read: () -> T,
     ): T {
         openLevels += levels
         val result = read()
