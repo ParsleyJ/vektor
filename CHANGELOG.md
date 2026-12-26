@@ -214,6 +214,8 @@ any artifact publishing happen separately.
   inside it, with one Error for each, and a file that is cut off gives one Error instead of
   a Warning for each open element. An element after the last `</svg>` is still not read, but
   it gives an Error too. With `strict = true` the parser now refuses all these files.
+- A style sheet rule with a long value, such as a `clip-path: polygon(...)` with thousands of
+  points, no longer takes the parser that memory and time again for each element it matches.
 - A `feTurbulence` with a very high `numOctaves` draws the picture that 20 octaves give,
   instead of failing or losing parts of it.
 - Transforms (also of gradients and patterns) and `points` now read packed numbers such

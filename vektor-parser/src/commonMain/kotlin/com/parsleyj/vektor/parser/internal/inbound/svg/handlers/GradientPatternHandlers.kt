@@ -14,7 +14,6 @@ import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColor
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgGradientUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPatternContentUnits
@@ -178,7 +177,7 @@ private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs =
         href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX),
         // Feeds stop-color="currentColor" resolution at the
         // definition site (the cascade rewrites the sentinel).
-        color = ctx.readProperty(COLOR_PROPERTY, ctx.readDeclarations(), ::parseSvgColor),
+        color = ctx.readColor(COLOR_PROPERTY, ctx.readDeclarations()),
         conditional = ctx.readConditionalAttrs(),
     )
 
@@ -239,15 +238,15 @@ private fun parseStop(
     val offset = ctx.readAttr("offset", ::parseSvgOpacity) ?: 0f
     val declarations = ctx.readDeclarations()
     val color =
-        when (val stopColor = ctx.readProperty(STOP_COLOR_PROPERTY, declarations, ::parseSvgColor)) {
+        when (val stopColor = ctx.readColor(STOP_COLOR_PROPERTY, declarations)) {
             null -> OPAQUE_BLACK
             is Color.Resolved -> stopColor
-            Color.CurrentColor -> ctx.readProperty(COLOR_PROPERTY, declarations, ::parseSvgColor) ?: stopColor
+            Color.CurrentColor -> ctx.readColor(COLOR_PROPERTY, declarations) ?: stopColor
         }
     return SvgStop(
         offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
         stopColor = color,
-        stopOpacity = ctx.readProperty(STOP_OPACITY_PROPERTY, declarations, ::parseSvgOpacity) ?: 1f,
+        stopOpacity = ctx.readOpacity(STOP_OPACITY_PROPERTY, declarations) ?: 1f,
     )
 }
 
@@ -266,8 +265,8 @@ internal fun parseSolidColor(
 ): SvgSolidColor {
     val id = ctx.readIdAttr()
     val declarations = ctx.readDeclarations()
-    val color = ctx.readProperty(SOLID_COLOR_PROPERTY, declarations, ::parseSvgColor)
-    val opacity = ctx.readProperty(SOLID_OPACITY_PROPERTY, declarations, ::parseSvgOpacity)
+    val color = ctx.readColor(SOLID_COLOR_PROPERTY, declarations)
+    val opacity = ctx.readOpacity(SOLID_OPACITY_PROPERTY, declarations)
     if (!ctx.pull.selfClose) {
         ctx.skipToMatchingEnd(name)
     }

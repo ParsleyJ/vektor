@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
@@ -24,7 +25,9 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.STYLE_ELEMENT
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.finiteOrNull
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.measuredWith
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColor
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPathData
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.toUserUnits
@@ -446,7 +449,7 @@ internal class ParseContext(
     /**
      * Read the declarations that apply to the current element, weakest first: of the rules that match it and
      * of its `style=""`. For the elements that are no nodes of the tree and have no [Style] either, such as
-     * a gradient stop: they take their few properties with [readProperty].
+     * a gradient stop: they take their few properties with [readColor] and [readOpacity].
      */
     internal fun readDeclarations(): List<StyleDeclaration> {
         val declarations = styleReader.readInlineDeclarations()
@@ -459,26 +462,20 @@ internal class ParseContext(
     }
 
     /**
-     * Read the property [name] of an element without a [Style]: from its presentation attribute, then from
-     * the [declarations] that [readDeclarations] gave, the last readable one of which wins. A keyword that
+     * Read the colour property [name] of an element without a [Style]: from its presentation attribute, then
+     * from the [declarations] that [readDeclarations] gave, the last readable one of which wins. A keyword that
      * [clearsProperty] unsets it. A value that cannot be read is reported and changes nothing.
      */
-    internal fun <T> readProperty(
+    internal fun readColor(
         name: String,
         declarations: List<StyleDeclaration>,
-        parse: (String) -> T?,
-    ): T? {
-        var value = readAttr(name, parse)
-        for (declaration in declarations.filter { it.property == name }) {
-            val read = parse(declaration.value)
-            if (read != null || clearsProperty(declaration.value)) {
-                value = read
-            } else {
-                warnUnreadable(declaration, detail = null) { message -> recordIssue(Severity.Warning, message, currentLoc()) }
-            }
-        }
-        return value
-    }
+    ): Color? = readProperty(readAttr(name, ::parseSvgColor), name, declarations, StyleDeclaration::readColor)
+
+    /** Read the opacity property [name], as [readColor] does a colour. */
+    internal fun readOpacity(
+        name: String,
+        declarations: List<StyleDeclaration>,
+    ): Float? = readProperty(readAttr(name, ::parseSvgOpacity), name, declarations, StyleDeclaration::readOpacity)
 
     /**
      * Read a presentation attribute by [name], apply [parse], and warn on failure.
@@ -494,7 +491,7 @@ internal class ParseContext(
      *
      * Gotcha: a keyword that [clearsProperty] short-circuits BEFORE [parse] and unsets WITHOUT a warning;
      * only a genuine parse failure warns. A property that declarations can set too
-     * goes through [readProperty]; `transform` ([readTransformAttr]) and the valid-prefix
+     * goes through [readColor] or [readOpacity]; `transform` ([readTransformAttr]) and the valid-prefix
      * readers ([readPathDataAttr]) deliberately do not use this contract.
      */
     internal fun <T> readAttr(
@@ -913,6 +910,24 @@ internal class ParseContext(
             nodes.forEach { recordDataAttrs(it.nodeId, data) }
         }
         return nodes
+    }
+
+    private fun <T> readProperty(
+        attribute: T?,
+        name: String,
+        declarations: List<StyleDeclaration>,
+        read: (StyleDeclaration) -> T?,
+    ): T? {
+        var value = attribute
+        for (declaration in declarations.filter { it.property == name }) {
+            val declared = read(declaration)
+            if (declared != null || clearsProperty(declaration.value)) {
+                value = declared
+            } else {
+                warnUnreadable(declaration, reason = "") { message -> recordIssue(Severity.Warning, message, currentLoc()) }
+            }
+        }
+        return value
     }
 
     /** The rules known now that set a font size, for a length that is measured while its element is read. */

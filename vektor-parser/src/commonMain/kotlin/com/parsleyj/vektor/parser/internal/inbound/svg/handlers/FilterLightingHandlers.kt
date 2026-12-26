@@ -4,7 +4,6 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColor
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 
@@ -35,7 +34,7 @@ internal fun parseFeLighting(
     val specularConstant = ctx.readAttr("specularConstant", ::parseSvgFloat) ?: 1f
     val specularExponent = ctx.readAttr("specularExponent", ::parseSvgFloat) ?: 1f
     val lightingColor =
-        when (val c = ctx.readProperty(LIGHTING_COLOR_PROPERTY, ctx.readDeclarations(), ::parseSvgColor)) {
+        when (val c = ctx.readColor(LIGHTING_COLOR_PROPERTY, ctx.readDeclarations())) {
             is Color.Resolved -> c
 
             // currentColor resolves to the `color` property, whose initial is
