@@ -29,11 +29,12 @@ Vektor(doc, maxCreatedElements = 100_000)
 ```
 
 The default, 20,000, is enough for a chart of 10,000 points with a marker on
-each, or for 6,600 letters that are each a `<use>` of a glyph. A dense page
-exported from a PDF may need a higher value. When a document asks for more, the
-rest of it is still drawn, and `onIssue` gets one `Severity.Error` that names
-the setting. SVG pictures in `<image>` elements may create the same number again,
-all of them together.
+each, or for 6,600 letters that are each a `<use>` of a glyph; 4,000 when the
+glyphs are symbols that clip, which is their default. A dense page exported from
+a PDF may need a higher value. When a document asks for more, the rest of it is
+still drawn, and `onIssue` gets one `Severity.Error` that names the setting. SVG
+pictures in `<image>` elements share the number with the document around them, and
+a picture that is shown again counts by its size.
 
 What a file writes itself is not limited, so limit the size of the files that
 you accept, too, and of what your `AssetResolver` returns.

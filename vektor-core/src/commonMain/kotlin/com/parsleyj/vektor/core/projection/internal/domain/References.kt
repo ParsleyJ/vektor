@@ -1,24 +1,15 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgContainer
 import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgEllipse
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgGraphic
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgPolygon
-import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
-import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
@@ -27,11 +18,6 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.Style
-
-/** The most commands a `<rect>`, `<circle>` or `<ellipse>` becomes: a rounded rectangle has four lines and four curves. */
-private const val BASIC_SHAPE_VERTICES: Int = 10
-
-private const val LINE_VERTICES: Int = 2
 
 /** The vertices a `marker-mid` leaves out. */
 private const val END_VERTICES: Int = 2
@@ -65,38 +51,6 @@ internal data class Reference(
     public val id: String,
     public val times: Int = 1,
 )
-
-/** At least as many as the vertices of the path [node] is drawn as; `0` for anything but a shape. */
-internal fun verticesOf(node: SvgNode): Int =
-    when (node) {
-        is SvgPath -> node.d.commands.size
-
-        is SvgPolygon -> node.points.size + 1
-
-        is SvgPolyline -> node.points.size
-
-        is SvgLine -> LINE_VERTICES
-
-        is SvgCircle,
-        is SvgRect,
-        is SvgEllipse,
-        -> BASIC_SHAPE_VERTICES
-
-        is SvgContainer,
-        is SvgUse,
-        is SvgImage,
-        is SvgText,
-        is SvgFilter,
-        is SvgSolidColor,
-        is SvgView,
-        is SvgTitle,
-        is SvgDesc,
-        is SvgMetadata,
-        is SvgLinearGradient,
-        is SvgRadialGradient,
-        is SvgPattern,
-        -> 0
-    }
 
 /** The vertices of the shapes at or below [node] that have markers, their own or, with [inheritsMarkers], those of a parent. */
 internal fun markedVertices(

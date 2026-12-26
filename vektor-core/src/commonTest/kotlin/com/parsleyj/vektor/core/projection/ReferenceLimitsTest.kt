@@ -17,8 +17,13 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.IssueRecorder
@@ -37,6 +42,10 @@ private const val HEAVY_USES = 1_000
 private const val HEAVY_PARTS = 1_300
 private const val MANY = 100
 private const val GIVEN_LIMIT = 500
+private const val CHAIN = 2_000
+
+/** The shapes around the ones a test draws. */
+private const val CIRCLES = 2
 
 /**
  * A definition is built again for every element that refers to it, so masks of
@@ -146,6 +155,114 @@ class ReferenceLimitsTest {
         issues.assertNone()
         // the marker's shape and the clip to its box for every point, the line, and the two circles around it
         assertEquals(2 * points.size + 3, shapes(tree))
+    }
+
+    @Test
+    fun `a hidden group in a pattern tile builds nothing`() {
+        val hidden = Build.g(List(MANY) { unitRect() }.toPersistentList(), Style(display = Display.None))
+        val issues = IssueRecorder()
+        val tree = limitedTree(docOf(PATTERN.define("p", listOf(hidden)), List(3) { PATTERN.refer("p") }), issues, limit = 2)
+        issues.assertNone()
+        assertEquals(CIRCLES + 3, shapes(tree))
+    }
+
+    @Test
+    fun `a marker that shows the pattern of its shape counts it for that shape`() {
+        val marker = Build.marker(List(4) { unitRect(Style(fill = Paint.ContextFill)) }.toPersistentList(), "m")
+        val tile = PATTERN.define("p", List(MANY) { unitRect() })
+        val line = persistentListOf(Point(0f, 0f), Point(1f, 1f))
+        val plain = Build.polyline(line, Style(markerStart = "m"))
+        val painted = Build.polyline(line, Style(markerStart = "m", fill = Paint.Ref("p")))
+        val outcomes =
+            listOf(listOf(plain, painted), listOf(painted, plain)).map { drawn ->
+                val issues = IssueRecorder()
+                val tree = limitedTree(docOf(tile + marker, drawn), issues, limit = 5)
+                "${issues.issues.size} error, tiles ${shapes(tree) / MANY}"
+            }
+        assertEquals(List(2) { "1 error, tiles 1" }, outcomes)
+    }
+
+    @Test
+    fun `copies count the filter functions and the clip shapes in their style`() {
+        val blurs = List(HEAVY_PARTS) { FilterPrimitive.Offset(dx = 1f, dy = 0f) }.toPersistentList()
+        val corners = List(HEAVY_PARTS) { ONE to ONE }.toPersistentList()
+        val styles =
+            mapOf(
+                "filter" to Style(filter = FilterValue.Inline(blurs)),
+                "clip" to Style(clipPath = ClipPathValue.Shape(BasicShape.Polygon(FillRule.NonZero, corners), GeometryBox.FillBox)),
+            )
+        val copied =
+            styles.mapValues { (_, style) ->
+                val issues = IssueRecorder()
+                limitedTree(docOf(listOf(unitRect(style, "u")), List(4) { Build.use(href = "#u") }), issues)
+                val masks = MASK.define("m", listOf(unitRect(style)))
+                limitedTree(docOf(masks, List(5) { MASK.refer("m") }), issues)
+                limitedTree(docOf(emptyList(), List(5) { unitRect(style) }), issues, limit = 0)
+                issues.issues.size
+            }
+        assertEquals(styles.mapValues { 2 }, copied)
+    }
+
+    @Test
+    fun `a definition that is left out costs the definitions in it nothing`() {
+        val inner = MASK.define("i", listOf(unitRect()))
+        val outer = MASK.define("o", List(2) { MASK.refer("i") })
+        val issues = IssueRecorder()
+        val tree = limitedTree(docOf(inner + outer, listOf(MASK.refer("o"), MASK.refer("i"))), issues, limit = 0)
+        issues.assertCount(1)
+        assertEquals(CIRCLES + 2 + 1, shapes(tree))
+    }
+
+    @Test
+    fun `a shape without an area costs the definitions it names nothing`() {
+        val style = Style(markerStart = "m", mask = MaskValue.Ref("k"))
+        val definitions = MARKER.define("m", listOf(unitRect())) + MASK.define("k", listOf(unitRect()))
+        val empty =
+            listOf(
+                Build.rect(0f, 0f, 0f, 1f, style = style),
+                Build.circle(0f, 0f, 0f, style = style),
+                Build.ellipse(0f, 0f, 1f, 0f, style = style),
+                Build.polyline(persistentListOf(Point(0f, 0f)), style),
+                Build.polygon(persistentListOf(Point(0f, 0f)), style),
+                Build.path(PathData(persistentListOf()), style),
+            )
+        val issues = IssueRecorder()
+        limitedTree(docOf(definitions, empty + Build.polyline(persistentListOf(Point(0f, 0f), Point(1f, 0f)), style)), issues, limit = 0)
+        assertEquals(emptyList(), issues.issues.filter { it.severity == Severity.Error })
+    }
+
+    @Test
+    fun `long chains of gradients and patterns count the links that are followed`() {
+        val gradients = List(CHAIN) { Build.linearGradient(id = "d$it", href = "d${it + 1}") }
+        val patterns = List(CHAIN) { Build.pattern("d$it", href = "d${it + 1}") }
+        val outcomes =
+            listOf(gradients, patterns).map { definitions ->
+                errorsOf(docOf(definitions, List(CHAIN) { PATTERN.refer("d$it") })) { "elements" in it }
+            }
+        assertEquals(List(2) { "1 error, before and after drawn" }, outcomes)
+    }
+
+    @Test
+    fun `gradients that take their stops from one count little`() {
+        val stops = List(FAN_OUT) { SvgStop(offset = 0f) }.toPersistentList()
+        val gradients = List(HEAVY_USES) { Build.linearGradient(id = "d$it", href = "stops") }
+        val doc = docOf(gradients + Build.linearGradient(id = "stops", stops = stops), List(HEAVY_USES) { PATTERN.refer("d$it") })
+        val issues = IssueRecorder()
+        limitedTree(doc, issues, limit = 2 * HEAVY_USES)
+        issues.assertNone()
+    }
+
+    @Test
+    fun `the elements around a tref count for the depth of the text it shows`() {
+        val texts =
+            List(FAN_OUT) { index ->
+                val inner: SvgTextRun = SvgTextRun.Tref("t${index + 1}")
+                val nested = (1..MAX_LEVELS / 4).fold(inner) { run, _ -> SvgTextRun.Tspan(runs = persistentListOf(run)) }
+                Build.text(id = "t$index", runs = persistentListOf(nested))
+            }
+        val last = Build.text(id = "t$FAN_OUT", runs = persistentListOf(SvgTextRun.Text("a")))
+        val drawn = Build.text(runs = persistentListOf(SvgTextRun.Tref("t0")))
+        assertEquals("1 error, before and after drawn", errorsOf(docOf(texts + last, listOf(drawn))) { "$MAX_LEVELS levels" in it })
     }
 }
 

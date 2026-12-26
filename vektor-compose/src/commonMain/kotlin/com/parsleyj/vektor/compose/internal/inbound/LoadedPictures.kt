@@ -3,6 +3,7 @@ package com.parsleyj.vektor.compose.internal.inbound
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
@@ -30,6 +31,7 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.render.DefaultImageDecoder
+import com.parsleyj.vektor.render.imageDecoder
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -49,8 +51,8 @@ private val LOADING_PICTURE: DecodedImage = DecodedImage(width = 0, height = 0, 
 /**
  * The resolver and decoder of one [loadAssets] call. It decodes the pictures that
  * [VektorRasterizer.prepareSvg] decodes, nested SVG included, and keeps them in [byHref], so the
- * next document can show the ones it shares before its own load ends. [onIssue] gets the warnings
- * for images inside a nested SVG.
+ * next document can show the ones it shares before its own load ends. What nested SVG creates is
+ * charged to [budget]. [onIssue] gets the errors of nested SVG and the warnings for the images in it.
  *
  * **Gotcha:** [decode] pairs a picture with the last resolved reference, because [loadAssets]
  * decodes each payload before it reads the next.
@@ -58,11 +60,11 @@ private val LOADING_PICTURE: DecodedImage = DecodedImage(width = 0, height = 0, 
 internal class PictureLoad(
     private val assetResolver: AssetResolver,
     fontResolver: FontResolver?,
-    maxCreatedElements: Int,
+    budget: CreationBudget,
     onIssue: (SvgIssue) -> Unit,
 ) : AssetResolver,
     ImageDecoder {
-    private val svgDecoder: ImageDecoder = VektorRasterizer.imageDecoder(assetResolver, onIssue, fontResolver, maxCreatedElements)
+    private val svgDecoder: ImageDecoder = VektorRasterizer.imageDecoder(assetResolver, budget, onIssue, fontResolver)
     private val decoded: MutableMap<String, DecodedImage> = mutableMapOf()
     private var lastHref: String = ""
 

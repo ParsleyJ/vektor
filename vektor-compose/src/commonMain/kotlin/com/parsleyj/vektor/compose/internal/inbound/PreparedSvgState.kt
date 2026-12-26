@@ -12,12 +12,14 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.render.PreparedSvg
+import com.parsleyj.vektor.render.prepareSvgUnloaded
 
 /**
  * How many text layouts the measurer of one image keeps from draw to draw, as many as the measurer
@@ -153,9 +155,11 @@ internal fun producePreparedSvg(
         if (lastLoad.value?.sameInputs(document, assetResolver, fontResolver, maxCreatedElements) == true) {
             return@LaunchedEffect
         }
-        val pictures = PictureLoad(assetResolver, fontResolver, maxCreatedElements, onIssue)
+        // The pictures come first and the document gets what they leave, as in a single headless call.
+        val budget = CreationBudget(maxCreatedElements)
+        val pictures = PictureLoad(assetResolver, fontResolver, budget, onIssue)
         val loaded = loadAssets(document, pictures, pictures, onIssue)
-        val result = finishLoad(state.value, loaded, maxCreatedElements, onIssue, instrumentation)
+        val result = finishLoad(state.value, loaded, budget, onIssue, instrumentation)
         state.value = result
         lastLoad.value = LoadStamp(document, assetResolver, fontResolver, maxCreatedElements, pictures, result)
     }
@@ -180,12 +184,12 @@ private fun firstProjection(
  * The projection of [loaded], which is the one in [current] when the load changed nothing.
  * [onIssue] gets only the issues that [current] has not reported already. Issues are compared by
  * content: an image that is not loaded can bring an issue with the same text as one of another
- * element, and the two are then reported as one.
+ * element, and the two are then reported as one. What the pictures created is gone from [budget].
  */
 private fun finishLoad(
     current: PreparedDocument,
     loaded: SvgDocument,
-    maxCreatedElements: Int,
+    budget: CreationBudget,
     onIssue: (SvgIssue) -> Unit,
     instrumentation: VektorInstrumentation?,
 ): PreparedDocument {
@@ -194,7 +198,7 @@ private fun finishLoad(
     }
     val issues = mutableListOf<SvgIssue>()
     instrumentation?.countProjection()
-    val prepared = VektorRasterizer.prepareSvgUnloaded(loaded, maxCreatedElements, issues::add)
+    val prepared = VektorRasterizer.prepareSvgUnloaded(loaded, budget, issues::add)
     val repeated = current.reported.toMutableList()
     val unreported = issues.filterNot(repeated::remove)
     unreported.forEach(onIssue)

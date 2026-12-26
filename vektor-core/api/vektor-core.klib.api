@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <com.parsleyj:vektor-core>
+open annotation class com.parsleyj.vektor.core/InternalVektorApi : kotlin/Annotation { // com.parsleyj.vektor.core/InternalVektorApi|null[0]
+    constructor <init>() // com.parsleyj.vektor.core/InternalVektorApi.<init>|<init>(){}[0]
+}
+
 final enum class com.parsleyj.vektor.core.geometry/LengthUnit : kotlin/Enum<com.parsleyj.vektor.core.geometry/LengthUnit> { // com.parsleyj.vektor.core.geometry/LengthUnit|null[0]
     enum entry CM // com.parsleyj.vektor.core.geometry/LengthUnit.CM|null[0]
     enum entry EM // com.parsleyj.vektor.core.geometry/LengthUnit.EM|null[0]

@@ -25,7 +25,6 @@ import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.internal.domain.withChildren
 import com.parsleyj.vektor.core.model.internal.domain.withStyle
-import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
@@ -58,6 +57,14 @@ internal fun limitReferences(
 /** The level of the root `<svg>`. */
 private const val ROOT_LEVEL: Int = 1
 
+/**
+ * How many elements and parts may be counted for references that are refused
+ * after all. Until then their definitions stay free for the next one; after it
+ * they count as built, or a file could have the same content counted for each
+ * of thousands of references.
+ */
+private const val MAX_COUNTED_IN_VAIN: Long = 100_000
+
 private val MARKERS = setOf(ReferenceKind.MARKER_START, ReferenceKind.MARKER_MID, ReferenceKind.MARKER_END)
 
 private val PAINTS = setOf(ReferenceKind.FILL, ReferenceKind.STROKE)
@@ -66,8 +73,12 @@ private class ReferenceLimiter(
     private val doc: SvgDocument,
     private val expansion: Expansion,
 ) {
-    /** The definitions counted so far. */
+    /** The definitions that an admitted reference builds. */
     private val built = mutableSetOf<String>()
+
+    private val paints = PaintChains(doc)
+
+    private var countedInVain = 0L
 
     /** What the references that were counted once add every further time. */
     private val repeated = mutableMapOf<Reference, Extent>()
@@ -135,7 +146,7 @@ private class ReferenceLimiter(
         node: SvgContainer,
         level: Int,
     ): SvgNode {
-        if (node.style.display == Display.None) {
+        if (isSkipped(node)) {
             return node
         }
         val style = limited(node.style, vertices = 0, level)
@@ -151,7 +162,7 @@ private class ReferenceLimiter(
         node: SvgGraphic,
         level: Int,
     ): SvgNode {
-        if (node.style.display == Display.None) {
+        if (isSkipped(node)) {
             return node
         }
         val style = limited(node.style, verticesOf(node), level)
@@ -168,7 +179,7 @@ private class ReferenceLimiter(
         level: Int,
     ): Style =
         style.references(vertices).fold(style) { kept, reference ->
-            if (admits(reference, style, level)) {
+            if (admits(reference, kept, level)) {
                 kept
             } else {
                 kept.without(reference.kind)
@@ -219,6 +230,9 @@ private class ReferenceLimiter(
         style: Style,
         level: Int,
     ): Boolean {
+        if (reference.dependsOn(style)) {
+            return admitsNew(reference, style, level)
+        }
         val refusedLevel = refusedFrom[reference]
         if (refusedLevel != null && level >= refusedLevel) {
             return false
@@ -246,8 +260,14 @@ private class ReferenceLimiter(
         style: Style,
         level: Int,
     ): Boolean {
-        val count = ReferenceCount(doc, expansion, level, built)
+        val count = ReferenceCount(doc, expansion, level, built, paints)
         val isAdmitted = expansion.admits(count.measure(reference, style), level + LEVELS_TO_DEFINED_CONTENT)
+        if (!isAdmitted) {
+            countedInVain += count.free.elements + count.free.parts
+        }
+        if (isAdmitted || countedInVain > MAX_COUNTED_IN_VAIN) {
+            built += count.firstBuilt
+        }
         if (isAdmitted && !reference.dependsOn(style)) {
             repeated[reference] = count.repeated
         }

@@ -126,6 +126,37 @@ internal class PreparedSvgReplacementTest {
             assertEquals(3, holder.shapes())
             assertEquals(emptyList(), issues)
         }
+
+    @Test
+    fun `a document and the picture in it share the element limit and report it once`() =
+        runComposeUiTest {
+            // The picture creates two copies and the document two more.
+            val limits = listOf(2, 3, 4)
+            val holders = limits.map { StateHolder() }
+            val issues = limits.map { mutableListOf<SvgIssue>() }
+            setContent {
+                limits.forEachIndexed { index, limit ->
+                    holders[index].state = producePreparedSvg(COPIES_WITH_PICTURE, COPIES_RESOLVER, null, limit, issues[index]::add)
+                }
+            }
+            waitForIdle()
+
+            assertEquals(listOf(1, 2, 3), holders.map { it.shapes() })
+            assertEquals(listOf(1, 1, 0), issues.map { it.size })
+        }
+
+    @Test
+    fun `a document over the element limit reports it once although it is projected again with its picture`() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            val holder = StateHolder()
+            val resolver = AssetResolver { DataUriAssetResolver().resolve(RED_PNG) }
+            setContent { holder.state = producePreparedSvg(COPIES_WITH_PICTURE, resolver, null, 1, issues::add) }
+            waitForIdle()
+
+            assertEquals(2, holder.shapes())
+            assertEquals(1, issues.size)
+        }
 }
 
 /** Receives the prepared state from composition so the test can read it. */
@@ -211,6 +242,23 @@ private val DOCUMENT_B: SvgDocument =
     }
 
 /** A shape and two references to it. */
+private const val COPIES_HREF = "copies.svg"
+
+private val COPIES_RESOLVER: AssetResolver =
+    AssetResolver {
+        """<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect id="r" width="4" height="4"/><use href="#r"/><use href="#r"/></svg>"""
+            .encodeToByteArray()
+    }
+
+private val COPIES_WITH_PICTURE: SvgDocument =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, A_WIDTH, A_WIDTH)) {
+            rect(x = 0f, y = 0f, width = A_WIDTH, height = A_WIDTH, id = "r")
+            image(href = COPIES_HREF, width = A_WIDTH, height = A_WIDTH)
+            repeat(2) { use(href = "#r") }
+        }
+    }
+
 private val COPIES: SvgDocument =
     Build.document {
         svg(viewBox = Rect(0f, 0f, A_WIDTH, A_WIDTH)) {

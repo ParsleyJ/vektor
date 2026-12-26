@@ -79,6 +79,9 @@ public final class com/parsleyj/vektor/core/ImagesKt {
 	public static synthetic fun loadAssets$default (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/core/ImageDecoder;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public abstract interface annotation class com/parsleyj/vektor/core/InternalVektorApi : java/lang/annotation/Annotation {
+}
+
 public abstract interface class com/parsleyj/vektor/core/IssueSink {
 	public abstract fun report (Lcom/parsleyj/vektor/core/SvgIssue;)V
 }

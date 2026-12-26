@@ -26,9 +26,6 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.internal.domain.mergeChain
-import com.parsleyj.vektor.core.paint.internal.domain.mergePatternChain
-import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
 
 /** A definition's content lies under the element that refers to it and the definition. */
@@ -47,6 +44,13 @@ private class Place(
     public val contextStroke: Paint? = null,
 ) {
     public fun below(): Place = Place(level + 1, visited, isFirst, contextFill, contextStroke)
+
+    /** Inside the definition [id] that an element here refers to; [context] is the shape a marker is on. */
+    public fun inside(
+        id: String,
+        isFirst: Boolean,
+        context: Style? = null,
+    ): Place = Place(level + LEVELS_TO_DEFINED_CONTENT, visited + id, isFirst, context?.fill, context?.stroke)
 
     /** [style] with the paints that its context paints stand for here. */
     public fun resolve(style: Style): Style {
@@ -123,6 +127,18 @@ private class Tally(
     }
 }
 
+/** Tells which definitions are built for the first time, those [built] not among them. */
+private class FirstBuilds(
+    private val built: Set<String>,
+) {
+    private val added = mutableSetOf<String>()
+    public val ids: Set<String>
+        get() = added
+
+    /** Whether nothing has built [id] yet. */
+    public fun add(id: String): Boolean = id !in built && added.add(id)
+}
+
 /**
  * Counts what projection builds for one reference of an element at [hostLevel],
  * without building it. It follows the references that projection follows, and
@@ -130,20 +146,30 @@ private class Tally(
  *
  * The first time a definition is built costs nothing, because the file wrote
  * that much itself: thousands of clip paths used once each multiply nothing.
- * [built] holds the definitions counted so far, and gets those of this reference.
+ * [built] holds the definitions that are built already.
  *
  * The count is never less than what is built. It can be more: it does not know
- * what a viewport culls, which shapes are degenerate, and that a pattern tile
- * ignores the masks and clip paths of its content.
+ * what a viewport culls, and that a pattern tile ignores the masks and clip
+ * paths of its content.
  */
 internal class ReferenceCount(
     private val doc: SvgDocument,
     expansion: Expansion,
     private val hostLevel: Int,
-    private val built: MutableSet<String>,
+    built: Set<String>,
+    private val paints: PaintChains,
 ) {
     private val contentLevel = hostLevel + LEVELS_TO_DEFINED_CONTENT
     private val tally = Tally(expansion, contentLevel)
+    private val firsts = FirstBuilds(built)
+
+    /** The definitions that are built for the first time for the measured reference. */
+    public val firstBuilt: Set<String>
+        get() = firsts.ids
+
+    /** What the measured reference builds for the first time. */
+    public val free: Extent
+        get() = tally.free
 
     /** What the measured reference adds every further time. */
     public val repeated: Extent
@@ -169,11 +195,11 @@ internal class ReferenceCount(
         }
         when (reference.kind) {
             ReferenceKind.CLIP_PATH -> {
-                doc.clipPathById(id)?.let { countClipPath(it, inside(id, host)) }
+                doc.clipPathById(id)?.let { countClipPath(it, host.inside(id, firsts.add(id))) }
             }
 
             ReferenceKind.MASK -> {
-                doc.maskById(id)?.let { count(it.children, inside(id, host)) }
+                doc.maskById(id)?.let { count(it.children, host.inside(id, firsts.add(id))) }
             }
 
             ReferenceKind.FILTER -> {
@@ -195,35 +221,17 @@ internal class ReferenceCount(
             }
 
             ReferenceKind.TREF -> {
-                doc.textById(id)?.let { countText(it, inside(id, host)) }
+                doc.textById(id)?.let { countText(it, host.inside(id, firsts.add(id))) }
             }
         }
     }
-
-    /**
-     * Inside the definition [id]. With [isOwnContent] `false` that is content
-     * written elsewhere, which the file has not paid for here: the element a
-     * `feImage` shows, or what a pattern or gradient takes over from another.
-     */
-    private fun inside(
-        id: String,
-        host: Place,
-        isOwnContent: Boolean = true,
-        context: Style? = null,
-    ): Place =
-        Place(
-            level = host.level + LEVELS_TO_DEFINED_CONTENT,
-            visited = host.visited + id,
-            isFirst = isOwnContent && built.add(id),
-            contextFill = context?.fill,
-            contextStroke = context?.stroke,
-        )
 
     /** The children become one path each, without their masks, filters and markers. */
     private fun countClipPath(
         clipPath: SvgClipPath,
         place: Place,
     ) {
+        tally.charge(partsExtent(partsOf(clipPath.style)), place)
         count(clipPath.children, place, isSilhouette = true)
         clipPath.style.references(vertices = 0).forEach { reference ->
             if (reference.kind == ReferenceKind.CLIP_PATH) {
@@ -237,26 +245,30 @@ internal class ReferenceCount(
         id: String,
         host: Place,
     ) {
-        tally.charge(partsExtent(filter.primitives.size), inside(id, host))
+        tally.charge(partsExtent(filter.primitives.size), host.inside(id, firsts.add(id)))
         for (primitive in filter.primitives.filterIsInstance<FilterPrimitive.Image>()) {
             val fragment = primitive.href.removePrefix(FRAGMENT_PREFIX)
             if (primitive.href.startsWith(FRAGMENT_PREFIX) && fragment !in host.visited) {
-                doc.nodeById(fragment)?.let { count(listOf(it), inside(fragment, host, isOwnContent = false)) }
+                // written elsewhere, so the file has not paid for it here
+                doc.nodeById(fragment)?.let { count(listOf(it), host.inside(fragment, isFirst = false)) }
             }
         }
     }
 
+    /** What a pattern or gradient takes over from another is never free: the file wrote it for that one. */
     private fun countPaint(
         id: String,
         host: Place,
     ) {
         doc.patternById(id)?.let { pattern ->
-            val place = inside(id, host, isOwnContent = pattern.tile.isNotEmpty())
-            count(mergePatternChain(doc, pattern).tile, place)
+            val chain = paints.tiles.from(id)
+            tally.add(moreElements = 0, moreParts = chain.countedLinks)
+            count(chain.content, host.inside(id, isFirst = pattern.tile.isNotEmpty() && firsts.add(id)))
         }
         doc.gradientById(id)?.let { gradient ->
-            val place = inside(id, host, isOwnContent = gradient.stops.isNotEmpty())
-            tally.charge(partsExtent(mergeChain(doc, gradient).stops.size), place)
+            val chain = paints.stops.from(id)
+            tally.add(moreElements = 0, moreParts = chain.countedLinks)
+            tally.charge(partsExtent(chain.content.size), host.inside(id, isFirst = gradient.stops.isNotEmpty() && firsts.add(id)))
         }
     }
 
@@ -275,7 +287,7 @@ internal class ReferenceCount(
             if (instances > 0) {
                 val elementsBefore = tally.elements
                 val partsBefore = tally.parts
-                val place = inside(reference.id, host, context = style)
+                val place = host.inside(reference.id, firsts.add(reference.id), context = style)
                 tally.charge(ELEMENT, place)
                 count(marker.children, place)
                 tally.add(
@@ -292,8 +304,21 @@ internal class ReferenceCount(
         place: Place,
     ) {
         tally.charge(extentOf(text), place)
-        for (id in textReferences(text.runs)) {
-            follow(Reference(ReferenceKind.TREF, id), text.style, place)
+        countTexts(text.runs, text.style, place)
+    }
+
+    private fun countTexts(
+        runs: List<SvgTextRun>,
+        style: Style,
+        place: Place,
+    ) {
+        for (run in runs) {
+            when (run) {
+                is SvgTextRun.Text -> Unit
+                is SvgTextRun.Tspan -> countTexts(run.runs, style, place.below())
+                is SvgTextRun.Tref -> follow(Reference(ReferenceKind.TREF, run.href), style, place)
+                is SvgTextRun.TextPath -> countTexts(run.runs, style, place.below())
+            }
         }
     }
 
@@ -308,11 +333,11 @@ internal class ReferenceCount(
             }
             when (node) {
                 is SvgSvg -> {
-                    countDrawn(node, ELEMENT, node.children, place, isSilhouette)
+                    countDrawn(node, leaf(partsOf(node.style)), node.children, place, isSilhouette)
                 }
 
                 is SvgG -> {
-                    countDrawn(node, ELEMENT, node.children, place, isSilhouette)
+                    countDrawn(node, leaf(partsOf(node.style)), node.children, place, isSilhouette)
                 }
 
                 is SvgText -> {
@@ -354,7 +379,7 @@ internal class ReferenceCount(
         isSilhouette: Boolean,
     ) {
         tally.charge(extent, place)
-        if (node.style.display == Display.None) {
+        if (isSkipped(node)) {
             return
         }
         val style = place.resolve(node.style)
@@ -366,14 +391,3 @@ internal class ReferenceCount(
         count(children, place.below())
     }
 }
-
-/** The ids of the texts that [runs] draw the characters of. */
-private fun textReferences(runs: List<SvgTextRun>): List<String> =
-    runs.flatMap { run ->
-        when (run) {
-            is SvgTextRun.Text -> emptyList()
-            is SvgTextRun.Tspan -> textReferences(run.runs)
-            is SvgTextRun.Tref -> listOf(run.href)
-            is SvgTextRun.TextPath -> textReferences(run.runs)
-        }
-    }

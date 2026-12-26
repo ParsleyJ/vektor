@@ -6,6 +6,7 @@ import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.symbol
 import com.parsleyj.vektor.build.use
+import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.VektorPipeline
@@ -217,14 +218,14 @@ private fun assertCreates(
     elements: Int,
 ) {
     val issues = IssueRecorder()
-    val out = InliningExpandUses().expand(Expansion(doc, IssueSink(issues::report), elements))
+    val out = InliningExpandUses().expand(Expansion(doc, IssueSink(issues::report), CreationBudget(elements)))
     issues.assertNone()
     val created =
         out.root.children
             .drop(1)
             .sumOf { it.subtree().size }
     assertEquals(elements, created)
-    InliningExpandUses().expand(Expansion(doc, IssueSink(issues::report), elements - 1))
+    InliningExpandUses().expand(Expansion(doc, IssueSink(issues::report), CreationBudget(elements - 1)))
     issues.assertSingleError("more than ${elements - 1} elements")
 }
 

@@ -10,6 +10,11 @@ plugins {
 }
 
 kotlin {
+    // What the modules share among themselves (`@InternalVektorApi`).
+    compilerOptions {
+        optIn.add("com.parsleyj.vektor.core.InternalVektorApi")
+    }
+
     // baseName for the iOS frameworks (per-module artifact name).
     // The frameworks themselves (isStatic) are declared by the convention
     // plugin; here we only reconfigure the already-created binaries — a
