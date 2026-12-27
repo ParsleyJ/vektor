@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import androidx.compose.ui.graphics.asSkiaBitmap
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
@@ -20,8 +19,8 @@ import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ISize
-import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Shader
 import kotlin.math.PI
@@ -49,6 +48,7 @@ internal fun skiaImageFilterFor(
     tileSrc: Rect?,
     region: Rect,
     fragments: FragmentRasterizer,
+    localToDevice: Matrix33,
 ): ImageFilter? {
     // Every current single-input op reads the first resolved input; the
     // multi-input arms below index further entries. An absent entry means
@@ -395,11 +395,11 @@ internal fun skiaImageFilterFor(
             // ones default to position 0 / natural size) per
             // preserveAspectRatio; the authored subregion also crops.
             val bitmapKey = spec.image.key as? BitmapKey
-            val bitmap = bitmapKey?.bitmap
-            if (bitmap == null) {
+            if (bitmapKey == null) {
                 // Foreign decoder key this renderer cannot draw: empty output.
                 ImageFilter.makeShader(Shader.makeColor(0), crop = crop ?: region.toIRect())
             } else {
+                val bitmap = bitmapKey.bitmap
                 val dst = subregion ?: region
                 val original = bitmapKey.reducedFrom
                 val width = (original?.width ?: bitmap.width).toFloat()
@@ -410,14 +410,8 @@ internal fun skiaImageFilterFor(
                         viewBoxFit(imageRect, Size(dst.width, dst.height), spec.fit)
                 val p0 = fit.apply(Point(0f, 0f))
                 val p1 = fit.apply(Point(imageRect.width, imageRect.height))
-                val imageFilter =
-                    ImageFilter.makeImage(
-                        image = Image.makeFromBitmap(bitmap.asSkiaBitmap()),
-                        src = SkiaRect.makeXYWH(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()),
-                        dst = SkiaRect.makeLTRB(p0.x, p0.y, p1.x, p1.y),
-                        mode = SamplingMode.LINEAR,
-                    )
-                // makeImage has no crop parameter: apply the subregion crop via
+                val imageFilter = bitmapKey.sampling.filter(localToDevice, SkiaRect.makeLTRB(p0.x, p0.y, p1.x, p1.y))
+                // Apply the authored subregion crop to either generator via
                 // an identity offset wrapper when one is authored.
                 if (crop != null) {
                     ImageFilter.makeOffset(0f, 0f, imageFilter, crop)

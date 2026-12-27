@@ -77,6 +77,7 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Embedded pictures drawn at half their size or smaller look smoother; `image-rendering` hints for hard pixels still apply.
 - An embedded PNG, JPEG or WebP of more than 16,777,216 pixels (4096 × 4096) is drawn from a smaller copy, over the
   same area and with a warning that names both sizes. One that declares more than 536,870,911 pixels
   is not drawn. A PNG is still decoded in full before it is made smaller, which can take 2 GB.

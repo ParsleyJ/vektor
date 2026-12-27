@@ -119,10 +119,10 @@ internal actual fun renderWithEffect(
     // feImage fragments rasterize their projected content at the
     // canvas's CURRENT device scale so the offscreen stays crisp under the
     // root viewBox fit.
+    val skCanvas = scope.drawContext.canvas.skiaCanvas
+    val localToDevice = skCanvas.localToDeviceAsMatrix33
     val deviceScale =
-        scope.drawContext.canvas.skiaCanvas
-            .localToDeviceAsMatrix33
-            .mat[0]
+        localToDevice.mat[0]
             .let {
                 if (it.isFinite() && it > 0f) {
                     it
@@ -167,7 +167,8 @@ internal actual fun renderWithEffect(
             } else {
                 null
             }
-        val lowered = skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds, fragmentRasterizer)
+        val lowered =
+            skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds, fragmentRasterizer, localToDevice)
         memo[index] =
             if ((mixes || generates) && lowered != null) {
                 encodeFilter(lowered)
@@ -186,7 +187,6 @@ internal actual fun renderWithEffect(
         return
     }
 
-    val skCanvas = scope.drawContext.canvas.skiaCanvas
     // The group-alpha layer is UNBOUNDED (null bounds): a colour filter that
     // affects transparent black (e.g. a feFuncA table mapping 0 → 1, or a
     // gamma with an offset) paints the whole clip at the filter layer's
