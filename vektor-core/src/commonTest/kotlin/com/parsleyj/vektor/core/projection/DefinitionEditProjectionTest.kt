@@ -4,6 +4,7 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.lineTo
 import com.parsleyj.vektor.build.moveTo
 import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
@@ -25,6 +26,7 @@ import com.parsleyj.vektor.core.projection.internal.domain.DefsEpoch
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionKey
 import com.parsleyj.vektor.core.projection.internal.domain.ReadNode
+import com.parsleyj.vektor.core.projection.internal.domain.WalkIssues
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.MaskValue
@@ -272,7 +274,8 @@ private fun comparisonsFor(lookups: Int): Int {
     val shapes = List(lookups) { index -> box(x = index.toFloat()) }
     for (epoch in listOf(DefsEpoch(before.map(::ReadNode)), DefsEpoch(after.map(::ReadNode)))) {
         for (shape in shapes) {
-            cache.getOrComputeNullable(ProjectionKey(shape, epoch, parentCtm = null, viewport = null, rootViewBox = null)) { null }
+            val key = ProjectionKey(shape, epoch, parentCtm = null, viewport = null, rootViewBox = null)
+            cache.getOrComputeNullable(key, WalkIssues(NoopIssueSink)) { null }
         }
     }
     assertEquals(2 * lookups, cache.misses, "the edit must miss for every shape")

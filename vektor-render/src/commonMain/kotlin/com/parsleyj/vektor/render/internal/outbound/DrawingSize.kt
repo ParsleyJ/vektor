@@ -9,9 +9,6 @@ import com.parsleyj.vektor.render.internal.domain.forEachDrawnNode
 /** Heap bytes of one drawn node, measured on a 64-bit JVM: 150 to 570. */
 private const val BYTES_PER_DRAWN_NODE: Long = 400L
 
-/** Heap bytes of one issue without the characters of its message: four objects. */
-private const val BYTES_PER_ISSUE: Long = 120L
-
 /**
  * About how many bytes a kept drawing takes: the tree and the issues of [projection], and the elements
  * and pictures of [drawn], the document with its pictures loaded.
@@ -29,7 +26,7 @@ internal fun drawingSizeInBytes(
 ): Long {
     var drawnNodes = 0L
     projection.tree.forEachDrawnNode { drawnNodes++ }
-    val issueBytes = projection.issues.sumOf { issue -> BYTES_PER_ISSUE + issue.message.length * Char.SIZE_BYTES }
+    val issueBytes = projection.issues.sumOf { it.sizeInBytes() }
     return drawn.root.sizeInBytes(::pictureBytes) + drawnNodes * BYTES_PER_DRAWN_NODE + issueBytes
 }
 

@@ -2,7 +2,6 @@ package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgStylable
@@ -18,7 +17,7 @@ import com.parsleyj.vektor.core.style.VectorEffect
  */
 internal class ProjectionContext(
     internal val doc: SvgDocument,
-    internal val onIssue: IssueSink,
+    issues: IssueSink,
     /** The document-wide definition version for this walk (cache key). */
     internal val defsEpoch: DefsEpoch,
     /**
@@ -35,8 +34,11 @@ internal class ProjectionContext(
      * copy of a `<symbol>`. `null` when the document states none.
      */
     internal val viewport: Size? = rootViewportOf(doc.root),
-    private val walk: WalkState = WalkState(doc, defsEpoch, viewportBucket),
+    private val walk: WalkState = WalkState(doc, issues, defsEpoch, viewportBucket),
 ) {
+    /** Where the walk reports. */
+    internal val onIssue: WalkIssues get() = walk.onIssue
+
     /** See [WalkState.readsParentCtm]. */
     internal val readsParentCtm: Boolean get() = walk.readsParentCtm
 
@@ -50,17 +52,17 @@ internal class ProjectionContext(
         } else {
             ProjectionContext(doc, onIssue, defsEpoch, viewportBucket, viewport, walk)
         }
-
-    /** See [WalkState.markClipChildReported]. */
-    internal fun markClipChildReported(nodeId: NodeId): Boolean = walk.markClipChildReported(nodeId)
 }
 
 /** What all contexts of one walk share. */
 internal class WalkState(
     doc: SvgDocument,
+    issues: IssueSink,
     defsEpoch: DefsEpoch,
     viewportBucket: ViewportBucket,
 ) {
+    internal val onIssue: WalkIssues = WalkIssues(issues)
+
     /**
      * Whether a subtree's projection in this walk can depend on its
      * accumulated parent CTM, so [ProjectionKey.parentCtm] must carry it.
@@ -86,14 +88,6 @@ internal class WalkState(
 
     /** The parts whose projection is not kept, because they hold a picture. Asked for only where parts are kept at all. */
     internal val pictureParts: PictureParts by lazy(LazyThreadSafetyMode.NONE) { PictureParts(doc.root, defsEpoch) }
-
-    private val reportedClipChildren = mutableSetOf<NodeId>()
-
-    /**
-     * Note that this walk warns about the `<clipPath>` child at [nodeId]. `false` when it
-     * already did: every user of a `<clipPath>` projects the children again.
-     */
-    internal fun markClipChildReported(nodeId: NodeId): Boolean = reportedClipChildren.add(nodeId)
 }
 
 /** Whether [node] or any descendant declares `vector-effect: non-scaling-stroke`. */

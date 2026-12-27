@@ -4,12 +4,15 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.svgDocOf
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -52,6 +55,18 @@ class SkippedClipChildWarningTest {
             ),
             issues.map { issue -> issue.message },
         )
+    }
+
+    /** The other user of the `<clipPath>` keeps its projection, and that brings the warning too. */
+    @Test
+    fun `an edit of one of two elements that use the clipPath leaves one warning`() {
+        val warning = listOf("<clipPath> \"c\" ignores its text child \"one\": only shapes can clip")
+        val document = documentOf(text(id = "one"), userCount = 2)
+
+        assertEquals(warning, issuesOf(document).map { it.message })
+        for (style in listOf(Style(clipPath = ClipPathValue.Ref("c"), opacity = 0.5f), Style())) {
+            assertEquals(warning, issuesOf(document.set("user0", Attributes.Style, style)).map { it.message })
+        }
     }
 
     @Test
@@ -103,20 +118,23 @@ private fun issuesOf(
     vararg clipChildren: SvgNode,
     clipId: String = "c",
     userCount: Int = 1,
-): List<SvgIssue> {
-    val issues = mutableListOf<SvgIssue>()
-    VektorPipeline.renderTree(
-        svgDocOf(
-            Build.defs(
-                persistentListOf(
-                    text(id = "t"),
-                    Build.g(persistentListOf(Build.circle(cx = 1f, cy = 1f, r = 1f)), id = "g"),
-                    Build.circle(cx = 1f, cy = 1f, r = 1f, id = "shape"),
-                ),
+): List<SvgIssue> = issuesOf(documentOf(*clipChildren, clipId = clipId, userCount = userCount))
+
+private fun issuesOf(document: SvgDocument): List<SvgIssue> = buildList { VektorPipeline.renderTree(document, onIssue = ::add) }
+
+private fun documentOf(
+    vararg clipChildren: SvgNode,
+    clipId: String = "c",
+    userCount: Int = 1,
+): SvgDocument =
+    svgDocOf(
+        Build.defs(
+            persistentListOf(
+                text(id = "t"),
+                Build.g(persistentListOf(Build.circle(cx = 1f, cy = 1f, r = 1f)), id = "g"),
+                Build.circle(cx = 1f, cy = 1f, r = 1f, id = "shape"),
             ),
-            Build.clipPath(persistentListOf(*clipChildren), id = clipId),
-            *Array(userCount) { Build.rect(0f, 0f, 60f, 60f, style = Style(clipPath = ClipPathValue.Ref(clipId))) },
         ),
-    ) { issue -> issues += issue }
-    return issues
-}
+        Build.clipPath(persistentListOf(*clipChildren), id = clipId),
+        *Array(userCount) { index -> Build.rect(0f, 0f, 60f, 60f, style = Style(clipPath = ClipPathValue.Ref(clipId)), id = "user$index") },
+    )

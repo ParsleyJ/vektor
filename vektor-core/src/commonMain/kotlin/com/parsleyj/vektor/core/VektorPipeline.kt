@@ -90,8 +90,8 @@ public open class VektorPipeline internal constructor(
      * @param maxCreatedElements How many elements the references of [document] may create together;
      *   see [DEFAULT_MAX_CREATED_ELEMENTS].
      * @param onIssue Receiver for runtime [SvgIssue]s raised under the
-     *   lenient-runtime contract (use cycles, unresolved references); the
-     *   default discards them.
+     *   lenient-runtime contract (use cycles, unresolved references), all of
+     *   them on every call; the default discards them.
      * @return A list of [Renderable]s in viewBox user-space coordinates.
      *
      * @see toCanvas

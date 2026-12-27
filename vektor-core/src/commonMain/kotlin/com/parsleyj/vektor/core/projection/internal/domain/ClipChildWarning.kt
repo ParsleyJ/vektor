@@ -30,17 +30,17 @@ internal fun reportSkippedClipChild(
     scope: ProjectionScope,
 ) {
     val kind = skippedKindOf(lowered)
-    if (kind == null || !drawsSomething(lowered) || !scope.ctx.markClipChildReported(child.nodeId)) {
+    if (kind == null || !drawsSomething(lowered)) {
         return
     }
     val name = child.id?.let { id -> " \"${id.take(MAX_QUOTED_ID_LENGTH)}\"" }.orEmpty()
-    scope.onIssue.report(
+    val issue =
         SvgIssue(
             Severity.Warning,
             "<clipPath> \"${clipId.take(MAX_QUOTED_ID_LENGTH)}\" ignores its $kind child$name: only shapes can clip",
             null,
-        ),
-    )
+        )
+    scope.onIssue.report(WalkIssue(issue, about = child.nodeId))
 }
 
 /** What the warning calls [node], or `null` for one that needs no warning. */

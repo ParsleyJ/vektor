@@ -33,6 +33,8 @@ import kotlinx.atomicfu.locks.synchronized
  * **Behaviour:**
  * - Bounded LRU: evicts the least-recently-used entries above [maxEntries]
  *   or [maxBytes], bounding memory across many `doc.set` mutations.
+ * - Keeps the issues of a part with its projection, so a projection gives all
+ *   its issues, whether a part was computed for it or not.
  * - Keeps no picture: the walk does not ask for a part that holds one
  *   ([PictureParts]).
  * - `null` results ARE cached: a node that projects to nothing (definitional
@@ -66,6 +68,7 @@ internal class ProjectionCache(
      */
     private class CacheEntry(
         val result: Renderable?,
+        val issues: List<WalkIssue>,
         val bytes: Long,
     )
 
@@ -115,9 +118,13 @@ internal class ProjectionCache(
      * its result (including `null`), and return it. Increments [misses] on
      * every real computation. When [maxEntries] is `0`, always computes and
      * always increments [misses]; the result is never stored.
+     *
+     * What [compute] reports to [issues] is kept too, and reported there again
+     * with every result that comes from the cache.
      */
     internal fun getOrComputeNullable(
         key: ProjectionKey,
+        issues: WalkIssues,
         compute: () -> Renderable?,
     ): Renderable? {
         if (maxEntries == 0) {
@@ -126,15 +133,18 @@ internal class ProjectionCache(
         }
         val existing = synchronized(lock) { touch(key) }
         if (existing != null) {
+            existing.issues.forEach(issues::report)
             return existing.result
         }
+        val issuesBefore = issues.count
         val result = compute()
+        val ownIssues = issues.after(issuesBefore)
         // No part with a picture comes here (see PictureParts).
-        val bytes = key.subtree.sizeInBytes(pictureBytes = { 0L })
+        val bytes = key.subtree.sizeInBytes(pictureBytes = { 0L }) + ownIssues.sumOf { it.issue.sizeInBytes() }
         synchronized(lock) {
             if (!map.containsKey(key)) {
                 missCount++
-                keep(key, CacheEntry(result, bytes))
+                keep(key, CacheEntry(result, ownIssues, bytes))
             }
         }
         return result

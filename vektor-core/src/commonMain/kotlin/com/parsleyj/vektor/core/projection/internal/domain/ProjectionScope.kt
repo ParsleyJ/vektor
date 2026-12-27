@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
@@ -67,7 +66,7 @@ internal class ProjectionScope(
     internal val doc: SvgDocument get() = ctx.doc
 
     /** The runtime-issue sink for this walk. */
-    internal val onIssue: IssueSink get() = ctx.onIssue
+    internal val onIssue: WalkIssues get() = ctx.onIssue
 
     /**
      * The size of the nearest viewport around this scope's node, or `null` when

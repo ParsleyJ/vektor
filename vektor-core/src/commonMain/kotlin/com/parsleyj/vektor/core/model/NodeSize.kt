@@ -2,12 +2,16 @@ package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.InternalVektorApi
+import com.parsleyj.vektor.core.SvgIssue
 
 /** Heap bytes of one element, measured on a 64-bit JVM: 480 to 790. */
 private const val BYTES_PER_ELEMENT: Long = 600L
 
 /** Heap bytes of one path command or point, measured on a 64-bit JVM: 29 to 45. */
 private const val BYTES_PER_POINT: Long = 40L
+
+/** Heap bytes of one issue without the characters of its message: four objects. */
+private const val BYTES_PER_ISSUE: Long = 120L
 
 /**
  * About how many bytes this element and all beneath it take, for the caches that limit what they keep.
@@ -22,6 +26,10 @@ public fun SvgNode.sizeInBytes(pictureBytes: (ImageRef.Resolved) -> Long): Long 
     size.add(this)
     return size.bytes
 }
+
+/** About how many bytes this issue takes, for the same caches. */
+@InternalVektorApi
+public fun SvgIssue.sizeInBytes(): Long = BYTES_PER_ISSUE + message.length * Char.SIZE_BYTES
 
 /** Adds up elements, points and pictures. */
 private class NodeSize(

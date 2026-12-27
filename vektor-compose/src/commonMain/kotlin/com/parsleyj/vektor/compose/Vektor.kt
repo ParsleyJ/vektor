@@ -139,7 +139,8 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
  *   so a callback swapped mid-load still receives that load's issues.
- *   An image that is still loading gives no issue. A slot whose element is not in the painted
+ *   An image that is still loading gives no issue, and an edit of a document does not repeat
+ *   what the drawing before it reported. A slot whose element is not in the painted
  *   tree is reported when the load of [document] ends, any other slot problem at once.
  *   Defaults to dropping them.
  * @param viewState the zoom and pan applied after the content fit, and the geometry queries
@@ -249,8 +250,7 @@ public fun Vektor(
     val viewBox = prepared.viewBox
     if (fontResolver != null) {
         LaunchedEffect(document, fontResolver, maxCreatedElements) {
-            // Projects the source already on screen: projecting the bare document here would leave the
-            // issues of its unresolved pictures in the projection memo, and the load would not give them.
+            // The source already on screen, whose projection is in the memo.
             val tree = VektorRasterizer.prepareSvgUnloaded(preparation.source, maxCreatedElements).tree
             reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
         }

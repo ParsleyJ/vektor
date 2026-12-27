@@ -118,7 +118,8 @@ private class SvgPainter(
  *   undecodable images, …). Read live via
  *   [androidx.compose.runtime.rememberUpdatedState], so a callback swapped
  *   mid-load still receives that load's issues. An image that is still loading
- *   gives no issue. Defaults to dropping them.
+ *   gives no issue, and an edit of a document does not repeat what the drawing
+ *   before it reported. Defaults to dropping them.
  */
 @Composable
 public fun rememberSvgPainter(
@@ -138,7 +139,7 @@ public fun rememberSvgPainter(
     val preparation = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
     if (fontResolver != null) {
         LaunchedEffect(document, fontResolver, maxCreatedElements) {
-            // Not the bare document, for the same reason as in [Vektor].
+            // The source already on screen, whose projection is in the memo.
             val tree = VektorRasterizer.prepareSvgUnloaded(preparation.value.source, maxCreatedElements).tree
             reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
         }
