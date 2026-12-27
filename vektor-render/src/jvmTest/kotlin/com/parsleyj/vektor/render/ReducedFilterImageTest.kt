@@ -1,0 +1,39 @@
+package com.parsleyj.vektor.render
+
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ImageFormat
+import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.encode
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+
+class ReducedFilterImageTest {
+    @Test
+    fun `feImage minifies through the filter placement and root viewbox`() =
+        runTest {
+            val bytes = stripedBitmap().encode(ImageFormat.PNG)
+            val doc =
+                VektorParser
+                    .parse(
+                        """
+                        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+                             viewBox="0 0 150 150">
+                          <defs>
+                            <filter id="picture" filterUnits="userSpaceOnUse" x="0" y="0" width="150" height="150">
+                              <feImage xlink:href="stripes.png" x="0" y="0" width="150" height="150"/>
+                            </filter>
+                          </defs>
+                          <rect width="150" height="150" filter="url(#picture)"/>
+                        </svg>
+                        """.trimIndent(),
+                    ).doc
+            val bitmap =
+                VektorRasterizer
+                    .rasterize(doc, IntSize(REDUCED_SIDE, REDUCED_SIDE), assetResolver = AssetResolver { bytes })
+                    .bitmap
+            assertGreyStripeRow(bitmap.toPixelMap())
+        }
+}

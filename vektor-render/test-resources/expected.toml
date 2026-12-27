@@ -3528,11 +3528,8 @@
 # with M-restart — start/mid/end assignment across closed subpaths is UB (83.01).
 "painting/marker/target-with-subpaths-2.svg" = "skip"          # (UB) per fixture title: start/mid/end across closed Z-terminated subpaths is implementation-defined; score 83.01
 
-# with-an-image-child: marker child is <image> with a relative file href
-# (../../../resources/image.svg) that resolves only in the resvg suite harness;
-# VeKTor's asset-resolver does not walk parent directories from the fixture
-# path, so the image is blank and SSIM drops to 84.78.
-"painting/marker/with-an-image-child.svg" = "skip"             # relative-path image child (../../../resources/image.svg) not resolved by VeKTor's asset resolver; score 84.78
+# The suite harness resolves the marker's relative image href. Mipmap sampling at marker size raises JVM SSIM to 99.82.
+"painting/marker/with-an-image-child.svg" = 98
 
 # ===========================================================================
 # filters/enable-background — WONTFIX (ADR-0017, closes #216)

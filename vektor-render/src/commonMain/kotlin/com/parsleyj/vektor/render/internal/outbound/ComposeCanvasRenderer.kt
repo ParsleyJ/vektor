@@ -214,11 +214,10 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 withGroupAlpha(node.opacity, node.dst) {
                     clipRect(dst.x, dst.y, dst.x + dst.width, dst.y + dst.height) {
                         applyCtm(bitmapFit) {
-                            drawImage(
-                                bitmap,
-                                alpha = 1f,
-                                filterQuality = node.imageRendering.toFilterQuality(),
-                            )
+                            when (node.imageRendering) {
+                                ImageRendering.Smooth -> bitmapKey.sampling.draw(this)
+                                ImageRendering.Pixelated -> drawImage(bitmap, filterQuality = FilterQuality.None)
+                            }
                         }
                     }
                 }
@@ -717,20 +716,6 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         when (this) {
             FillRule.NonZero -> PathFillType.NonZero
             FillRule.EvenOdd -> PathFillType.EvenOdd
-        }
-
-    /**
-     * Map the image-rendering hint onto Compose's [FilterQuality].
-     *
-     * [ImageRendering.Smooth] maps to [FilterQuality.Low] — the Compose
-     * default for `drawImage` — so existing image fixtures render
-     * byte-identically after this change. [ImageRendering.Pixelated] maps
-     * to [FilterQuality.None] (nearest-neighbour), preserving hard pixel edges.
-     */
-    private fun ImageRendering.toFilterQuality(): FilterQuality =
-        when (this) {
-            ImageRendering.Smooth -> FilterQuality.Low
-            ImageRendering.Pixelated -> FilterQuality.None
         }
 
     /** Map the stroke endpoint shape onto Compose's [StrokeCap]. */

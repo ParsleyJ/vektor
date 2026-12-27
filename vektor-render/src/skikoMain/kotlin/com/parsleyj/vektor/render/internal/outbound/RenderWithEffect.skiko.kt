@@ -163,6 +163,7 @@ private fun composedFilter(
     // an absent input — so a disabled node whose input is SourceGraphic memoizes
     // to null and downstream consumers naturally read the source.
     val deviceScale = deviceScaleOf(scope)
+    val localToDevice = scope.drawContext.canvas.skiaCanvas.localToDeviceAsMatrix33
     val fragmentRasterizer =
         FragmentRasterizer { content, region, dx, dy ->
             rasterizeFragment(content, region, dx, dy, deviceScale, drawNodes)
@@ -193,7 +194,15 @@ private fun composedFilter(
             }
         val region = effect.region ?: bounds
         val lowered =
-            skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSource(node, nodes, region), region, fragmentRasterizer)
+            skiaImageFilterFor(
+                node.op,
+                inputFilters,
+                node.subregion,
+                tileSource(node, nodes, region),
+                region,
+                fragmentRasterizer,
+                localToDevice,
+            )
         memo[index] =
             if ((mixes || generates) && lowered != null) {
                 encodeFilter(lowered)
