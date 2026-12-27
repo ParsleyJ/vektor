@@ -322,7 +322,7 @@ private class DefsEpochAccumulator(
     /** Collect the node that [svgId] resolves to, once however many elements refer to it. */
     private fun addTarget(svgId: String) {
         if (targetIds.add(svgId)) {
-            doc.nodeById(svgId)?.let { target -> add(target, viewport = null) }
+            doc.nodeById(svgId)?.let { target -> add(target, doc.viewportAround(target.nodeId)) }
         }
     }
 
