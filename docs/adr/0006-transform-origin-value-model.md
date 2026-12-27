@@ -168,7 +168,8 @@ without any of these sizes still leaves the transform as it is.
 
 The outermost `<svg>` is the exception. It is a box of the page, so its own origin
 starts at the corner of that box, where its `viewBox` starts: with the same `viewBox`,
-its `center` is the point 200,100.
+its `center` is the point 200,100. Its initial origin is `center`, not `0 0`. The parser
+writes that into the model for a root with a transform; `null` there still means the point 0,0.
 
 **Copies and definitions.** What a `<use>` copies stands in the viewport of the
 copy. The content of a `<mask>`, `<clipPath>`, `<marker>` or `<pattern>`, a path that

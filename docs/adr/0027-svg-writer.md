@@ -309,6 +309,9 @@ property where the writer does not know that viewport:
 - on an element that a `<use>` names, and inside it, when the document has more than
   one viewport, because each copy can stand in another one.
 
+On the outermost `<svg>` the property is always written with a transform. Without it,
+browsers and the parser turn the drawing around its middle (ADR-0006, amendment).
+
 ## Amendment — 2026-12-27: paint servers and other definitions
 
 The subset of section 2 grows by the elements that only a reference draws.

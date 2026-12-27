@@ -123,7 +123,7 @@ internal fun SvgNode.withFoldedOrigin(
 ): SvgNode =
     if (this is SvgStylable && style.transformOrigin != null) {
         val sized = style.copy(fontSize = style.fontSize ?: inheritedFontSize)
-        withStyle(style.withoutTransformOrigin()).withTransform(ctmOf(withStyle(sized), viewport))
+        withStyle(style.withoutTransformOrigin()).withTransform(pivotedCtm(sized, transform, viewport))
     } else {
         this
     }

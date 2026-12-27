@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
+import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.SvgClipPath
@@ -36,7 +37,7 @@ internal fun originInMatrix(
     viewport: Size?,
 ): SvgNode =
     when (node) {
-        is SvgSvg, is SvgG, is SvgUse, is SvgGraphic -> {
+        is SvgG, is SvgUse, is SvgGraphic -> {
             if (originIsKnown(node, viewport)) {
                 node.withFoldedOrigin(viewport)
             } else {
@@ -44,11 +45,25 @@ internal fun originInMatrix(
             }
         }
 
-        is SvgDefs, is SvgSymbol, is SvgClipPath, is SvgMask, is SvgMarker, is SvgPattern, is SvgGradient,
+        is SvgSvg, is SvgDefs, is SvgSymbol, is SvgClipPath, is SvgMask, is SvgMarker, is SvgPattern, is SvgGradient,
         is SvgSolidColor, is SvgFilter, is SvgView, is SvgTitle, is SvgDesc, is SvgMetadata,
         -> {
             node
         }
+    }
+
+/**
+ * [root] with its `transform-origin` as a property: without one, browsers turn the outermost `<svg>` around
+ * the middle of its box. An origin counts from the corner of that box, where the `viewBox` starts, but the
+ * transform of a root without one acts around the point 0,0.
+ */
+internal fun withStatedOrigin(root: SvgSvg): SvgSvg =
+    if (root.style.transformOrigin != null || isTranslation(root.transform)) {
+        root
+    } else {
+        val x = OriginComponent.Len(Length(0f - (root.viewBox?.x ?: 0f), LengthUnit.USER))
+        val y = OriginComponent.Len(Length(0f - (root.viewBox?.y ?: 0f), LengthUnit.USER))
+        root.copy(style = root.style.copy(transformOrigin = TransformOrigin(x, y)))
     }
 
 /** Whether the origin of [node] moves its drawing by an amount that is known for an element in [viewport]. */

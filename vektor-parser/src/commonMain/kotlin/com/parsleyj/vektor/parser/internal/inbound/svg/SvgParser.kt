@@ -2,6 +2,7 @@ package com.parsleyj.vektor.parser.internal.inbound.svg
 
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -29,14 +30,18 @@ import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
 import com.parsleyj.vektor.parser.internal.domain.applyDataAttributes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_LANGUAGE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.SVG_ELEMENT
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransformOrigin
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CascadeResult
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CssRule
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.matchAndMerge
 import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.ParseContext
 import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.parseSvg
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
+import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+
+private const val ROOT_ORIGIN = "center"
 
 /**
  * Parses an SVG source string into a [SvgDocument], accumulating
@@ -116,7 +121,7 @@ internal class SvgParser(
             parsedRoot = buildTree()
         }
         reportTrailingElement()
-        return finalize(Build.document(finishTree(ctx, parsedRoot, ctx.cssRules)))
+        return finalize(Build.document(finishTree(ctx, parsedRoot, ctx.cssRules)).withRootOrigin())
     }
 
     private fun advanceToStart() {
@@ -187,6 +192,17 @@ internal fun finishTile(
         }
     return finished.ifEmpty { listOf(Build.g(children = persistentListOf())) }
 }
+
+/**
+ * The outermost `<svg>` is a box of the page: without a `transform-origin` its transform turns around the
+ * middle of that box, while an element inside turns around the point 0,0.
+ */
+private fun SvgDocument.withRootOrigin(): SvgDocument =
+    if (root.transform == Affine.identity() || root.style.transformOrigin != null) {
+        this
+    } else {
+        set(root.nodeId, Attributes.Style, root.style.copy(transformOrigin = parseSvgTransformOrigin(ROOT_ORIGIN)))
+    }
 
 /** Write the `data-*` attributes and the winning [rules] onto [root], then prune what its conditional attributes rule out. */
 private fun finishTree(

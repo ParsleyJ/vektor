@@ -37,7 +37,7 @@ internal fun rootElement(
     root: SvgSvg,
     scope: WriteScope,
 ): XmlNode.Element {
-    val svg = containerElement(originInMatrix(root, scope.viewport), scope)
+    val svg = containerElement(withStatedOrigin(root), scope)
     return svg.copy(attributes = listOf(XmlAttribute("xmlns", SVG_NS), XmlAttribute("xmlns:xlink", XLINK_NS)) + svg.attributes)
 }
 

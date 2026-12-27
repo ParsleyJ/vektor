@@ -73,7 +73,7 @@ class TransformOriginPlacesTest {
                 mapOf(
                     """transform="translate(-400 0)"""" to Rect(410f, 12f, 10f, 10f),
                     """transform="scale(-1)" transform-origin="450 450"""" to Rect(880f, 880f, 10f, 10f),
-                    """transform="scale(.001)"""" to Rect(500f, 500f, 10f, 10f),
+                    """transform="scale(.001)" transform-origin="0 0"""" to Rect(500f, 500f, 10f, 10f),
                 )
             for (placement in placements) {
                 val shape = placement.value

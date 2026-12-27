@@ -257,7 +257,7 @@ class SvgWriterStyleTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg viewBox="10 0 100 80" transform="matrix(0 1 -1 0 0 0)" transform-origin="10 20">
+                    """<svg viewBox="10 0 100 80">
                         <rect width="1" height="1" transform="matrix(0 1 -1 0 0 0)" transform-origin="10 20"/>
                         <g transform="scale(2)" transform-origin="right 25%"/>
                         <text transform="scale(2)" transform-origin="1in">a</text>
@@ -266,7 +266,6 @@ class SvgWriterStyleTest {
                     </svg>""",
                 )
             for (element in listOf(
-                """viewBox="10 0 100 80" transform="matrix(0 1 -1 0 40 0)">""",
                 """<rect x="0" y="0" width="1" height="1" transform="matrix(0 1 -1 0 30 10)"/>""",
                 """<g transform="matrix(2 0 0 2 -100 -20)"/>""",
                 """<text transform="matrix(2 0 0 2 -96 -40)">""",
@@ -292,6 +291,8 @@ class SvgWriterStyleTest {
                 val written = writeSvg(doc.set("a", Attributes.Style, inEm)).svg
                 assertTrue("""height="9" transform="matrix(2 0 0 2 0 0)" transform-origin="1em 50%"/>""" in written, written)
             }
+            val onRoot = roundTrip("""<svg viewBox="10 0 9 9" transform="scale(2)"><rect width="1" height="1"/></svg>""")
+            assertTrue("""transform="matrix(2 0 0 2 0 0)" transform-origin="50% 50%">""" in onRoot.written, onRoot.written)
             for (content in listOf(
                 """<rect width="1" height="1" transform="translate(3)" transform-origin="10 20"/>""",
                 """<rect width="1" height="1" transform-origin="10 20"/>""",

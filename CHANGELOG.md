@@ -244,6 +244,9 @@ any artifact publishing happen separately.
   element, from the point 0,0 as in browsers, and `em` and `ex` follow the font size also on a `<use>`. The
   root's own origin still starts at the corner of its `viewBox`. When only a part of the drawing is drawn, the
   root's `transform` now counts for what is left out.
+- A `transform` on the outermost `<svg>` without a `transform-origin` now turns the drawing around its middle,
+  as in browsers. Before, it turned around the point 0,0, so an icon with `transform="rotate(90)"` left the
+  picture. A transform that is set on the root of a parsed document without one still acts around 0,0.
 - `writeSvg` now writes the text layout properties (such as `letter-spacing`, `text-decoration` and
   `writing-mode`), `paint-order`, `vector-effect`, `mask-type`, `mix-blend-mode`, `isolation` and
   `viewport-fill`, which it left out with a warning.
@@ -264,8 +267,8 @@ any artifact publishing happen separately.
   as in browsers. Before, it always took the root's `viewBox`: inside a nested `<svg>` the symbol was too large
   or too small, and in a document without a `viewBox` it was drawn at its own size.
 - `writeSvg` no longer drops `transform-origin`, which moved the element: it works the origin into the
-  matrix, or writes the property when the point is not known. When the written file is read back, a new
-  transform set on such an element turns it around the point 0,0.
+  matrix, or writes the property when the point is not known and on the outermost `<svg>`. When the written
+  file is read back, a new transform set on an element with such a matrix turns it around the point 0,0.
 - `writeSvg` writes the position of a nested `<svg>` as `x` and `y`, or on a `<g>` around it, because
   SVG 1.1 viewers ignore `transform` on a nested `<svg>`. When the written file is read back,
   `bringToFront`, slots above or below that `<svg>` and `Attributes.Transform` work inside the `<g>`.
