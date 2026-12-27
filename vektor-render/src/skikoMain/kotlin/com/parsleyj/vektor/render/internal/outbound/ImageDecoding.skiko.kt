@@ -88,7 +88,8 @@ private fun decodeReduced(codec: Codec): ReadPicture? =
             // In the file's own pixel form a grey picture takes one byte for each pixel.
             val whole = codec.imageInfo.withColorAlphaType(ColorAlphaType.PREMUL)
             readThrough(whole, codec, reducedRasterSize(codec.width, codec.height)) { bitmap, image ->
-                bitmap.peekPixels()?.use { image.scalePixels(it, SHRINKING, cache = false) } == true
+                // Not `== true`: in JavaScript the binding returns the number 1, which differs from `true` there.
+                bitmap.peekPixels()?.use { image.scalePixels(it, SHRINKING, cache = false) } ?: false
             }
         }
     }
