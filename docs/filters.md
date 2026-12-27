@@ -74,8 +74,9 @@ Beyond the per-primitive rows, these properties of the graph itself degrade:
 3. **The edges of a primitive's box are hard.** Android clips to `x`, `y`, `width`
    and `height` without anti-aliasing, so a box that does not fall on whole pixels
    (or is turned) has stepped edges, where skiko draws soft ones.
-4. **A blur or shadow of more than 8 million pixels is cut to the visible part**, and
-   drawn at a lower resolution if that part is still too large (`EFFECT_LAYER_MAX_PIXELS`).
+4. **A blur or shadow of more than 8 million pixels, or 4,096 along one side, is cut to the
+   visible part**, and drawn at a lower resolution if that part is still too large
+   (`EFFECT_LAYER_MAX_PIXELS`, `EFFECT_LAYER_MAX_EDGE_PX`).
    On a hardware canvas the visible part ends at the edge of the composable, also when
    the composable does not clip. Skia cuts its own layers and has no such limit.
 
@@ -119,7 +120,7 @@ These are documented limitations of the model, not platform drift:
   fall back to the default input
   ([ADR-0017](adr/0017-enable-background-wontfix.md)).
 - **`feImage` with `href="#id"`** draws the element at a lower resolution when its
-  region needs more than 8 million pixels.
+  region needs more than 8 million pixels, or more than 4,096 along one side.
 - Filters do not apply to `<clipPath>` children, and `filter` does not inherit.
 
 The canonical, always-current version of this list is the KDoc on

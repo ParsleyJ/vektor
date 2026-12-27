@@ -21,6 +21,9 @@ private const val SIDE = 200
 /** A tile of 1,000 units: at [ZOOM] it has 20,000 pixels on each side, far more than a bitmap may have. */
 private const val ZOOM = 20
 
+/** Skia rounds how much of a pixel a slanted clip covers to about 1/16. */
+private const val SEAM_ERROR = .07f
+
 /** A line of four pixels at [ZOOM], from pixel 100 to 104, on green. */
 private const val LINE =
     """<rect width="1000" height="1000" fill="#0f0"/><rect x="5" width=".2" height="1000" fill="#00f"/>"""
@@ -50,6 +53,19 @@ class LargePatternTileTest {
                 val pixel = pixels[x, x]
                 assertEquals(1f, pixel.alpha, "alpha at $x")
                 assertEquals(1f, pixel.green, "green at $x")
+            }
+        }
+
+    /** Four tiles meet at 100.4 pixels each way. */
+    @Test
+    fun largeTilesOfAStretchedOrSlantedShapeMeetWithoutAGap() =
+        runTest {
+            val tile = """<rect width="1000" height="1000" fill="#0f0"/>"""
+            val shape = """x="-900" y="-900" width="1800" height="1800" fill="url(#p)""""
+            val views = listOf("scale(80 10)", "scale(200 2)", "rotate(45) scale(60 10)", "scale(20) skewX(70)")
+            for (view in views) {
+                val pixels = draw(tile, shape, view = "translate(100.4 100.4) $view")
+                assertEquals(1f, leastGreen(pixels), SEAM_ERROR, view)
             }
         }
 
@@ -95,17 +111,22 @@ private fun assertLine(pixels: PixelMap) {
     }
 }
 
+/** How much of a pixel is green, where it is least. */
+private fun leastGreen(pixels: PixelMap): Float =
+    (0 until SIDE).minOf { y -> (0 until SIDE).minOf { x -> pixels[x, y].alpha * pixels[x, y].green } }
+
 private suspend fun draw(
     tile: String,
     shape: String,
     transform: String = "scale(1)",
     origin: Float = 0f,
+    view: String = "scale($ZOOM)",
 ): PixelMap {
     awaitSkiaRuntime()
     val pattern =
         """<pattern id="p" x="$origin" y="$origin" width="1000" height="1000" patternUnits="userSpaceOnUse"
             patternTransform="$transform">$tile</pattern>"""
-    val content = """$pattern<g transform="scale($ZOOM)"><rect $shape/></g>"""
+    val content = """$pattern<g transform="$view"><rect $shape/></g>"""
     val doc = VektorParser.parse("""<svg viewBox="0 0 $SIDE $SIDE">$content</svg>""").doc
     val tree = VektorRasterizer.prepareSvgUnloaded(doc).canvasTree(Affine.identity())
     val bitmap = ImageBitmap(SIDE, SIDE)

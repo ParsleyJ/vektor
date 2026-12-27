@@ -13,7 +13,10 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 
-/** Most cells that are drawn one by one. More than a screen shows of a tile over the area limit. */
+/**
+ * Most cells that are drawn one by one. All that the shape has count, not only the visible ones: a canvas
+ * doesn't tell on every platform what of it can be seen.
+ */
 private const val MAX_PATTERN_CELLS = 16
 
 /**
@@ -29,7 +32,7 @@ private const val TEXT_COST = 5L
 private const val CELL_NOISE = 1e-5f
 
 /**
- * The repeats of a tile over the area limit that a shape shows, to be drawn one by one at full
+ * The repeats of a tile over the area limit that a shape has, to be drawn one by one at full
  * sharpness, because the canvas leaves out what isn't visible.
  *
  * @property bounds what the shape paints, in its user space.
@@ -38,7 +41,6 @@ private const val CELL_NOISE = 1e-5f
  * @property tileHeight height of the tile in units of its content.
  * @property columns repeats of the tile along its width; 0 is the one at the pattern's origin.
  * @property rows repeats of the tile along its height.
- * @property pixel one device pixel in units of the content.
  */
 internal data class PatternCells(
     val bounds: Rect,
@@ -47,7 +49,6 @@ internal data class PatternCells(
     val tileHeight: Float,
     val columns: IntRange,
     val rows: IntRange,
-    val pixel: Float,
 )
 
 /**
@@ -85,7 +86,6 @@ internal fun largePatternCells(
             tileHeight = tile.bitmapHeight / tile.contentScaleY,
             columns = left.toInt()..right.toInt(),
             rows = top.toInt()..bottom.toInt(),
-            pixel = 1f / renderScale,
         )
     } else {
         null

@@ -581,11 +581,11 @@ any artifact publishing happen separately.
 - A single `dx` or `dy` on `<text>` is no longer ignored.
 - The overline of text smaller than about 12 user units is no longer too thick.
 - A `rotate` value on `<text>` or `<tspan>` that is not a number now gives a warning.
-- On Android, a mask, blur or shadow of more than 8 million pixels is cut to its visible part, and
-  drawn less sharp only if that part is still too large. Before, a very large region took seconds
+- On Android, a mask, blur or shadow of more than 8 million pixels, or 4,096 along one side, is cut to
+  its visible part, and drawn less sharp only if that part is still too large. Before, a very large region took seconds
   and gigabytes of memory, or ended the app.
 - Pattern tiles of more than 8 million pixels stay sharp at any zoom and no longer slow down panning
-  and zooming. A shape that shows many of them, or tiles with much content, shows them less sharp.
+  and zooming. A shape that has more than 16 of them, or tiles with much content, shows them less sharp.
 - `feImage` with `href="#id"` draws the element at its right size when the filter region is larger
   than 4096 pixels per side. Before, it was enlarged and cut off.
 - A filter region that reaches beyond about 1e18 units no longer hides the element.

@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import android.graphics.Bitmap
-import android.graphics.Matrix
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -9,13 +8,11 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.nativeCanvas
 import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
 import kotlin.math.log2
 import kotlin.math.roundToInt
 
 private const val FILTER_BITMAP_COPY: Boolean = true
-private const val MATRIX_VALUE_COUNT: Int = 9
 
 internal actual class PictureSampling actual constructor(
     private val bitmap: ImageBitmap,
@@ -39,14 +36,9 @@ internal actual class PictureSampling actual constructor(
     }
 
     internal actual fun draw(scope: DrawScope) {
-        val matrix = Matrix()
-        @Suppress("DEPRECATION")
-        scope.drawContext.canvas.nativeCanvas
-            .getMatrix(matrix)
-        val values = FloatArray(MATRIX_VALUE_COUNT)
-        matrix.getValues(values)
-        val scaleX = canvasAxisScale(values[Matrix.MSCALE_X], values[Matrix.MSKEW_Y])
-        val scaleY = canvasAxisScale(values[Matrix.MSKEW_X], values[Matrix.MSCALE_Y])
+        val matrix = scope.drawContext.canvas.deviceMatrix()
+        val scaleX = canvasAxisScale(matrix.a, matrix.b)
+        val scaleY = canvasAxisScale(matrix.c, matrix.d)
         val deviceScale = maxOf(scaleX, scaleY)
         if (deviceScale > 0f && deviceScale <= MIPMAP_SCALE_LIMIT && (bitmap.width > 1 || bitmap.height > 1)) {
             val level = (-log2(deviceScale)).roundToInt()

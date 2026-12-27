@@ -302,7 +302,8 @@ filter primitives outside the set above (dropped at parse time with an Info
 issue).
 
 Pattern tiles, elements drawn by `feImage`, and on Android masks, blurs and shadows
-are drawn less sharp when they need a temporary bitmap of more than 8 million pixels.
+are drawn less sharp when they need a temporary bitmap of more than 8 million pixels,
+or, except for tiles, of more than 4,096 pixels along one side.
 
 **Read but not drawn:** `shape-rendering`, `font-stretch`, `font-variant` and `font-kerning`
 are kept, inherited and written back, but do not change the drawing.

@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import android.graphics.Matrix
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -18,9 +17,6 @@ import com.parsleyj.vektor.render.internal.domain.grownByEffect
 import com.parsleyj.vektor.render.internal.domain.sanitizeEffectScale
 import kotlin.math.abs
 import kotlin.math.max
-
-/** Number of floats in an `android.graphics.Matrix` (3×3, row-major). */
-private const val MATRIX_VALUE_COUNT: Int = 9
 
 /** A clip that reaches so far has met the end of `Int`, so its real edge isn't known. */
 private const val LARGEST_CLIP_EDGE: Int = 1 shl 30
@@ -46,12 +42,9 @@ internal fun deviceEffectLayerGeometry(
     shadow: ShadowGeometry? = null,
 ): EffectLayerGeometry {
     val canvas = scope.drawContext.canvas.nativeCanvas
-    val matrix = Matrix()
-    canvas.getMatrix(matrix)
-    val values = FloatArray(MATRIX_VALUE_COUNT)
-    matrix.getValues(values)
-    val scaleX = sanitizeEffectScale(canvasAxisScale(values[Matrix.MSCALE_X], values[Matrix.MSKEW_Y]))
-    val scaleY = sanitizeEffectScale(canvasAxisScale(values[Matrix.MSKEW_X], values[Matrix.MSCALE_Y]))
+    val matrix = scope.drawContext.canvas.deviceMatrix()
+    val scaleX = sanitizeEffectScale(canvasAxisScale(matrix.a, matrix.b))
+    val scaleY = sanitizeEffectScale(canvasAxisScale(matrix.c, matrix.d))
     val needed =
         visiblePixels(canvas, scaleX, scaleY)?.grownByEffect(
             sigmaX = sigmaX * scaleX,
