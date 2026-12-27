@@ -20,7 +20,7 @@ private const val SELECTOR_END = ","
  * - Comma-separated selector lists are expanded into one [CssRule] per
  *   selector so that each rule has a single [CssSelector].
  * - Complex selectors (descendant, child, adjacent-sibling combinators) are
- *   parsed into [CssSelector.Complex]; see [parseCssSelector].
+ *   parsed into [CssSelector.Complex]; see [parseComplexSelector].
  * - Declarations are split as in a `style=""` attribute: see
  *   [CssScanner.readDeclarations].
  * - A rule with a bad selector is silently skipped — no exception is thrown.
@@ -69,7 +69,7 @@ private class StyleSheetReader(
                 } else {
                     "{$end"
                 }
-            val prelude = scanner.readUntil(preludeEnd)
+            val prelude = scanner.readUntil(preludeEnd, preserveWhitespace = !isAtRule)
             when (scanner.readDelimiter()) {
                 '{' -> {
                     if (isAtRule) {
@@ -108,7 +108,8 @@ private class StyleSheetReader(
     ) {
         val list = CssScanner(selectors)
         do {
-            parseCssSelector(list.readUntil(SELECTOR_END))?.let { rules += CssRule(it, declarations, startOrder + rules.size) }
+            val selector = list.readUntil(SELECTOR_END, preserveWhitespace = true)
+            parseComplexSelector(selector)?.let { rules += CssRule(it, declarations, startOrder + rules.size) }
         } while (list.readDelimiter() != null)
     }
 }
@@ -132,21 +133,6 @@ private fun resolveMediaType(atRule: String): MediaType {
         // "all", blank, and any unrecognised keyword all apply (forward-compat).
         else -> MediaType.All
     }
-}
-
-/**
- * Parse a full selector string (no commas) into a [CssSelector]. Handles:
- * - Compound selectors (no combinators): wraps in [CssSelector.Compound].
- * - Complex selectors with `>` (child), `+` (adjacent sibling), and whitespace
- *   (descendant) combinators: builds a right-recursive [CssSelector.Complex].
- *
- * Returns `null` on a malformed or empty selector.
- */
-private fun parseCssSelector(selector: String): CssSelector? {
-    if (selector.isBlank()) {
-        return null
-    }
-    return parseComplexSelector(selector.trim())
 }
 
 /**
@@ -264,6 +250,12 @@ private fun tokenizeSelectorTokens(selector: String): List<String> {
                 }
             }
 
+            c == '\\' -> {
+                val end = consumeCssEscape(selector, i)
+                acc.append(selector, i, end)
+                i = end
+            }
+
             else -> {
                 acc.append(c)
                 i++
@@ -379,7 +371,7 @@ private class SelectorScanner(
             }
 
             else -> {
-                if (c.isLetter() || c == '_' || c == '-') {
+                if (c.isLetter() || c == '_' || c == '-' || c == '\\') {
                     val name = readName()
                     if (name.isEmpty()) {
                         null
@@ -403,14 +395,13 @@ private class SelectorScanner(
         if (closeIdx < 0) {
             return null
         }
-        val body = input.substring(pos, closeIdx).trim()
+        val body = input.substring(pos, closeIdx).trimStart()
         pos = closeIdx + 1
         if (body.isEmpty()) {
             return null
         }
         val eqIdx = body.indexOf('=')
         return if (eqIdx < 0) {
-            // [attr] — presence only.
             AttributeSelector(attr = body.trim(), op = AttrOp.Exists, value = null)
         } else {
             // [attr=value], or [attr~=value] etc. when '=' follows an operator char.
@@ -422,16 +413,7 @@ private class SelectorScanner(
                     eqIdx - 1
                 }
             val attr = body.substring(0, nameEnd).trim()
-            // Surrounding matching quotes are syntax, not part of the value.
-            val rawValue = body.substring(eqIdx + 1).trim()
-            val quote = rawValue.firstOrNull()
-            val quoted = rawValue.length >= 2 && (quote == '"' || quote == '\'') && rawValue.last() == quote
-            val value =
-                if (quoted) {
-                    rawValue.substring(1, rawValue.length - 1)
-                } else {
-                    rawValue
-                }
+            val value = readAttributeValue(body.substring(eqIdx + 1).trimStart()) ?: return null
             if (attr.isEmpty()) {
                 null
             } else {
@@ -440,20 +422,73 @@ private class SelectorScanner(
         }
     }
 
-    /**
-     * Read identifier characters (letters, digits, `-`, `_`) starting at [pos]
-     * until a delimiter (`#`, `.`, `[`, `:`, space) or end-of-input is hit.
-     */
+    /** Read a name at [pos], decoding escaped characters before matching. */
     private fun readName(): String {
         val start = pos
-        while (pos < input.length) {
-            val c = input[pos]
-            if (c == '#' || c == '.' || c == '[' || c == ':' || c.isWhitespace()) {
-                break
-            }
-            pos++
+        pos = identifierEnd(input, start)
+        return decodeCssEscapes(input.substring(start, pos))
+    }
+}
+
+private fun readAttributeValue(raw: String): String? {
+    val first = raw.firstOrNull() ?: return null
+    if (first in QUOTES) {
+        val end = endOfString(raw, start = 0, spansLines = false)
+        if (raw.getOrNull(end) != first || raw.substring(end + 1).isNotBlank()) {
+            return null
         }
-        return input.substring(start, pos)
+        return decodeCssEscapes(raw.substring(1, end))
+    }
+    val end = identifierEnd(raw, start = 0)
+    if (end == 0 || raw.substring(end).isNotBlank()) {
+        return null
+    }
+    return decodeCssEscapes(raw.substring(0, end))
+}
+
+/** CSS name characters and valid escapes, including whitespace consumed by a hex escape. */
+private fun identifierEnd(
+    text: String,
+    start: Int,
+): Int {
+    var pos = start
+    while (pos < text.length) {
+        pos =
+            when (text[pos]) {
+                in 'a'..'z', in 'A'..'Z', in '0'..'9', in '\u0080'..Char.MAX_VALUE, '-', '_' -> {
+                    pos + 1
+                }
+
+                '\\' -> {
+                    if (cssNewlineLength(text, pos + 1) > 0) {
+                        return pos
+                    }
+                    consumeCssEscape(text, pos)
+                }
+
+                else -> {
+                    return pos
+                }
+            }
+    }
+    return pos
+}
+
+private fun decodeCssEscapes(text: String): String {
+    val firstEscape = text.indexOf('\\')
+    if (firstEscape < 0) {
+        return text
+    }
+    return buildString {
+        append(text, 0, firstEscape)
+        var pos = firstEscape
+        while (pos < text.length) {
+            if (text[pos] == '\\') {
+                pos = consumeCssEscape(text, pos, this)
+            } else {
+                append(text[pos++])
+            }
+        }
     }
 }
 
@@ -462,13 +497,29 @@ private fun closingBracketOf(
     selector: String,
     open: Int,
 ): Int {
-    var quote: Char? = null
-    for (i in open until selector.length) {
-        val c = selector[i]
+    var pos = open + 1
+    while (pos < selector.length) {
+        val c = selector[pos]
         when {
-            c == quote -> quote = null
-            quote == null && c in QUOTES -> quote = c
-            quote == null && c == ']' -> return i
+            c in QUOTES -> {
+                val end = endOfString(selector, pos, spansLines = false)
+                if (selector.getOrNull(end) != c) {
+                    return -1
+                }
+                pos = end + 1
+            }
+
+            c == '\\' -> {
+                pos = consumeCssEscape(selector, pos)
+            }
+
+            c == ']' -> {
+                return pos
+            }
+
+            else -> {
+                pos++
+            }
         }
     }
     return -1

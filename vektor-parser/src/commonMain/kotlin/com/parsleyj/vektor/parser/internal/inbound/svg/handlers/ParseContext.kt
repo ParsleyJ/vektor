@@ -796,25 +796,32 @@ internal class ParseContext(
         return node
     }
 
-    /** Recurse the container [parentName]'s children, dispatching each START. */
-    internal fun parseContainerChildren(parentName: String): List<SvgNode> {
+    /**
+     * Recurse the container [parentName]'s children, dispatching each START.
+     * [finishChildren] receives the built nodes and whether any child element was authored.
+     */
+    internal fun parseContainerChildren(
+        parentName: String,
+        finishChildren: (children: List<SvgNode>, hasChildElements: Boolean) -> List<SvgNode> = { children, _ -> children },
+    ): List<SvgNode> {
         val out = mutableListOf<SvgNode>()
+        var hasChildElements = false
         while (pull.next() != XmlEvent.EOF) {
             when (pull.event) {
                 XmlEvent.START -> {
+                    hasChildElements = true
                     out.addAll(readChildElement(::parseStartTag))
                 }
 
                 XmlEvent.END -> {
-                    if (pull.name == parentName) {
-                        return out
+                    if (pull.name != parentName) {
+                        recordIssue(
+                            Severity.Warning,
+                            "unexpected </${pull.name.issueName()}> inside <${parentName.issueName()}>",
+                            source = currentLoc(),
+                        )
                     }
-                    recordIssue(
-                        Severity.Warning,
-                        "unexpected </${pull.name.issueName()}> inside <${parentName.issueName()}>",
-                        source = currentLoc(),
-                    )
-                    return out
+                    return finishChildren(out, hasChildElements)
                 }
 
                 XmlEvent.TEXT -> { /* ignore whitespace and text between elements */ }
@@ -829,7 +836,7 @@ internal class ParseContext(
             "reached end of input without closing <${parentName.issueName()}>",
             source = currentLoc(),
         )
-        return out
+        return finishChildren(out, hasChildElements)
     }
 
     /**

@@ -35,6 +35,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.css.matchAndMerge
 import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.ParseContext
 import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.parseSvg
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -154,16 +155,25 @@ internal class SvgParser(
  * Run the steps between the tree build and the document on the [tile] of the
  * `<pattern>` at the cursor. They are due before the pattern is built: later,
  * its content is out of reach, since it is no part of the document's tree.
+ * If all authored child elements were dropped or pruned, keep an empty group
+ * so the pattern does not inherit the referenced tile.
  */
 internal fun finishTile(
     ctx: ParseContext,
     tile: List<SvgNode>,
-): List<SvgNode> =
-    if (tile.isEmpty()) {
-        tile
-    } else {
-        finishTree(ctx, Build.svg(viewBox = null, children = tile.toPersistentList()), ctx.rulesToTake()).children
+    hasChildElements: Boolean,
+): List<SvgNode> {
+    if (!hasChildElements) {
+        return tile
     }
+    val finished =
+        if (tile.isEmpty()) {
+            tile
+        } else {
+            finishTree(ctx, Build.svg(viewBox = null, children = tile.toPersistentList()), ctx.rulesToTake()).children
+        }
+    return finished.ifEmpty { listOf(Build.g(children = persistentListOf())) }
+}
 
 /** Write the `data-*` attributes and the winning [rules] onto [root], then prune what its conditional attributes rule out. */
 private fun finishTree(

@@ -116,10 +116,8 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
  * [SvgPattern.tile] field rather than on a container surface). [finishTile]
  * then applies style sheet rules, `data-*` and conditional attributes to them.
  *
- * Every attribute is read onto the node even where resolution does not yet
- * consume it, so the parsed model is complete and assertable. Tile children
- * are retained verbatim — tile `<image>` / `<use>` semantics are deferred
- * (see [SvgPattern]).
+ * The processed children form the tile template. Image assets are resolved
+ * during loading and `<use>` references during projection (see [SvgPattern]).
  */
 internal fun parsePattern(ctx: ParseContext): SvgPattern {
     val x = ctx.readLengthAttr("x")
@@ -135,7 +133,9 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            finishTile(ctx, ctx.parseContainerChildren("pattern"))
+            ctx.parseContainerChildren("pattern") { children, hasChildElements ->
+                finishTile(ctx, children, hasChildElements)
+            }
         }
     return Build.pattern(
         id = id,

@@ -111,6 +111,7 @@ any artifact publishing happen separately.
   every element, `<title>` and `<style>` included. Before, `.a + .b rect` and `a + b + c`
   matched nothing, and a shape after a `<title>` counted as the first child.
 - A comma or `]` in the quotes of an attribute selector no longer breaks the selector.
+- CSS escapes now work in selectors such as `#a\:b` and `[data-x="a\"b"]`.
 - `<style>` rules, `<switch>`, `systemLanguage` and the other conditional attributes work in
   the content of a `<pattern>`, and `data-*` attributes there are kept.
 - An inline `transform` is no longer reported as an unknown property, and a value that cannot
