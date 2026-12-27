@@ -91,7 +91,7 @@ private class LoadStamp(
  * does not touch, and moving a picture keeps its reference. Ids prove nothing, because they restart
  * in every parsed document.
  */
-private fun SvgDocument.isEditOf(other: SvgDocument): Boolean {
+internal fun SvgDocument.isEditOf(other: SvgDocument): Boolean {
     var isEdit = false
     walk { node ->
         val before = other.findById(node.nodeId)
@@ -202,7 +202,7 @@ private fun PreparedDocument.issuesNotIn(before: PreparedDocument?): List<SvgIss
     }
 
 /** These issues without one for each equal issue in [known]. */
-private fun List<SvgIssue>.without(known: List<SvgIssue>): List<SvgIssue> {
+internal fun List<SvgIssue>.without(known: List<SvgIssue>): List<SvgIssue> {
     val repeated = known.toMutableList()
     return filterNot(repeated::remove)
 }
