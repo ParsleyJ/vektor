@@ -455,24 +455,6 @@ private fun identifierEnd(
     return pos
 }
 
-private fun decodeCssEscapes(text: String): String {
-    val firstEscape = text.indexOf('\\')
-    if (firstEscape < 0) {
-        return text
-    }
-    return buildString {
-        append(text, 0, firstEscape)
-        var pos = firstEscape
-        while (pos < text.length) {
-            if (text[pos] == '\\') {
-                pos = consumeCssEscape(text, pos, this)
-            } else {
-                append(text[pos++])
-            }
-        }
-    }
-}
-
 /** Where the `]` for the `[` at [open] is, which may hold others in quotes; -1 without one. */
 private fun closingBracketOf(
     selector: String,
