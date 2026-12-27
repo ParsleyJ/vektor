@@ -61,7 +61,8 @@ internal class WalkState(
     defsEpoch: DefsEpoch,
     viewportBucket: ViewportBucket,
 ) {
-    internal val onIssue: WalkIssues = WalkIssues(issues)
+    /** The walk of a pattern tile belongs to the walk that meets the pattern, so they share what was reported. */
+    internal val onIssue: WalkIssues = issues as? WalkIssues ?: WalkIssues(issues)
 
     /**
      * Whether a subtree's projection in this walk can depend on its

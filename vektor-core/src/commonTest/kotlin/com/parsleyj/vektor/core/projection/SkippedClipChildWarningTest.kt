@@ -4,10 +4,14 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
@@ -54,6 +58,31 @@ class SkippedClipChildWarningTest {
                 "<clipPath> \"c\" ignores its text child: only shapes can clip",
             ),
             issues.map { issue -> issue.message },
+        )
+    }
+
+    @Test
+    fun `a child is reported once however many elements a pattern with the clipPath paints`() {
+        val tile = Build.rect(0f, 0f, 9f, 9f, style = Style(clipPath = ClipPathValue.Ref("c")))
+        val side = Length(10f, LengthUnit.USER)
+        val painted = Style(fill = Paint.Ref("p", fallback = null), stroke = Paint.Ref("p", fallback = null))
+        val document =
+            svgDocOf(
+                Build.clipPath(persistentListOf(text(id = "one")), id = "c"),
+                Build.pattern(
+                    id = "p",
+                    tile = persistentListOf(tile),
+                    width = side,
+                    height = side,
+                    patternUnits = PatternUnits.USER_SPACE_ON_USE,
+                ),
+                Build.rect(0f, 0f, 60f, 60f, style = painted),
+                Build.rect(0f, 0f, 50f, 50f, style = painted),
+            )
+
+        assertEquals(
+            listOf("<clipPath> \"c\" ignores its text child \"one\": only shapes can clip"),
+            issuesOf(document).map { issue -> issue.message },
         )
     }
 

@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -177,7 +178,8 @@ internal class BasicShapesProjectGeometry(
 
     /**
      * Project the content of a `<pattern>` [tile] through the same walk as the
-     * document, with [contentCtm] composed onto each child.
+     * document, with [contentCtm] composed onto each child. [viewport] is the size
+     * of the one around the pattern that the tile comes from.
      *
      * [ReferenceResolution.visited] holds the pattern's own id, so a tile that
      * reaches its pattern again ends at the cycle guard, and the walk bypasses
@@ -186,9 +188,11 @@ internal class BasicShapesProjectGeometry(
     internal fun projectTile(
         tile: List<SvgNode>,
         contentCtm: Affine,
+        viewport: Size?,
         references: ReferenceResolution,
     ): List<Renderable> {
-        val ctx = ProjectionContext(references.doc, references.onIssue, defsEpoch = DefsEpoch(emptyList()), ViewportBucket.None)
+        val ctx =
+            ProjectionContext(references.doc, references.onIssue, defsEpoch = DefsEpoch(emptyList()), ViewportBucket.None, viewport)
         // Tile coordinates start at (0,0). For bounding-box units the box origin
         // is already in ResolvedPaint.Pattern.transform; adding it here would
         // shift the children a second time and could clip the entire tile.

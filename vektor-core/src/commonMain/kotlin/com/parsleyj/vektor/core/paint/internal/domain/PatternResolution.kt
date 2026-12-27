@@ -117,6 +117,7 @@ internal fun resolvePattern(
         tileProjector.projectTile(
             tile = merged.tile,
             contentCtm = tileContentCtm(contentUnits, bounds, patTransform),
+            viewport = doc.viewportAround(merged.nodeId),
             references = ReferenceResolution(doc, visited, onIssue),
         )
 
@@ -165,7 +166,8 @@ private fun isSingular(map: Affine): Boolean = map.a * map.d - map.c * map.b == 
 
 /**
  * First-set-wins merge of [start]'s attribute chain down its [SvgPattern.href]
- * links. Mirrors the gradient [mergeChain] idiom.
+ * links. Mirrors the gradient [mergeChain] idiom. The result has the node id of the
+ * pattern that its tile comes from, whose place says what the tile measures.
  */
 internal fun mergePatternChain(
     doc: SvgDocument,
@@ -188,6 +190,7 @@ internal fun mergePatternChain(
 /** First-set-wins accumulator for the [SvgPattern] href chain. */
 private class PatternChainAccumulator {
     private var tile: ImmutableList<SvgNode>? = null
+    private var tileOwner: NodeId? = null
     private var x: Length? = null
     private var y: Length? = null
     private var width: Length? = null
@@ -203,6 +206,7 @@ private class PatternChainAccumulator {
         if (tile == null && node.tile.isNotEmpty()) {
             val viewport = doc.viewportAround(node.nodeId)
             tile = node.tile.map { it.withFoldedOrigins(viewport) }.toPersistentList()
+            tileOwner = node.nodeId
         }
         x = x ?: node.x
         y = y ?: node.y
@@ -215,7 +219,7 @@ private class PatternChainAccumulator {
 
     fun toMerged(): SvgPattern =
         SvgPattern(
-            nodeId = NodeId.mint(),
+            nodeId = tileOwner ?: NodeId.mint(),
             id = null,
             tile = tile ?: persistentListOf(),
             x = x,
