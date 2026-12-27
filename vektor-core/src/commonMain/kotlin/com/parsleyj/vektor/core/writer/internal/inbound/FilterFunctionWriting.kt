@@ -76,8 +76,11 @@ private fun filterFunction(p: FilterPrimitive): String? {
     }
 }
 
-private fun unsigned(v: Float): String? =
-    if (v >= 0f) {
+private fun unsigned(
+    v: Float,
+    most: Float = Float.POSITIVE_INFINITY,
+): String? =
+    if (v in 0f..most) {
         num(v)
     } else {
         null
@@ -173,7 +176,7 @@ private fun transfer(p: FilterPrimitive.ComponentTransfer): String? =
         is TransferFunction.Table -> {
             val amount = colour.values.firstOrNull() ?: 0f
             if (p == onColours(TransferFunction.Table(persistentListOf(amount, 1f - amount)))) {
-                unsigned(amount)?.let { "$INVERT_FUNCTION($it)" }
+                unsigned(amount, most = 1f)?.let { "$INVERT_FUNCTION($it)" }
             } else {
                 null
             }
@@ -197,7 +200,7 @@ private fun opacity(p: FilterPrimitive.ComponentTransfer): String? {
         is TransferFunction.Table -> {
             val amount = alpha.values.lastOrNull() ?: 0f
             if (p == FilterPrimitive.ComponentTransfer(same, same, same, TransferFunction.Table(persistentListOf(0f, amount)))) {
-                unsigned(amount)?.let { "$OPACITY_FUNCTION($it)" }
+                unsigned(amount, most = 1f)?.let { "$OPACITY_FUNCTION($it)" }
             } else {
                 null
             }

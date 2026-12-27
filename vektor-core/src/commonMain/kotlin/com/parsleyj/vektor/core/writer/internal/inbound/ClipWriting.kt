@@ -25,6 +25,7 @@ private const val AUTO_KEYWORD: String = "auto"
 private const val POSITION_KEYWORD: String = "at"
 private const val CORNERS_KEYWORD: String = "round"
 private const val EVEN_ODD_PREFIX: String = "evenodd, "
+private const val ORIGIN: String = "0px 0px"
 private val NO_LENGTH = Length(0f, LengthUnit.USER)
 
 /** The CSS function of a basic shape, then its box unless that is the default one. */
@@ -51,6 +52,7 @@ private fun edge(e: ClipEdge): String =
         is ClipEdge.Offset -> length(e.length)
     }
 
+/** A shape without points or commands is one point: it shows nothing either, and CSS has no empty list. */
 private fun basicShape(s: BasicShape): String =
     when (s) {
         is BasicShape.Circle -> {
@@ -66,11 +68,12 @@ private fun basicShape(s: BasicShape): String =
         }
 
         is BasicShape.Polygon -> {
-            "$POLYGON_FUNCTION(${rule(s.rule)}${s.points.joinToString { "${length(it.first)} ${length(it.second)}" }})"
+            val points = s.points.joinToString { "${length(it.first)} ${length(it.second)}" }.ifEmpty { ORIGIN }
+            "$POLYGON_FUNCTION(${rule(s.rule)}$points)"
         }
 
         is BasicShape.Path -> {
-            "$PATH_FUNCTION(${rule(s.rule)}'${pathData(s.data)}')"
+            "$PATH_FUNCTION(${rule(s.rule)}'${pathData(s.data).ifEmpty { MOVE_TO_ORIGIN }}')"
         }
     }
 

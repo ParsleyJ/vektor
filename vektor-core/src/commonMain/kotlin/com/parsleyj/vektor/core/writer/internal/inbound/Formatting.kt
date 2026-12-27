@@ -18,6 +18,9 @@ private const val PAR_SLICE_KEYWORD: String = "slice"
 private const val ARC_FLAG_SET: String = "1"
 private const val ARC_FLAG_CLEAR: String = "0"
 private const val MOVE_TO_COMMAND: String = "M"
+
+/** The move to where a path begins that has none. */
+internal const val MOVE_TO_ORIGIN: String = "$MOVE_TO_COMMAND 0 0"
 private const val LINE_TO_COMMAND: String = "L"
 private const val CUBIC_TO_COMMAND: String = "C"
 private const val QUAD_TO_COMMAND: String = "Q"
@@ -97,17 +100,31 @@ internal fun preserveAspectRatio(par: PreserveAspectRatio): String? {
     }
 }
 
-internal fun pathData(d: PathData): String =
-    d.commands.joinToString(" ") { c ->
-        when (c) {
-            is PathCommand.MoveTo -> "$MOVE_TO_COMMAND ${num(c.x)} ${num(c.y)}"
-            is PathCommand.LineTo -> "$LINE_TO_COMMAND ${num(c.x)} ${num(c.y)}"
-            is PathCommand.CubicTo -> "$CUBIC_TO_COMMAND ${numList(listOf(c.x1, c.y1, c.x2, c.y2, c.x, c.y))}"
-            is PathCommand.QuadTo -> "$QUAD_TO_COMMAND ${numList(listOf(c.x1, c.y1, c.x, c.y))}"
-            is PathCommand.ArcTo -> arc(c)
-            is PathCommand.Close -> CLOSE_COMMAND
+internal fun pathData(d: PathData): String {
+    val written =
+        d.commands.joinToString(" ") { c ->
+            when (c) {
+                is PathCommand.MoveTo -> "$MOVE_TO_COMMAND ${num(c.x)} ${num(c.y)}"
+                is PathCommand.LineTo -> "$LINE_TO_COMMAND ${num(c.x)} ${num(c.y)}"
+                is PathCommand.CubicTo -> "$CUBIC_TO_COMMAND ${numList(listOf(c.x1, c.y1, c.x2, c.y2, c.x, c.y))}"
+                is PathCommand.QuadTo -> "$QUAD_TO_COMMAND ${numList(listOf(c.x1, c.y1, c.x, c.y))}"
+                is PathCommand.ArcTo -> arc(c)
+                is PathCommand.Close -> CLOSE_COMMAND
+            }
         }
+    return when (d.commands.firstOrNull()) {
+        null,
+        is PathCommand.MoveTo,
+        -> written
+
+        is PathCommand.LineTo,
+        is PathCommand.CubicTo,
+        is PathCommand.QuadTo,
+        is PathCommand.ArcTo,
+        is PathCommand.Close,
+        -> "$MOVE_TO_ORIGIN $written"
     }
+}
 
 private fun arc(c: PathCommand.ArcTo): String {
     val large =

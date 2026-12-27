@@ -283,6 +283,9 @@ any artifact publishing happen separately.
   `stroke-opacity` or `stop-opacity`, because many tools cannot read `#rrggbbaa`. The old form stays
   where the opacity property would change the drawing, for example on some elements around a `<use>`.
   When the written file is read back, a new colour set on such a shape keeps that opacity.
+- `writeSvg` keeps more of what only code can set: a clip shape without points still hides everything, and a path
+  without a first move begins at 0,0. An `invert()` or `opacity()` above 1, a convolution that a file makes an
+  error, and result names with spaces around them give a warning.
 - `writeSvg` writes an opaque colour that is not made of whole bytes as `rgb(...)` instead of `rgba(...)`.
 - **`stop-color="inherit"` and `stop-opacity="inherit"` take the gradient's value** — a `<stop>` that inherits
   was black and opaque, whatever `stop-color` and `stop-opacity` stood on its gradient.
