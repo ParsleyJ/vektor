@@ -15,10 +15,10 @@ import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
+import com.parsleyj.vektor.render.internal.domain.KeptProjection
 import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
@@ -51,14 +51,14 @@ class DocumentProjectionCachePortTest {
         assertEquals(expectedKey, stored.key, "the computed tree is stored under the looked-up key")
         assertSame(doc, stored.key.document, "the key holds the document by reference")
         assertSame(resolver, stored.key.resolverToken, "the key holds the resolver by reference")
-        assertTrue(stored.tree.isNotEmpty(), "the stored tree is the computed projection")
-        assertFalse(stored.dependsOnFonts, "a document without nested SVG does not depend on fonts")
-        assertSame(fonts, stored.fontResolver, "the store carries the caller's font resolver")
+        assertTrue(stored.projection.tree.isNotEmpty(), "the stored tree is the computed projection")
+        assertFalse(stored.projection.dependsOnFonts, "a document without nested SVG does not depend on fonts")
+        assertSame(fonts, stored.projection.fontResolver, "the store carries the caller's font resolver")
     }
 
     @Test
     fun `a hit draws the cached tree and stores nothing`() {
-        val cache = RecordingProjectionCache(cached = emptyList())
+        val cache = RecordingProjectionCache(cached = KeptProjection(emptyList()))
 
         val result =
             runBlocking {
@@ -74,14 +74,12 @@ class DocumentProjectionCachePortTest {
 /** One recorded [DocumentProjectionCache.put]. */
 private class StoredProjection(
     val key: DocProjectionKey,
-    val tree: List<Renderable>,
-    val dependsOnFonts: Boolean,
-    val fontResolver: Any?,
+    val projection: KeptProjection,
 )
 
 /** A [DocumentProjectionCache] answering every lookup with [cached] and recording each call. */
 private class RecordingProjectionCache(
-    private val cached: List<Renderable>?,
+    private val cached: KeptProjection?,
 ) : DocumentProjectionCache {
     val lookups: MutableList<DocProjectionKey> = mutableListOf()
     val lookupFonts: MutableList<Any?> = mutableListOf()
@@ -90,7 +88,7 @@ private class RecordingProjectionCache(
     override fun get(
         key: DocProjectionKey,
         fontResolver: Any?,
-    ): List<Renderable>? {
+    ): KeptProjection? {
         lookups += key
         lookupFonts += fontResolver
         return cached
@@ -98,12 +96,10 @@ private class RecordingProjectionCache(
 
     override fun put(
         key: DocProjectionKey,
-        tree: List<Renderable>,
-        dependsOnFonts: Boolean,
-        fontResolver: Any?,
+        projection: KeptProjection,
         drawn: SvgDocument,
     ) {
-        stores += StoredProjection(key, tree, dependsOnFonts, fontResolver)
+        stores += StoredProjection(key, projection)
     }
 }
 

@@ -68,6 +68,8 @@ import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitive
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 import com.parsleyj.vektor.render.warningImageDecoder
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
@@ -142,7 +144,8 @@ public open class VektorRasterizer internal constructor(
      *   handles `data:` URIs only; [chain] a custom resolver in front or
      *   behind for files/network. When it or the image decoder throws, that
      *   image is left out and a warning says why; the drawing is then not
-     *   cached, so the next call tries again.
+     *   cached, so the next call tries again. `null` means that there is no such
+     *   image: that answer is cached.
      * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
      * @param maxCreatedElements how many elements the references of [document] and of the SVG pictures inside
      *   it may create together; see [DEFAULT_MAX_CREATED_ELEMENTS]. A decoder passed as [imageDecoder] counts
@@ -150,7 +153,7 @@ public open class VektorRasterizer internal constructor(
      * @param onIssue receiver for runtime [SvgIssue]s (unresolved
      *   references, undecodable or reduced images, …). Defaults to dropping them. Still fires
      *   live as each issue is emitted; the same issues are also collected into the
-     *   returned [RasterizeResult.issues]. For an observable channel see
+     *   returned [RasterizeResult.issues]. A cached drawing reports its issues again. For an observable channel see
      *   [com.parsleyj.vektor.compose.rememberSvgIssues].
      * @param imageDecoder decodes the bytes of an `<image>`; `null` is the default decoder, which also draws
      *   SVG pictures. Pass the same instance across calls: one that is not equal to it misses the projection cache, and one that
@@ -201,10 +204,11 @@ public open class VektorRasterizer internal constructor(
         // Prepare-time, once per call (never inside the draw block), through
         // the projection cache; the dropped-effect diagnosis runs on hit and miss.
         val cacheKey = DocProjectionKey(document, assetResolver, viewport = null, imageDecoder, maxCreatedElements)
+        currentCoroutineContext().ensureActive()
         val tree =
             RenderKoin.reuseProjection(projectionCache, cacheKey, fontResolver, collector::report) ?: run {
                 // SVG-in-image: the default decoder falls back to
-                // parsing + off-screen rasterizing SVG payloads, recursion-guarded.
+                // parsing + off-screen rasterizing SVG payloads, up to a depth.
                 val failures = LoadFailures()
                 val pictures =
                     EmbeddedPictureCount(
@@ -227,8 +231,10 @@ public open class VektorRasterizer internal constructor(
                             key = cacheKey,
                             dependsOnFonts = svgDecoder.decodedSvg,
                             fontResolver = fontResolver,
+                            loadIssues = collector.issues,
                         )
                     }
+                currentCoroutineContext().ensureActive()
                 RenderKoin.projectDocument(loaded, treeProjector, budget, collector::report, store)
             }
         val measurer = RenderKoin.headlessTextMeasurement.measurer()
@@ -245,6 +251,7 @@ public open class VektorRasterizer internal constructor(
         if (fontResolver != null && measurer != null) {
             reportUnresolvedFonts(tree, fontResolver, collector::report)
         }
+        currentCoroutineContext().ensureActive()
         val fit = headlessContentFit(document, geo, density, resolveViewById(document, viewId))
         CanvasDrawScope().draw(
             density = density,

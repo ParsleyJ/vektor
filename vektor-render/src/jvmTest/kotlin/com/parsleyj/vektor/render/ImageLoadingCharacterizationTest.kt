@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
  * Characterization of the image-loading path behind
  * [VektorRasterizer.prepareSvg] and [VektorRasterizer.rasterize]:
  * [com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder] over [DefaultImageDecoder], the nested-SVG
- * recursion guard, intrinsic sizes, foreign handles, issue order, font
+ * depth limit, intrinsic sizes, foreign handles, issue order, font
  * lookups and the projection cache's treatment of the caller's decoder.
  *
  * Every assertion records what the code does today so a restructuring can be
@@ -41,17 +41,15 @@ import kotlin.test.assertTrue
  */
 class ImageLoadingCharacterizationTest {
     @Test
-    fun `a self-referencing svg image is fetched twice and the outer image still resolves`() {
+    fun `a self-referencing svg image stops at depth four and the outer image still resolves`() {
         val fetched = mutableListOf<String>()
         val issues = mutableListOf<SvgIssue>()
         val resolver = MapResolver(mapOf("self.svg" to SELF_REFERENCING_SVG), fetched)
 
         val prepared = runBlocking { VektorRasterizer.prepareSvg(outerDocument("self.svg"), resolver, { issues += it }) }
 
-        // Baseline behaviour, not a goal: the outer load fetches the payload,
-        // then the nested load fetches it again before the content-hash guard
-        // refuses the re-entry.
-        assertEquals(listOf("self.svg", "self.svg"), fetched)
+        // One read in the outer load and one in each of the four levels; the fifth is not decoded.
+        assertEquals(List(SELF_REFERENCE_READS) { "self.svg" }, fetched)
         assertEquals(listOf("resolved 10x10 intrinsic=true"), imageRefs(prepared.resolved))
         assertTrue(prepared.dependsOnFontResolver, "a rasterized nested svg marks the tree font-dependent")
         // The refused inner image warns only inside the nested rasterize, whose issues are dropped.
@@ -59,13 +57,13 @@ class ImageLoadingCharacterizationTest {
     }
 
     @Test
-    fun `an indirect a to b to a cycle is fetched three times and refused at the repeat`() {
+    fun `an indirect a to b to a cycle stops at depth four`() {
         val fetched = mutableListOf<String>()
         val resolver = MapResolver(mapOf("a.svg" to referencing("b.svg"), "b.svg" to referencing("a.svg")), fetched)
 
         val prepared = runBlocking { VektorRasterizer.prepareSvg(outerDocument("a.svg"), resolver) }
 
-        assertEquals(listOf("a.svg", "b.svg", "a.svg"), fetched)
+        assertEquals(listOf("a.svg", "b.svg", "a.svg", "b.svg", "a.svg"), fetched)
         assertEquals(listOf("resolved 10x10 intrinsic=true"), imageRefs(prepared.resolved))
     }
 
@@ -370,6 +368,7 @@ private fun centreRed(bitmap: ImageBitmap): Float = bitmap.toPixelMap()[RASTER_S
 private const val RASTER_SIDE = 40
 
 /** Number of distinct nested SVGs in the depth-chain fixture (d0..d5). */
+private const val SELF_REFERENCE_READS: Int = 5
 private const val CHAIN_LENGTH = 6
 
 /** A 10×10 nested SVG that points its only `<image>` at itself. */

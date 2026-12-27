@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 class DocumentPreparationTest {
     @Test
     fun `projecting without a store projects then reports and never touches the cache`() {
-        val ports = FakePorts(cached = ArrayList())
+        val ports = FakePorts(cached = KeptProjection(ArrayList()))
 
         val tree = ports.project(store = null)
 
@@ -35,7 +35,10 @@ class DocumentPreparationTest {
         val key = DocProjectionKey(document = ports.input, resolverToken = token, viewport = null)
 
         val reused = ports.reuse(key, fonts)
-        val tree = ports.project(ProjectionStore(ports.cache, key, dependsOnFonts = true, fontResolver = fonts))
+        val tree =
+            ports.project(
+                ProjectionStore(ports.cache, key, dependsOnFonts = true, fontResolver = fonts, loadIssues = listOf(warning("load issue"))),
+            )
 
         assertNull(reused)
         assertEquals(listOf("get", "project", "put", "report"), ports.events)
@@ -44,9 +47,10 @@ class DocumentPreparationTest {
         assertEquals(listOf<Any?>(fonts), ports.lookupFonts)
         val stored = ports.stores.single()
         assertEquals(key, stored.key)
-        assertSame(ports.projected, stored.tree)
-        assertTrue(stored.dependsOnFonts)
-        assertSame(fonts, stored.fontResolver)
+        assertSame(ports.projected, stored.projection.tree)
+        assertEquals(listOf("load issue", "project issue"), stored.projection.issues.map { it.message })
+        assertTrue(stored.projection.dependsOnFonts)
+        assertSame(fonts, stored.projection.fontResolver)
         assertSame(ports.projected, tree)
     }
 
@@ -63,15 +67,15 @@ class DocumentPreparationTest {
     }
 
     @Test
-    fun `a hit projects nothing but still reports dropped effects`() {
+    fun `a hit projects nothing but reports the kept issues and then the dropped effects`() {
         val cached = ArrayList<Renderable>()
-        val ports = FakePorts(cached = cached)
+        val ports = FakePorts(cached = KeptProjection(cached, issues = listOf(warning("kept issue"))))
         val key = DocProjectionKey(document = ports.input, resolverToken = Any(), viewport = null)
 
         val reused = ports.reuse(key, fontResolver = null)
 
         assertEquals(listOf("get", "report"), ports.events)
-        assertEquals(listOf("report issue"), ports.issues)
+        assertEquals(listOf("kept issue", "report issue"), ports.issues)
         assertSame(cached, reused)
         assertSame(cached, ports.reported.single())
         assertEquals(emptyList(), ports.stores)
@@ -81,9 +85,7 @@ class DocumentPreparationTest {
 /** One recorded [DocumentProjectionCache.put]. */
 private class Stored(
     val key: DocProjectionKey,
-    val tree: List<Renderable>,
-    val dependsOnFonts: Boolean,
-    val fontResolver: Any?,
+    val projection: KeptProjection,
 )
 
 /**
@@ -91,7 +93,7 @@ private class Stored(
  * one shared event log. The cache answers every lookup with [cached].
  */
 private class FakePorts(
-    private val cached: List<Renderable>?,
+    private val cached: KeptProjection?,
 ) {
     val input: SvgDocument = svgDoc()
     val projected: List<Renderable> = ArrayList()
@@ -117,7 +119,7 @@ private class FakePorts(
             override fun get(
                 key: DocProjectionKey,
                 fontResolver: Any?,
-            ): List<Renderable>? {
+            ): KeptProjection? {
                 events += "get"
                 lookups += key
                 lookupFonts += fontResolver
@@ -126,13 +128,11 @@ private class FakePorts(
 
             override fun put(
                 key: DocProjectionKey,
-                tree: List<Renderable>,
-                dependsOnFonts: Boolean,
-                fontResolver: Any?,
+                projection: KeptProjection,
                 drawn: SvgDocument,
             ) {
                 events += "put"
-                stores += Stored(key, tree, dependsOnFonts = dependsOnFonts, fontResolver = fontResolver)
+                stores += Stored(key, projection)
             }
         }
 

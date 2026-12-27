@@ -39,6 +39,14 @@ partial expansion.* #184a's SVG-in-image re-entry must reuse this set (or
 key it by asset URL where ids do not exist) rather than invent a second
 mechanism.
 
+### Amendment — 2026-12-27
+
+SVG pictures inside pictures have no visited set any more: the limit of four
+levels alone ends a file that contains itself. The set held hashes of the bytes,
+because a decoder does not know the URL, and two different files with the same
+hash made the inner one disappear. A file that contains itself is now drawn four
+levels deep, as other files are, and the fifth level stays empty without a warning.
+
 ## Decision 2 — fragments rasterize at the render seam, not in core
 
 The projection stores the projected fragment (`ImmutableList<Renderable>`)

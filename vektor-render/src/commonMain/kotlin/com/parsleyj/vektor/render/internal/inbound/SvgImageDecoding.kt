@@ -23,10 +23,9 @@ import kotlin.concurrent.Volatile
  * the codec rejects and kept for the decoder's lifetime, so a decoder that only sees raster images, or
  * none, allocates nothing for nested SVG.
  *
- * **Recursion guard (ADR-0020 policy, keyed by content):** [seen] carries
- * the content hashes of every SVG payload currently being decoded up the
- * chain; [ResolveNestedSvg] refuses repeats and over-deep chains. The inner
- * rasterize re-enters through a new decoder carrying the grown set.
+ * [depth] is how many SVG pictures are around those of this decoder;
+ * [ResolveNestedSvg] refuses the ones that lie too deep (ADR-0020). The inner
+ * rasterize re-enters through a new decoder with the next depth.
  *
  * [pictures] counts every SVG payload before it is drawn, at any depth, and
  * passes on the issues of the pictures; one that is over the limit throws.
@@ -43,7 +42,7 @@ internal class SvgAwareImageDecoder(
     private val rasterizerFactory: NestedSvgRasterizerFactory,
     private val pictures: EmbeddedPictureCount,
     private val fontResolver: FontResolver? = null,
-    private val seen: Set<Int> = emptySet(),
+    private val depth: Int = 0,
 ) : ImageDecoder {
     /**
      * True once this decoder has drawn an SVG payload, or tried to: the
@@ -61,7 +60,7 @@ internal class SvgAwareImageDecoder(
 
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
         platform.decode(bytes)?.let { return it }
-        return resolveNestedSvg(bytes, seen, rasterizer.nestedParser, rasterizerPort()) {
+        return resolveNestedSvg(bytes, depth, rasterizer.nestedParser, rasterizerPort()) {
             // set before the drawing, which a throwing font resolver can end
             decodedSvg = true
             pictures.count(bytes)

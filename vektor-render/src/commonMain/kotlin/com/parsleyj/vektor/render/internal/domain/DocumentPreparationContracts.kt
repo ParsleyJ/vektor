@@ -28,10 +28,12 @@ internal fun interface DroppedEffectReporter {
  * Where [ProjectDocument] stores a freshly projected tree after a
  * [ReuseProjection] miss: [cache] under [key], with the load's
  * [dependsOnFonts] and the call's [fontResolver] as the per-entry font check.
+ * [loadIssues] are what the load has reported, to be kept with the tree.
  */
 internal class ProjectionStore(
     internal val cache: DocumentProjectionCache,
     internal val key: DocProjectionKey,
     internal val dependsOnFonts: Boolean,
     internal val fontResolver: Any?,
+    internal val loadIssues: List<SvgIssue> = emptyList(),
 )

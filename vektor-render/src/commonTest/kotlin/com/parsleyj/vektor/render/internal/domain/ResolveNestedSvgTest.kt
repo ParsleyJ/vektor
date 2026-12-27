@@ -24,21 +24,11 @@ class ResolveNestedSvgTest {
             val png = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 0x0D)
             val gzip = byteArrayOf(0x1F, 0x8B.toByte(), 0x08, 0x00, 0x00)
 
-            assertNull(ResolveNestedSvg()(png, emptySet(), parser, rasterizer))
-            assertNull(ResolveNestedSvg()(gzip, emptySet(), parser, rasterizer))
-            assertNull(ResolveNestedSvg()("plain text".encodeToByteArray(), emptySet(), parser, rasterizer))
+            assertNull(ResolveNestedSvg()(png, 0, parser, rasterizer))
+            assertNull(ResolveNestedSvg()(gzip, 0, parser, rasterizer))
+            assertNull(ResolveNestedSvg()("plain text".encodeToByteArray(), 0, parser, rasterizer))
             assertEquals(emptyList(), parser.texts)
             assertEquals(emptyList(), rasterizer.sizes)
-        }
-
-    @Test
-    fun `a payload already decoding up the chain decodes to null`() =
-        runTest {
-            val bytes = SIZED.encodeToByteArray()
-            val parser = RecordingParser()
-
-            assertNull(ResolveNestedSvg()(bytes, setOf(bytes.contentHashCode()), parser, RecordingRasterizer()))
-            assertEquals(emptyList(), parser.texts)
         }
 
     @Test
@@ -49,8 +39,8 @@ class ResolveNestedSvgTest {
             val parser = RecordingParser()
             val rasterizer = RecordingRasterizer()
 
-            assertNull(useCase(bytes, setOf(1, 2, 3, 4), parser, rasterizer))
-            assertNotNull(useCase(bytes, setOf(1, 2, 3), parser, rasterizer))
+            assertNull(useCase(bytes, 4, parser, rasterizer))
+            assertNotNull(useCase(bytes, 3, parser, rasterizer))
         }
 
     @Test
@@ -58,7 +48,7 @@ class ResolveNestedSvgTest {
         runTest {
             val rasterizer = RecordingRasterizer()
 
-            assertNull(ResolveNestedSvg()(SIZED.encodeToByteArray(), emptySet(), { NestedParse.Unparseable }, rasterizer))
+            assertNull(ResolveNestedSvg()(SIZED.encodeToByteArray(), 0, { NestedParse.Unparseable }, rasterizer))
             assertEquals(emptyList(), rasterizer.sizes)
         }
 
@@ -67,7 +57,7 @@ class ResolveNestedSvgTest {
         runTest {
             val rasterizer = RecordingRasterizer()
 
-            val decoded = ResolveNestedSvg()(SIZED.encodeToByteArray(), emptySet(), RecordingParser(), rasterizer)
+            val decoded = ResolveNestedSvg()(SIZED.encodeToByteArray(), 0, RecordingParser(), rasterizer)
 
             assertEquals(listOf(PixelSize(10, 20)), rasterizer.sizes)
             val image = assertNotNull(decoded)
@@ -83,7 +73,7 @@ class ResolveNestedSvgTest {
             val rasterizer = RecordingRasterizer()
             val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"/>"""
 
-            val decoded = ResolveNestedSvg()(svg.encodeToByteArray(), emptySet(), RecordingParser(), rasterizer)
+            val decoded = ResolveNestedSvg()(svg.encodeToByteArray(), 0, RecordingParser(), rasterizer)
 
             assertEquals(listOf(PixelSize(25, 25)), rasterizer.sizes)
             assertEquals(10, assertNotNull(decoded).width)
@@ -95,7 +85,7 @@ class ResolveNestedSvgTest {
             val rasterizer = RecordingRasterizer()
             val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 40" width="100%" height="50%"/>"""
 
-            val decoded = ResolveNestedSvg()(svg.encodeToByteArray(), emptySet(), RecordingParser(), rasterizer)
+            val decoded = ResolveNestedSvg()(svg.encodeToByteArray(), 0, RecordingParser(), rasterizer)
 
             val image = assertNotNull(decoded)
             assertFalse(image.hasIntrinsicSize)
@@ -110,21 +100,20 @@ class ResolveNestedSvgTest {
             val rasterizer = RecordingRasterizer()
             val svg = """<svg xmlns="http://www.w3.org/2000/svg" width="5000" height="0.2"/>"""
 
-            val decoded = ResolveNestedSvg()(svg.encodeToByteArray(), emptySet(), RecordingParser(), rasterizer)
+            val decoded = ResolveNestedSvg()(svg.encodeToByteArray(), 0, RecordingParser(), rasterizer)
 
             assertEquals(listOf(PixelSize(4096, 1)), rasterizer.sizes)
             assertEquals(5000, assertNotNull(decoded).width)
         }
 
     @Test
-    fun `the rasterizer receives the chain grown by this payload`() =
+    fun `the rasterizer receives the depth of what is inside this payload`() =
         runTest {
             val rasterizer = RecordingRasterizer()
-            val bytes = SIZED.encodeToByteArray()
 
-            ResolveNestedSvg()(bytes, setOf(7), RecordingParser(), rasterizer)
+            ResolveNestedSvg()(SIZED.encodeToByteArray(), 2, RecordingParser(), rasterizer)
 
-            assertEquals(listOf(setOf(7, bytes.contentHashCode())), rasterizer.seens)
+            assertEquals(listOf(3), rasterizer.depths)
         }
 
     @Test
@@ -133,7 +122,7 @@ class ResolveNestedSvgTest {
             val cancelling = NestedSvgRasterizer { _, _, _, _ -> throw CancellationException("cancelled") }
 
             assertFailsWith<CancellationException> {
-                ResolveNestedSvg()(SIZED.encodeToByteArray(), emptySet(), RecordingParser(), cancelling)
+                ResolveNestedSvg()(SIZED.encodeToByteArray(), 0, RecordingParser(), cancelling)
             }
         }
 }
@@ -149,20 +138,20 @@ private class RecordingParser : NestedSvgParser {
     }
 }
 
-/** Records every size and recursion guard it was asked to rasterize at; answers with [key]. */
+/** Records every size and depth it was asked to rasterize at; answers with [key]. */
 private class RecordingRasterizer : NestedSvgRasterizer {
     val key: ImageRef.Key = FakeKey()
     val sizes: MutableList<PixelSize> = mutableListOf()
-    val seens: MutableList<Set<Int>> = mutableListOf()
+    val depths: MutableList<Int> = mutableListOf()
 
     override suspend fun rasterize(
         doc: SvgDocument,
         width: Int,
         height: Int,
-        seen: Set<Int>,
+        depth: Int,
     ): ImageRef.Key {
         sizes += PixelSize(width, height)
-        seens += seen
+        depths += depth
         return key
     }
 }
