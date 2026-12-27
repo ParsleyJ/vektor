@@ -5,10 +5,10 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgMetadata
@@ -149,7 +149,7 @@ internal object ClipProjection {
                 }
 
                 is ClipPathValue.Shape -> {
-                    return resolveBasicShape(clipPath, targetBounds, doc, strokeWidth, fontSize)
+                    return resolveBasicShape(clipPath, targetBounds, scope.viewport, strokeWidth, fontSize)
                 }
 
                 is ClipPathValue.Ref -> {
@@ -237,7 +237,7 @@ internal object ClipProjection {
      * 1. Determine the reference box from [clipPathValue.referenceBox]:
      *    - BorderBox / FillBox → [targetBounds] (geometry-only, no stroke).
      *    - StrokeBox → [targetBounds] outset by [strokeWidth]/2.
-     *    - ViewBox → the SVG root's `viewBox` (from [doc]), or [targetBounds] if unset.
+     *    - ViewBox → the size of the [viewport] around the element, from 0,0, or [targetBounds] without one.
      * 2. Synthesise [PathData] from the [BasicShape]:
      *    - Circle / Ellipse → [ShapeGeometry.ellipsePath] (% radius resolves
      *      against `sqrt((w²+h²)/2)` for circle; % cx/cy against box w/h).
@@ -251,11 +251,11 @@ internal object ClipProjection {
     private fun resolveBasicShape(
         clipPathValue: ClipPathValue.Shape,
         targetBounds: Rect,
-        doc: SvgDocument,
+        viewport: Size?,
         strokeWidth: Float,
         fontSize: Float,
     ): ClipResolution {
-        val refBox = referenceBoxRect(clipPathValue.referenceBox, targetBounds, doc, strokeWidth)
+        val refBox = referenceBoxRect(clipPathValue.referenceBox, targetBounds, viewport, strokeWidth)
         val shape = clipPathValue.shape
         val fillRule = shapeFillRule(shape)
         val path = synthesisePath(shape, refBox, fontSize)
@@ -334,7 +334,7 @@ internal object ClipProjection {
     private fun referenceBoxRect(
         box: GeometryBox,
         targetBounds: Rect,
-        doc: SvgDocument,
+        viewport: Size?,
         strokeWidth: Float,
     ): Rect =
         when (box) {
@@ -354,7 +354,7 @@ internal object ClipProjection {
             }
 
             GeometryBox.ViewBox -> {
-                doc.root.viewBox ?: targetBounds
+                viewport?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: targetBounds
             }
         }
 

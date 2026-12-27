@@ -15,14 +15,14 @@ import kotlinx.atomicfu.locks.synchronized
  * structurally shared after a `doc.set` — skip re-projection entirely.
  *
  * Keys on [ProjectionKey] (post-cascade subtree value + definition epoch +
- * viewport-cull bucket + parent CTM when the walk reads it + nearest viewport + root viewBox)
+ * viewport-cull bucket + parent CTM when the walk reads it + nearest viewport)
  * → the `Renderable?` that subtree produces.
  *
  * **Invariant:** an entry is reused only when every input its result
  * depends on is equal. The subtree carries its own state (post-cascade, so
  * inherited style too); the other axes carry the state that lives outside
- * it: referenced definitions, the cull bucket, the accumulated parent CTM,
- * the nearest viewport and the root viewBox. A single instance survives across `renderTree()` calls;
+ * it: referenced definitions, the cull bucket, the accumulated parent CTM
+ * and the nearest viewport. A single instance survives across `renderTree()` calls;
  * different `SvgDocument` instances sharing subtrees reuse each other's
  * entries — the structural-sharing win the immutable model depends on.
  *
@@ -237,14 +237,11 @@ internal class ProjectionCache(
  *   reuses unchanged descendants.
  *
  * - [viewport] — the size of the nearest viewport around [subtree], which the
- *   percentages of a `transform-origin` measure. It belongs to an ancestor, so
- *   an edit of it leaves [subtree] value-equal.
+ *   percentages of a `transform-origin`, a filter region, a `textLength` and a
+ *   `view-box` clip shape measure. It belongs to an ancestor, so an edit of it
+ *   leaves [subtree] value-equal.
  *
- * - [rootViewBox] — the root `<svg>` viewBox, the reference box for marker
- *   lengths and filter regions anywhere in the tree. A root viewBox edit
- *   leaves descendants value-equal, so it needs its own axis.
- *
- * **Float equality:** [parentCtm], [viewport] and [rootViewBox] compare by data-class
+ * **Float equality:** [parentCtm] and [viewport] compare by data-class
  * equality on their `Float` fields (`Float.compare`, so `NaN == NaN` and
  * `-0f != 0f`). Equal keys hold the exact operands the projection consumes,
  * so a hit always replays the same arithmetic: no false hit. Values that are
@@ -261,7 +258,6 @@ internal class ProjectionCache(
  *   cull stay on the no-cull path unchanged.
  * @property parentCtm accumulated parent CTM when the walk reads it, else `null` (value axis).
  * @property viewport nearest viewport around [subtree], `null` when the document states none (value axis).
- * @property rootViewBox root `<svg>` viewBox, `null` when none is declared (value axis).
  */
 internal data class ProjectionKey(
     val subtree: SvgNode,
@@ -269,7 +265,6 @@ internal data class ProjectionKey(
     val viewportBucket: ViewportBucket = ViewportBucket.None,
     val parentCtm: Affine?,
     val viewport: Size?,
-    val rootViewBox: Rect?,
 )
 
 /**

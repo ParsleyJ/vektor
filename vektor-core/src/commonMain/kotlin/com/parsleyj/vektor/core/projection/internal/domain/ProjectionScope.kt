@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
@@ -74,12 +73,6 @@ internal class ProjectionScope(
      * `transform-origin` for one (SVG2 `transform-box: view-box`).
      */
     internal val viewport: Size? get() = ctx.viewport
-
-    /**
-     * The root `<svg>` viewBox, or `null` when the document declares none.
-     * The reference box for marker lengths and filter regions.
-     */
-    internal val rootViewBox: Rect? get() = ctx.doc.root.viewBox
 
     /** This scope for content that stands in [viewport], such as that of a definition. */
     internal fun inside(viewport: Size?): ProjectionScope = ProjectionScope(ctx.inside(viewport), parentCtm, visited, lowering)

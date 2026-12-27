@@ -88,7 +88,6 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerStart(),
-                viewport = viewport,
                 references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
@@ -106,7 +105,6 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerEnd(),
-                viewport = viewport,
                 references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
@@ -123,7 +121,6 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerMid(),
-                viewport = viewport,
                 references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
@@ -141,7 +138,6 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = twoVertexPath,
                 resolvedStyle = styleWithMarkerMid(),
-                viewport = viewport,
                 references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
@@ -161,7 +157,6 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithAllMarkers(),
-                viewport = viewport,
                 references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
@@ -182,7 +177,6 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerStart(),
-                viewport = viewport,
                 references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
@@ -232,7 +226,6 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerEnd(),
-                viewport = viewport,
                 references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
@@ -272,7 +265,6 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = twoVertexPath,
                 resolvedStyle = styleWithMarkerEnd(strokeWidth = 4f),
-                viewport = viewport,
                 references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
@@ -318,7 +310,6 @@ class MarkerProjectionTest {
                 doc = doc,
                 shapePath = twoVertexPath,
                 resolvedStyle = styleWithMarkerStart(),
-                viewport = viewport,
                 visited = emptySet(),
                 onIssue = sink.asIssueSink(),
             )
@@ -349,7 +340,6 @@ class MarkerProjectionTest {
                 doc = doc,
                 shapePath = twoVertexPath,
                 resolvedStyle = styleWithMarkerStart(),
-                viewport = viewport,
                 visited = emptySet(),
                 onIssue = sink.asIssueSink(),
             )
@@ -377,14 +367,12 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = twoVertexPath,
                 resolvedStyle = styleStrokeWidth,
-                viewport = viewport,
                 references = ReferenceResolution(docStrokeWidth, emptySet(), sink.asIssueSink()),
             )
         val resultUs =
             MarkerProjection.expand(
                 shapePath = twoVertexPath,
                 resolvedStyle = styleUserSpace,
-                viewport = viewport,
                 references = ReferenceResolution(docUserSpace, emptySet(), sink.asIssueSink()),
             )
 
@@ -421,7 +409,6 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithAllMarkers(),
-                viewport = viewport,
                 references = ReferenceResolution(doc, setOf("m"), sink.asIssueSink()), // "m" is already in the cycle-guard set
             )
 
@@ -449,7 +436,6 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = twoVertexPath,
                 resolvedStyle = style,
-                viewport = viewport,
                 references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 

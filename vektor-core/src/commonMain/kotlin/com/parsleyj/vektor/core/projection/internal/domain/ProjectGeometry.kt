@@ -238,7 +238,6 @@ internal class BasicShapesProjectGeometry(
                                 null
                             },
                         viewport = ctx.viewport,
-                        rootViewBox = ctx.doc.root.viewBox,
                     ),
                     ctx.onIssue,
                 ) { projectUncached(node, ctx, parentCtm, emptySet()) }
@@ -506,10 +505,10 @@ private fun projectText(
 ): TextLike? {
     val paints =
         TextPaints(scope.doc, scope.onIssue, scope.visited, scope.parentCtm) {
-            val unpainted = TextFlattening.flatten(node, scope.doc, NoopIssueSink)
+            val unpainted = TextFlattening.flatten(node, scope.doc, NoopIssueSink, viewport = scope.viewport)
             boundsOf(node, unpainted).reference
         }
-    val flattened = TextFlattening.flatten(node, scope.doc, scope.onIssue, paints)
+    val flattened = TextFlattening.flatten(node, scope.doc, scope.onIssue, paints, scope.viewport)
     val runs = flattened.runs
     if (runs.isEmpty()) {
         return null

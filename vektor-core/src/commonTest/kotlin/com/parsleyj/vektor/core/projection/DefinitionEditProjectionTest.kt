@@ -293,7 +293,7 @@ private fun comparisonsFor(lookups: Int): Int {
     val shapes = List(lookups) { index -> box(x = index.toFloat()) }
     for (epoch in listOf(DefsEpoch(before.map(::ReadNode)), DefsEpoch(after.map(::ReadNode)))) {
         for (shape in shapes) {
-            val key = ProjectionKey(shape, epoch, parentCtm = null, viewport = null, rootViewBox = null)
+            val key = ProjectionKey(shape, epoch, parentCtm = null, viewport = null)
             cache.getOrComputeNullable(key, WalkIssues(NoopIssueSink)) { null }
         }
     }

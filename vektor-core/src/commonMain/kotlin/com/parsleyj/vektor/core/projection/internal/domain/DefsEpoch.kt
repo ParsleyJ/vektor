@@ -124,7 +124,7 @@ internal class DefsEpoch(
  *
  * [doc] is the document the projection reads: uses expanded, styles cascaded.
  * A target therefore carries its inherited style. Of a target's ancestors a
- * reader looks at the viewport only, and only for a `<mask>`, a `<pattern>` or a `<filter>`:
+ * reader looks at the viewport only, and only where a definition has percentages:
  * the walk carries it down.
  *
  * Over-invalidation is safe: a change of an unrelated definition, or of a part
@@ -180,10 +180,7 @@ private class DefsEpochAccumulator(
         viewport: Size?,
     ) {
         when (node) {
-            is SvgLinearGradient,
-            is SvgRadialGradient,
-            is SvgSolidColor,
-            -> {
+            is SvgSolidColor -> {
                 addDefinition(node)
             }
 
@@ -193,6 +190,8 @@ private class DefsEpochAccumulator(
             is SvgMask,
             is SvgMarker,
             is SvgPattern,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
             -> {
                 addDefinition(node, viewport)
             }

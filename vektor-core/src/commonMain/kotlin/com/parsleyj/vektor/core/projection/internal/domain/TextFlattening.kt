@@ -6,7 +6,7 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -121,12 +121,15 @@ internal object TextFlattening {
      * character separately, so cross-character kerning/ligatures are lost —
      * the same trade resvg makes for positioned characters (an addressed
      * index inside a ligature breaks the ligature).
+     *
+     * [viewport] is what the percentages of a `textLength` measure.
      */
     internal fun flatten(
         text: SvgText,
         doc: SvgDocument,
         onIssue: IssueSink,
         paints: TextPaints = TextPaints(doc, onIssue),
+        viewport: Size? = null,
     ): FlattenedText {
         val rootEngages =
             text.xList.size > 1 ||
@@ -151,7 +154,7 @@ internal object TextFlattening {
                 rotate = text.rotate,
             )
         val groups = mutableListOf<TextLengthGroup>()
-        val viewportRef = doc.root.viewBox?.width ?: 0f
+        val viewportRef = viewport?.width ?: 0f
         val rootGroup =
             text.textLength?.let {
                 groups +=

@@ -124,6 +124,7 @@ internal object FilterProjection {
     ): FilterGraphSpec? {
         val doc = scope.doc
         val onIssue = scope.onIssue
+        val viewport = scope.viewport?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: subjectBounds
         return when (filter) {
             null -> {
                 null
@@ -141,8 +142,6 @@ internal object FilterProjection {
                     )
                     null
                 } else {
-                    val viewport =
-                        scope.viewport?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: subjectBounds
                     val region = resolveFilterRegion(svgFilter, subjectBounds, viewport)
                     buildGraph(
                         svgFilter.primitives,
@@ -167,7 +166,7 @@ internal object FilterProjection {
                     onIssue,
                     UnitsContext(
                         bbox = subjectBounds,
-                        viewport = scope.rootViewBox ?: subjectBounds,
+                        viewport = viewport,
                         primitiveUnits = FilterUnits.USER_SPACE_ON_USE,
                         region = null,
                         currentColor = currentColor,

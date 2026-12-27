@@ -128,8 +128,6 @@ internal object MarkerProjection {
      *   the marker placement points).
      * @param resolvedStyle the shape's resolved style — supplies the `marker-*`
      *   refs and the `stroke-width` used for STROKE_WIDTH unit scaling.
-     * @param viewport the current user-space viewport rect, for `%`-length
-     *   resolution of the marker geometry.
      * @param references the resolution context, read three ways:
      *   - `references.doc`: the document whose `markerById` index resolves the refs.
      *   - `references.visited`: the per-marker-id cycle-guard set on the current resolution
@@ -139,10 +137,9 @@ internal object MarkerProjection {
     internal fun expand(
         shapePath: PathData,
         resolvedStyle: ResolvedStyle,
-        viewport: Rect,
         references: ReferenceResolution,
     ): List<SvgNode> =
-        expandTagged(references.doc, shapePath, resolvedStyle, viewport, references.visited, references.onIssue).map { it.node }
+        expandTagged(references.doc, shapePath, resolvedStyle, references.visited, references.onIssue).map { it.node }
 
     /**
      * Like [expand] but returns each synthetic `<g>` as a [MarkerInstance] —
@@ -160,7 +157,6 @@ internal object MarkerProjection {
         doc: SvgDocument,
         shapePath: PathData,
         resolvedStyle: ResolvedStyle,
-        viewport: Rect,
         visited: Set<String>,
         onIssue: IssueSink,
     ): List<MarkerInstance> {
@@ -199,13 +195,13 @@ internal object MarkerProjection {
             }
             val around = doc.viewportAround(marker.nodeId)
 
-            // Resolve marker geometry lengths against the viewport. em/ex lengths
+            // Resolve marker geometry lengths against the viewport around the marker. em/ex lengths
             // resolve against the <marker> element's own cascaded font-size — the
             // element the attributes are authored on; resolved()
             // falls back to the CSS medium 16 when the marker carries none.
             val markerFontSize = marker.style.resolved().fontSize
-            val viewportCtxW = LengthContext(viewportRefLength = viewport.width, fontSize = markerFontSize)
-            val viewportCtxH = LengthContext(viewportRefLength = viewport.height, fontSize = markerFontSize)
+            val viewportCtxW = LengthContext(viewportRefLength = around?.width ?: 0f, fontSize = markerFontSize)
+            val viewportCtxH = LengthContext(viewportRefLength = around?.height ?: 0f, fontSize = markerFontSize)
             val refX = marker.refX.resolve(viewportCtxW)
             val refY = marker.refY.resolve(viewportCtxH)
             val markerWidth = marker.markerWidth.resolve(viewportCtxW)

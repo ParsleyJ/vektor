@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
@@ -36,6 +37,7 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStop
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
+import com.parsleyj.vektor.core.projection.internal.domain.viewportAround
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.VectorEffect
@@ -398,9 +400,10 @@ private fun nonScalingStrokeWidth(
  *   `translate(bounds.x, bounds.y) * scale(bounds.w, bounds.h)`
  *   prepends the gradientTransform in the emitted
  *   [ResolvedPaint.Gradient.transform].
- * - USER_SPACE_ON_USE: percentages resolve against the root viewport
- *   ([SvgDocument.root]'s viewBox): width for x-coordinates, height
- *   for y, and the normalized diagonal `√((w²+h²)/2)` for radii.
+ * - USER_SPACE_ON_USE: percentages resolve against the viewport around
+ *   the gradient ([viewportAround]), else [bounds]: width for
+ *   x-coordinates, height for y, and the normalized diagonal
+ *   `√((w²+h²)/2)` for radii.
  *
  * The gradient named by [refId] also says in which colour space its stops
  * mix (`color-interpolation`); one it takes attributes from has no say in it.
@@ -445,12 +448,14 @@ private fun resolvePaintServer(
         return ResolvedPaint.None
     }
     var interpolation: ColorInterpolation? = null
+    var viewport: Size? = null
     val template =
         when (val target = doc.nodeById(refId)) {
             // Branch on the SvgGradient marker: both gradient leaves
             // (linear, radial) take the same merge-chain path.
             is SvgGradient -> {
                 interpolation = target.colorInterpolation
+                viewport = doc.viewportAround(target.nodeId)
                 mergeChain(doc, target)
             }
 
@@ -528,7 +533,6 @@ private fun resolvePaintServer(
     }
 
     val units = template.units ?: GradientUnits.OBJECT_BOUNDING_BOX
-    val viewport = doc.root.viewBox
     val boundingBox =
         when (units) {
             GradientUnits.OBJECT_BOUNDING_BOX -> bounds
@@ -548,8 +552,7 @@ private fun resolvePaintServer(
         )
         return ResolvedPaint.None
     }
-    val refW = viewport?.width ?: 0f
-    val refH = viewport?.height ?: 0f
+    val reference = viewport ?: Size(bounds.width, bounds.height)
     val ctx =
         GradientResolveContext(
             resolvedStops =
@@ -562,9 +565,9 @@ private fun resolvePaintServer(
             spread = template.spread ?: SpreadMethod.PAD,
             alpha = alpha,
             boundingBox = boundingBox,
-            refW = refW,
-            refH = refH,
-            refDiag = sqrt((refW * refW + refH * refH) / 2f),
+            refW = reference.width,
+            refH = reference.height,
+            refDiag = sqrt((reference.width * reference.width + reference.height * reference.height) / 2f),
             refId = refId,
             onIssue = onIssue,
         )

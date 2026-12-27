@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
@@ -166,16 +165,11 @@ internal object EffectWrapping {
         shapePath: PathData,
         scope: ProjectionScope,
     ): List<Renderable> {
-        // Derive the viewport rect for marker length resolution: use the root
-        // viewBox when present, fall back to a unit viewport (markers with only
-        // USER/PX lengths are unaffected; % lengths would be resolved against zero).
-        val viewport = scope.rootViewBox ?: Rect(0f, 0f, 0f, 0f)
         val syntheticNodes =
             MarkerProjection.expandTagged(
                 doc = scope.doc,
                 shapePath = shapePath,
                 resolvedStyle = style.resolved(),
-                viewport = viewport,
                 visited = scope.visited,
                 onIssue = scope.onIssue,
             )
