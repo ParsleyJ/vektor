@@ -306,3 +306,12 @@ property where the writer does not know that viewport:
 - in a document whose root has neither a `viewBox` nor an absolute size;
 - on an element that a `<use>` names, and inside it, when the document has more than
   one viewport, because each copy can stand in another one.
+
+## Amendment — 2026-12-27: paint servers and other definitions
+
+The subset of section 2 grows by the elements that only a reference draws.
+
+**`<pattern>`** is written with every attribute of the model and with its tile. Before,
+the reference to a dropped pattern stayed and painted nothing. The tile inherits from the
+elements around the pattern, so colours with alpha in it follow the rule of the amendment
+of 2026-12-24, and a `<use>` in it counts like any other.
