@@ -13,6 +13,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.effectLayerGeometry
 import org.jetbrains.skia.Image
+import org.jetbrains.skia.impl.use
 
 // feImage fragment rasterization:
 // the offscreen a projected `href="#id"` fragment draws into before it
@@ -67,7 +68,9 @@ internal fun rasterizeFragment(
             drawNodes(content)
         }
     }
+    canvas.release()
     // The offscreen covers the user-space region at its own scale: hand back an image
     // whose src rect the caller maps onto the region, undoing the scale.
-    return Image.makeFromBitmap(bitmap.asSkiaBitmap())
+    // Immutable: the image shares the pixels instead of copying them.
+    return bitmap.asSkiaBitmap().setImmutable().use { Image.makeFromBitmap(it) }
 }

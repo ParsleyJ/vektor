@@ -19,10 +19,12 @@ import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ISize
+import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Shader
+import org.jetbrains.skia.impl.use
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -430,20 +432,29 @@ internal fun skiaImageFilterFor(
             if (rasterized == null) {
                 ImageFilter.makeShader(Shader.makeColor(0), crop = crop ?: region.toIRect())
             } else {
-                val imageFilter =
-                    ImageFilter.makeImage(
-                        image = rasterized,
-                        src = SkiaRect.makeXYWH(0f, 0f, rasterized.width.toFloat(), rasterized.height.toFloat()),
-                        dst = SkiaRect.makeXYWH(region.x, region.y, region.width, region.height),
-                        mode = SamplingMode.LINEAR,
-                    )
-                if (crop != null) {
-                    ImageFilter.makeOffset(0f, 0f, imageFilter, crop)
-                } else {
-                    imageFilter
-                }
+                rasterized.use { generatorOf(it, region, crop) }
             }
         }
+    }
+}
+
+/** A filter that draws [image] over [region], cut to [crop]. */
+private fun generatorOf(
+    image: Image,
+    region: Rect,
+    crop: IRect?,
+): ImageFilter {
+    val imageFilter =
+        ImageFilter.makeImage(
+            image = image,
+            src = SkiaRect.makeXYWH(0f, 0f, image.width.toFloat(), image.height.toFloat()),
+            dst = SkiaRect.makeXYWH(region.x, region.y, region.width, region.height),
+            mode = SamplingMode.LINEAR,
+        )
+    return if (crop != null) {
+        imageFilter.use { ImageFilter.makeOffset(0f, 0f, it, crop) }
+    } else {
+        imageFilter
     }
 }
 

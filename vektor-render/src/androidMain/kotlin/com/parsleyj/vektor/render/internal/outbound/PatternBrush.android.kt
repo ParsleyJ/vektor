@@ -3,8 +3,7 @@ package com.parsleyj.vektor.render.internal.outbound
 import android.graphics.Matrix
 import android.os.Build
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
@@ -19,7 +18,7 @@ internal actual fun patternBrush(
     tileRenderer: TreeRenderer,
     textMeasurer: TextMeasurer?,
     fontResolver: FontResolver?,
-): Brush {
+): TileBrush {
     val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, renderScale)
     val bitmap = geometry.renderTile(pattern.tile, renderScale, tileRenderer, textMeasurer, fontResolver)
     val bitmapShader =
@@ -37,10 +36,15 @@ internal actual fun patternBrush(
 
     // On Android, androidx.compose.ui.graphics.Shader is a typealias for
     // android.graphics.Shader, so BitmapShader can be returned directly.
-    return object : ShaderBrush() {
+    return object : TileBrush() {
         override fun createShader(size: Size) = bitmapShader
+
+        // A hardware canvas draws later and still needs the bitmap.
+        override fun close() = Unit
     }
 }
+
+internal actual fun Canvas.release(): Unit = Unit
 
 /** Row-major 3×3 from the affine `[a c e; b d f; 0 0 1]`. */
 private fun Affine.toAndroidMatrix(): Matrix =

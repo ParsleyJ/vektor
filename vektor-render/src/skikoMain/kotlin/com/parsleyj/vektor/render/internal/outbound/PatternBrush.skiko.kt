@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Shader
-import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.geometry.Affine
@@ -16,6 +16,7 @@ import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.impl.use
 
 internal actual fun patternBrush(
     pattern: ResolvedPaint.Pattern,
@@ -23,10 +24,11 @@ internal actual fun patternBrush(
     tileRenderer: TreeRenderer,
     textMeasurer: TextMeasurer?,
     fontResolver: FontResolver?,
-): Brush {
+): TileBrush {
     val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, renderScale)
     val bitmap = geometry.renderTile(pattern.tile, renderScale, tileRenderer, textMeasurer, fontResolver)
-    val skiaImage = Image.makeFromBitmap(bitmap.asSkiaBitmap())
+    // Immutable: the image shares the pixels instead of copying them.
+    val skiaImage = bitmap.asSkiaBitmap().setImmutable().use { Image.makeFromBitmap(it) }
     // Nearest sampling drops a row at the seams of a fractional tile. Linear sampling
     // moves the colour edges of a whole-pixel tile, because Float noise shifts the samples.
     val sampling =
@@ -36,15 +38,26 @@ internal actual fun patternBrush(
             SamplingMode.LINEAR
         }
     val skiaShader =
-        skiaImage.makeShader(
-            FilterTileMode.REPEAT,
-            FilterTileMode.REPEAT,
-            sampling,
-            geometry.localMatrix.toMatrix33(),
-        )
-    return object : ShaderBrush() {
+        skiaImage.use {
+            it.makeShader(
+                FilterTileMode.REPEAT,
+                FilterTileMode.REPEAT,
+                sampling,
+                geometry.localMatrix.toMatrix33(),
+            )
+        }
+    return object : TileBrush() {
         override fun createShader(size: Size): Shader = skiaShader.asComposeShader()
+
+        // What was drawn or recorded with the shader keeps its own reference.
+        override fun close() {
+            skiaShader.close()
+        }
     }
+}
+
+internal actual fun Canvas.release() {
+    skiaCanvas.close()
 }
 
 /**

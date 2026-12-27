@@ -494,19 +494,15 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 // no alpha channel, so the group-alpha cannot be baked in).
                 val cells = largePatternCells(paint, renderScale, composePath.paintedBounds(style))
                 if (cells == null) {
-                    drawPath(
-                        path = composePath,
-                        brush =
-                            patternBrush(
-                                paint,
-                                renderScale,
-                                this@ComposeCanvasRenderer,
-                                session.textMeasurer,
-                                session.fontResolver,
-                            ),
-                        alpha = paint.alpha,
-                        style = style,
-                    )
+                    patternBrush(
+                        paint,
+                        renderScale,
+                        this@ComposeCanvasRenderer,
+                        session.textMeasurer,
+                        session.fontResolver,
+                    ).use { brush ->
+                        drawPath(path = composePath, brush = brush, alpha = paint.alpha, style = style)
+                    }
                 } else {
                     // One session for all cells: each path is translated once.
                     val tileSession = CanvasDrawSession(session.textMeasurer, session.fontResolver, slotPainter = null)
