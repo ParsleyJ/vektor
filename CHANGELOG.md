@@ -211,6 +211,8 @@ any artifact publishing happen separately.
 - `writeSvg` writes `<filter>` with all its primitives, and the `filter` property with a reference or
   with filter functions. Before, it left both out with a warning, and the element was drawn without
   its filter in the written file.
+- `writeSvg` writes `<marker>` and the properties `marker-start`, `marker-mid` and `marker-end`. Before,
+  it left all of them out with a warning.
 - `writeSvg` no longer drops `transform-origin`, which moved the element: it works the origin into the
   matrix, or writes the property when the point is not known. When the written file is read back, a new
   transform set on such an element turns it around the point 0,0.

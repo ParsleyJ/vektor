@@ -325,14 +325,14 @@ class SvgWriterTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg><defs><marker id="arrow"><path d="M0 0L1 1"/></marker></defs><rect width="1" height="1"/></svg>""",
+                        """<svg><defs><solidColor id="paint" solid-color="red"/></defs><rect width="1" height="1"/></svg>""",
                     ).doc
             val result = writeSvg(doc)
-            assertFalse("marker" in result.svg, result.svg)
+            assertFalse("solid" in result.svg, result.svg)
             assertTrue("<rect" in result.svg, result.svg)
             val issue = result.issues.single()
             assertEquals(Severity.Warning, issue.severity)
-            assertTrue("<marker id=\"arrow\">" in issue.message, issue.message)
+            assertTrue("<solidColor id=\"paint\">" in issue.message, issue.message)
         }
 
     @Test
@@ -404,15 +404,36 @@ class SvgWriterTest {
         }
 
     @Test
-    fun `a marker reference is dropped with its marker`() =
+    fun `a marker keeps its attributes, its content and the references to it`() =
         runTest {
-            val doc =
-                VektorParser
-                    .parse(
-                        """<svg><defs><marker id="m"/></defs><path id="p" d="M0 0 L1 1" marker-end="url(#m)"/></svg>""",
-                    ).doc
-            val written = writeSvg(doc)
-            assertFalse("marker" in written.svg, written.svg)
-            assertTrue(written.issues.any { "'marker-end'" in it.message && "<marker>" in it.message }, written.issues.toString())
+            val own =
+                listOf(
+                    "",
+                    """refX="5%" refY="-1" markerWidth="4" markerHeight="50%" markerUnits="userSpaceOnUse" orient="auto" """ +
+                        """viewBox="0 0 9 9" preserveAspectRatio="xMinYMax slice" overflow="visible" """,
+                    """orient="auto-start-reverse"""",
+                    """orient="0.25turn"""",
+                )
+            for (attributes in own) {
+                val trip =
+                    roundTrip(
+                        """<svg><defs><marker id="m" $attributes><path d="M0 0L1 1Z"/><text y="1">a</text></marker></defs>""" +
+                            """<g marker-mid="url(#m)"><path d="M0 0H9V9" marker-start="url(#m)" marker-end="url(#missing)"/></g></svg>""",
+                    )
+                assertEquals(trip.original.structure(), trip.reparsed.structure(), trip.written)
+            }
+        }
+
+    /** The marker takes the colour of the shape but not its opacity. */
+    @Test
+    fun `a shape whose marker takes its colour keeps the alpha in it`() =
+        runTest {
+            val shape = """<g stroke="rgba(255,0,0,0.5)"><path d="M0 0H9" marker-end="url(#m)"/></g>"""
+            val markers = listOf("context-stroke", "blue").map { """<marker id="m"><path d="M0 0L1 1Z" fill="$it"/></marker>""" }
+
+            val written = markers.map { roundTrip("<svg>$it$shape</svg>").written }
+
+            assertTrue("stroke=\"rgba(255, 0, 0, 0.5)\"" in written.first(), written.first())
+            assertTrue("stroke=\"#ff0000\" stroke-opacity=\"0.5\"" in written.last(), written.last())
         }
 }

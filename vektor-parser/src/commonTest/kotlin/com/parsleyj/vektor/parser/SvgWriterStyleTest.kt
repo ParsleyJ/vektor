@@ -132,15 +132,10 @@ private val SAMPLES: Map<String, List<String>> =
         "viewport-fill-opacity" to listOf("0.3"),
     )
 
-private const val MARKER_LOSS: String = "it needs a <marker>, an element that is not written"
-
 /** The style properties that `writeSvg` leaves out with a warning, and why. A property leaves this map when it is written. */
 private val LOSSES: Map<String, String> =
     mapOf(
         "clip" to "its value is a shape, as in a clip-path without a <clipPath>",
-        "marker-start" to MARKER_LOSS,
-        "marker-mid" to MARKER_LOSS,
-        "marker-end" to MARKER_LOSS,
     )
 
 /** The style properties that VeKTor keeps in the document but does not draw. */
@@ -156,6 +151,7 @@ private fun document(styles: Map<String, String> = emptyMap()): String {
     return """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60" color="#00ff00" viewport-fill="#eeeeee" ${at["root"]}>
         <defs>
           <linearGradient id="gradient"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
+          <marker id="marker"><circle r="1"/></marker>
           <filter id="blur"><feGaussianBlur stdDeviation="2"/></filter>
           <clipPath id="clip"><path ${at["clipped"]} d="M0 0 H9 V9 H0 Z M3 3 H6 V6 H3 Z"/></clipPath>
           <mask id="mask" ${at["mask"]}><rect width="9" height="9" fill="#888888"/></mask>
