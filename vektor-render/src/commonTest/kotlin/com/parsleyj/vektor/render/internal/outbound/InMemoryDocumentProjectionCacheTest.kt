@@ -1,14 +1,26 @@
 package com.parsleyj.vektor.render.internal.outbound
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.render.awaitSkiaRuntime
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.testsupport.TestColors
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -383,6 +395,78 @@ class InMemoryDocumentProjectionCacheTest {
                 "expected misses=2, got ${cache.misses}",
         )
     }
+
+    // -------------------------------------------------------------------------
+    // U7 — limit in bytes
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `U7 drawings above the limit in bytes push out the oldest`() {
+        val cache = InMemoryDocumentProjectionCache(maxBytes = 2 * PICTURE_BYTES + SPARE_BYTES)
+        val keys = List(3) { cache.putPictures(pictureOf(PICTURE_SIDE)) }
+
+        assertNull(cache.get(keys[0]), "three pictures do not fit, so the oldest drawing goes")
+        assertNotNull(cache.get(keys[1]))
+        assertNotNull(cache.get(keys[2]))
+    }
+
+    @Test
+    fun `U7 a drawing larger than the limit is not kept and pushes nothing out`() {
+        val cache = InMemoryDocumentProjectionCache(maxBytes = 2 * PICTURE_BYTES + SPARE_BYTES)
+        val small = cache.putPictures(pictureOf(PICTURE_SIDE))
+        val large = cache.putPictures(pictureOf(2 * PICTURE_SIDE))
+
+        assertNull(cache.get(large))
+        assertNotNull(cache.get(small))
+    }
+
+    @Test
+    fun `U7 a picture that a drawing shows twice counts once`() {
+        val cache = InMemoryDocumentProjectionCache(maxBytes = PICTURE_BYTES + SPARE_BYTES)
+        val picture = pictureOf(PICTURE_SIDE)
+
+        assertNotNull(cache.get(cache.putPictures(picture, picture)))
+    }
+
+    @Test
+    fun `U7 a drawing put again counts once`() {
+        val cache = InMemoryDocumentProjectionCache(maxBytes = 2 * PICTURE_BYTES + SPARE_BYTES)
+        val first = cache.putPictures(pictureOf(PICTURE_SIDE))
+        val again = cache.putPictures(pictureOf(PICTURE_SIDE))
+
+        repeat(2) { cache.put(again, emptyList()) }
+
+        assertNotNull(cache.get(first))
+    }
+
+    @Test
+    fun `U7 a picture inside a pattern and one inside a filter count`() {
+        for (definition in listOf(patternWith(pictureOf(PICTURE_SIDE)), filterWith(pictureOf(PICTURE_SIDE)))) {
+            val cache = InMemoryDocumentProjectionCache(maxBytes = PICTURE_BYTES)
+
+            val key = cache.putDrawingOf(listOf(definition))
+
+            assertNull(cache.get(key), "the picture in ${definition::class.simpleName}")
+        }
+    }
+
+    @Test
+    fun `U7 a reduced picture counts the pixels it keeps`() =
+        runTest {
+            awaitSkiaRuntime()
+            val cache = InMemoryDocumentProjectionCache(maxBytes = PICTURE_BYTES + SPARE_BYTES)
+            val key = BitmapKey(ImageBitmap(PICTURE_SIDE, PICTURE_SIDE), reducedFrom = IntSize(8000, 8000))
+
+            assertNotNull(cache.get(cache.putPictures(ImageRef.Resolved(key, 8000, 8000))))
+        }
+
+    @Test
+    fun `U7 shapes and path data count without any picture`() {
+        val cache = InMemoryDocumentProjectionCache(maxBytes = SPARE_BYTES)
+        val line = PathData(List(LONG_PATH) { PathCommand.LineTo(it.toFloat(), 0f) }.toPersistentList())
+
+        assertNull(cache.get(cache.putDrawingOf(listOf(Build.path(d = line)))))
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -405,3 +489,39 @@ private fun simpleSvgDoc() =
             )
         }
     }
+
+private const val PICTURE_SIDE: Int = 64
+
+/** What a picture of [PICTURE_SIDE] by [PICTURE_SIDE] pixels takes. */
+private const val PICTURE_BYTES: Long = 16_384L
+
+/** Room for the few elements around the pictures of a test, and for less than one picture. */
+private const val SPARE_BYTES: Long = 8_000L
+
+/** Commands of a path that is larger than [SPARE_BYTES] in any representation. */
+private const val LONG_PATH: Int = 2_000
+
+private class StubPicture : ImageRef.CustomKey
+
+private fun pictureOf(side: Int): ImageRef.Resolved = ImageRef.Resolved(StubPicture(), side, side)
+
+/** Stores a drawing of a new document that shows [pictures], and returns its key. */
+private fun InMemoryDocumentProjectionCache.putPictures(vararg pictures: ImageRef.Resolved): DocProjectionKey =
+    putDrawingOf(pictures.map { Build.image(href = it) })
+
+private fun InMemoryDocumentProjectionCache.putDrawingOf(nodes: List<SvgNode>): DocProjectionKey {
+    val document = Build.document(Build.svg(viewBox = null, children = nodes.toPersistentList()))
+    val key = DocProjectionKey(document, resolverToken = Unit, viewport = null)
+    put(key, emptyList())
+    return key
+}
+
+private fun patternWith(picture: ImageRef.Resolved): SvgNode = Build.pattern(tile = persistentListOf(Build.image(href = picture)))
+
+private fun filterWith(picture: ImageRef.Resolved): SvgNode =
+    Build.filter(
+        primitives =
+            persistentListOf(
+                FilterPrimitive.Image(href = "a.png", preserveAspectRatio = PreserveAspectRatio.DEFAULT, image = picture),
+            ),
+    )

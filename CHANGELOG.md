@@ -152,6 +152,14 @@ any artifact publishing happen separately.
   of the same document.
 - SVG pictures inside a document no longer take places in the cache of `rasterize`, where they
   could never be found again.
+- Editing and redrawing a document over and over no longer fills the memory. Every version stayed:
+  a document of a thousand elements took 0.3 MB for each edit, until the memory ran out. At
+  most 64 MB of drawn parts stay now.
+- Decoded pictures leave memory once nothing shows them. Every picture ever drawn stayed, about
+  1 GB after 40 large ones. After `rasterize` at most 64 MB of drawings and pictures stay, and a
+  drawing larger than that is loaded again by the next call.
+- `rasterize` with its default arguments finds the drawing of the previous call. It loaded and
+  kept the same document again each time. All `DataUriAssetResolver` instances are now equal.
 
 ### Added — core capabilities
 

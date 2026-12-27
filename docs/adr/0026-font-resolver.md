@@ -399,6 +399,10 @@ still loading, and a `LaunchedEffect` runs the load. Where §5, §7 and Q3 say
   and core's text bounds do not read fonts, so the per-subtree memo and the
   defs epoch are unaffected. `DocumentProjectionCache` entries that hold
   nested-SVG bitmaps also record their resolver (§5, #342).
+  *Note (2026-12-27):* neither cache holds on to decoded pictures without a limit
+  any more. The per-subtree memo keeps no part that holds one, and at most 64 MB of
+  other parts; `DocumentProjectionCache` keeps at most 64 MB of drawings and pictures
+  beside its limit of 64 documents. The font check applies to the entries that are kept.
 - **Typefaces and layouts.** Compose's `FontFamily.Resolver` caches loaded
   typefaces per `Font`, and the `TextMeasurer` caches layouts per
   `(text, TextStyle)`. Both hit as long as the resolver returns the same

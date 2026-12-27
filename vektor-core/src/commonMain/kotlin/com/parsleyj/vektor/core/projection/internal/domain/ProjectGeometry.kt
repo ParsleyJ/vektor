@@ -179,7 +179,7 @@ internal class BasicShapesProjectGeometry(
      * without descending — the O(depth) win. The clip-internal recursion
      * (non-empty [visited]) bypasses the cache and always recomputes (rare,
      * shallow, and its key would need [visited] in it — out of scope, plan
-     * §0.4).
+     * §0.4). So does a part that holds a picture ([PictureParts]).
      */
     private fun project(
         node: SvgNode,
@@ -188,7 +188,7 @@ internal class BasicShapesProjectGeometry(
         visited: Set<String>,
     ): Renderable? =
         when {
-            visited.isNotEmpty() -> {
+            visited.isNotEmpty() || ctx.pictureParts.includes(node) -> {
                 projectUncached(node, ctx, parentCtm, visited)
             }
 

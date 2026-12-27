@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.internal.di.CoreKoin
+import com.parsleyj.vektor.core.internal.domain.DATA_URI_SCHEME
 import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
 import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
 import com.parsleyj.vektor.core.model.SvgDocument
 import kotlin.io.encoding.Base64
 
-private const val DATA_URI_SCHEME: String = "data:"
 private const val BASE64_TOKEN: String = "base64"
 private const val PERCENT_ESCAPE_LENGTH: Int = 3
 private const val HEX_RADIX: Int = 16
@@ -131,6 +131,8 @@ private fun parseMeta(meta: String): DataUriMeta {
  * - Returns `null` for any href that is not a well-formed `data:` URI
  *   (wrong scheme, missing `,`, invalid base64 payload).
  * - Does not throw for malformed input.
+ * - Holds no state, so all instances are equal: what is cached for one of them
+ *   is found with another.
  *
  * **Gotchas**
  * - RFC 2397 parameters such as `charset=utf-8` or bare tokens like
@@ -163,6 +165,10 @@ public class DataUriAssetResolver : AssetResolver {
             percentDecode(payload)
         }
     }
+
+    override fun equals(other: Any?): Boolean = other is DataUriAssetResolver
+
+    override fun hashCode(): Int = DATA_URI_SCHEME.hashCode()
 
     /**
      * RFC 3986 percent-decoding. `+` stays literal (this is the URI

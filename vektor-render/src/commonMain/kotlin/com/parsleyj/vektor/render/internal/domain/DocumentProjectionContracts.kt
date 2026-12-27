@@ -32,13 +32,16 @@ internal interface DocumentProjectionCache {
 
     /**
      * Store [tree] under [key]. [dependsOnFonts] marks a tree holding
-     * nested-SVG bitmaps drawn with [fontResolver] (see [get]).
+     * nested-SVG bitmaps drawn with [fontResolver] (see [get]). [drawn] is
+     * the document with its pictures loaded: the size of the drawing depends
+     * on it. A drawing too large for the cache is not stored.
      */
     public fun put(
         key: DocProjectionKey,
         tree: List<Renderable>,
         dependsOnFonts: Boolean = false,
         fontResolver: Any? = null,
+        drawn: SvgDocument = key.document,
     )
 }
 
@@ -58,6 +61,7 @@ internal object NoProjectionCache : DocumentProjectionCache {
         tree: List<Renderable>,
         dependsOnFonts: Boolean,
         fontResolver: Any?,
+        drawn: SvgDocument,
     ) {
         // the next call projects again
     }

@@ -84,7 +84,9 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
  * Threading/ownership: the shared `Default` instance keeps an internally
  * synchronized LRU cache of up to 64 projected trees
  * (`DocumentProjectionCache`, keyed by document identity), so documents
- * stay strongly referenced until evicted. The trees of SVG pictures inside
+ * stay strongly referenced until evicted. With their decoded pictures the
+ * kept trees take up to 64 MB; a drawing larger than that is never kept. Only
+ * the `rasterize` functions fill this cache. The trees of SVG pictures inside
  * a document are not kept, and neither is one with parts left out for
  * `maxCreatedElements`. Concurrent calls on one instance are safe provided the
  * documents and the caller-supplied resolvers are. All instances together draw one text at a time, because

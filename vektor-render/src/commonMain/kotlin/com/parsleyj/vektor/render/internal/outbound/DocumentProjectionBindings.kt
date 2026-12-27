@@ -16,9 +16,10 @@ import kotlinx.atomicfu.locks.synchronized
  * reference-keyed.
  *
  * **Behaviour:**
- * - Bounded LRU: once [maxEntries] entries are resident the least-recently
- *   used entry is evicted on the next [put], bounding memory for workloads
- *   that cycle through many distinct documents.
+ * - Bounded LRU: once [maxEntries] entries are resident, or their drawings
+ *   take [maxBytes] together, the least-recently used entries are evicted on
+ *   the next [put], bounding memory for workloads that cycle through many
+ *   distinct documents.
  * - [misses] counts projections actually computed: incremented by [get]
  *   on a cache miss, or by [put] when the cache is disabled
  *   ([maxEntries] == 0). A [get] on a present key (a hit) does not
@@ -39,13 +40,17 @@ import kotlinx.atomicfu.locks.synchronized
  *
  * @property maxEntries bounded-LRU capacity; `0` disables caching (every
  *   [put] counts as a miss and nothing is stored).
+ * @property maxBytes how much the kept drawings may take together, as
+ *   [drawingSizeInBytes] counts it.
  */
 internal class InMemoryDocumentProjectionCache(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
+    private val maxBytes: Long = DEFAULT_MAX_BYTES,
 ) : DocumentProjectionCache {
     private val map: LinkedHashMap<DocProjectionKey, CachedProjection> = LinkedHashMap()
     private val lock = SynchronizedObject()
     private var missCount: Int = 0
+    private var keptBytes: Long = 0L
 
     /**
      * Number of projections actually computed (missed) since construction or
@@ -95,24 +100,32 @@ internal class InMemoryDocumentProjectionCache(
     }
 
     /**
-     * Store [tree] under [key], evicting the least-recently-used entry if the
-     * cache is now over capacity. When [maxEntries] is 0, increments [misses]
-     * and stores nothing. [dependsOnFonts] marks a tree holding nested-SVG
-     * bitmaps drawn with [fontResolver] (see [get]).
+     * Store [tree] under [key], evicting the least-recently-used entries while
+     * the cache is over one of its limits. A drawing larger than [maxBytes] is
+     * not stored: it would push out all others and then itself. When
+     * [maxEntries] is 0, increments [misses] and stores nothing.
+     * [dependsOnFonts] marks a tree holding nested-SVG bitmaps drawn with
+     * [fontResolver] (see [get]).
      */
     override fun put(
         key: DocProjectionKey,
         tree: List<Renderable>,
         dependsOnFonts: Boolean,
         fontResolver: Any?,
+        drawn: SvgDocument,
     ) {
         if (maxEntries == 0) {
             synchronized(lock) { missCount++ }
             return
         }
+        val entry = CachedProjection(tree, dependsOnFonts, fontResolver, drawingSizeInBytes(drawn, tree))
         synchronized(lock) {
-            map[key] = CachedProjection(tree, dependsOnFonts, fontResolver)
-            evictEldest()
+            removeEntry(key)
+            if (entry.bytes <= maxBytes) {
+                map[key] = entry
+                keptBytes += entry.bytes
+                evictEldest()
+            }
         }
     }
 
@@ -122,21 +135,34 @@ internal class InMemoryDocumentProjectionCache(
         return entry
     }
 
+    private fun removeEntry(key: DocProjectionKey) {
+        map.remove(key)?.let { entry -> keptBytes -= entry.bytes }
+    }
+
     private fun evictEldest() {
-        while (map.size > maxEntries) {
-            map.remove(map.keys.first())
+        while (map.size > maxEntries || keptBytes > maxBytes) {
+            removeEntry(map.keys.first())
         }
     }
 
     internal companion object {
         /** Default bounded-LRU capacity. Override via constructor when tuning. */
         internal const val DEFAULT_MAX_ENTRIES: Int = 64
+
+        /**
+         * 64 MB: about three pages, each with a picture of 2,400 by 2,350 pixels. Enough to draw a
+         * document again in several sizes without decoding, and little beside what one such page
+         * takes while it is drawn. The kept drawings cannot be released on demand, so more
+         * would stay in every app that has ever drawn a few large pictures.
+         */
+        internal const val DEFAULT_MAX_BYTES: Long = 64L * 1024L * 1024L
     }
 }
 
-/** One cache entry: the tree plus its font dependency. */
+/** One cache entry: the tree, its font dependency and its size. */
 private class CachedProjection(
     val tree: List<Renderable>,
     val dependsOnFonts: Boolean,
     val fontResolver: Any?,
+    val bytes: Long,
 )
