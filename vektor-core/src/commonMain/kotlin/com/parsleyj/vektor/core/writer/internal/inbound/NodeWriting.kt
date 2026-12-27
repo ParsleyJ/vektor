@@ -89,11 +89,11 @@ internal fun writeNode(
         is SvgImage,
         is SvgTitle,
         is SvgDesc,
+        is SvgFilter,
         -> leafElement(placed, scope)
 
         is SvgMetadata,
         is SvgMarker,
-        is SvgFilter,
         is SvgSolidColor,
         is SvgView,
         -> dropped(placed, scope)
@@ -170,6 +170,8 @@ private fun leafElement(
 
         is SvgDesc -> element("desc", node, scope, emptyList(), null, listOf(XmlNode.Text(node.text)))
 
+        is SvgFilter -> filterElement(node, scope)
+
         is SvgSvg,
         is SvgG,
         is SvgDefs,
@@ -182,7 +184,6 @@ private fun leafElement(
         is SvgRadialGradient,
         is SvgMetadata,
         is SvgMarker,
-        is SvgFilter,
         is SvgPattern,
         is SvgSolidColor,
         is SvgView,
@@ -198,8 +199,6 @@ private fun dropped(
             is SvgMetadata -> "metadata"
 
             is SvgMarker -> "marker"
-
-            is SvgFilter -> "filter"
 
             is SvgSolidColor -> "solidColor"
 
@@ -226,6 +225,7 @@ private fun dropped(
             is SvgImage,
             is SvgTitle,
             is SvgDesc,
+            is SvgFilter,
             -> error("supported element: ${node::class}")
         }
     scope.unsupported(name, node.id, "is not supported; element dropped")

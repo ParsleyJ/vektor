@@ -1,11 +1,7 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.internal.domain.CURRENT_COLOR_KEYWORD
-import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
-import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.Style
@@ -46,10 +42,10 @@ import com.parsleyj.vektor.core.style.internal.domain.visibilityProp
 private val MARKER_PROPS = setOf(markerStartProp, markerMidProp, markerEndProp)
 
 /**
- * Presentation properties the writer leaves out and reports (ADR-0027 §2 and amendment): the markers and
- * `filter` need an element it does not write, and `clip` is a shape, like the basic shapes of `clip-path`.
+ * Presentation properties the writer leaves out and reports (ADR-0027 §2 and amendments): the markers need an
+ * element it does not write, and `clip` is a shape, like the basic shapes of `clip-path`.
  */
-private val LOST_PROPERTIES = MARKER_PROPS + clipProp + filterProp
+private val LOST_PROPERTIES = MARKER_PROPS + clipProp
 
 /**
  * The presentation attributes for [style], in `Style` constructor order
@@ -77,6 +73,7 @@ internal fun styleAttributes(
         strokeAndFill(style, report)
         attr(clipPathProp.cssName, style.clipPath?.let { clipPath(it, report) })
         attr(clipRuleProp.cssName, style.clipRule?.name?.lowercase())
+        attr(filterProp.cssName, style.filter?.let { filter(it, report) })
         attr(maskProp.cssName, style.mask?.let { mask(it, report) })
         attr(maskTypeProp.cssName, style.maskType?.name?.let(::keyword))
         fontAndDecoration(style)
@@ -90,25 +87,8 @@ internal fun styleAttributes(
 }
 
 private const val MARKER_NOTE = " (its <marker> is not written)"
-private const val CSS_URL_FUNCTION: String = "url"
 private const val CONTEXT_FILL_KEYWORD: String = "context-fill"
 private const val CONTEXT_STROKE_KEYWORD: String = "context-stroke"
-
-/**
- * `url(#id)`, or null (reported) when [id] holds `)` or whitespace, which the
- * unquoted form cannot carry (ADR-0027 §2).
- */
-private fun url(
-    id: String,
-    property: String,
-    report: (String) -> Unit,
-): String? {
-    if (id.none { it == ')' || it.isWhitespace() }) {
-        return "$CSS_URL_FUNCTION($FRAGMENT_PREFIX$id)"
-    }
-    report("drops '$property': its url() target id '${id.issueValue()}' holds ')' or whitespace")
-    return null
-}
 
 private fun MutableList<XmlAttribute>.strokeAndFill(
     style: Style,
@@ -178,30 +158,6 @@ private fun shapeRendering(s: ShapeRendering): String =
     when (s) {
         ShapeRendering.GeometricPrecision -> "geometricPrecision"
         ShapeRendering.CrispEdges -> "crispEdges"
-    }
-
-private fun clipPath(
-    c: ClipPathValue,
-    report: (String) -> Unit,
-): String? =
-    when (c) {
-        is ClipPathValue.Ref -> {
-            url(c.id, clipPathProp.cssName, report)
-        }
-
-        is ClipPathValue.Shape -> {
-            report("drops unsupported property 'clip-path' (basic shape)")
-            null
-        }
-    }
-
-private fun mask(
-    m: MaskValue,
-    report: (String) -> Unit,
-): String? =
-    when (m) {
-        is MaskValue.Ref -> url(m.id, maskProp.cssName, report)
-        is MaskValue.None -> NONE_KEYWORD
     }
 
 private fun paint(

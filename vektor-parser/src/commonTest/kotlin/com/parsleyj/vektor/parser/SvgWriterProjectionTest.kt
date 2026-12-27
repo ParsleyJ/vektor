@@ -152,7 +152,7 @@ private val STYLES =
 
 private val ORIGINS = listOf("1 2", "center", "33% -7px", "right", "2em 1ex", "3mm 110%")
 
-/** Builds documents that mix groups, nested viewports, text, clips, masks and, with [hasUse], `<use>` of any of them. */
+/** Builds documents that mix groups, nested viewports, text, clips, masks, filters and, with [hasUse], `<use>` of any of them. */
 private class RandomSvg(
     private val random: Random,
     private val hasUse: Boolean,
@@ -168,6 +168,7 @@ private class RandomSvg(
                 </linearGradient>
                 <pattern id="pattern" width="7" height="30%" patternTransform="${transform()}">${tree(1)}</pattern>
                 <clipPath id="clip"><circle r="9"/></clipPath>
+                <filter id="filter" x="1" width="50%" filterUnits="userSpaceOnUse"><feFlood width="40%" flood-color="${color()}"/></filter>
                 <mask id="mask" ${style()}>${tree(1)}</mask>
                 <symbol id="symbol" viewBox="0 0 9 9" ${style()}>${tree(1)}</symbol>
             </defs>
@@ -251,6 +252,7 @@ private class RandomSvg(
             0 -> "clip-path=\"url(#clip)\""
             1 -> "mask=\"url(#mask)\""
             2 -> "opacity=\"0.5\""
+            3 -> "filter=\"url(#filter)\""
             else -> ""
         }
 
