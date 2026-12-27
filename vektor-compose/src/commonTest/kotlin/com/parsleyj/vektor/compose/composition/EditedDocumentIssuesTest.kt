@@ -9,8 +9,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.compose.rememberSvgPainter
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -48,6 +50,24 @@ internal class EditedDocumentIssuesTest {
         runComposeUiTest {
             assertEquals(listOf(LOST_WARNING, LOST_WARNING), messagesOver(listOf(parse(LOST), parse(LOST))))
         }
+
+    @Test
+    fun `a font that is not found is given once while the document is edited`() =
+        runComposeUiTest {
+            val document = parse("""<text y="20" font-family="Nowhere">a</text>""")
+            val moved = listOf(10f, 20f).runningFold(document) { last, x -> last.set("box", SvgRect.X, x) }
+            val versions = moved + parse("""<text y="20" font-family="Nowhere">b</text>""")
+            val issues = mutableListOf<SvgIssue>()
+            var shown by mutableStateOf(versions.first())
+            setContent {
+                Vektor(shown, Modifier.size(100.dp), fontResolver = NO_FONTS, onIssue = { issues += it })
+                rememberSvgPainter(shown, fontResolver = NO_FONTS, onIssue = { issues += it })
+            }
+            showAll(versions) { shown = it }
+
+            // Each of the two gives it for the first document and for the other one.
+            assertEquals(4, issues.count { "Nowhere" in it.message })
+        }
 }
 
 /** The issues that one `Vektor` gives while it shows [versions] one after the other. */
@@ -56,18 +76,27 @@ private fun ComposeUiTest.messagesOver(versions: List<SvgDocument>): List<String
     val issues = mutableListOf<SvgIssue>()
     var document by mutableStateOf(versions.first())
     setContent { Vektor(document, Modifier.size(100.dp), onIssue = { issues += it }) }
-    waitForIdle()
-    for (version in versions.drop(1)) {
-        document = version
+    showAll(versions) { document = it }
+    return issues.map { it.message }
+}
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.showAll(
+    versions: List<SvgDocument>,
+    show: (SvgDocument) -> Unit,
+) {
+    for (version in versions) {
+        show(version)
         waitForIdle()
     }
-    return issues.map { it.message }
 }
 
 private suspend fun parse(body: String): SvgDocument =
     VektorParser
         .parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect id="box" width="9" height="9"/>$body</svg>""")
         .doc
+
+private val NO_FONTS = FontResolver { _, _, _ -> null }
 
 private const val LOST = """<rect id="lost" width="9" height="9" fill="url(#none)"/>"""
 private const val LOST_WARNING = "unresolved paint reference url(#none); painting nothing"

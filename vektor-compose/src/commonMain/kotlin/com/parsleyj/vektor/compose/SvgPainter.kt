@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -17,9 +16,9 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
 import com.parsleyj.vektor.compose.internal.inbound.PreparedDocument
+import com.parsleyj.vektor.compose.internal.inbound.ReportUnresolvedFonts
 import com.parsleyj.vektor.compose.internal.inbound.composeContentFit
 import com.parsleyj.vektor.compose.internal.inbound.intrinsicSizeOf
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
@@ -28,7 +27,6 @@ import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.render.reportUnresolvedFonts
 
 /**
  * Compose [Painter] adapter that draws a prepared [SvgDocument] through
@@ -137,11 +135,7 @@ public fun rememberSvgPainter(
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
     val preparation = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
     if (fontResolver != null) {
-        LaunchedEffect(document, fontResolver, maxCreatedElements) {
-            // The source already on screen, whose projection is in the memo.
-            val tree = VektorRasterizer.prepareSvgUnloaded(preparation.value.source, maxCreatedElements).tree
-            reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
-        }
+        ReportUnresolvedFonts(document, preparation, fontResolver, maxCreatedElements, liveOnIssue)
     }
     val textMeasurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current

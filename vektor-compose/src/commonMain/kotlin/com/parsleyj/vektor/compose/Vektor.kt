@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
 import com.parsleyj.vektor.compose.internal.domain.viewZoom
 import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
@@ -37,6 +36,7 @@ import com.parsleyj.vektor.compose.internal.inbound.LinkOverlayBox
 import com.parsleyj.vektor.compose.internal.inbound.LocalIsDocumentCurrent
 import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
 import com.parsleyj.vektor.compose.internal.inbound.NANOS_PER_MILLI
+import com.parsleyj.vektor.compose.internal.inbound.ReportUnresolvedFonts
 import com.parsleyj.vektor.compose.internal.inbound.SlotBox
 import com.parsleyj.vektor.compose.internal.inbound.SlotEntry
 import com.parsleyj.vektor.compose.internal.inbound.SlotHost
@@ -65,7 +65,6 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
-import com.parsleyj.vektor.render.reportUnresolvedFonts
 
 /**
  * Compose entry point — draw [document] into a [Canvas].
@@ -244,15 +243,12 @@ public fun Vektor(
     // composition that brings the document, without the pictures that are still loading, and
     // replaced when their load ends. Keyed on what it depends on and nothing else, so a resize
     // never re-projects.
-    val preparation by producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
+    val preparationState = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
+    val preparation by preparationState
     val prepared = preparation.prepared
     val viewBox = prepared.viewBox
     if (fontResolver != null) {
-        LaunchedEffect(document, fontResolver, maxCreatedElements) {
-            // The source already on screen, whose projection is in the memo.
-            val tree = VektorRasterizer.prepareSvgUnloaded(preparation.source, maxCreatedElements).tree
-            reportUnresolvedFonts(tree, fontResolver, liveOnIssue)
-        }
+        ReportUnresolvedFonts(document, preparationState, fontResolver, maxCreatedElements, liveOnIssue)
     }
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
