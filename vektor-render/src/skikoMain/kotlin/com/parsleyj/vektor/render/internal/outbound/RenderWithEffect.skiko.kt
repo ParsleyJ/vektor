@@ -154,6 +154,12 @@ private fun drawFlood(
     skCanvas.drawRect(floodRect, floodPaint)
 }
 
+/** Whether [node] computes in linearRGB: it does nothing when it is disabled, and then stays out of the conversions. */
+private fun worksInLinearRgb(
+    node: FilterNodeSpec,
+    effect: FilterGraphSpec,
+): Boolean = (node.linearRgb ?: effect.linearRgb) && !isDisabledPassThrough(node.op)
+
 /**
  * [effect] as one filter, or `null` when it changes nothing. A function of its own, so that what it needs
  * is off the stack while the children are drawn: groups with filters may be nested deeply.
@@ -189,9 +195,9 @@ private fun composedFilter(
         // pass-through per SVG semantics: it must not pay the LUT round-trip
         // (and a whole-graph pass-through must stay null so the element
         // draws unfiltered, exactly as before).
-        val disabled = isDisabledPassThrough(node.op)
-        val mixes = effect.linearRgb && !disabled && opMixesColor(node.op)
-        val generates = effect.linearRgb && !disabled && opGeneratesWorkingSpace(node.op)
+        val isLinear = worksInLinearRgb(node, effect)
+        val mixes = isLinear && opMixesColor(node.op)
+        val generates = isLinear && opGeneratesWorkingSpace(node.op)
         val rawInputs = node.inputs.map { lowerInput(it, memo) }
         val inputFilters =
             if (mixes) {
@@ -199,10 +205,16 @@ private fun composedFilter(
             } else {
                 rawInputs
             }
+        val op =
+            if (isLinear) {
+                withLinearColor(node.op)
+            } else {
+                node.op
+            }
         val region = effect.region ?: bounds
         val lowered =
             skiaImageFilterFor(
-                node.op,
+                op,
                 inputFilters,
                 node.subregion,
                 tileSource(node, nodes, region),

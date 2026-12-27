@@ -78,6 +78,16 @@ internal class StyleAttributeReader(
     private val attribute: (name: String) -> String?,
     private val warn: (message: String) -> Unit,
 ) {
+    private val filterColorSpace =
+        StyleDeclHandler(FILTER_COLOR_SPACE_PROPERTY) { value, _ ->
+            when (value.trim().lowercase()) {
+                SRGB_KEYWORD -> DeclaredValue.StyleChange { it.copy(colorInterpolationLinear = false) }
+                LINEAR_RGB_KEYWORD, AUTO_KEYWORD -> DeclaredValue.StyleChange { it.copy(colorInterpolationLinear = true) }
+                INHERIT_KEYWORD -> DeclaredValue.StyleChange { it.copy(colorInterpolationLinear = null) }
+                else -> DeclaredValue.Unreadable()
+            }
+        }
+
     /**
      * Every stylable presentation property, described ONCE for both the
      * presentation-attribute and the `style=""` surfaces — the single
@@ -104,6 +114,7 @@ internal class StyleAttributeReader(
             clipPathProp("clip-path") { s, v -> s.copy(clipPath = v) },
             styleProp("clip", { s, v -> s.copy(clip = v) }, ::parseSvgClip),
             filterProp("filter") { s, v -> s.copy(filter = v) },
+            filterColorSpace,
             // mask / mask-type: normal presentation attributes (NOT
             // cssOnly). mask is a url(#id)/none reference (dedicated maskProp);
             // mask-type cascades onto the <mask> element via parseSvgMaskType.
@@ -203,6 +214,17 @@ internal class StyleAttributeReader(
         return folder.result().style
     }
 
+    /** Read this property alone for `<filter>` and primitive elements, which have no [Style] field. */
+    internal fun readFilterColorSpace(declarations: List<StyleDeclaration>): Boolean? {
+        val authored = attribute(FILTER_COLOR_SPACE_PROPERTY)
+        val relevant = declarations.filter { it.property == FILTER_COLOR_SPACE_PROPERTY }
+        if (authored == null && relevant.isEmpty()) {
+            return null
+        }
+        val presentation = authored?.let { readPresentationProperty(Style(), filterColorSpace, it, FontSizes()) } ?: Style()
+        return readInlineOnto(presentation, relevant, tag = null).colorInterpolationLinear
+    }
+
     /**
      * Read only the presentation-attribute surface of the current element
      * into a [Style] — no `style=""` folding. The two style surfaces are
@@ -219,15 +241,7 @@ internal class StyleAttributeReader(
                 continue
             }
             val raw = attribute(handler.cssName) ?: continue
-            when (val value = handler.read(raw, sizes)) {
-                is DeclaredValue.StyleChange -> {
-                    style = value.applyTo(style)
-                }
-
-                is DeclaredValue.Unreadable -> {
-                    warn("could not parse ${handler.cssName}=\"${raw.issueValue()}\"; treating as unset${value.reason}")
-                }
-            }
+            style = readPresentationProperty(style, handler, raw, sizes)
         }
         return style
     }
@@ -254,6 +268,23 @@ internal class StyleAttributeReader(
         value: String,
         sizes: FontSizes,
     ): DeclaredValue = lookupStyleHandler(property)?.read?.invoke(value, sizes) ?: readNodeLevelValue(property, value, sizes)
+
+    private fun readPresentationProperty(
+        style: Style,
+        handler: StyleDeclHandler,
+        raw: String,
+        sizes: FontSizes,
+    ): Style =
+        when (val value = handler.read(raw, sizes)) {
+            is DeclaredValue.StyleChange -> {
+                value.applyTo(style)
+            }
+
+            is DeclaredValue.Unreadable -> {
+                warn("could not parse ${handler.cssName}=\"${raw.issueValue()}\"; treating as unset${value.reason}")
+                style
+            }
+        }
 
     /**
      * Reads the values of a single presentation property, whose lengths can
@@ -541,6 +572,9 @@ private fun <T> changeWith(
 
 /** The keywords besides `inherit` that CSS has for every property. */
 private const val RESET_KEYWORD_NAMES = "initial unset revert revert-layer"
+private const val FILTER_COLOR_SPACE_PROPERTY = "color-interpolation-filters"
+private const val SRGB_KEYWORD = "srgb"
+private const val LINEAR_RGB_KEYWORD = "linearrgb"
 private val RESET_KEYWORDS = RESET_KEYWORD_NAMES.split(' ')
 
 /**

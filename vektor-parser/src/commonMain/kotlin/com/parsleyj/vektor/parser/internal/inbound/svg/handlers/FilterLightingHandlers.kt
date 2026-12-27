@@ -28,14 +28,15 @@ internal fun parseFeLighting(
     filterColor: Color?,
     diffuse: Boolean,
 ): FilterPrimitive {
-    val io = filterIoAttrs(ctx)
+    val declarations = ctx.readDeclarations()
+    val io = filterIoAttrs(ctx, declarations)
     val subregion = filterSubregionAttrs(ctx)
     val surfaceScale = ctx.readAttr("surfaceScale", ::parseSvgFloat) ?: 1f
     val diffuseConstant = ctx.readAttr("diffuseConstant", ::parseSvgFloat) ?: 1f
     val specularConstant = ctx.readAttr("specularConstant", ::parseSvgFloat) ?: 1f
     val specularExponent = ctx.readAttr("specularExponent", ::parseSvgFloat) ?: 1f
     val lightingColor =
-        readColorOrOwn(ctx, LIGHTING_COLOR_PROPERTY, ctx.readDeclarations(), filterColor)
+        readColorOrOwn(ctx, LIGHTING_COLOR_PROPERTY, declarations, filterColor)
             ?: Color.Resolved(1f, 1f, 1f, 1f)
     val selfClose = ctx.pull.selfClose
     val light =
@@ -60,6 +61,7 @@ internal fun parseFeLighting(
             subregion = subregion,
             input = io.input,
             result = io.result,
+            colorInterpolationLinear = io.colorInterpolationLinear,
         )
     } else {
         FilterPrimitive.SpecularLighting(
@@ -71,6 +73,7 @@ internal fun parseFeLighting(
             subregion = subregion,
             input = io.input,
             result = io.result,
+            colorInterpolationLinear = io.colorInterpolationLinear,
         )
     }
 }

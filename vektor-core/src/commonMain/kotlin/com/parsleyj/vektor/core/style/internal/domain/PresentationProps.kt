@@ -39,7 +39,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * One per-property descriptor row of the presentation-property table
- * (`Style` has 52 fields; see [presentationProps]).
+ * (see [presentationProps] for the full list).
  *
  * A row carries everything the shared cascade/`INITIAL`/`<use>`-fold
  * loops need to treat a `Style` field generically: its CSS name, a
@@ -508,6 +508,16 @@ internal val shapeRenderingProp: StyleProp<ShapeRendering, ShapeRendering> =
         writeInto = { acc, v -> acc.shapeRendering = v },
     )
 
+internal val filterColorInterpolationProp: StyleProp<Boolean, Boolean> =
+    StyleProp(
+        cssName = "color-interpolation-filters",
+        inherited = true,
+        seededInInitial = false,
+        resolvedDefault = true,
+        get = { it.colorInterpolationLinear },
+        writeInto = { acc, v -> acc.colorInterpolationLinear = v },
+    )
+
 internal val transformOriginProp: StyleProp<TransformOrigin, Nothing?> =
     StyleProp(
         cssName = "transform-origin",
@@ -675,6 +685,7 @@ internal val presentationProps: List<StyleProp<*, *>> =
         viewportFillProp,
         viewportFillOpacityProp,
         colorInterpolationProp,
+        filterColorInterpolationProp,
     )
 
 /**
@@ -683,7 +694,7 @@ internal val presentationProps: List<StyleProp<*, *>> =
  *
  * This is the O(1)-allocation vehicle for the table-driven cascade merge
  * and the `<use>` fold: each loop mutates one accumulator and calls
- * [toStyle] once, instead of chaining 52 `copy()` calls. It is a class
+ * [toStyle] once, instead of chaining a `copy()` call per field. It is a class
  * (not a local function) so its per-iteration mutable state lives on an
  * instance, per the no-local-functions house rule.
  *
@@ -745,6 +756,7 @@ internal class StyleAccumulator {
     internal var viewportFill: Paint? = null
     internal var viewportFillOpacity: Float? = null
     internal var colorInterpolation: ColorInterpolation? = null
+    internal var colorInterpolationLinear: Boolean? = null
 
     /** Materialises the accumulated fields into a single [Style]. */
     internal fun toStyle(): Style =
@@ -801,5 +813,6 @@ internal class StyleAccumulator {
             viewportFill = viewportFill,
             viewportFillOpacity = viewportFillOpacity,
             colorInterpolation = colorInterpolation,
+            colorInterpolationLinear = colorInterpolationLinear,
         )
 }

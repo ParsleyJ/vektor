@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 /** One of each filter primitive, with every attribute away from its default. */
 private const val PRIMITIVES: String =
     """<feFlood x="10%" y="1" width="2mm" height="50%" flood-color="red" flood-opacity="0.5" result="a"/>""" +
-        """<feGaussianBlur in="a" stdDeviation="3" result="b"/>""" +
+        """<feGaussianBlur in="a" stdDeviation="3" color-interpolation-filters="sRGB" result="b"/>""" +
         """<feDropShadow in="b" dx="1" dy="-1" stdDeviation="4" flood-color="#010203" flood-opacity="0.25"/>""" +
         """<feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0.5 0.1"/>""" +
         """<feColorMatrix type="saturate" values="0.5"/><feColorMatrix type="hueRotate" values="40"/>""" +
@@ -34,7 +34,8 @@ private const val PRIMITIVES: String =
         """<feConvolveMatrix order="2 1" kernelMatrix="1 -1" divisor="3" bias="0.5" targetX="0" targetY="0" edgeMode="wrap" """ +
         """preserveAlpha="true"/><feBlend mode="color-dodge" in="a" in2="b"/>""" +
         """<feComposite operator="arithmetic" k1="1" k2="2" k3="3" k4="4" in2="SourceAlpha"/>""" +
-        """<feMerge><feMergeNode in="a"/><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>""" +
+        """<feMerge color-interpolation-filters="linearRGB">""" +
+        """<feMergeNode in="a"/><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>""" +
         """<feDisplacementMap in2="a" scale="5" xChannelSelector="R" yChannelSelector="B"/><feTile in="a"/>""" +
         """<feDiffuseLighting surfaceScale="2" diffuseConstant="3" lighting-color="lime">""" +
         """<feDistantLight azimuth="30" elevation="40"/></feDiffuseLighting>""" +

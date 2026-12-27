@@ -147,6 +147,12 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- The colour of `feDropShadow`, `feDiffuseLighting` and `feSpecularLighting` is drawn as the
+  file gives it on desktop, iOS and web. Before, middle tones came out much too light in a
+  filter that works in linearRGB, the default: `#808080` was drawn as `#bcbcbc`.
+- `color-interpolation-filters` now works on each filter primitive and on the elements around
+  a `<filter>`, also in a `style` attribute or a style sheet. Before, only the attribute on
+  `<filter>` itself was read. This holds for desktop, iOS and web; Android still ignores it.
 - The bitmap of a pattern tile and of an `feImage` that shows an element is given back right
   after the draw on desktop, iOS and web. Before, it stayed until the garbage collector ran,
   which doesn't see this memory: an animation could add several megabytes per frame.

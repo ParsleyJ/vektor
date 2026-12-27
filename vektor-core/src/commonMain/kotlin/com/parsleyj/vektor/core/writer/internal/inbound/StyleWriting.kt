@@ -15,6 +15,7 @@ import com.parsleyj.vektor.core.style.internal.domain.displayProp
 import com.parsleyj.vektor.core.style.internal.domain.fillOpacityProp
 import com.parsleyj.vektor.core.style.internal.domain.fillProp
 import com.parsleyj.vektor.core.style.internal.domain.fillRuleProp
+import com.parsleyj.vektor.core.style.internal.domain.filterColorInterpolationProp
 import com.parsleyj.vektor.core.style.internal.domain.filterProp
 import com.parsleyj.vektor.core.style.internal.domain.imageRenderingProp
 import com.parsleyj.vektor.core.style.internal.domain.markerEndProp
@@ -111,6 +112,7 @@ private fun MutableList<XmlAttribute>.visibilityAndRendering(
     attr(markerMidProp.cssName, style.markerMid?.let { url(it, markerMidProp.cssName, report) })
     attr(markerEndProp.cssName, style.markerEnd?.let { url(it, markerEndProp.cssName, report) })
     attr(colorInterpolationProp.cssName, style.colorInterpolation?.let(::colorInterpolation))
+    filterColorSpace(style.colorInterpolationLinear)
     attr(imageRenderingProp.cssName, style.imageRendering?.name?.lowercase())
     attr(shapeRenderingProp.cssName, style.shapeRendering?.let(::shapeRendering))
     attr(overflowProp.cssName, style.overflow?.name?.lowercase())
@@ -138,6 +140,17 @@ private fun paintOrder(
         return null
     }
     return slots.joinToString(" ") { keyword(it.name) }
+}
+
+/** `color-interpolation-filters`, where the element sets it. */
+internal fun MutableList<XmlAttribute>.filterColorSpace(isLinear: Boolean?) {
+    val space =
+        when (isLinear) {
+            true -> ColorInterpolation.LINEAR_RGB
+            false -> ColorInterpolation.SRGB
+            null -> null
+        }
+    attr(filterColorInterpolationProp.cssName, space?.let(::colorInterpolation))
 }
 
 internal fun colorInterpolation(c: ColorInterpolation): String =

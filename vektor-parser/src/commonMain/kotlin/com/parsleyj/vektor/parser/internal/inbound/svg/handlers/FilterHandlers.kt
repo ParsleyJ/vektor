@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
@@ -39,10 +40,9 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
             "objectBoundingBox" -> FilterUnits.OBJECT_BOUNDING_BOX
             else -> FilterUnits.USER_SPACE_ON_USE
         }
-    // color-interpolation-filters: only an explicit sRGB
-    // opts out of the linearRGB SVG default (`auto` = linearRGB).
-    val colorInterpolationLinear = ctx.pull.attribute("color-interpolation-filters")?.trim() != SRGB_KEYWORD
-    val color = ctx.readColor(COLOR_PROPERTY, ctx.readDeclarations())
+    val declarations = ctx.readDeclarations()
+    val colorInterpolationLinear = ctx.styleReader.readFilterColorSpace(declarations)
+    val color = ctx.readColor(COLOR_PROPERTY, declarations)
     val primitives =
         if (ctx.pull.selfClose) {
             emptyList()
@@ -201,22 +201,25 @@ private fun appendFilterPrimitive(
 }
 
 /**
- * Read the graph-wiring attributes shared by every filter primitive:
- * `in` (the input reference) and `result` (the output name).
- * Blank values normalise to `null` (unset). Name→node resolution happens at
- * projection time; the parser carries the raw strings on the
- * [FilterPrimitive].
+ * Read the common primitive attributes. Blank `in` and `result` names are
+ * unset; projection resolves the raw names to graph nodes. The colour space
+ * stays unset when the primitive inherits it from the filter.
  */
-internal fun filterIoAttrs(ctx: ParseContext): FilterIoAttrs =
+internal fun filterIoAttrs(
+    ctx: ParseContext,
+    declarations: List<StyleDeclaration> = ctx.readDeclarations(),
+): FilterIoAttrs =
     FilterIoAttrs(
         input = nonBlankAttribute(ctx, "in"),
         result = nonBlankAttribute(ctx, "result"),
+        colorInterpolationLinear = ctx.styleReader.readFilterColorSpace(declarations),
     )
 
-/** Graph-wiring attributes of a filter primitive; `null` when unset or blank. */
+/** Common filter-primitive properties. */
 internal class FilterIoAttrs(
     internal val input: String?,
     internal val result: String?,
+    internal val colorInterpolationLinear: Boolean?,
 )
 
 private fun nonBlankAttribute(
@@ -243,7 +246,6 @@ internal fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
     return FilterSubregion(x = x, y = y, width = width, height = height)
 }
 
-private const val SRGB_KEYWORD = "sRGB"
 private const val FILTER_ELEMENT = "filter"
 
 /**

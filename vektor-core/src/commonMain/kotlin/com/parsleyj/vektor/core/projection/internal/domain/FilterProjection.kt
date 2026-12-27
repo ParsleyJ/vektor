@@ -88,6 +88,9 @@ internal fun projectFragment(
  * **Filter region:** a `<filter>` always has one ([resolveFilterRegion]), and
  * the renderer draws nothing of its result outside. The CSS filter functions
  * have none: [outsetBounds] makes room for what they draw.
+ *
+ * **Colour space:** each primitive can have its own; the others use that of the
+ * `<filter>`. CSS filter functions stay in sRGB.
  */
 internal object FilterProjection {
     /**
@@ -175,6 +178,7 @@ internal object FilterProjection {
                     // CSS filter functions are defined in sRGB (Filter Effects
                     // L1 §2): color-interpolation-filters does not apply.
                     linearRgb = false,
+                    allowColorSpaceOverrides = false,
                 )
             }
         }

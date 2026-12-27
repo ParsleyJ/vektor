@@ -15,6 +15,7 @@ import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.INHERIT_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgGradientUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPatternContentUnits
@@ -23,6 +24,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgSpreadMe
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.clearsProperty
 import com.parsleyj.vektor.parser.internal.inbound.svg.finishTile
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
@@ -276,7 +278,7 @@ private fun unsetStop(
     declarations: List<StyleDeclaration>,
     inherited: SvgStop,
 ): SvgStop =
-    if (ctx.inherits(name, declarations)) {
+    if (inherits(ctx, name, declarations)) {
         inherited
     } else {
         INITIAL_STOP
@@ -307,4 +309,14 @@ internal fun parseSolidColor(
         solidColor = color ?: OPAQUE_BLACK,
         solidOpacity = opacity ?: 1f,
     )
+}
+
+/** Whether the property [name], for which [ctx] read no value, is set to `inherit`. */
+private fun inherits(
+    ctx: ParseContext,
+    name: String,
+    declarations: List<StyleDeclaration>,
+): Boolean {
+    val keyword = declarations.lastOrNull { it.property == name && clearsProperty(it.value) }?.value ?: ctx.pull.attribute(name)
+    return keyword?.trim().equals(INHERIT_KEYWORD, ignoreCase = true)
 }

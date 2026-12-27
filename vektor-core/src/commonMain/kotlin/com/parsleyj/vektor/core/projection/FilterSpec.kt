@@ -28,10 +28,8 @@ import kotlinx.collections.immutable.ImmutableList
  * the filter's output. Renderers lower the list front-to-back, memoizing each
  * node's platform filter, and composite the last node's output.
  *
- * **Colour space:** the graph is evaluated in encoded sRGB — the
- * `color-interpolation-filters` linearRGB default is a documented known
- * limitation (see [RenderEffectSpec]); the flip is staged separately so graph
- * regressions and colour-space regressions stay attributable (ADR-0018).
+ * A node can override the graph's working colour space. Inputs and outputs
+ * between nodes are sRGB; Skiko converts at each node that needs linearRGB.
  */
 public data class FilterGraphSpec(
     /** The lowered primitives in document order; never empty; last = output. */
@@ -44,11 +42,9 @@ public data class FilterGraphSpec(
      */
     val region: Rect? = null,
     /**
-     * `true` when the graph evaluates in the linearRGB working space (the
-     * `color-interpolation-filters` SVG default): renderers
-     * bracket colour-mixing nodes with sRGB↔linear transfer LUTs. `false`
-     * for authored `sRGB` filters and CSS filter functions (which the spec
-     * defines in sRGB).
+     * Working space for nodes without an override. SVG projection uses the
+     * filter definition's `color-interpolation-filters` (initial: linearRGB).
+     * CSS filter functions and default hand-built graphs use sRGB.
      */
     val linearRgb: Boolean = false,
 ) {
@@ -83,6 +79,8 @@ public data class FilterNodeSpec(
      * components fall back to the filter-region edges at resolution time.
      */
     val subregion: Rect? = null,
+    /** `true` for linearRGB, `false` for sRGB, or `null` to use [FilterGraphSpec.linearRgb]. */
+    val linearRgb: Boolean? = null,
 )
 
 /**
@@ -125,9 +123,9 @@ public sealed interface FilterInputSpec {
  *   Info issue.
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
- * - Android computes every primitive in sRGB, whatever
- *   `color-interpolation-filters` says. Skia computes in linearRGB unless the
- *   filter asks for sRGB (ADR-0018).
+ * - Skiko honours each node's `color-interpolation-filters` using 8-bit
+ *   transfer tables (ADR-0018). Android computes every primitive in sRGB,
+ *   whatever the file says.
  * - Element `opacity` on a filtered element multiplies the FILTERED RESULT
  *   (SVG rendering model: filter, then clip/mask/group opacity), never the
  *   filter's input — so a `feFuncA` transfer reads the element's intrinsic

@@ -43,6 +43,20 @@ primitive is silently skipped and the element draws *unfiltered*.
 Primitives outside this list are dropped at **parse** time with an Info issue —
 they never reach either backend.
 
+## Working colour space
+
+Skiko honours `color-interpolation-filters` on the filter and on individual
+primitives. Set it with a presentation attribute, inline `style`, or a
+stylesheet rule. The property inherits from the filter's definition site
+(for example, through `<svg>`, `<g>` and `<defs>`). Use `sRGB` or `linearRGB`;
+`auto` and the initial value are `linearRGB`, and `inherit` uses the parent's
+value. Unrecognized values are reported and ignored. CSS filter functions
+always use sRGB.
+
+Skiko exchanges sRGB pixels between nodes and converts where a node needs
+linearRGB. This uses 8-bit transfer tables, so repeated conversions can round
+channel values.
+
 ## Whole-graph Android gaps
 
 Beyond the per-primitive rows, these properties of the graph itself degrade:

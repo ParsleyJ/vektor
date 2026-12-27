@@ -41,7 +41,7 @@ public sealed interface FilterValue {
      *
      * Each primitive takes the result of the one before it. They are applied in sRGB,
      * as Filter Effects 1 defines for these functions; `color-interpolation-filters`
-     * does not count here.
+     * and [FilterPrimitive.colorInterpolationLinear] do not count here.
      */
     public data class Inline(
         val primitives: ImmutableList<FilterPrimitive>,

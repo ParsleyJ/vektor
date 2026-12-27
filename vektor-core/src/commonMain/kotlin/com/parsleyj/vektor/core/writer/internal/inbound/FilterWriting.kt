@@ -6,7 +6,6 @@ import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
 
 private const val FILTER_ELEMENT: String = "filter"
-private const val SRGB_KEYWORD: String = "sRGB"
 
 internal fun filterElement(
     f: SvgFilter,
@@ -32,9 +31,7 @@ internal fun filterElement(
                 FilterUnits.USER_SPACE_ON_USE -> Unit
                 FilterUnits.OBJECT_BOUNDING_BOX -> attr("primitiveUnits", BOUNDING_BOX)
             }
-            if (!f.colorInterpolationLinear) {
-                attr("color-interpolation-filters", SRGB_KEYWORD)
-            }
+            filterColorSpace(f.colorInterpolationOverride)
         },
         null,
         f.primitives.map(::primitiveElement),
@@ -142,6 +139,7 @@ private fun element(
             attr("y", region?.y?.let(::length))
             attr("width", region?.width?.let(::length))
             attr("height", region?.height?.let(::length))
+            filterColorSpace(primitive.colorInterpolationLinear)
             attr("in", primitive.input)
             addAll(own)
             attr("result", primitive.result)

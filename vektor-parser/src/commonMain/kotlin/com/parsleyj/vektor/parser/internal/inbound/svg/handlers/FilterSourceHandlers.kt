@@ -39,7 +39,7 @@ internal fun parseFeDropShadow(
     val declarations = ctx.readDeclarations()
     val floodColor = readColorOrOwn(ctx, FLOOD_COLOR_PROPERTY, declarations, filterColor) ?: OPAQUE_BLACK
     val floodOpacity = ctx.readOpacity(FLOOD_OPACITY_PROPERTY, declarations) ?: 1f
-    val io = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx, declarations)
     val subregion = filterSubregionAttrs(ctx)
     return FilterPrimitive.DropShadow(
         dx = dx,
@@ -50,6 +50,7 @@ internal fun parseFeDropShadow(
         subregion = subregion,
         input = io.input,
         result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
     )
 }
 
@@ -69,9 +70,9 @@ internal fun parseFeFlood(
     ctx: ParseContext,
     filterColor: Color?,
 ): FilterPrimitive.Flood {
-    val io = filterIoAttrs(ctx)
-    val subregion = filterSubregionAttrs(ctx)
     val declarations = ctx.readDeclarations()
+    val io = filterIoAttrs(ctx, declarations)
+    val subregion = filterSubregionAttrs(ctx)
     val floodColor = readColorOrOwn(ctx, FLOOD_COLOR_PROPERTY, declarations, filterColor) ?: OPAQUE_BLACK
     val floodOpacity = ctx.readOpacity(FLOOD_OPACITY_PROPERTY, declarations) ?: 1f
     return FilterPrimitive.Flood(
@@ -80,6 +81,7 @@ internal fun parseFeFlood(
         subregion = subregion,
         input = io.input,
         result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
     )
 }
 
@@ -108,6 +110,7 @@ internal fun parseFeTurbulence(ctx: ParseContext): FilterPrimitive.Turbulence {
         subregion = subregion,
         input = io.input,
         result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
     )
 }
 
@@ -139,5 +142,6 @@ internal fun parseFeImage(ctx: ParseContext): FilterPrimitive.Image {
         subregion = subregion,
         input = io.input,
         result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
     )
 }

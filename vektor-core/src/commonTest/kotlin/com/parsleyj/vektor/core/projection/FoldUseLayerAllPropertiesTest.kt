@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * AC1 — `<use>` fold preserves every one of [Style]'s 52 presentation
+ * AC1 — `<use>` fold preserves every one of [Style]'s presentation
  * properties.
  *
  * [Style.foldUseLayer] is the layer [com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses] folds a `<use>`
@@ -24,7 +24,7 @@ import kotlin.test.assertNotNull
  * that value silently discarded when folded onto an unset target.
  *
  * [use style folds onto a fully-unset target - every field survives] pins
- * the generic fold rule (`target.field ?: use.field`) across all 52 fields
+ * the generic fold rule (`target.field ?: use.field`) across all fields
  * at once via [PresentationPropertyFixtures].
  *
  * The remaining tests pin the four fields with BESPOKE fold semantics
@@ -91,9 +91,10 @@ class FoldUseLayerAllPropertiesTest {
                 "vectorEffect" to (result.vectorEffect == use.vectorEffect),
                 "viewportFill" to (result.viewportFill == use.viewportFill),
                 "viewportFillOpacity" to (result.viewportFillOpacity == use.viewportFillOpacity),
+                "colorInterpolationLinear" to (result.colorInterpolationLinear == use.colorInterpolationLinear),
             )
 
-        assertEquals(52, checks.size, "sanity: this fixture must cover all 52 Style fields")
+        assertEquals(53, checks.size, "sanity: this fixture must cover all Style fields")
         val lost = checks.filterNot { it.second }.map { it.first }
         assertEquals(
             emptyList(),

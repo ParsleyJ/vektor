@@ -14,6 +14,9 @@ import kotlinx.collections.immutable.ImmutableList
  * [FilterPrimitive].
  */
 public sealed interface FilterPrimitive {
+    /** `true` for linearRGB, `false` for sRGB, or `null` to use the enclosing filter's space. */
+    public val colorInterpolationLinear: Boolean?
+
     /**
      * The primitive's `in` attribute verbatim: the name of the
      * input this primitive consumes — a well-known keyword (`SourceGraphic`,
@@ -55,6 +58,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -92,6 +96,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -126,6 +131,7 @@ public sealed interface FilterPrimitive {
         /** Carried for uniformity; a GENERATOR ignores its input per §15.14. */
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -151,6 +157,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -184,6 +191,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -214,6 +222,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -255,6 +264,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -269,9 +279,7 @@ public sealed interface FilterPrimitive {
      * kernel extent. See [com.parsleyj.vektor.core.projection.RenderEffectSpec.ConvolveMatrix]
      * for the renderer-facing contract and the outset rule.
      *
-     * Because the kernel can mix channel values arbitrarily, the sRGB-vs-linearRGB
-     * colour-space gap applies — see [com.parsleyj.vektor.core.projection.RenderEffectSpec]
-     * Known limitations (the same category as [ColorMatrix]).
+     * The kernel mixes values in the working colour space of this primitive.
      *
      * [inError] flags an in-error primitive per SVG §15.18 (e.g. `order ≤ 0`,
      * `kernelMatrix` length ≠ `orderX × orderY`, explicit `divisor=0`, or
@@ -331,6 +339,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -353,6 +362,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -377,6 +387,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -396,6 +407,7 @@ public sealed interface FilterPrimitive {
         /** Carried for uniformity; `feMerge` itself has no `in` attribute effect. */
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -420,6 +432,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -434,6 +447,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -459,6 +473,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -481,6 +496,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -505,6 +521,7 @@ public sealed interface FilterPrimitive {
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 
     /**
@@ -528,6 +545,7 @@ public sealed interface FilterPrimitive {
         /** Carried for uniformity; a GENERATOR ignores its input. */
         override val input: String? = null,
         override val result: String? = null,
+        override val colorInterpolationLinear: Boolean? = null,
     ) : FilterPrimitive
 }
 
@@ -767,11 +785,7 @@ public sealed interface TransferFunction {
  * re-usable (CSS filter-functions lower to these same variants
  * without touching SVG attribute parsing).
  *
- * **Gotcha:** `saturate` and `hueRotate` operate on sRGB channel values,
- * not the SVG-default linearRGB `color-interpolation-filters`. Colours
- * near channel-mixing boundaries will differ from a spec-compliant or
- * resvg reference (a known limitation; see [com.parsleyj.vektor.core.projection.RenderEffectSpec]
- * limitations note).
+ * The matrix operates on channels in the primitive's working colour space.
  */
 public sealed interface ColorMatrixType {
     /**

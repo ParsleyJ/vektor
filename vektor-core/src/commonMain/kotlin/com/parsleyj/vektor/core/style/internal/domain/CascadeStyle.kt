@@ -310,11 +310,15 @@ internal class InheritingCascadeStyle : CascadeStyle {
                 }
             }
 
-            // <filter> is not stylable, but the `currentColor` of its primitives
-            // resolves at the DEFINITION site, like that of gradient stops below.
+            // Both the working space and the primitives' currentColor resolve at the definition site.
             is SvgFilter -> {
-                rewriteCurrentColors(node.primitives, inherited.color, FilterPrimitive::withCurrentColor)
-                    ?.let { node.copy(primitives = it) } ?: node
+                val primitives = rewriteCurrentColors(node.primitives, inherited.color, FilterPrimitive::withCurrentColor)
+                val colorSpace = node.colorInterpolationOverride ?: inherited.colorInterpolationLinear
+                if (primitives == null && colorSpace == node.colorInterpolationOverride) {
+                    node
+                } else {
+                    node.copy(primitives = primitives ?: node.primitives, colorInterpolationOverride = colorSpace)
+                }
             }
 
             // A11y nodes are not stylable — pass through.
