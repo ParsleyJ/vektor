@@ -6,10 +6,13 @@ import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.FilterUnits
+import com.parsleyj.vektor.core.model.NestedSvgViewport
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -17,6 +20,7 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.viewportG
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -59,7 +63,7 @@ class ObjectBoundingBoxTest {
     }
 
     @Test
-    fun `a filter region in user space measures the viewport around the filter`() {
+    fun `a filter region in user space measures the viewport around the element`() {
         val filter =
             Build.filter(
                 id = "u",
@@ -73,6 +77,33 @@ class ObjectBoundingBoxTest {
         val tree = assertIs<Container>(VektorPipeline.renderTree(Build.document(root)).single())
 
         assertEquals(Rect(-40f, -30f, 200f, 360f), assertIs<Container>(tree.children.single()).effect.let(::assertNotNull).region)
+    }
+
+    @Test
+    fun `an edit of the viewport around the element moves its filter region through the cache`() {
+        val filter =
+            Build.filter(
+                id = "u",
+                primitives = BLUR,
+                filterUnits = FilterUnits.USER_SPACE_ON_USE,
+                width = Length(50f, LengthUnit.PERCENT),
+            )
+        val rect = Build.rect(20f, 20f, 100f, 50f, style = Style(filter = FilterValue.Ref("u")), id = "r")
+        val documents =
+            listOf(400f, 80f).map { width ->
+                val place = NestedSvgViewport(Size(50f, 40f), Rect(0f, 0f, width, 40f), PreserveAspectRatio.DEFAULT, sizeAuthored = true)
+                Build.document(
+                    Build.svg(
+                        viewBox = Rect(0f, 0f, 400f, 300f),
+                        children = persistentListOf(filter, Build.viewportG(persistentListOf(rect), place, id = "nested")),
+                    ),
+                )
+            }
+
+        val projection = projectEdit(ProjectionEdit(documents.first(), documents.last()))
+
+        assertEquals(200f, filterRegion(projection.before).width)
+        assertEquals(40f, filterRegion(projection.after).width)
     }
 
     @Test
@@ -145,3 +176,9 @@ private val BLUR: PersistentList<FilterPrimitive> = persistentListOf(FilterPrimi
 private val AROUND: Rect = Rect(10f, 15f, 1.2f * 100f, 1.2f * 50f)
 
 private val STROKED: Style = Style(stroke = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)), strokeWidth = 10f)
+
+/** The region of the first filter in [tree], a chain of groups. */
+private fun filterRegion(tree: List<Renderable>): Rect {
+    val group = assertIs<Container>(tree.single())
+    return group.effect?.region ?: filterRegion(group.children)
+}

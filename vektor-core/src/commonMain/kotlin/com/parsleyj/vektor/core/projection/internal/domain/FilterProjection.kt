@@ -135,7 +135,7 @@ internal object FilterProjection {
                     null
                 } else {
                     val viewport =
-                        doc.viewportAround(svgFilter.nodeId)?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: subjectBounds
+                        scope.viewport?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: subjectBounds
                     val region = resolveFilterRegion(svgFilter, subjectBounds, viewport)
                     buildGraph(
                         svgFilter.primitives,

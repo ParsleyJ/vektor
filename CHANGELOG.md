@@ -129,7 +129,8 @@ any artifact publishing happen separately.
 - Filters, masks and the clip path of a group measure the bounding box without strokes. For a
   straight line that box has no area, so a filter or mask in bounding box units hides the line,
   with a warning; `userSpaceOnUse` units show it.
-- Percentages of a filter region in `userSpaceOnUse` units measure the nearest `<svg>`.
+- Percentages of a filter region and of filter primitives in `userSpaceOnUse` units measure the nearest
+  `<svg>` or `<symbol>` around the filtered element, as in browsers. They measured the root.
 - With `primitiveUnits="objectBoundingBox"`, a point light or a spot light is measured from the
   corner of the bounding box, no longer from the origin of the drawing.
 - Every number that a filter primitive reads now gives a warning when it is unreadable.

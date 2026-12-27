@@ -116,6 +116,7 @@ private class DefsEpochAccumulator {
             is SvgLinearGradient,
             is SvgRadialGradient,
             is SvgSolidColor,
+            is SvgFilter,
             -> {
                 definitions = combineDefHashes(definitions, defHash(node))
             }
@@ -126,7 +127,6 @@ private class DefsEpochAccumulator {
             is SvgMask,
             is SvgMarker,
             is SvgPattern,
-            is SvgFilter,
             -> {
                 definitions = combineDefHashes(definitions, defHash(node))
                 viewports = VIEWPORTS_HASH_PRIME * viewports + viewport.hash
