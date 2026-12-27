@@ -101,7 +101,8 @@ internal object RenderTestSupport {
         )
     }
 
-    private fun pixelsOf(content: String): PixelMap {
+    /** The drawing of [content] in a 400x200 `<svg>`, over white. */
+    internal fun pixelsOf(content: String): PixelMap {
         val svg = """<svg xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 200">$content</svg>"""
         return rasterizeToPixels(runBlocking { VektorParser.parse(svg).doc }, IntSize(400, 200))
     }

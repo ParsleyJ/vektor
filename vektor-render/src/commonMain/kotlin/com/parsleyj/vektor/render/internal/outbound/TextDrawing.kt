@@ -1,252 +1,242 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.drawText
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.WritingMode
 import com.parsleyj.vektor.render.internal.domain.HALF_TURN_DEGREES
 import kotlin.math.PI
 import kotlin.math.floor
-import androidx.compose.ui.graphics.Color as ComposeColor
 
 /** Rotation that sets vertical text upright along its column, in degrees. */
 private const val VERTICAL_TEXT_ANGLE: Float = 90f
 
-/** Overline thickness is the ascent divided by this, so it scales with the font size. */
-private const val OVERLINE_THICKNESS_DIVISOR: Float = 12f
+private const val DEGREES_PER_RADIAN: Float = HALF_TURN_DEGREES / PI.toFloat()
 
-/** Overline offset above the baseline, as a fraction of the ascent. */
-private const val OVERLINE_OFFSET_FACTOR: Float = 0.3f
+/** Thickness of the lines of a `text-decoration`, as a fraction of the font size. */
+private const val DECORATION_THICKNESS: Float = 0.05f
+
+/** Distance from the baseline down to the middle of an underline, as a fraction of the font size. */
+private const val UNDERLINE_DEPTH: Float = 0.1f
+
+/** Distance from the baseline up to the middle of a line through the text, as a fraction of the ascent. */
+private const val LINE_THROUGH_HEIGHT: Float = 0.3f
 
 // Text DRAWING: the draw-side consumers of the pure layout
 // pass — extracted from ComposeCanvasRenderer so shape/compositing code and
 // text code live apart. Layout stays pure ([layoutText], [layoutVerticalText],
 // [placeRunsOnPaths]); this file only turns placed runs/glyphs into
-// drawText calls.
+// drawText calls and decoration lines.
 
 /**
- * Draw a [TextLike] through [lineMeasurer] (no measurer → nothing
+ * Draw a [TextLike] through the line measurer of [session] (no measurer → nothing
  * drawn; the caller surfaced the issue). Draw-ONLY: the pen model,
- * anchor chunking and baseline are resolved by the pure [layoutText],
- * which this consumes.
+ * anchor chunking and baseline are resolved by the pure [layoutText]
+ * and [layoutVerticalText], which this consumes; the paints, their order and the
+ * opacity by [LetterPainter].
  *
- * Element opacity multiplies into each run's fill alpha rather
- * than paying an offscreen layer (runs of one text element do not
- * meaningfully overlap) — the single place that fold lives. SVG's
- * `y` is the BASELINE, so each run is drawn with its baseline at the
- * placed `penY`; a `null` fill run is laid out but not painted (the
+ * SVG's `y` is the BASELINE, so each run is drawn with its baseline at the
+ * placed `penY`; a run without paint is laid out but not painted (the
  * skip is a draw concern).
  *
  * Called from [ComposeCanvasRenderer]'s node dispatch — the only
- * text-drawing entry point of the render walk.
+ * text-drawing entry point of the render walk. [replaceInk] paints
+ * over the whole text, where there is ink already.
  */
 internal fun drawTextNode(
     scope: DrawScope,
     node: TextLike,
-    lineMeasurer: LineMeasurer?,
-    fontResolver: FontResolver?,
-    paths: PathTranslator,
+    session: CanvasDrawSession,
+    replaceInk: DrawScope.(ResolvedPaint) -> Unit,
 ) {
-    val measurer = lineMeasurer ?: return
+    val measurer = session.lineMeasurer ?: return
     // Vertical writing modes take a dedicated per-glyph
-    // stacking path; the horizontal pen walk below is untouched.
-    if (node.writingMode != WritingMode.HORIZONTAL_TB) {
-        drawVerticalTextNode(scope, node, measurer, fontResolver, paths)
-        return
-    }
-    val layout = layoutText(node, measurer, fontResolver)
+    // stacking path; the horizontal pen walk is untouched.
+    val lines =
+        if (node.writingMode == WritingMode.HORIZONTAL_TB) {
+            horizontalLines(layoutText(node, measurer, session.fontResolver))
+        } else {
+            verticalLines(layoutVerticalText(node, measurer, session.fontResolver))
+        }
     scope.applyCtm(node.ctm) {
-        withClip(node.clip, paths) {
-            for (chunk in layout.chunks) {
-                for (placed in chunk.runs) {
-                    if (!placed.run.style.visible) {
-                        continue
-                    }
-                    val fill = placed.run.style.fill ?: continue
-                    val runColor = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
-                    if (placed.run.textPath != null) {
-                        drawPathGlyphs(placed.pathGlyphs, runColor)
-                    } else {
-                        val runStartX = placed.penX + chunk.anchorShift
-                        val pen = Offset(runStartX, placed.penY)
-                        // Per-character rotate spins the glyph about
-                        // its pen point (the baseline start), leaving the pen
-                        // advance untouched per SVG 1.1 §10.5; a spacingAndGlyphs
-                        // textLength scale squeezes/stretches the
-                        // glyph horizontally about the same pivot. Plain runs
-                        // take the fast path (no transform save/restore cost).
-                        val rotation = placed.run.rotate
-                        val rotates = rotation != null && rotation != 0f
-                        if (rotates || placed.scaleX != 1f) {
-                            withTransform(
-                                transformBlock = {
-                                    if (rotates && rotation != null) {
-                                        rotate(degrees = rotation, pivot = pen)
-                                    }
-                                    if (placed.scaleX != 1f) {
-                                        scale(scaleX = placed.scaleX, scaleY = 1f, pivot = pen)
-                                    }
-                                },
-                            ) {
-                                drawMeasuredLine(placed.line, runColor, pen)
-                            }
-                        } else {
-                            drawMeasuredLine(placed.line, runColor, pen)
-                        }
-                        if (placed.run.style.textDecoration.overline) {
-                            drawOverline(
-                                startX = runStartX,
-                                endX = runStartX + placed.advance,
-                                baselineY = placed.penY,
-                                ascent = placed.line.ascent,
-                                color = runColor,
-                            )
-                        }
-                    }
-                }
-            }
+        withClip(node.clip, session.paths) {
+            LetterPainter(node, lines, replaceInk).paint(this)
         }
     }
 }
 
 /**
- * Draw [line] with its left end and its baseline at [start]. In the layout box the glyphs'
- * baseline is painted at the ascent rounded to a whole unit.
+ * A measured [line] in its place: its left end is at [start], on the baseline. It is
+ * [stretch] times as wide from there on and turned about [pivot] by [turn] degrees.
  */
-private fun DrawScope.drawMeasuredLine(
-    line: MeasuredLine,
-    color: ComposeColor,
-    start: Offset,
+internal class PlacedLine(
+    internal val style: ResolvedTextStyle,
+    private val line: MeasuredLine,
+    private val start: Offset,
+    private val stretch: Float = 1f,
+    private val turn: Float = 0f,
+    private val pivot: Offset = start,
 ) {
-    val paintedBaseline = floor(line.ascent + 0.5f)
-    drawText(textLayoutResult = line.layout, color = color, topLeft = start - Offset(line.left, paintedBaseline))
+    /** The bounds of the line box in its place. */
+    internal val box: Rect
+        get() {
+            val flat = Rect(start.x, start.y - line.ascent, line.advance * stretch, line.ascent + line.descent)
+            return Affine.rotate(turn / DEGREES_PER_RADIAN, pivot.x, pivot.y).apply(flat)
+        }
+
+    /** Draw the part of the line that [ink] is for. Plain lines cost no transform. */
+    internal fun draw(
+        scope: DrawScope,
+        ink: Ink,
+    ) {
+        if (turn == 0f && stretch == 1f) {
+            scope.drawInPlace(ink)
+        } else {
+            scope.withTransform(
+                transformBlock = {
+                    if (turn != 0f) {
+                        rotate(degrees = turn, pivot = pivot)
+                    }
+                    if (stretch != 1f) {
+                        scale(scaleX = stretch, scaleY = 1f, pivot = start)
+                    }
+                },
+            ) {
+                drawInPlace(ink)
+            }
+        }
+    }
+
+    private fun DrawScope.drawInPlace(ink: Ink) {
+        val lines = style.textDecoration
+        when (ink.part) {
+            TextPart.LINES_BELOW_LETTERS -> {
+                if (lines.underline) {
+                    drawDecoration(ink, middle = start.y + style.fontSize * UNDERLINE_DEPTH)
+                }
+                if (lines.overline) {
+                    drawDecoration(ink, middle = start.y - line.ascent)
+                }
+            }
+
+            TextPart.LETTERS -> {
+                // In the layout box the glyphs' baseline is painted at the ascent rounded to a whole unit.
+                val paintedBaseline = floor(line.ascent + 0.5f)
+                drawText(
+                    textLayoutResult = line.layout,
+                    color = ink.color,
+                    topLeft = start - Offset(line.left, paintedBaseline),
+                    drawStyle = ink.style,
+                )
+            }
+
+            TextPart.LINE_THROUGH_LETTERS -> {
+                if (lines.lineThrough) {
+                    drawDecoration(ink, middle = start.y - line.ascent * LINE_THROUGH_HEIGHT)
+                }
+            }
+        }
+    }
+
+    /**
+     * Draw one line of a `text-decoration`. Compose's own lines cannot take a gradient or an
+     * outline, on Skiko not even a second colour, and it has no overline. It doesn't tell where
+     * the font wants its lines either, so these stand where most fonts have them.
+     */
+    private fun DrawScope.drawDecoration(
+        ink: Ink,
+        middle: Float,
+    ) {
+        val thickness = style.fontSize * DECORATION_THICKNESS
+        drawRect(
+            color = ink.color,
+            topLeft = Offset(start.x, middle - thickness / 2f),
+            size = Size(line.advance, thickness),
+            style = ink.style,
+        )
+    }
 }
 
+private fun horizontalLines(layout: TextLayout): List<PlacedLine> =
+    layout.chunks.flatMap { chunk ->
+        chunk.runs.flatMap { placed ->
+            if (placed.run.textPath != null) {
+                placed.pathGlyphs.map { lineOnPath(placed.run.style, it) }
+            } else {
+                // A per-character rotate spins the glyph about its pen point, leaving the pen advance
+                // untouched per SVG 1.1 §10.5; a spacingAndGlyphs textLength stretches it from there.
+                listOf(
+                    PlacedLine(
+                        style = placed.run.style,
+                        line = placed.line,
+                        start = Offset(placed.penX + chunk.anchorShift, placed.penY),
+                        stretch = placed.scaleX,
+                        turn = placed.run.rotate ?: 0f,
+                    ),
+                )
+            }
+        }
+    }
+
 /**
- * Draw a vertical-writing-mode [TextLike]: glyphs come
- * pre-stacked from [layoutVerticalText]. Upright (CJK-class) glyphs
- * draw centred on the column with their em box starting at the pen;
+ * A glyph of a `<textPath>` run: its baseline is tangent to the curve and the middle of its advance
+ * sits on the path arc, or beside it by its `dy`. Glyphs outside the path are absent from the layout.
+ */
+private fun lineOnPath(
+    style: ResolvedTextStyle,
+    glyph: PathPlacedGlyph,
+): PlacedLine {
+    val middle = Offset(glyph.point.x, glyph.point.y)
+    return PlacedLine(
+        style = style,
+        line = glyph.line,
+        start = middle - Offset(glyph.line.advance / 2f, 0f),
+        turn = glyph.angleRad * DEGREES_PER_RADIAN,
+        pivot = middle,
+    )
+}
+
+private fun verticalLines(chunks: List<VerticalTextChunk>): List<PlacedLine> =
+    chunks.flatMap { chunk -> chunk.glyphs.map { stackedLine(it, it.y + chunk.anchorShift) } }
+
+/**
+ * The glyph [g] of a vertical-writing-mode [TextLike], as [layoutVerticalText]
+ * stacked it, with its pen at [y]. Upright (CJK-class) glyphs
+ * stand centred on the column with their em box starting at the pen;
  * rotated (Latin-class) glyphs turn 90° clockwise about the pen point
  * so their baseline runs down the column. A per-character `rotate`
  * composes on top.
  */
-private fun drawVerticalTextNode(
-    scope: DrawScope,
-    node: TextLike,
-    measurer: LineMeasurer,
-    fontResolver: FontResolver?,
-    paths: PathTranslator,
-) {
-    val chunks = layoutVerticalText(node, measurer, fontResolver)
-    scope.applyCtm(node.ctm) {
-        withClip(node.clip, paths) {
-            for (chunk in chunks) {
-                for (g in chunk.glyphs) {
-                    if (!g.run.style.visible) {
-                        continue
-                    }
-                    val fill = g.run.style.fill ?: continue
-                    val color = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
-                    val y = g.y + chunk.anchorShift
-                    val extraRotate = g.run.rotate ?: 0f
-                    if (g.upright) {
-                        // Column-centred, em box top at the pen.
-                        val start = Offset(g.x - g.line.advance / 2f, y + g.line.ascent)
-                        if (extraRotate != 0f) {
-                            withTransform(
-                                transformBlock = { rotate(degrees = extraRotate, pivot = Offset(g.x, y + g.run.style.fontSize / 2f)) },
-                            ) {
-                                drawMeasuredLine(g.line, color, start)
-                            }
-                        } else {
-                            drawMeasuredLine(g.line, color, start)
-                        }
-                    } else {
-                        // Rotate 90° clockwise about the pen point: the glyph's
-                        // horizontal baseline run becomes a downward column run.
-                        // Drawing the baseline half of (ascent − descent) past the
-                        // pen puts the glyph's CENTRAL baseline on the column line
-                        // (vertical text anchors the central baseline, SVG §10.7.3)
-                        // — ink straddles the column instead of hanging off one side.
-                        val baseline = y + (g.line.ascent - g.line.descent) / 2f
-                        withTransform(
-                            transformBlock = { rotate(degrees = VERTICAL_TEXT_ANGLE + extraRotate, pivot = Offset(g.x, y)) },
-                        ) {
-                            drawMeasuredLine(g.line, color, Offset(g.x, baseline))
-                        }
-                    }
-                }
-            }
-        }
+private fun stackedLine(
+    g: VerticalPlacedGlyph,
+    y: Float,
+): PlacedLine {
+    val rotate = g.run.rotate ?: 0f
+    return if (g.upright) {
+        PlacedLine(
+            style = g.run.style,
+            line = g.line,
+            start = Offset(g.x - g.line.advance / 2f, y + g.line.ascent),
+            turn = rotate,
+            pivot = Offset(g.x, y + g.run.style.fontSize / 2f),
+        )
+    } else {
+        // The baseline half of (ascent − descent) past the pen puts the glyph's CENTRAL baseline
+        // on the column line (vertical text anchors the central baseline, SVG §10.7.3)
+        // — ink straddles the column instead of hanging off one side.
+        PlacedLine(
+            style = g.run.style,
+            line = g.line,
+            start = Offset(g.x, y + (g.line.ascent - g.line.descent) / 2f),
+            turn = VERTICAL_TEXT_ANGLE + rotate,
+            pivot = Offset(g.x, y),
+        )
     }
-}
-
-/**
- * Draw the [glyphs] of a `<textPath>` run: each is translated to its
- * arc-length position, rotated so its baseline is tangent to the curve,
- * and vertically offset so its baseline sits on the path arc, or beside it by
- * its `dy`. Glyphs already outside `[0, total]` are absent from the input list
- * and are not drawn. The per-glyph [PathPlacedGlyph.line] carries the
- * pre-measured advance and baseline used here; no additional measurement
- * is performed.
- */
-private fun DrawScope.drawPathGlyphs(
-    glyphs: List<PathPlacedGlyph>,
-    runColor: ComposeColor,
-) {
-    for (pg in glyphs) {
-        withTransform(
-            transformBlock = {
-                translate(pg.point.x, pg.point.y)
-                rotate(degrees = pg.angleRad * (HALF_TURN_DEGREES / PI.toFloat()), pivot = Offset.Zero)
-            },
-        ) {
-            // Centre glyph horizontally on the mid-advance point and
-            // put the baseline there.
-            drawMeasuredLine(pg.line, runColor, Offset(-pg.line.advance / 2f, 0f))
-        }
-    }
-}
-
-/**
- * Draw a horizontal overline rule from [startX] to [endX], colored by [color].
- *
- * Overline is not a Compose `TextDecoration` variant and must be drawn
- * manually by the renderer after each run's `drawText` call. The line is
- * placed above the line's top edge, derived from [ascent] (the
- * distance from the line's top to the SVG baseline):
- *
- *   `y = baselineY - ascent - ascent * 0.3f`
- *
- * Stroke width is `ascent / 12` — proportional to font size.
- *
- * **Gotcha — fill only:** [color] is the run's resolved fill colour. No
- * stroke paint and no independent decoration colour are applied (known limitation;
- * mirrors [com.parsleyj.vektor.core.style.TextDecoration]'s documented paint
- * constraint).
- *
- * @param startX run-start x in node-local pen space (after anchor shift).
- * @param endX run-end x in node-local pen space.
- * @param baselineY SVG baseline y for the run.
- * @param ascent distance from the line's top to its baseline, from [MeasuredLine.ascent].
- * @param color resolved run fill colour (opacity already folded in by the caller).
- */
-private fun DrawScope.drawOverline(
-    startX: Float,
-    endX: Float,
-    baselineY: Float,
-    ascent: Float,
-    color: ComposeColor,
-) {
-    val strokeWidth = ascent / OVERLINE_THICKNESS_DIVISOR
-    val lineY = baselineY - ascent - ascent * OVERLINE_OFFSET_FACTOR
-    drawLine(
-        color = color,
-        start = Offset(startX, lineY),
-        end = Offset(endX, lineY),
-        strokeWidth = strokeWidth,
-    )
 }

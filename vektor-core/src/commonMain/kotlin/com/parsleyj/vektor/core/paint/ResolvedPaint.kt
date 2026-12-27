@@ -70,6 +70,13 @@ public sealed interface ResolvedPaint {
 
         /** Composed paint opacity applied as a uniform layer alpha. */
         public val alpha: Float
+
+        /**
+         * The box that the gradient's `objectBoundingBox` units measure, already part of [transform];
+         * `null` with `userSpaceOnUse`. The box of a text is an estimate, so a renderer that has
+         * measured the letters moves the gradient from this box to theirs.
+         */
+        public val boundingBox: Rect?
     }
 
     /**
@@ -85,6 +92,7 @@ public sealed interface ResolvedPaint {
         override val transform: Affine,
         override val spread: SpreadMethod,
         override val alpha: Float,
+        override val boundingBox: Rect? = null,
     ) : Gradient
 
     /**
@@ -109,6 +117,7 @@ public sealed interface ResolvedPaint {
         override val transform: Affine,
         override val spread: SpreadMethod,
         override val alpha: Float,
+        override val boundingBox: Rect? = null,
     ) : Gradient
 
     /**

@@ -3,7 +3,7 @@ package com.parsleyj.vektor.core.style
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 
 /**
- * One paintable layer of a shape, as ordered by `paint-order`: the
+ * One paintable layer of a shape or text, as ordered by `paint-order`: the
  * element's fill, its stroke, or its markers.
  *
  * The `paint-order` property carries an ordered list of these slots (a
@@ -18,7 +18,7 @@ import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
  * [SvgInitialValues.PAINT_ORDER].
  *
  * The projection honours the position of [MARKERS]: markers are drawn before,
- * between or after the shape's fill and stroke (ADR-0008).
+ * between or after the shape's fill and stroke (ADR-0008). Text has no markers.
  *
  * @see com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.PAINT_ORDER
  * @see ResolvedStyle.paintOrder

@@ -3,13 +3,9 @@ package com.parsleyj.vektor.render.internal.outbound
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -21,7 +17,6 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
@@ -35,8 +30,6 @@ import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
-import com.parsleyj.vektor.core.style.StrokeLineCap
-import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -127,8 +120,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             }
 
             is TextLike -> {
+                val renderScale = ambientScale * node.ctm.scaleFactor()
                 synchronized(textLock) {
-                    drawTextNode(scope, node, session.lineMeasurer, session.fontResolver, session.paths)
+                    drawTextNode(scope, node, session) { paint ->
+                        val area = Path().apply { addRect(node.localBounds.toComposeRect()) }
+                        paintPath(area, paint, Fill, renderScale, session, srgbGradients, ComposeBlendMode.SrcIn)
+                    }
                 }
             }
 
@@ -452,6 +449,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         renderScale: Float,
         session: CanvasDrawSession,
         srgbGradients: Boolean = false,
+        blendMode: ComposeBlendMode = ComposeBlendMode.SrcOver,
     ) {
         when (paint) {
             ResolvedPaint.None -> {
@@ -463,6 +461,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     path = composePath,
                     color = ComposeColor(paint.color.r, paint.color.g, paint.color.b, paint.color.a),
                     style = style,
+                    blendMode = blendMode,
                 )
             }
 
@@ -475,6 +474,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     brush = gradientBrush(paint, srgbInterpolation = srgbGradients),
                     alpha = paint.alpha,
                     style = style,
+                    blendMode = blendMode,
                 )
             }
 
@@ -494,6 +494,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                         ),
                     alpha = paint.alpha,
                     style = style,
+                    blendMode = blendMode,
                 )
             }
         }
@@ -650,34 +651,6 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     }
 
     /**
-     * Converts this [ResolvedStroke] to the Compose [Stroke] draw style.
-     *
-     * Maps [ResolvedStroke.width], [ResolvedStroke.miterLimit], and the
-     * cap/join enums onto their Compose counterparts. When
-     * [ResolvedStroke.dashArray] is non-empty, installs a dash
-     * [PathEffect] using [ResolvedStroke.dashOffset] as the phase;
-     * an empty dash array yields a solid stroke with no path effect.
-     *
-     * **Gotcha:** [ResolvedStroke.dashArray] is already normalized to
-     * even-length non-negative floats (odd-length source lists are
-     * doubled at construction), so it is used as-is with no further
-     * transformation.
-     */
-    private fun ResolvedStroke.toComposeStroke(): Stroke =
-        Stroke(
-            width = width,
-            miter = miterLimit,
-            cap = lineCap.toStrokeCap(),
-            join = lineJoin.toStrokeJoin(),
-            pathEffect =
-                if (dashArray.isEmpty()) {
-                    null
-                } else {
-                    PathEffect.dashPathEffect(dashArray.toFloatArray(), dashOffset)
-                },
-        )
-
-    /**
      * The uniform area-scale factor `sqrt(|det|)` of this transform — the
      * device-pixels-per-user-unit factor it contributes regardless of any
      * rotation component.
@@ -711,22 +684,6 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         when (this) {
             ImageRendering.Smooth -> FilterQuality.Low
             ImageRendering.Pixelated -> FilterQuality.None
-        }
-
-    /** Map the stroke endpoint shape onto Compose's [StrokeCap]. */
-    private fun StrokeLineCap.toStrokeCap(): StrokeCap =
-        when (this) {
-            StrokeLineCap.Butt -> StrokeCap.Butt
-            StrokeLineCap.Round -> StrokeCap.Round
-            StrokeLineCap.Square -> StrokeCap.Square
-        }
-
-    /** Map the stroke corner shape onto Compose's [StrokeJoin]. */
-    private fun StrokeLineJoin.toStrokeJoin(): StrokeJoin =
-        when (this) {
-            StrokeLineJoin.Miter -> StrokeJoin.Miter
-            StrokeLineJoin.Round -> StrokeJoin.Round
-            StrokeLineJoin.Bevel -> StrokeJoin.Bevel
         }
 }
 
@@ -774,13 +731,13 @@ private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
  * Each pass opens its own, so a draw nested in a slot painter or a pattern tile
  * gets a fresh one; nothing keeps it after the pass returns.
  */
-private class CanvasDrawSession(
-    val textMeasurer: TextMeasurer?,
-    val fontResolver: FontResolver?,
-    val slotPainter: SlotPainter?,
+internal class CanvasDrawSession(
+    internal val textMeasurer: TextMeasurer?,
+    internal val fontResolver: FontResolver?,
+    internal val slotPainter: SlotPainter?,
 ) {
-    val paths: PathTranslator = PathTranslator()
-    val lineMeasurer: LineMeasurer? = textMeasurer?.let(::LineMeasurer)
+    internal val paths: PathTranslator = PathTranslator()
+    internal val lineMeasurer: LineMeasurer? = textMeasurer?.let(::LineMeasurer)
 }
 
 /**
