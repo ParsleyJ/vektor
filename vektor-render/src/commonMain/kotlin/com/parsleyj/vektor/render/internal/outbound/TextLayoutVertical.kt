@@ -5,6 +5,7 @@ import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.graphemes
 import com.parsleyj.vektor.core.style.TextAnchor
 
 // VERTICAL text layout: per-glyph block-axis stacking for
@@ -68,12 +69,12 @@ internal fun layoutVerticalText(
     val accumulator = VerticalPenAccumulator(node.anchor)
     for (run in node.runs) {
         accumulator.startRun(run)
-        for (ch in run.content) {
-            val upright = isUprightInVerticalText(ch)
+        for (grapheme in graphemes(run.content)) {
+            val upright = isUprightInVerticalText(grapheme.first())
             val style = run.style.toComposeTextStyle(fontResolver)
             val line =
                 measurer.measure(
-                    text = run.style.toComposeAnnotatedString(ch.toString()),
+                    text = run.style.toComposeAnnotatedString(grapheme),
                     style =
                         if (upright) {
                             // The spacing would run across the column and push the letter off it.

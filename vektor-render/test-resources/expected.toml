@@ -1394,7 +1394,7 @@
 "text/text-anchor/inheritance-1.svg" = "skip"  # 98.54
 "text/text-anchor/inheritance-3.svg" = "skip"  # 94.78
 "text/text/complex-grapheme-split-by-tspan.svg" = "skip"  # 96.68
-"text/text/compound-emojis-and-coordinates-list.svg" = "skip"  # 89.63 post-#201 (was 86.52); compound-emoji cluster addressing still splits surrogate pairs
+"text/text/compound-emojis-and-coordinates-list.svg" = "skip"  # The reference counts two positions for an emoji outside the BMP; SVG counts one.
 "text/text/compound-emojis.svg" = "skip"  # 97.81
 "text/text/emojis.svg" = "skip"  # 88.70
 "text/text/escaped-text-1.svg" = "skip"  # 96.31

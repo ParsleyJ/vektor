@@ -15,6 +15,7 @@ import com.parsleyj.vektor.core.path.length
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.TextPathPlacement
+import com.parsleyj.vektor.core.projection.graphemes
 import com.parsleyj.vektor.core.style.TextAnchor
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.atan2
@@ -123,8 +124,8 @@ internal fun placeGlyphsOnPath(
     for (run in runs) {
         val style = run.style.toComposeTextStyle(fontResolver)
         val lines =
-            run.content.map { char ->
-                measurer.measure(run.style.toComposeAnnotatedString(char.toString()), style, run.style.direction)
+            graphemes(run.content).map { grapheme ->
+                measurer.measure(run.style.toComposeAnnotatedString(grapheme), style, run.style.direction)
             }
         pen.place(run, lines)
     }
@@ -165,7 +166,7 @@ private data class PathRun(
                 PathPlacedGlyph(
                     point = Point(frame.point.x - frame.tangent.y * away, frame.point.y + frame.tangent.x * away),
                     angleRad = atan2(frame.tangent.y, frame.tangent.x),
-                    glyph = run.content[i].toString(),
+                    glyph = line.layout.layoutInput.text.text,
                     line = line,
                 )
             } else {

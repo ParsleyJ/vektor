@@ -149,6 +149,9 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- `x`, `y`, `dx`, `dy` and `rotate` lists on text give one entry to each character. An emoji took two and was
+  torn apart. Emoji sequences and letters with accents of their own are placed and drawn whole, also in vertical
+  text and on a path.
 - The colour of `feDropShadow`, `feDiffuseLighting` and `feSpecularLighting` is drawn as the
   file gives it on desktop, iOS and web. Before, middle tones came out much too light in a
   filter that works in linearRGB, the default: `#808080` was drawn as `#bcbcbc`.

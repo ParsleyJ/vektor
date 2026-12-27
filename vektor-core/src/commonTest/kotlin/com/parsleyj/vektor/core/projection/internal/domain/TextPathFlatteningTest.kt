@@ -219,7 +219,8 @@ class TextPathFlatteningTest {
         val text = Build.text(runs = persistentListOf(SvgTextRun.Text("a"), space, path, space, path, space, SvgTextRun.Text("b")))
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(Build.path(d = straightLine(), id = "p"), text)))
 
-        assertEquals(listOf("a", "on", "on", " ", "b"), TextFlattening.flatten(text, doc, NoopIssueSink).runs.map { it.content })
+        val flattened = TextFlattening.flatten(text, doc, NoopIssueSink)
+        assertEquals(listOf("a", "on", "on", " ", "b"), flattened.runs.map { it.content })
     }
 
     // -------------------------------------------------------------------------

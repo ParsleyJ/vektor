@@ -28,13 +28,13 @@ class PerCharacterFlatteningTest {
                 y = 20f,
                 runs =
                     persistentListOf(
-                        SvgTextRun.Text("abc"),
+                        SvgTextRun.Text("office AV 😀 e\u0301"),
                         SvgTextRun.Tspan(x = 50f, runs = persistentListOf(SvgTextRun.Text("de"))),
                     ),
             )
         val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
         assertEquals(2, runs.size, "scalar-only content must flatten to whole runs, not characters")
-        assertEquals("abc", runs[0].content)
+        assertEquals("office AV 😀 e\u0301", runs[0].content)
         assertEquals("de", runs[1].content)
         assertEquals(50f, runs[1].x)
     }
@@ -49,7 +49,7 @@ class PerCharacterFlatteningTest {
                 runs = persistentListOf(SvgTextRun.Text("abc")),
                 xList = persistentListOf(10f, 30f, 55f),
             )
-        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+        val runs = flatten(text).runs
         assertEquals(3, runs.size, "a 3-entry x list over 3 characters must emit 3 single-char runs")
         assertEquals(listOf("a", "b", "c"), runs.map { it.content })
         assertEquals(listOf(10f, 30f, 55f), runs.map { it.x })
@@ -64,7 +64,7 @@ class PerCharacterFlatteningTest {
                 runs = persistentListOf(SvgTextRun.Text("abcd")),
                 xList = persistentListOf(10f, 30f),
             )
-        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+        val runs = flatten(text).runs
         assertEquals(4, runs.size)
         assertEquals(30f, runs[1].x)
         assertNull(runs[2].x, "characters beyond the list get no absolute reset")
@@ -79,7 +79,7 @@ class PerCharacterFlatteningTest {
                 runs = persistentListOf(SvgTextRun.Text("abcd")),
                 rotate = persistentListOf(10f, 20f),
             )
-        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+        val runs = flatten(text).runs
         assertEquals(listOf(10f, 20f, 20f, 20f), runs.map { it.rotate }, "rotate persists its LAST value (SVG §10.5)")
     }
 
@@ -91,7 +91,7 @@ class PerCharacterFlatteningTest {
                 dxList = persistentListOf(5f, 7f),
                 rotate = persistentListOf(0f),
             )
-        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+        val runs = flatten(text).runs
         assertEquals(listOf(5f, 7f, 0f), runs.map { it.dx }, "dx does NOT persist beyond the list")
     }
 
@@ -114,7 +114,7 @@ class PerCharacterFlatteningTest {
                     ),
                 xList = persistentListOf(10f, 20f, 30f, 40f, 50f),
             )
-        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+        val runs = flatten(text).runs
         assertEquals(listOf("a", "b", "c", "d", "e"), runs.map { it.content })
         assertEquals(
             listOf(10f, 20f, 100f, 110f, 50f),
@@ -130,7 +130,7 @@ class PerCharacterFlatteningTest {
                 runs = persistentListOf(SvgTextRun.Text("abc")),
                 textLength = Length(150f, LengthUnit.USER),
             )
-        val flattened = TextFlattening.flatten(text, doc(text), NoopIssueSink)
+        val flattened = flatten(text)
         assertEquals(3, flattened.runs.size, "textLength alone must engage per-character mode")
         assertEquals(1, flattened.lengthGroups.size)
         assertEquals(150f, flattened.lengthGroups[0].targetLength)
@@ -153,7 +153,7 @@ class PerCharacterFlatteningTest {
                     ),
                 textLength = Length(200f, LengthUnit.USER),
             )
-        val flattened = TextFlattening.flatten(text, doc(text), NoopIssueSink)
+        val flattened = flatten(text)
         assertEquals(2, flattened.lengthGroups.size, "text and tspan each declare a group")
         assertEquals(
             listOf(0, 0, 1, 1, 0),
@@ -176,7 +176,7 @@ class PerCharacterFlatteningTest {
                     ),
                 rotate = persistentListOf(15f),
             )
-        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+        val runs = flatten(text).runs
         assertEquals(4, runs.size)
         assertEquals(70f, runs[2].x, "the tspan's scalar x must reset its first character")
         assertNull(runs[3].x, "the tspan's second character flows from the pen")
@@ -193,14 +193,14 @@ class PerCharacterFlatteningTest {
                 dxList = persistentListOf(1f, 2f, 3f, 4f),
                 rotate = persistentListOf(10f, 20f, 30f, 40f),
             )
-        val placed = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+        val placed = flatten(text).runs
 
         assertEquals(listOf("a", "b", " ", "c", "d"), placed.map { it.content })
         assertEquals(listOf(1f, 2f, 3f, 4f, 0f), placed.map { it.dx })
         assertEquals(listOf(10f, 20f, 30f, 40f, 40f), placed.map { it.rotate })
 
         val byX = Build.text(runs = runs, xList = persistentListOf(0f, 50f, 100f, 150f))
-        val c = TextFlattening.flatten(byX, doc(byX), NoopIssueSink).runs.single { it.content == "c" }
+        val c = flatten(byX).runs.single { it.content == "c" }
 
         assertEquals(150f, c.x)
     }
@@ -240,7 +240,7 @@ class PerCharacterFlatteningTest {
             Build.text(
                 runs = persistentListOf(line("ab", x = 0f), empty, SvgTextRun.Tspan(x = 0f, runs = persistentListOf(line("cd")))),
             )
-        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+        val runs = flatten(text).runs
 
         assertEquals(listOf("ab" to 0f, "" to 20f, "cd" to 0f), runs.map { it.content to it.dy })
     }
@@ -253,7 +253,7 @@ class PerCharacterFlatteningTest {
                 dxList = persistentListOf(10f),
                 dyList = persistentListOf(20f),
             )
-        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
+        val runs = flatten(text).runs
 
         assertEquals(listOf(10f, 0f), runs.map { it.dx })
         assertEquals(listOf(20f, 0f), runs.map { it.dy })
@@ -265,9 +265,9 @@ class PerCharacterFlatteningTest {
         y: Float? = null,
     ): SvgTextRun.Tspan = SvgTextRun.Tspan(x = x, y = y, runs = persistentListOf(SvgTextRun.Text(content)))
 
-    private fun contentOf(text: SvgText): String =
-        TextFlattening.flatten(text, doc(text), NoopIssueSink).runs.joinToString("") { it.content }
+    private fun contentOf(text: SvgText): String = flatten(text).runs.joinToString("") { it.content }
 
-    private fun doc(text: com.parsleyj.vektor.core.model.SvgText) =
-        Build.document(Build.svg(viewBox = null, children = persistentListOf(text)))
+    private fun flatten(text: SvgText) = TextFlattening.flatten(text, doc(text), NoopIssueSink)
+
+    private fun doc(text: SvgText) = Build.document(Build.svg(viewBox = null, children = persistentListOf(text)))
 }

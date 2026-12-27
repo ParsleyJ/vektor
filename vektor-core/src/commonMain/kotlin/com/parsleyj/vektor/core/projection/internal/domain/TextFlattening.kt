@@ -16,6 +16,7 @@ import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLengthGroup
 import com.parsleyj.vektor.core.projection.TextPathPlacement
+import com.parsleyj.vektor.core.projection.graphemes
 import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
@@ -108,19 +109,17 @@ internal object TextFlattening {
      * Flatten an [SvgText] element, honouring its per-character coordinate
      * lists. Dispatches between two modes:
      *
-     * - **Whole-run mode** (the scalar-only path, byte-identical): no element in
-     *   the tree carries a ≥ 2-entry `x`/`y`/`dx`/`dy` list or any `rotate`
-     *   list — delegates to [flatten].
-     * - **Per-character mode:** every character becomes its OWN
-     *   [ResolvedTextRun], with its `x`/`y`/`dx`/`dy`/`rotate` looked up from
-     *   the innermost enclosing element whose list still has an entry at that
-     *   element's running character index (all enclosing counters advance per
-     *   character). A character with an absolute `x` naturally opens a new
-     *   anchor chunk downstream in the layout pen walk — SVG's per-character
-     *   `text-anchor` chunking falls out of the existing chunk rule.
+     * - **Whole-run mode** (the scalar-only path): no element in the tree
+     *   carries a multi-value coordinate list or `rotate`, and the root has no `textLength`.
+     *   Delegates to [flatten] without inspecting the text's characters.
+     * - **Per-character mode:** each grapheme becomes a [ResolvedTextRun],
+     *   with its `x`/`y`/`dx`/`dy`/`rotate` looked up at its first code point
+     *   from the innermost enclosing element with an applicable value.
+     *   All enclosing counters advance per code point. A grapheme with an
+     *   absolute inline position opens a new anchor chunk downstream in layout.
      *
      * **Known limitation (documented):** per-character mode measures each
-     * character separately, so cross-character kerning/ligatures are lost —
+     * grapheme separately, so kerning and ligatures between graphemes are lost —
      * the same trade resvg makes for positioned characters (an addressed
      * index inside a ligature breaks the ligature).
      *
@@ -186,6 +185,7 @@ internal object TextFlattening {
                     currentGroup = rootGroup,
                     viewportRef = viewportRef,
                     paints = paints,
+                    positioning = GraphemePositioning(),
                 )
             }
         return FlattenedText(withoutLineEndSpaces(runs, spaces, isVertical), groups.toPersistentList())
@@ -255,8 +255,8 @@ internal object TextFlattening {
 
     /**
      * Per-character sibling of [flattenRuns]: walks the same tree with the
-     * same style-fold and baseline-shift accumulation, but positions every
-     * character individually from the [stack] of enclosing
+     * same style-fold and baseline-shift accumulation, but positions each
+     * grapheme by its starting code point in the [stack] of enclosing
      * [CharPositioning] contexts instead of a [PenCarry].
      *
      * A tspan with EMPTY lists still contributes a context built from its
@@ -281,6 +281,7 @@ internal object TextFlattening {
         viewportRef: Float = 0f,
         href: String? = null,
         paints: TextPaints,
+        positioning: GraphemePositioning,
     ) {
         for (run in runs) {
             when (run) {
@@ -297,6 +298,7 @@ internal object TextFlattening {
                         pathPlacement,
                         currentGroup,
                         href,
+                        positioning,
                     )
                 }
 
@@ -341,6 +343,7 @@ internal object TextFlattening {
                         viewportRef,
                         run.href ?: href,
                         paints,
+                        positioning,
                     )
                     stack.removeAt(stack.lastIndex)
                 }
@@ -383,7 +386,17 @@ internal object TextFlattening {
                                 },
                             rotate = emptyList(),
                         )
-                    emitCharacters(content, paints.styleOf(trefStyle), stack, accumulatedShift, out, pathPlacement, currentGroup, href)
+                    emitCharacters(
+                        content,
+                        paints.styleOf(trefStyle),
+                        stack,
+                        accumulatedShift,
+                        out,
+                        pathPlacement,
+                        currentGroup,
+                        href,
+                        positioning,
+                    )
                     stack.removeAt(stack.lastIndex)
                 }
 
@@ -409,6 +422,7 @@ internal object TextFlattening {
                         viewportRef,
                         href,
                         paints,
+                        positioning,
                     )
                 }
             }
@@ -440,9 +454,9 @@ internal object TextFlattening {
         )
 
     /**
-     * Emit one [ResolvedTextRun] per character of [content], resolving each
-     * character's positioning from the innermost enclosing context whose list
-     * still has an unconsumed entry, then advancing EVERY context's counter.
+     * Emit one [ResolvedTextRun] per grapheme of [content]. Position it with its
+     * first code point's values, and carry the other relative offsets to the
+     * next grapheme. Advance every context's counter for each code point.
      *
      * `rotate` differs from the coordinate lists (SVG 1.1 §10.5): the LAST
      * value persists for characters beyond the list length, from the innermost
@@ -455,20 +469,21 @@ internal object TextFlattening {
         accumulatedShift: Float,
         out: MutableList<ResolvedTextRun>,
         pathPlacement: TextPathPlacement?,
-        currentGroup: Int? = null,
-        href: String? = null,
+        currentGroup: Int?,
+        href: String?,
+        positioning: GraphemePositioning,
     ) {
         if (content.isEmpty()) {
             return
         }
-        for (ch in content) {
+        val innermostFirst = stack.asReversed()
+        for (grapheme in graphemes(content)) {
             var xVal: Float? = null
             var yVal: Float? = null
             var dxVal: Float? = null
             var dyVal: Float? = null
             var rotVal: Float? = null
-            for (i in stack.indices.reversed()) {
-                val ctx = stack[i]
+            for (ctx in innermostFirst) {
                 if (xVal == null) {
                     xVal = ctx.x.getOrNull(ctx.consumed)
                 }
@@ -487,11 +502,11 @@ internal object TextFlattening {
             }
             out +=
                 ResolvedTextRun(
-                    content = ch.toString(),
+                    content = grapheme,
                     x = xVal,
                     y = yVal,
-                    dx = dxVal ?: 0f,
-                    dy = dyVal ?: 0f,
+                    dx = (dxVal ?: 0f) + positioning.dx,
+                    dy = (dyVal ?: 0f) + positioning.dy,
                     baselineShift = accumulatedShift,
                     style = style,
                     textPath = pathPlacement,
@@ -499,8 +514,31 @@ internal object TextFlattening {
                     lengthGroup = currentGroup,
                     href = href,
                 )
-            for (ctx in stack) {
-                ctx.consumed++
+            positioning.consume(grapheme, innermostFirst)
+        }
+    }
+
+    /** Relative offsets on interior code points are pending until the next grapheme. */
+    private class GraphemePositioning {
+        var dx = 0f
+            private set
+        var dy = 0f
+            private set
+
+        fun consume(
+            cluster: String,
+            contexts: List<CharPositioning>,
+        ) {
+            dx = 0f
+            dy = 0f
+            contexts.forEach { it.consumed++ }
+            for (index in 1 until cluster.length) {
+                if (cluster[index].isLowSurrogate() && cluster[index - 1].isHighSurrogate()) {
+                    continue
+                }
+                dx += contexts.firstNotNullOfOrNull { it.dx.getOrNull(it.consumed) } ?: 0f
+                dy += contexts.firstNotNullOfOrNull { it.dy.getOrNull(it.consumed) } ?: 0f
+                contexts.forEach { it.consumed++ }
             }
         }
     }

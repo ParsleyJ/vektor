@@ -159,7 +159,7 @@ private class GroupExtent(
  * then becomes per-run corrections:
  *
  * - [LengthAdjust.SPACING]: the delta splits evenly over the group's
- *   `count − 1` inter-glyph gaps (per-character runs = one glyph each) as
+ *   `count − 1` gaps between graphemes (one per positioned run) as
  *   [RunAdjustment.extraAdvance]; a single-glyph group has no gap and is
  *   left at its natural advance (matching resvg).
  * - [LengthAdjust.SPACING_AND_GLYPHS]: every run in the group gets

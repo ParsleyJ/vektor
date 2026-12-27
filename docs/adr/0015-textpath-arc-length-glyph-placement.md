@@ -122,8 +122,9 @@ distinction.
 #### Render layout — `placeGlyphsOnPath` / `PathPlacedGlyph`
 
 `placeGlyphsOnPath` in `TextPathLayout.kt` converts the `ResolvedTextRun`s of one
-`<textPath>` into a `List<PathPlacedGlyph>` each, one entry per Unicode character
-(not grapheme cluster — known limitation). The runs follow one another on the path.
+`<textPath>` into a `List<PathPlacedGlyph>` each, one entry per grapheme cluster.
+Positioning lists consume one entry per Unicode code point; the values at the
+start of a cluster place the whole cluster. The runs follow one another on the path.
 The cursor walk:
 
 1. Apply `pathTransform` to the path data (arcs become cubics) and measure its
@@ -135,7 +136,7 @@ The cursor walk:
 3. For each run: an `x` sets `cursor = startOffset + x` and opens an anchor chunk,
    `dx` adds to `cursor`, and `dy` adds to `away`, the distance from the path,
    which lasts to the end of the `<textPath>`. A `y` is ignored.
-4. For each character glyph, measure its advance `adv`, word spacing included, and
+4. For each grapheme, measure its advance `adv`, word spacing included, and
    advance `cursor += adv`.
 5. Shift each anchor chunk by the `text-anchor` of its first run, with `width`
    from the start of its first glyph to the end of its last:
