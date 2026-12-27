@@ -27,6 +27,9 @@ private const val MAX_SPECULAR_EXPONENT: Float = 128f
  */
 private const val MAX_TURBULENCE_OCTAVES: Int = 20
 
+/** How many numbers the kernel of a convolution may have in Skia. */
+private const val MAX_KERNEL_SIZE: Int = 256
+
 // Primitive lowering (split from FilterProjection.kt): one
 // FilterPrimitive to one RenderEffectSpec, including the feImage raster /
 // fragment split and the objectBoundingBox light-source scaling.
@@ -51,8 +54,9 @@ private const val MAX_TURBULENCE_OCTAVES: Int = 20
  *   and radii passed through unchanged; [spreadPadding] accounts for the
  *   dilate outset.
  * - [FilterPrimitive.ConvolveMatrix] → [RenderEffectSpec.ConvolveMatrix]: all
- *   kernel fields passed through unchanged; the model's `inError` flag maps to
- *   `disabled`; [spreadPadding] accounts for the kernel-extent outset.
+ *   kernel fields passed through unchanged; the model's `inError` flag and numbers
+ *   that a reader would flag map to `disabled`; [spreadPadding] accounts for the
+ *   kernel-extent outset. A kernel that Skia refuses for its size does nothing.
  */
 internal fun primitiveToSpec(
     primitive: FilterPrimitive,
@@ -145,18 +149,7 @@ internal fun primitiveToSpec(
         }
 
         is FilterPrimitive.ConvolveMatrix -> {
-            RenderEffectSpec.ConvolveMatrix(
-                orderX = primitive.orderX,
-                orderY = primitive.orderY,
-                kernel = primitive.kernel,
-                divisor = primitive.divisor,
-                bias = primitive.bias,
-                targetX = primitive.targetX,
-                targetY = primitive.targetY,
-                edgeMode = primitive.edgeMode,
-                preserveAlpha = primitive.preserveAlpha,
-                disabled = primitive.inError,
-            )
+            convolutionSpec(primitive, onIssue)
         }
 
         is FilterPrimitive.Blend -> {
@@ -250,6 +243,39 @@ internal fun primitiveToSpec(
         }
     }
 }
+
+private fun convolutionSpec(
+    primitive: FilterPrimitive.ConvolveMatrix,
+    onIssue: IssueSink,
+): RenderEffectSpec {
+    val isError =
+        primitive.inError ||
+            primitive.kernel.size != primitive.orderX * primitive.orderY ||
+            primitive.divisor == 0f ||
+            primitive.targetX !in 0 until primitive.orderX ||
+            primitive.targetY !in 0 until primitive.orderY
+    if (!isError && primitive.kernel.size > MAX_KERNEL_SIZE) {
+        onIssue.report(
+            SvgIssue(Severity.Warning, "feConvolveMatrix has more than $MAX_KERNEL_SIZE numbers in its kernel; it changes nothing", null),
+        )
+        return UNCHANGED
+    }
+    return RenderEffectSpec.ConvolveMatrix(
+        orderX = primitive.orderX,
+        orderY = primitive.orderY,
+        kernel = primitive.kernel,
+        divisor = primitive.divisor,
+        bias = primitive.bias,
+        targetX = primitive.targetX,
+        targetY = primitive.targetY,
+        edgeMode = primitive.edgeMode,
+        preserveAlpha = primitive.preserveAlpha,
+        disabled = isError,
+    )
+}
+
+/** Every renderer passes the input of such a blur on. */
+private val UNCHANGED = RenderEffectSpec.Blur(radius = 0f)
 
 /**
  * A primitive that must render NOTHING (missing light source, unresolvable

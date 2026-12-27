@@ -14,9 +14,6 @@ internal fun filterElement(
     if (f.primitives.any(::hasOnlyPicture)) {
         scope.unsupported(FILTER_ELEMENT, f.id, "has an <feImage> with a resolved asset and no href; it is written empty")
     }
-    if (f.primitives.any(::isErrorOnlyInFile)) {
-        scope.unsupported(FILTER_ELEMENT, f.id, "has an <feConvolveMatrix> whose order, kernel, divisor or target is an error in a file")
-    }
     if (f.primitives.any { p -> resultNames(p).any { it.isEmpty() || it != it.trim() } }) {
         scope.unsupported(FILTER_ELEMENT, f.id, "has a result name that is empty or has spaces around it, which a reader takes away")
     }
@@ -45,12 +42,6 @@ internal fun filterElement(
 }
 
 private fun hasOnlyPicture(p: FilterPrimitive): Boolean = p is FilterPrimitive.Image && p.href.isBlank() && p.image is ImageRef.Resolved
-
-/** A reader finds an error in the attributes of [p], and the element with the filter is not drawn. */
-private fun isErrorOnlyInFile(p: FilterPrimitive): Boolean =
-    p is FilterPrimitive.ConvolveMatrix &&
-        !p.inError &&
-        (p.kernel.size != p.orderX * p.orderY || p.divisor == 0f || p.targetX !in 0 until p.orderX || p.targetY !in 0 until p.orderY)
 
 /** The names of results that [p] reads and gives. */
 private fun resultNames(p: FilterPrimitive): List<String> {

@@ -114,6 +114,8 @@ These are documented limitations of the model, not platform drift:
 - **`feConvolveMatrix` `bias`** is applied on a premultiplied surface by Skia;
   SVG defines it on unpremultiplied values — a permanent, deliberate deviation
   ([ADR-0021](adr/0021-feconvolvematrix-bias-premultiplied-wontfix.md)).
+- **`feConvolveMatrix` with a kernel of more than 256 numbers** (larger than 16 × 16) changes nothing and gives a
+  warning: Skia refuses it.
 - **`primitiveUnits="objectBoundingBox"`** is not applied to `feConvolveMatrix`;
   `kernelUnitLength` is ignored.
 - **`BackgroundImage` / `BackgroundAlpha`** inputs are removed from the spec and

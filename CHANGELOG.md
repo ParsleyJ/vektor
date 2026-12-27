@@ -284,8 +284,11 @@ any artifact publishing happen separately.
   where the opacity property would change the drawing, for example on some elements around a `<use>`.
   When the written file is read back, a new colour set on such a shape keeps that opacity.
 - `writeSvg` keeps more of what only code can set: a clip shape without points still hides everything, and a path
-  without a first move begins at 0,0. An `invert()` or `opacity()` above 1, a convolution that a file makes an
-  error, and result names with spaces around them give a warning.
+  without a first move begins at 0,0. An `invert()` or `opacity()` above 1 and result names with spaces
+  around them give a warning.
+- A `<feConvolveMatrix>` with more than 256 numbers in its kernel no longer throws while drawing. Skia can't apply
+  it, so it changes nothing, as in Chrome, and gives a warning. A kernel made in code that doesn't fit its order
+  hides the element, as one from a file does.
 - `writeSvg` writes an opaque colour that is not made of whole bytes as `rgb(...)` instead of `rgba(...)`.
 - **`stop-color="inherit"` and `stop-opacity="inherit"` take the gradient's value** — a `<stop>` that inherits
   was black and opaque, whatever `stop-color` and `stop-opacity` stood on its gradient.
