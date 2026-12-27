@@ -53,10 +53,17 @@ private class UseScan {
         parent: NodeId?,
     ) {
         when (node) {
-            is SvgMarker, is SvgGradient, is SvgPattern, is SvgSolidColor, is SvgFilter, is SvgView,
+            is SvgMarker, is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView,
             is SvgTitle, is SvgDesc, is SvgMetadata,
             -> {
                 Unit
+            }
+
+            // A tile inherits from the elements around the pattern, which has no style of its own.
+            is SvgPattern -> {
+                for (child in node.tile) {
+                    visit(child, parent)
+                }
             }
 
             is SvgContainer -> {

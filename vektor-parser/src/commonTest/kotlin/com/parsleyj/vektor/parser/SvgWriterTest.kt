@@ -268,6 +268,47 @@ class SvgWriterTest {
         }
 
     @Test
+    fun `a pattern keeps its attributes and its tile`() =
+        runTest {
+            val trip =
+                roundTrip(
+                    """<svg viewBox="0 0 100 50"><defs>""" +
+                        """<pattern id="p" x="5%" y="1" width="10" height="8" patternUnits="userSpaceOnUse" """ +
+                        """patternContentUnits="objectBoundingBox" patternTransform="rotate(30)">""" +
+                        """<g fill="red"><rect width="0.5" height="0.5"/><text y="1">a</text></g></pattern>""" +
+                        """<pattern id="q" href="#p" width="20"/><pattern id="empty"/></defs>""" +
+                        """<rect width="40" height="40" fill="url(#p) blue" stroke="url(#q)"/></svg>""",
+                )
+            assertEquals(trip.original.structure(), trip.reparsed.structure(), trip.written)
+        }
+
+    @Test
+    fun `alpha inside a pattern becomes an opacity as it does outside`() =
+        runTest {
+            val trip =
+                roundTrip(
+                    """<svg><defs fill="rgba(255,0,0,0.5)"><pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse">""" +
+                        """<rect width="2" height="2" fill-opacity="0.5"/></pattern></defs>""" +
+                        """<g fill-opacity="0.2"><rect width="9" height="9" fill="url(#p)"/></g></svg>""",
+                )
+            assertTrue("fill=\"#ff0000\" fill-opacity=\"0.5\"" in trip.written, trip.written)
+            assertTrue("fill-opacity=\"0.25\"" in trip.written, trip.written)
+        }
+
+    /** The copy takes the opacity of its `<use>`, so the target keeps the alpha in its colour. */
+    @Test
+    fun `an element that a pattern shows with use can stand under another opacity`() =
+        runTest {
+            val trip =
+                roundTrip(
+                    """<svg><defs><rect id="r" width="2" height="2" fill="rgba(255,0,0,0.5)"/>""" +
+                        """<pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse">""" +
+                        """<use href="#r" fill-opacity="0.5"/></pattern></defs><rect width="9" height="9" fill="url(#p)"/></svg>""",
+                )
+            assertTrue("fill=\"rgba(255, 0, 0, 0.5)\"" in trip.written, trip.written)
+        }
+
+    @Test
     fun `special characters are escaped`() =
         runTest {
             val result =

@@ -4,15 +4,18 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.writeSvg
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
@@ -41,11 +44,38 @@ private fun List<Renderable>.drawing(parent: Affine): String =
                 }
             }
 
-            is PathLike, is ImageLike, is TextLike, is SlotMarker -> {
+            is PathLike -> {
+                val tiles = listOfNotNull(node.fill, node.stroke?.paint).map { it.tileDrawing() }
+                val stroke = node.stroke?.let { it.copy(paint = it.paint.withoutTile()) }
+                "${node.copy(ctm = absolute, fill = node.fill.withoutTile(), stroke = stroke)} tiles $tiles\n"
+            }
+
+            is TextLike -> {
+                val tiles = node.runs.flatMap { listOfNotNull(it.style.fill, it.style.stroke?.paint) }.map { it.tileDrawing() }
+                val runs = node.runs.map { it.copy(style = it.style.withoutTiles()) }
+                "${node.copy(ctm = absolute, runs = runs.toPersistentList())} tiles $tiles\n"
+            }
+
+            is ImageLike, is SlotMarker -> {
                 "${node.withCtm(absolute)}\n"
             }
         }
     }
+
+private fun ResolvedPaint.tileDrawing(): String =
+    when (this) {
+        is ResolvedPaint.Pattern -> tile.drawing(Affine.identity())
+        ResolvedPaint.None, is ResolvedPaint.Solid, is ResolvedPaint.Linear, is ResolvedPaint.Radial -> ""
+    }
+
+private fun ResolvedPaint.withoutTile(): ResolvedPaint =
+    when (this) {
+        is ResolvedPaint.Pattern -> copy(tile = persistentListOf())
+        ResolvedPaint.None, is ResolvedPaint.Solid, is ResolvedPaint.Linear, is ResolvedPaint.Radial -> this
+    }
+
+private fun ResolvedTextStyle.withoutTiles(): ResolvedTextStyle =
+    copy(fill = fill.withoutTile(), stroke = stroke?.let { it.copy(paint = it.paint.withoutTile()) })
 
 private const val RANDOM_DOCUMENTS: Int = 400
 private const val TREE_DEPTH: Int = 3
@@ -90,6 +120,7 @@ private val PAINTS =
         "hsl(210, 50%, 50%)",
         "url(#missing) #aabbcc33",
         "url(#gradient)",
+        "url(#pattern)",
         "context-fill",
         "context-stroke",
     )
@@ -135,6 +166,7 @@ private class RandomSvg(
                     <stop offset="0" stop-color="${color()}" stop-opacity="${random.nextFloat()}"/>
                     <stop offset="1" stop-color="currentColor"/>
                 </linearGradient>
+                <pattern id="pattern" width="7" height="30%" patternTransform="${transform()}">${tree(1)}</pattern>
                 <clipPath id="clip"><circle r="9"/></clipPath>
                 <mask id="mask" ${style()}>${tree(1)}</mask>
                 <symbol id="symbol" viewBox="0 0 9 9" ${style()}>${tree(1)}</symbol>

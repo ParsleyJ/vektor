@@ -206,6 +206,8 @@ any artifact publishing happen separately.
 - `writeSvg` now writes the text layout properties (such as `letter-spacing`, `text-decoration` and
   `writing-mode`), `paint-order`, `vector-effect`, `mask-type`, `mix-blend-mode`, `isolation` and
   `viewport-fill`, which it left out with a warning.
+- `writeSvg` writes `<pattern>`. Before, it left the element out with a warning, and what it painted
+  was gone from the written file.
 - `writeSvg` no longer drops `transform-origin`, which moved the element: it works the origin into the
   matrix, or writes the property when the point is not known. When the written file is read back, a new
   transform set on such an element turns it around the point 0,0.

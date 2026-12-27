@@ -6,14 +6,26 @@ import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgContainer
 import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgDesc
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgGradient
+import com.parsleyj.vektor.core.model.SvgGraphic
 import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
+import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
 import com.parsleyj.vektor.core.projection.internal.domain.nestedViewportOf
 import com.parsleyj.vektor.core.projection.internal.domain.rootViewportOf
@@ -93,16 +105,22 @@ internal class WriteScope private constructor(
 
 /** Whether an element below this one sets up a viewport for its content, as a nested `<svg>` and a `<symbol>` do. */
 private fun SvgNode.hasInnerViewport(): Boolean =
-    when (val container = asContainerOrNull()) {
+    when (this) {
         is SvgSymbol -> {
             true
         }
 
-        is SvgG, is SvgSvg, is SvgDefs, is SvgClipPath, is SvgMask, is SvgMarker -> {
-            nestedViewportOf(container) != null || container.children.any { it.hasInnerViewport() }
+        is SvgContainer -> {
+            nestedViewportOf(this) != null || children.any { it.hasInnerViewport() }
         }
 
-        null -> {
+        is SvgPattern -> {
+            tile.any { it.hasInnerViewport() }
+        }
+
+        is SvgGraphic, is SvgUse, is SvgText, is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView,
+        is SvgTitle, is SvgDesc, is SvgMetadata,
+        -> {
             false
         }
     }

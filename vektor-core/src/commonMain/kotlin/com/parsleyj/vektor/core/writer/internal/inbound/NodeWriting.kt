@@ -76,6 +76,7 @@ internal fun writeNode(
         is SvgText,
         is SvgLinearGradient,
         is SvgRadialGradient,
+        is SvgPattern,
         -> containerElement(placed, scope)
 
         is SvgCircle,
@@ -93,7 +94,6 @@ internal fun writeNode(
         is SvgMetadata,
         is SvgMarker,
         is SvgFilter,
-        is SvgPattern,
         is SvgSolidColor,
         is SvgView,
         -> dropped(placed, scope)
@@ -125,6 +125,8 @@ private fun containerElement(
 
         is SvgRadialGradient -> radialGradientElement(node, scope)
 
+        is SvgPattern -> patternElement(node, scope)
+
         is SvgCircle,
         is SvgRect,
         is SvgEllipse,
@@ -138,7 +140,6 @@ private fun containerElement(
         is SvgMetadata,
         is SvgMarker,
         is SvgFilter,
-        is SvgPattern,
         is SvgSolidColor,
         is SvgView,
         -> error("not a container: ${node::class}")
@@ -200,8 +201,6 @@ private fun dropped(
 
             is SvgFilter -> "filter"
 
-            is SvgPattern -> "pattern"
-
             is SvgSolidColor -> "solidColor"
 
             is SvgView -> "view"
@@ -216,6 +215,7 @@ private fun dropped(
             is SvgText,
             is SvgLinearGradient,
             is SvgRadialGradient,
+            is SvgPattern,
             is SvgCircle,
             is SvgRect,
             is SvgEllipse,

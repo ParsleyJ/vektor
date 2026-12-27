@@ -48,8 +48,15 @@ internal const val CORE_STYLE_PROPS_PATH: String = "$CORE_PATH/style/internal/do
 internal const val CORE_WRITER_PATH: String = "$CORE_PATH/writer/internal/inbound"
 
 private val writerMarkupFiles: Set<String> =
-    setOf("DefsWriting.kt", "NestedSvgWriting.kt", "NodeWriting.kt", "ShapeWriting.kt", "StyleWriting.kt", "TextWriting.kt")
-        .mapTo(mutableSetOf()) { "$CORE_WRITER_PATH/$it" }
+    setOf(
+        "DefsWriting.kt",
+        "NestedSvgWriting.kt",
+        "NodeWriting.kt",
+        "PaintServerWriting.kt",
+        "ShapeWriting.kt",
+        "StyleWriting.kt",
+        "TextWriting.kt",
+    ).mapTo(mutableSetOf()) { "$CORE_WRITER_PATH/$it" }
 internal val markupName: Regex = Regex("[A-Za-z_][A-Za-z0-9_.-]*(?::[A-Za-z_][A-Za-z0-9_.-]*)?")
 private val cssPropertyName: Regex = Regex("[a-z]+(?:-[a-z]+)*")
 private val xmlEntity: Regex = Regex("&(?:amp|lt|gt|quot|#(?:9|10|13));")
@@ -226,7 +233,7 @@ private fun isInlineVocabulary(
             ?.substringAfterLast('.') ?: return false
     return when (source.path) {
         "$CORE_WRITER_PATH/Formatting.kt" -> function in setOf("length", "preserveAspectRatio") && name.echoes(modelName)
-        "$CORE_WRITER_PATH/DefsWriting.kt" -> function == "spreadMethod" && name.echoes(modelName)
+        "$CORE_WRITER_PATH/PaintServerWriting.kt" -> function == "spreadMethod" && name.echoes(modelName)
         "$CORE_WRITER_PATH/StyleWriting.kt" -> function == "shapeRendering" && name.echoes(modelName)
         "$CORE_WRITER_PATH/NodeWriting.kt" -> function == "dropped" && name.echoes(modelName.removePrefix("is Svg"))
         else -> false
