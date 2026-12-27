@@ -185,6 +185,8 @@ any artifact publishing happen separately.
   colour unreadable.
 - `color="currentColor"` is the inherited colour, and `drop-shadow()` without a colour takes the `color` of its
   element. Both were black.
+- The place of `circle()` and `ellipse()` in `clip-path` can have keywords or one value: `circle(40% at top left)`,
+  `circle(at 10px)`. With them the clip was ignored, with a warning.
 - A comment inside a CSS value separates the words and numbers around it: `1/* a */2` is no longer 12.
 - `feImage` with `href="#id"` is sharp in a turned or mirrored element, and in one that is scaled in one
   direction. Before, the element was drawn at one pixel for each unit there (desktop, iOS, web).

@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:BasicShapeCoercion.kt:private fun parseBasicShapeEllipse: BasicShape.Ellipse?</ID>
     <ID>CyclomaticComplexMethod:BasicShapeCoercion.kt:private fun parseBasicShapeInset: BasicShape.Inset?</ID>
     <ID>CyclomaticComplexMethod:CascadeStyle.kt:InheritingCascadeStyle$private fun cascadeNode: SvgNode</ID>
     <ID>CyclomaticComplexMethod:CascadeStyle.kt:InheritingCascadeStyle$private fun resolveStyle: Style</ID>

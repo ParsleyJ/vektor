@@ -9,13 +9,11 @@ import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ShapeRadius
 import kotlinx.collections.immutable.toPersistentList
 
-private const val SHAPE_POSITION_KEYWORD = "at"
 private const val INSET_ROUND_KEYWORD = "round"
 private const val RADII_SEPARATOR = "/"
 private const val SEPARATED_RADII_SIZE = 3
 private const val EVEN_ODD_FILL_KEYWORD = "evenodd"
 private const val NON_ZERO_FILL_KEYWORD = "nonzero"
-private const val CENTER_PERCENT = 50f
 private const val MAX_INSET_EDGES = 4
 private const val LEFT_INSET_INDEX = 3
 private const val COMMA_SEPARATOR = ","
@@ -98,123 +96,6 @@ private fun parseGeometryBox(after: String): GeometryBox? =
         "" -> null
         else -> null
     }
-
-/**
- * Parse `circle( <radius>? (at <cx> <cy>)? )`.
- * Radius: length | `%` | `closest-side` | `farthest-side`; defaults to ClosestSide.
- * `at` position defaults to 50% 50%.
- *
- * Accepted forms: `circle()`, `circle(<radius>)`, `circle(at <cx> <cy>)`,
- * `circle(<radius> at <cx> <cy>)`.
- */
-private fun parseBasicShapeCircle(body: String): BasicShape.Circle? {
-    val tokens = tokeniseShapeArgs(body)
-    val atIdx = tokens.indexOfFirst { it.equals(SHAPE_POSITION_KEYWORD, ignoreCase = true) }
-    val radius: ShapeRadius
-    var idx: Int
-    when {
-        tokens.isEmpty() -> {
-            // circle() — all defaults
-            radius = ShapeRadius.ClosestSide
-            idx = 0
-        }
-
-        atIdx == 0 -> {
-            // circle(at <cx> <cy>) — default radius, explicit position
-            radius = ShapeRadius.ClosestSide
-            idx = 1
-        }
-
-        atIdx > 0 -> {
-            // circle(<radius> at <cx> <cy>)
-            radius = parseShapeRadius(tokens[0]) ?: return null
-            if (atIdx != 1) {
-                return null
-            } // unexpected tokens before "at"
-            idx = atIdx + 1
-        }
-
-        else -> {
-            // circle(<radius>) — default position
-            radius = parseShapeRadius(tokens.singleOrNull() ?: return null) ?: return null
-            idx = 1
-        }
-    }
-    val cx: Length
-    val cy: Length
-    if (idx < tokens.size) {
-        if (tokens.size - idx < 2) {
-            return null
-        }
-        cx = parseSvgLength(tokens[idx++]) ?: return null
-        cy = parseSvgLength(tokens[idx++]) ?: return null
-    } else {
-        cx = Length(CENTER_PERCENT, LengthUnit.PERCENT)
-        cy = Length(CENTER_PERCENT, LengthUnit.PERCENT)
-    }
-    if (idx != tokens.size) {
-        return null
-    }
-    return BasicShape.Circle(radius, cx, cy)
-}
-
-/**
- * Parse `ellipse( (<rx> <ry>)? (at <cx> <cy>)? )`.
- * Defaults: rx/ry = ClosestSide; cx/cy = 50% 50%.
- */
-private fun parseBasicShapeEllipse(body: String): BasicShape.Ellipse? {
-    val tokens = tokeniseShapeArgs(body)
-    val atIdx = tokens.indexOfFirst { it.equals(SHAPE_POSITION_KEYWORD, ignoreCase = true) }
-    val rx: ShapeRadius
-    val ry: ShapeRadius
-    val cx: Length
-    val cy: Length
-    if (atIdx < 0) {
-        when (tokens.size) {
-            0 -> {
-                rx = ShapeRadius.ClosestSide
-                ry = ShapeRadius.ClosestSide
-                cx = Length(CENTER_PERCENT, LengthUnit.PERCENT)
-                cy = Length(CENTER_PERCENT, LengthUnit.PERCENT)
-            }
-
-            2 -> {
-                rx = parseShapeRadius(tokens[0]) ?: return null
-                ry = parseShapeRadius(tokens[1]) ?: return null
-                cx = Length(CENTER_PERCENT, LengthUnit.PERCENT)
-                cy = Length(CENTER_PERCENT, LengthUnit.PERCENT)
-            }
-
-            else -> {
-                return null
-            }
-        }
-    } else {
-        val radialPart = tokens.subList(0, atIdx)
-        val positionPart = tokens.subList(atIdx + 1, tokens.size)
-        when (radialPart.size) {
-            0 -> {
-                rx = ShapeRadius.ClosestSide
-                ry = ShapeRadius.ClosestSide
-            }
-
-            2 -> {
-                rx = parseShapeRadius(radialPart[0]) ?: return null
-                ry = parseShapeRadius(radialPart[1]) ?: return null
-            }
-
-            else -> {
-                return null
-            }
-        }
-        if (positionPart.size != 2) {
-            return null
-        }
-        cx = parseSvgLength(positionPart[0]) ?: return null
-        cy = parseSvgLength(positionPart[1]) ?: return null
-    }
-    return BasicShape.Ellipse(rx, ry, cx, cy)
-}
 
 /**
  * Parse `inset( <t> <r>? <b>? <l>? (round <rx> (/? <ry>)?)? )`.
@@ -361,7 +242,7 @@ private fun parseBasicShapePath(body: String): BasicShape.Path? {
 }
 
 /** Parse a `<shape-radius>`: `closest-side`, `farthest-side`, or a `<length>`. */
-private fun parseShapeRadius(token: String): ShapeRadius? =
+internal fun parseShapeRadius(token: String): ShapeRadius? =
     when (token.trim().lowercase()) {
         "closest-side" -> {
             ShapeRadius.ClosestSide
@@ -383,4 +264,4 @@ private fun parseShapeRadius(token: String): ShapeRadius? =
  * (commas are treated as whitespace between coordinate pairs for
  * everything except polygon, which handles its own comma splitting).
  */
-private fun tokeniseShapeArgs(body: String): List<String> = body.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
+internal fun tokeniseShapeArgs(body: String): List<String> = body.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }

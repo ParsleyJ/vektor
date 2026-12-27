@@ -179,6 +179,34 @@ class BasicShapeClipParseTest {
         }
 
     @Test
+    fun `the place of a circle and an ellipse can have keywords`() =
+        runTest {
+            val places =
+                mapOf(
+                    "center" to "50% 50%",
+                    "top" to "50% 0%",
+                    "left" to "0% 50%",
+                    "10px" to "10px 50%",
+                    "Right Bottom" to "100% 100%",
+                    "bottom right" to "100% 100%",
+                    "center left" to "0% 50%",
+                    "top center" to "50% 0%",
+                    "right 3px" to "100% 3px",
+                    "3px top" to "3px 0%",
+                )
+            for (entry in places) {
+                for (shape in listOf("circle(40% at", "circle(at", "ellipse(40% 30% at", "ellipse(at")) {
+                    val expected = clipPathOf("""<rect clip-path="$shape ${entry.value})"/>""")
+                    assertNotNull(expected)
+                    assertEquals(expected, clipPathOf("""<rect clip-path="$shape ${entry.key})"/>"""), "$shape ${entry.key})")
+                }
+            }
+            for (place in listOf("", "top 3px", "3px left", "left right", "top bottom", "middle", "1px 2px 3px")) {
+                assertNull(clipPathOf("""<rect clip-path="circle(at $place)"/>"""), place)
+            }
+        }
+
+    @Test
     fun `a slash separates the horizontal from the vertical corner radius`() =
         runTest {
             for (radii in listOf("5px / 3px", "5px/3px")) {
