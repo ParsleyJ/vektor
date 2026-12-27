@@ -98,7 +98,7 @@ internal class StyleAttributeReader(
         listOf(
             paintProp("fill") { s, v -> s.copy(fill = v) },
             paintProp("stroke") { s, v -> s.copy(stroke = v) },
-            fontRelativeProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseLengthInUserUnits),
+            fontRelativeProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseSizeInUserUnits),
             styleProp("stroke-linecap", { s, v -> s.copy(strokeLineCap = v) }, ::parseSvgLineCap),
             styleProp("stroke-linejoin", { s, v -> s.copy(strokeLineJoin = v) }, ::parseSvgLineJoin),
             styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgFloat),

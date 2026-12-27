@@ -69,7 +69,7 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
     val width = authoredWidth ?: parent?.width
     val height = authoredHeight ?: parent?.height
     val sizeAuthored = authoredWidth != null || authoredHeight != null
-    val disabled = sizeAuthored && (width == null || height == null || width <= 0f || height <= 0f)
+    val disabled = sizeAuthored && listOfNotNull(width, height).any { it <= 0f }
     val viewport =
         if (width != null && height != null && width > 0f && height > 0f) {
             Size(width, height)

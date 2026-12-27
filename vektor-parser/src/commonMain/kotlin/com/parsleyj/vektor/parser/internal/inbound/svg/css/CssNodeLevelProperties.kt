@@ -96,22 +96,37 @@ private val NUMERIC_GEOMETRY_UPDATES: Map<String, NumericGeometry> =
     mapOf(
         "x" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::X),
         "y" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Y),
-        "width" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::Width),
-        "height" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Height),
+        "width" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::Width, ::parseSizeInUserUnits),
+        "height" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Height, ::parseSizeInUserUnits),
         "cx" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::Cx),
         "cy" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Cy),
-        "r" to NumericGeometry(ViewportAxis.DIAGONAL, GeometryUpdate::R),
+        "r" to NumericGeometry(ViewportAxis.DIAGONAL, GeometryUpdate::R, ::parseSizeInUserUnits),
         "x1" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::X1),
         "y1" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Y1),
         "x2" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::X2),
         "y2" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Y2),
     )
 
-/** A geometry property that is one length: what its percentages measure, and the [update] of its value. */
+/** A geometry property that is one length: what its percentages measure, the [update] of its value, and how to [read] it. */
 private class NumericGeometry(
     val axis: ViewportAxis,
     val update: (Float) -> GeometryUpdate,
+    val read: (String, FontSizes, ViewportAxis) -> Float? = ::parseLengthInUserUnits,
 )
+
+/** Like [parseLengthInUserUnits], but also `null` for a negative value, which CSS does not allow for a size. */
+internal fun parseSizeInUserUnits(
+    raw: String,
+    sizes: FontSizes = FontSizes(),
+    axis: ViewportAxis = ViewportAxis.DIAGONAL,
+): Float? =
+    parseLengthInUserUnits(raw, sizes, axis)?.let { size ->
+        if (size < 0f) {
+            null
+        } else {
+            size
+        }
+    }
 
 /** Coerce one geometry declaration into a [GeometryUpdate], or `null` when the value does not parse. */
 private fun coerceGeometryUpdate(
@@ -122,7 +137,7 @@ private fun coerceGeometryUpdate(
     when (property) {
         "rx" -> coerceRadius(raw, sizes, ViewportAxis.HORIZONTAL)?.let { GeometryUpdate.Rx(it.value) }
         "ry" -> coerceRadius(raw, sizes, ViewportAxis.VERTICAL)?.let { GeometryUpdate.Ry(it.value) }
-        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { parseLengthInUserUnits(raw, sizes, it.axis)?.let(it.update) }
+        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { it.read(raw, sizes, it.axis)?.let(it.update) }
     }
 
 /**
@@ -143,7 +158,7 @@ private fun coerceRadius(
     if (raw.trim().equals(AUTO_KEYWORD, ignoreCase = true)) {
         CoercedRadius(null)
     } else {
-        parseLengthInUserUnits(raw, sizes, axis)?.let(::CoercedRadius)
+        parseSizeInUserUnits(raw, sizes, axis)?.let(::CoercedRadius)
     }
 
 /** The geometry properties that a declaration can set, by element name. */

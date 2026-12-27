@@ -372,11 +372,12 @@
 # Score 100; Tier-1 floor 98 (MARGIN 1).
 "painting/stroke-width/default.svg" = 98
 "painting/stroke-width/bold.svg" = 98
-"painting/stroke-width/negative.svg" = 98
 "painting/stroke-width/zero.svg" = 98
 
 # Score 100; floor 98 (MARGIN 1).
 "painting/stroke-width/percentage.svg" = 98
+# UB placeholder reference (see the paint-servers notes): as in browsers, the negative width does not count.
+"painting/stroke-width/negative.svg" = "skip"
 
 # ---------------------------------------------------------------------------
 # painting/stroke-linecap — graduated

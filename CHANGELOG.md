@@ -571,9 +571,12 @@ any artifact publishing happen separately.
 - Percentages now also work in the geometry that CSS sets, such as `rect { width: 50% }`, and in `stroke-width`,
   `stroke-dasharray` and `stroke-dashoffset`, where they measure the diagonal of the viewport. Before, they were
   dropped with a warning.
+- A negative `stroke-width` is unreadable, and so is a negative `width`, `height`, `r`, `rx` or `ry` that CSS sets:
+  the declaration or attribute that it would replace counts, as in browsers. Before, the shape or its stroke was not drawn.
 - Percentages inside a `<symbol>` measure its `viewBox`, no longer the viewport around the `<symbol>`.
 - A percentage in a document without a `viewBox` or a size still counts as unset, now with a warning. A nested
-  `<svg width="100%">` in such a document is drawn; its content was missing.
+  `<svg width="100%">` in such a document is drawn, and so is one with only a `width` or a `height`; their content
+  was missing.
 - Units may be written in upper case, such as `10MM`. A space before the unit, as in `10 mm`, now makes
   the length unreadable, and so does a unit after `stroke-miterlimit`, both as in browsers.
 - A space between two pieces of text, as in `<tspan>Hello</tspan> <tspan>world</tspan>`, is no longer

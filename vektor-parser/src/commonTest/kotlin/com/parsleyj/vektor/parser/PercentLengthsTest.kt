@@ -93,6 +93,32 @@ class PercentLengthsTest {
                 )
             }
         }
+
+    @Test
+    fun `a nested svg draws when only one of its sides is known`() =
+        runTest {
+            for (size in listOf("""width="50%" height="9"""", """width="9" height="50%"""", """width="9"""", """height="9"""")) {
+                assertEquals(drawingOf("<svg><svg>$SHAPE</svg></svg>"), drawingOf("<svg><svg $size>$SHAPE</svg></svg>"), size)
+            }
+            assertEquals(drawingOf("<svg/>"), drawingOf("""<svg><svg width="0" height="50%">$SHAPE</svg></svg>"""))
+        }
+
+    @Test
+    fun `a negative size in CSS is invalid so the attribute counts`() =
+        runTest {
+            val shapes =
+                listOf(
+                    """<rect class="a" width="9" height="8" rx="2" ry="1"/>""" to "width:-5%;height:-1px;rx:-5%;ry:-1",
+                    """<circle class="a" r="9"/>""" to "r:-20%",
+                    """<ellipse class="a" rx="9" ry="8"/>""" to "rx:-1;ry:-5%",
+                    """<line class="a" x2="9" stroke="red" stroke-width="3"/>""" to "stroke-width:-10%",
+                )
+            for (shape in shapes) {
+                val body = """<svg viewBox="0 0 70 10">${shape.first}</svg>"""
+                assertEquals(drawingOf(body), styled(body, shape.second), shape.second)
+                assertEquals(drawingOf(body), inline(body, shape.second), shape.second)
+            }
+        }
 }
 
 private suspend fun styled(
