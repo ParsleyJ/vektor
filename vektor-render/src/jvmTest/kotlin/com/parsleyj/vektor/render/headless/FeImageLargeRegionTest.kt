@@ -6,6 +6,7 @@ import com.parsleyj.vektor.VektorParser
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class FeImageLargeRegionTest {
     /** @covers SVG11.15.18.01 */
@@ -22,4 +23,26 @@ class FeImageLargeRegionTest {
         assertEquals(Color.White, pixels[90, 90])
         assertEquals(Color.White, pixels[160, 160])
     }
+
+    @Test
+    fun `an element drawn by feImage is sharp under a turn and under a scale in one direction`() {
+        for (transform in listOf("scale(20)", "rotate(90) translate(0 -200) scale(20)", "scale(1 20)", "scale(-20 20) translate(-10 0)")) {
+            val size =
+                if ("1 20" in transform) {
+                    200
+                } else {
+                    10
+                }
+            val svg =
+                """<svg viewBox="0 0 200 200"><rect id="r" x="${size * 3 / 10f}" y="3.03" width="${size * 4 / 10f}" height="4" fill="#f00"/>
+                <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="$size" height="10"><feImage href="#r"/></filter>
+                <g transform="$transform"><rect width="$size" height="10" filter="url(#f)"/></g></svg>"""
+            val pixels = RenderTestSupport.rasterizeToPixels(runBlocking { VektorParser.parse(svg) }.doc, IntSize(200, 200))
+            val blended = (0 until 200).count { pixels[100, it].isBlended() } + (0 until 200).count { pixels[it, 100].isBlended() }
+            assertEquals(Color.Red, pixels[100, 100], transform)
+            assertTrue(blended <= 8, "$transform: $blended blended pixels on two lines")
+        }
+    }
+
+    private fun Color.isBlended(): Boolean = this != Color.Red && this != Color.White
 }

@@ -23,8 +23,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 private val mipmapSampling = FilterMipmap(FilterMode.LINEAR, MipmapMode.NEAREST)
-private const val SKEW_Y_INDEX = 3
-private const val SCALE_Y_INDEX = 4
+internal const val SKEW_Y_INDEX: Int = 3
+internal const val SCALE_Y_INDEX: Int = 4
 
 internal actual class PictureSampling actual constructor(
     private val bitmap: ImageBitmap,

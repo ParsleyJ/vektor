@@ -10,11 +10,14 @@ import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
+import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
+import com.parsleyj.vektor.render.internal.domain.sanitizeEffectScale
 import com.parsleyj.vektor.render.internal.domain.triageEffect
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.impl.use
 import org.jetbrains.skia.Paint as SkiaPaint
 import org.jetbrains.skia.Rect as SkiaRect
@@ -166,8 +169,8 @@ private fun composedFilter(
     // `null` means "the layer source" (SourceGraphic) — Skia's convention for
     // an absent input — so a disabled node whose input is SourceGraphic memoizes
     // to null and downstream consumers naturally read the source.
-    val deviceScale = deviceScaleOf(scope)
     val localToDevice = scope.drawContext.canvas.skiaCanvas.localToDeviceAsMatrix33
+    val deviceScale = deviceScaleOf(localToDevice)
     val fragmentRasterizer =
         FragmentRasterizer { content, region, dx, dy ->
             rasterizeFragment(content, region, dx, dy, deviceScale, drawNodes)
@@ -229,19 +232,14 @@ private fun closeFilters(filters: Collection<ImageFilter?>) {
 }
 
 /**
- * The canvas's CURRENT device scale: feImage fragments rasterize their projected content at it, so that
- * the offscreen stays crisp under the root viewBox fit.
+ * The larger of the two scales of the canvas: feImage fragments rasterize their projected content at it, so that
+ * the offscreen stays crisp.
  */
-private fun deviceScaleOf(scope: DrawScope): Float {
-    val scale =
-        scope.drawContext.canvas.skiaCanvas
-            .localToDeviceAsMatrix33
-            .mat[0]
-    return if (scale.isFinite() && scale > 0f) {
-        scale
-    } else {
-        1f
-    }
+private fun deviceScaleOf(localToDevice: Matrix33): Float {
+    val matrix = localToDevice.mat
+    return sanitizeEffectScale(
+        maxOf(canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX]), canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX])),
+    )
 }
 
 /**

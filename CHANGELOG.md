@@ -186,6 +186,8 @@ any artifact publishing happen separately.
 - `color="currentColor"` is the inherited colour, and `drop-shadow()` without a colour takes the `color` of its
   element. Both were black.
 - A comment inside a CSS value separates the words and numbers around it: `1/* a */2` is no longer 12.
+- `feImage` with `href="#id"` is sharp in a turned or mirrored element, and in one that is scaled in one
+  direction. Before, the element was drawn at one pixel for each unit there (desktop, iOS, web).
 - With `primitiveUnits="objectBoundingBox"`, a point light or a spot light is measured from the
   corner of the bounding box, no longer from the origin of the drawing.
 - Data URIs preserve unescaped emoji and other characters outside the Basic Multilingual Plane.
