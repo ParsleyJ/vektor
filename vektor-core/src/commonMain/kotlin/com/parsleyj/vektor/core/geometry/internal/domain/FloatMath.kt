@@ -1,9 +1,32 @@
 package com.parsleyj.vektor.core.geometry.internal.domain
 
-/** Tolerance for testing whether an affine transform's determinant is too
- *  close to zero to invert reliably. Guards [Affine.inverse] against
- *  a near-singular matrix producing catastrophically large coefficients. */
-internal const val EPSILON_DETERMINANT: Float = 1e-7f
+import com.parsleyj.vektor.core.geometry.Affine
+import kotlin.math.abs
+
+/**
+ * How small the determinant is, next to the two products it is the difference of, when only
+ * rounding keeps it from zero.
+ */
+private const val COLLAPSED_DETERMINANT_RATIO: Float = 1e-6f
+
+/**
+ * Whether this transform flattens the plane to a line or a point, or its inverse would not be finite.
+ * A very small scale doesn't: large content under one is visible.
+ */
+internal val Affine.isCollapsed: Boolean
+    get() {
+        val determinant = a * d - b * c
+        val isInvertible = abs(determinant) > COLLAPSED_DETERMINANT_RATIO * (abs(a * d) + abs(b * c)) && (1f / determinant).isFinite()
+        return !isInvertible
+    }
+
+/** The inverse of this transform, or `null` when it [isCollapsed]. */
+internal fun Affine.inverseOrNull(): Affine? =
+    if (isCollapsed) {
+        null
+    } else {
+        inverse()
+    }
 
 /** Tolerance for arc-angle boundary comparisons (radians). Used when
  *  deciding whether a candidate extremum angle lies on the swept arc. */

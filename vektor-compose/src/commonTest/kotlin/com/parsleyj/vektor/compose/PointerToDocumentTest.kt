@@ -150,6 +150,12 @@ class PointerToDocumentTest {
         assertPoint(0f, 25f, rtl, "RTL CenterStart")
     }
 
+    @Test
+    fun `a document in very large units maps a pixel`() {
+        val point = pointerAt(Point(50f, 100f), Rect(0f, 0f, 8_000_000f, 8_000_000f), Size(200f, 200f), ContentScale.Fit, Alignment.Center)
+        assertPoint(2f, 4f, Point(point.x / 1_000_000f, point.y / 1_000_000f), "8,000 km in 200 pixels")
+    }
+
     // A zero scale has no inverse. The mapping must return null, not throw.
     @Test
     fun `a zero-scale fit maps no pixel`() {

@@ -1,9 +1,7 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.internal.domain.EPSILON_DETERMINANT
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.internal.domain.flattenedChords
 import com.parsleyj.vektor.core.projection.Container
@@ -11,7 +9,6 @@ import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import kotlin.math.abs
 
 // Per-variant hit predicates for hit testing (ADR-0032). Each takes the point already
 // mapped into the node's local space; the traversal in HitTest.kt does the mapping.
@@ -21,15 +18,6 @@ internal fun containsClosed(
     rect: Rect,
     point: Point,
 ): Boolean = point.x >= rect.x && point.x <= rect.right && point.y >= rect.y && point.y <= rect.bottom
-
-/** The inverse of this transform, or `null` when it is too close to singular to invert. */
-internal fun Affine.inverseOrNull(): Affine? {
-    val determinant = a * d - b * c
-    if (abs(determinant) < EPSILON_DETERMINANT) {
-        return null
-    }
-    return inverse()
-}
 
 /**
  * Fill or stroke hit on a path leaf. The local bounds are a quick reject; the

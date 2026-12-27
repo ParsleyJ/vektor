@@ -8,6 +8,7 @@ import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 
 class AffineTest {
     @Test
@@ -41,6 +42,25 @@ class AffineTest {
     fun `singular inverse throws`() {
         val singular = Affine.matrix(1f, 1f, 1f, 1f, 0f, 0f) // det = 0
         assertFails { singular.inverse() }
+    }
+
+    /** A drawing in metres that covers a country, shown in a window. */
+    @Test
+    fun `a very small scale has an inverse`() {
+        val small = Affine.scale(1e-5f, 1e-5f)
+        val smallAndTurned = Affine.rotate(0.7f) * Affine.scale(1e-5f, 1e-9f)
+        val smallAndSkewed = Affine.skewX(0.7f) * Affine.scale(1e-9f, 1e-9f)
+        for (m in listOf(small, smallAndTurned, smallAndSkewed)) {
+            assertAffineClose(Affine.identity(), m * m.inverse())
+        }
+    }
+
+    @Test
+    fun `a map onto a line or a point has no inverse`() {
+        val line = Affine.rotate(0.5f) * Affine.scale(1f, 0f) * Affine.rotate(0.3f)
+        for (m in listOf(line, Affine.scale(1000f, 1000f) * line, Affine.scale(0f, 0f), Affine.scale(Float.NaN, Float.NaN))) {
+            assertFailsWith<ArithmeticException>(m.toString()) { m.inverse() }
+        }
     }
 
     @Test

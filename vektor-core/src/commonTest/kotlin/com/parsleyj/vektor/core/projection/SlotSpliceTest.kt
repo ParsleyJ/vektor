@@ -19,6 +19,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -817,6 +818,16 @@ class SlotSpliceTest {
         val result = listOf<Renderable>(g).spliceSlots(listOf(splice(slotA, SpliceAnchor.TopOf(g.nodeId))))
 
         assertEquals(tiny, result.frames[slotA])
+    }
+
+    @Test
+    fun `a_very_small_fit_does_not_move_the_frames`() {
+        val fit = Affine.scale(0.0001f, 0.0001f)
+        val g = group(listOf(leaf()), ctm = fit * Affine.translate(1000f, 0f))
+
+        val result = listOf<Renderable>(g).spliceSlots(listOf(splice(slotA, SpliceAnchor.TopOf(g.nodeId))), fit = fit)
+
+        assertEquals(1000f, assertNotNull(result.frames[slotA]).e, absoluteTolerance = 0.01f)
     }
 
     /** A canvas with no size collapses the fit, which says nothing about the groups: no slot loses its frame. */

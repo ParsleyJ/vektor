@@ -2,13 +2,14 @@ package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.internal.domain.inverseOrNull
+import com.parsleyj.vektor.core.geometry.internal.domain.isCollapsed
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
 import com.parsleyj.vektor.core.projection.internal.domain.geometryChildren
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
-import kotlin.math.abs
 
 // Slot splice: inserts SlotMarkers into a canvas tree, with no reprojection.
 
@@ -142,7 +143,8 @@ public fun List<Renderable>.spliceSlots(
         }
     // A canvas without a size collapses the fit; that is no reason to leave a slot out.
     val walk = PaintWalk(insertion.resolved, inputTargets, framesCollapsed = fit.isCollapsed)
-    walk.walk(lifted, fit.invertedOrIdentity())
+    // A fit without a size has no inverse; the frames then stay in tree space.
+    walk.walk(lifted, fit.inverseOrNull() ?: Affine.identity())
     val unresolved = slots.filter { slot -> slot.markerId !in insertion.resolved }
     val consumedAnchors = LinkedHashMap<NodeId, NodeId>()
     for (slot in unresolved) {
@@ -172,27 +174,6 @@ private fun SpliceAnchor.targetId(): NodeId? =
         is SpliceAnchor.TopOf -> group
         SpliceAnchor.Top -> null
     }
-
-private fun Affine.invertedOrIdentity(): Affine =
-    try {
-        inverse()
-    } catch (singular: ArithmeticException) {
-        // A singular fit collapses the drawing; frames then stay in tree space.
-        Affine.identity().also { singular.message }
-    }
-
-/**
- * How small the determinant is, next to the two products it is the difference of, when only
- * rounding keeps it from zero.
- */
-private const val COLLAPSED_DETERMINANT_RATIO: Float = 1e-6f
-
-/**
- * Whether this transform flattens the plane to a line or a point. Unlike [Affine.inverse], which
- * refuses every small determinant, it accepts a very small scale: large content under one is visible.
- */
-private val Affine.isCollapsed: Boolean
-    get() = abs(a * d - b * c) <= COLLAPSED_DETERMINANT_RATIO * (abs(a * d) + abs(b * c))
 
 /**
  * Whether this node can hold a slot above its children. A single element can't: it is a leaf, or
@@ -584,13 +565,8 @@ private fun ClipDefinition.inChildSpaceOf(ctm: Affine): ClipDefinition {
     if (ctm == Affine.identity()) {
         return this
     }
-    val inverse =
-        try {
-            ctm.inverse()
-        } catch (singular: ArithmeticException) {
-            // A singular container collapses its content, so nothing visible needs the clip.
-            return this.also { singular.message }
-        }
+    // A singular container collapses its content, so nothing visible needs the clip.
+    val inverse = ctm.inverseOrNull() ?: return this
     return ClipDefinition(
         children = children.map { child -> child.copy(ctm = inverse * child.ctm) }.toPersistentList(),
         intersect = intersect?.inChildSpaceOf(ctm),
