@@ -88,13 +88,13 @@ class SvgWriterProjectionTest {
         val parsed = VektorParser.parse(written.svg).doc
         assertEquals(original.drawing(), parsed.drawing(), "$xml\n${written.svg}")
         assertEquals(written, writeSvg(parsed), xml)
-        if ("<use" !in xml) {
+        if ("<use" !in xml && "<marker" !in xml) {
             assertFalse(SVG_2_FORMS.containsMatchIn(written.svg), written.svg)
         }
     }
 }
 
-/** Forms that SVG 1.1 lacks and that a document without `<use>` never needs, next to an origin that stays a property. */
+/** Forms that SVG 1.1 lacks and that a document without `<use>` and markers never needs, next to an origin that stays a property. */
 private val SVG_2_FORMS = Regex("""<svg (?![^>]* transform-origin=)[^>]*transform=|(fill|stroke|stop-color)="(#[0-9a-f]{8}"|rgba\()""")
 
 private val PAINTS =
@@ -141,7 +141,7 @@ private val STYLES =
 
 private val ORIGINS = listOf("1 2", "center", "33% -7px", "right", "2em 1ex", "3mm 110%")
 
-/** Builds documents that mix groups, nested viewports, text, clips, masks, filters and, with [hasUse], `<use>` of any of them. */
+/** Builds documents that mix groups, nested viewports, text, clips, masks and filters. With [hasUse] also markers and `<use>` of any of them. */
 private class RandomSvg(
     private val random: Random,
     private val hasUse: Boolean,
@@ -157,12 +157,20 @@ private class RandomSvg(
                 </linearGradient>
                 <pattern id="pattern" width="7" height="30%" patternTransform="${transform()}">${tree(1)}</pattern>
                 <clipPath id="clip"><circle r="9"/></clipPath>
+                ${marker()}
                 <filter id="filter" x="1" width="50%" filterUnits="userSpaceOnUse"><feFlood width="40%" flood-color="${color()}"/></filter>
                 <mask id="mask" ${style()}>${tree(1)}</mask>
                 <symbol id="symbol" viewBox="0 0 9 9" ${style()}>${tree(1)}</symbol>
             </defs>
             ${tree(TREE_DEPTH)}
         </svg>"""
+
+    private fun marker(): String =
+        if (hasUse) {
+            """<marker id="marker" refX="1" markerWidth="4" markerHeight="25%" orient="auto" ${style()}>${tree(1)}</marker>"""
+        } else {
+            ""
+        }
 
     private fun tree(depth: Int): String {
         if (depth == 0) {
@@ -180,7 +188,8 @@ private class RandomSvg(
         when (random.nextInt(4)) {
             0 -> "<text ${id()} ${origin()} ${style()}>a<tspan ${style()}>b<tspan ${style()}>c</tspan></tspan>d</text>"
             1 -> use()
-            else -> """<rect ${id()} width="3" height="4" transform="${transform()}" ${origin()} ${style()}/>"""
+            2 -> """<rect ${id()} width="3" height="4" transform="${transform()}" ${origin()} ${style()}/>"""
+            else -> """<path ${id()} d="M0 0H5V6" transform="${transform()}" ${origin()} ${markerReference()} ${style()}/>"""
         }
 
     private fun use(): String {
@@ -191,6 +200,13 @@ private class RandomSvg(
             "<circle r=\"2\" ${style()}/>"
         }
     }
+
+    private fun markerReference(): String =
+        if (hasUse && random.nextBoolean()) {
+            """marker-${listOf("start", "mid", "end").random(random)}="url(#marker)""""
+        } else {
+            ""
+        }
 
     /** With an origin only whole numbers: its sum with `x` is made in another order after writing, which can move the last digit. */
     private fun useTransform(): String =

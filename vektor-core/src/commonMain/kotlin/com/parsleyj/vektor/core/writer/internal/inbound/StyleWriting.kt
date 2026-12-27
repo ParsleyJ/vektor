@@ -23,7 +23,6 @@ import com.parsleyj.vektor.core.style.internal.domain.maskTypeProp
 import com.parsleyj.vektor.core.style.internal.domain.opacityProp
 import com.parsleyj.vektor.core.style.internal.domain.overflowProp
 import com.parsleyj.vektor.core.style.internal.domain.paintOrderProp
-import com.parsleyj.vektor.core.style.internal.domain.presentationProps
 import com.parsleyj.vektor.core.style.internal.domain.shapeRenderingProp
 import com.parsleyj.vektor.core.style.internal.domain.strokeDashArrayProp
 import com.parsleyj.vektor.core.style.internal.domain.strokeDashOffsetProp
@@ -39,14 +38,6 @@ import com.parsleyj.vektor.core.style.internal.domain.viewportFillOpacityProp
 import com.parsleyj.vektor.core.style.internal.domain.viewportFillProp
 import com.parsleyj.vektor.core.style.internal.domain.visibilityProp
 
-private val MARKER_PROPS = setOf(markerStartProp, markerMidProp, markerEndProp)
-
-/**
- * Presentation properties the writer leaves out and reports (ADR-0027 §2 and amendments): the markers need an
- * element it does not write, and `clip` is a shape, like the basic shapes of `clip-path`.
- */
-private val LOST_PROPERTIES = MARKER_PROPS + clipProp
-
 /**
  * The presentation attributes for [style], in `Style` constructor order
  * (ADR-0027 §4), then a `style` attribute with the properties that have no
@@ -57,18 +48,9 @@ internal fun styleAttributes(
     style: Style,
     report: (String) -> Unit,
 ): List<XmlAttribute> {
-    presentationProps
-        .filter { it.get(style) != null && it in LOST_PROPERTIES }
-        .forEach {
-            report(
-                "drops unsupported property '${it.cssName}'" +
-                    if (it in MARKER_PROPS) {
-                        MARKER_NOTE
-                    } else {
-                        ""
-                    },
-            )
-        }
+    if (style.clip != null) {
+        report("drops unsupported property '${clipProp.cssName}'")
+    }
     return buildList {
         strokeAndFill(style, report)
         attr(clipPathProp.cssName, style.clipPath?.let { clipPath(it, report) })
@@ -86,7 +68,6 @@ internal fun styleAttributes(
     }
 }
 
-private const val MARKER_NOTE = " (its <marker> is not written)"
 private const val CONTEXT_FILL_KEYWORD: String = "context-fill"
 private const val CONTEXT_STROKE_KEYWORD: String = "context-stroke"
 
@@ -125,6 +106,9 @@ private fun MutableList<XmlAttribute>.visibilityAndRendering(
     attr(displayProp.cssName, style.display?.name?.lowercase())
     attr(visibilityProp.cssName, style.visibility?.name?.lowercase())
     attr(paintOrderProp.cssName, style.paintOrder?.let { paintOrder(it, report) })
+    attr(markerStartProp.cssName, style.markerStart?.let { url(it, markerStartProp.cssName, report) })
+    attr(markerMidProp.cssName, style.markerMid?.let { url(it, markerMidProp.cssName, report) })
+    attr(markerEndProp.cssName, style.markerEnd?.let { url(it, markerEndProp.cssName, report) })
     attr(imageRenderingProp.cssName, style.imageRendering?.name?.lowercase())
     attr(shapeRenderingProp.cssName, style.shapeRendering?.let(::shapeRendering))
     attr(overflowProp.cssName, style.overflow?.name?.lowercase())

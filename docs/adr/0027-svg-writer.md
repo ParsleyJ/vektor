@@ -333,3 +333,8 @@ with it. Before, the property was dropped, so the element was drawn without its 
 - A `<feConvolveMatrix>` in error is written with a `targetX` outside its kernel when its
   other attributes no longer show the error. Without that, the element would be drawn after
   re-reading.
+
+**`<marker>`** is written with every attribute and its content, and `marker-start`,
+`marker-mid` and `marker-end` with it. A context paint in a marker takes the colour of the
+marked shape but not its opacity. So when a marker holds one, the graphics and the elements
+around them keep the alpha in their colours, as the elements around a `<use>` do.

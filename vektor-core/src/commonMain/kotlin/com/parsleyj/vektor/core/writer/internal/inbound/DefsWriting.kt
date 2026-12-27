@@ -2,9 +2,12 @@ package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.ClipPathUnits
+import com.parsleyj.vektor.core.model.MarkerOrient
+import com.parsleyj.vektor.core.model.MarkerUnits
 import com.parsleyj.vektor.core.model.MaskContentUnits
 import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgUse
@@ -62,6 +65,37 @@ internal fun maskElement(
         m.style,
         children(m.children, scope),
     )
+
+internal fun markerElement(
+    m: SvgMarker,
+    scope: WriteScope,
+): XmlNode.Element =
+    element(
+        "marker",
+        m,
+        scope,
+        buildList {
+            attr("refX", length(m.refX))
+            attr("refY", length(m.refY))
+            attr("markerWidth", length(m.markerWidth))
+            attr("markerHeight", length(m.markerHeight))
+            when (m.markerUnits) {
+                MarkerUnits.STROKE_WIDTH -> Unit
+                MarkerUnits.USER_SPACE_ON_USE -> attr("markerUnits", USER_SPACE)
+            }
+            attr("orient", orient(m.orient))
+            attr("viewBox", m.viewBox?.let(::viewBox))
+            attr("preserveAspectRatio", preserveAspectRatio(m.preserveAspectRatio))
+        },
+        m.style,
+        children(m.children, scope),
+    )
+
+private fun orient(o: MarkerOrient): String =
+    when (o) {
+        MarkerOrient.Auto, MarkerOrient.AutoStartReverse -> keyword(o.toString())
+        is MarkerOrient.Angle -> num(o.degrees)
+    }
 
 internal fun useElement(
     u: SvgUse,

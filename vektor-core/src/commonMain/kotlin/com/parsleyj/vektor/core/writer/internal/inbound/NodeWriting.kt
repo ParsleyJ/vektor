@@ -72,6 +72,7 @@ internal fun writeNode(
         is SvgSymbol,
         is SvgClipPath,
         is SvgMask,
+        is SvgMarker,
         is SvgUse,
         is SvgText,
         is SvgLinearGradient,
@@ -93,7 +94,6 @@ internal fun writeNode(
         -> leafElement(placed, scope)
 
         is SvgMetadata,
-        is SvgMarker,
         is SvgSolidColor,
         is SvgView,
         -> dropped(placed, scope)
@@ -117,6 +117,8 @@ private fun containerElement(
 
         is SvgMask -> maskElement(node, scope)
 
+        is SvgMarker -> markerElement(node, scope)
+
         is SvgUse -> useElement(node, scope)
 
         is SvgText -> textElement(node, scope)
@@ -138,7 +140,6 @@ private fun containerElement(
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata,
-        is SvgMarker,
         is SvgFilter,
         is SvgSolidColor,
         is SvgView,
@@ -198,8 +199,6 @@ private fun dropped(
         when (node) {
             is SvgMetadata -> "metadata"
 
-            is SvgMarker -> "marker"
-
             is SvgSolidColor -> "solidColor"
 
             is SvgView -> "view"
@@ -210,6 +209,7 @@ private fun dropped(
             is SvgSymbol,
             is SvgClipPath,
             is SvgMask,
+            is SvgMarker,
             is SvgUse,
             is SvgText,
             is SvgLinearGradient,

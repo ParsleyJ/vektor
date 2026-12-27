@@ -22,13 +22,14 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
 
 /**
- * The elements that `<use>` draws again under another parent, and what they can inherit there.
+ * The elements that `<use>` and markers draw again at another place, and what they can take from there.
  *
  * @property targets the elements a `<use>` names.
  * @property donors the styles of the elements whose colour can meet another opacity than their own: every
  *   `<use>`, and every element around a `<use>`, a target or a context paint. A target inherits from no
  *   other element, wherever it is drawn. A context paint takes the colour of the `<use>`, or the inherited
- *   one when the `<use>` has none. Empty in a document without `<use>`.
+ *   one when the `<use>` has none. In a marker it takes the colour of the marked shape, so with such a
+ *   marker every graphic is a donor. Empty in a document with neither.
  */
 internal data class UseReach(
     val targets: Set<NodeId>,
@@ -46,14 +47,16 @@ private class UseScan {
     private val parents: MutableMap<NodeId, NodeId?> = mutableMapOf()
     private val styles: MutableMap<NodeId, Style> = mutableMapOf()
     private val uses: MutableList<SvgUse> = mutableListOf()
+    private val graphics: MutableList<NodeId> = mutableListOf()
     private val aroundContextPaints: MutableList<NodeId?> = mutableListOf()
+    private var markerTakesColour: Boolean = false
 
     internal fun visit(
         node: SvgNode,
         parent: NodeId?,
     ) {
         when (node) {
-            is SvgMarker, is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView,
+            is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView,
             is SvgTitle, is SvgDesc, is SvgMetadata,
             -> {
                 Unit
@@ -66,11 +69,14 @@ private class UseScan {
                 }
             }
 
+            is SvgMarker -> {
+                val contextPaintsBefore = aroundContextPaints.size
+                visitContainer(node, parent)
+                markerTakesColour = markerTakesColour || aroundContextPaints.size > contextPaintsBefore
+            }
+
             is SvgContainer -> {
-                add(node, parent)
-                for (child in node.children) {
-                    visit(child, node.nodeId)
-                }
+                visitContainer(node, parent)
             }
 
             is SvgUse -> {
@@ -87,17 +93,15 @@ private class UseScan {
 
             is SvgGraphic -> {
                 add(node, parent)
+                graphics += node.nodeId
             }
         }
     }
 
     internal fun reach(doc: SvgDocument): UseReach {
-        if (uses.isEmpty()) {
-            return UseReach(emptySet(), emptyMap())
-        }
         val targets = uses.mapNotNull { doc.nodeById(it.href)?.nodeId }.filter { it in parents }.toSet()
         val donors = mutableMapOf<NodeId, Style>()
-        for (start in uses.map { it.nodeId } + targets.map { parents[it] } + aroundContextPaints) {
+        for (start in startsOfUses(targets) + startsOfMarkers()) {
             var id = start
             while (id != null && id !in donors) {
                 donors[id] = styles.getValue(id)
@@ -106,6 +110,30 @@ private class UseScan {
         }
         return UseReach(targets, donors)
     }
+
+    private fun visitContainer(
+        node: SvgContainer,
+        parent: NodeId?,
+    ) {
+        add(node, parent)
+        for (child in node.children) {
+            visit(child, node.nodeId)
+        }
+    }
+
+    private fun startsOfUses(targets: Set<NodeId>): List<NodeId?> =
+        if (uses.isEmpty()) {
+            emptyList()
+        } else {
+            uses.map { it.nodeId } + targets.map { parents[it] } + aroundContextPaints
+        }
+
+    private fun startsOfMarkers(): List<NodeId?> =
+        if (markerTakesColour && styles.values.any(::hasMarker)) {
+            graphics + aroundContextPaints
+        } else {
+            emptyList()
+        }
 
     private fun add(
         node: SvgStylable,
@@ -122,6 +150,8 @@ private class UseScan {
 private val CONTEXT_PAINTS: Set<Paint> = setOf(Paint.ContextFill, Paint.ContextStroke)
 
 private fun hasContextPaint(style: Style): Boolean = style.fill in CONTEXT_PAINTS || style.stroke in CONTEXT_PAINTS
+
+private fun hasMarker(style: Style): Boolean = listOf(style.markerStart, style.markerMid, style.markerEnd).any { it != null }
 
 /** True when [test] holds for the style of [run] or of a run in it. */
 internal fun anyStyle(
