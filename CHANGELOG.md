@@ -209,7 +209,10 @@ any artifact publishing happen separately.
 - Embedded pictures drawn at half their size or smaller look smoother; `image-rendering` hints for hard pixels still apply.
 - An embedded PNG, JPEG or WebP of more than 16,777,216 pixels (4096 × 4096) is drawn from a smaller copy, over the
   same area and with a warning that names both sizes. One that declares more than 536,870,911 pixels
-  is not drawn. A PNG is still decoded in full before it is made smaller, which can take 2 GB.
+  is not drawn. A PNG is still decoded in full before it is made smaller, which can take 3 GB,
+  or 5 GB if it is interlaced.
+- On iOS, desktop and web, an embedded picture whose file is cut off or damaged gives a warning. The part of it
+  that can be read is drawn, as before.
 - The colour profile of an embedded picture now counts on iOS, desktop and web too: a photo in Display P3
   was drawn with colours that are too pale.
 - Files that nest elements without bound, or whose references multiply, no longer end the

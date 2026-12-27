@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.DecodedImage
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.Codec
+import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorSpace
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.EncodedImageFormat
@@ -15,7 +16,6 @@ import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
-import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.MipmapMode
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.impl.use
@@ -33,29 +33,32 @@ private const val DAMAGED_MESSAGE: String = "Error in input"
 internal actual fun decodeImageBytes(bytes: ByteArray): DecodedImage? =
     try {
         Data.makeFromBytes(bytes).use { data ->
-            Codec.makeFromData(data).use { codec -> decodeUsingBounds(bytes, codec) }
+            Codec.makeFromData(data).use(::decodeUsingBounds)
         }
     } catch (_: Exception) {
         null
     }
 
-private fun decodeUsingBounds(
-    bytes: ByteArray,
-    codec: Codec,
-): DecodedImage? {
+private fun decodeUsingBounds(codec: Codec): DecodedImage? {
     val pixels = codec.width.toLong() * codec.height
     if (pixels > MAX_DECLARED_PIXELS) {
         return null
     }
-    if (pixels <= MAX_PICTURE_PIXELS) {
-        return Image.makeFromEncoded(bytes).use { image ->
-            val size = IntSize(image.width, image.height)
-            composeBitmap(size) { bitmap -> drawInto(bitmap, image, Matrix33.IDENTITY) }?.let { decodedRaster(it, size) }
+    val read =
+        if (pixels <= MAX_PICTURE_PIXELS) {
+            decodeAt(IntSize(codec.width, codec.height), codec)
+        } else {
+            decodeReduced(codec)
         }
-    }
     val intrinsic = orientedSize(codec.width, codec.height, codec.encodedOrigin)
-    return decodeReduced(bytes, codec)?.let { decodedRaster(it, intrinsic) }
+    return read?.let { decodedRaster(it.bitmap, intrinsic, isPartial = it.isPartial) }
 }
+
+/** What was read of a file; [isPartial] when it is cut off or damaged. */
+private class ReadPicture(
+    val bitmap: ImageBitmap,
+    val isPartial: Boolean,
+)
 
 private fun orientedSize(
     width: Int,
@@ -69,10 +72,7 @@ private fun orientedSize(
     }
 
 /** Skia's JPEG decoder scales in eighths; WebP accepts the exact target size. */
-private fun decodeReduced(
-    bytes: ByteArray,
-    codec: Codec,
-): ImageBitmap? =
+private fun decodeReduced(codec: Codec): ReadPicture? =
     when (codec.encodedImageFormat) {
         EncodedImageFormat.JPEG -> {
             decodeAt(jpegDecodeSize(codec.width, codec.height), codec)
@@ -85,10 +85,10 @@ private fun decodeReduced(
         else -> {
             // The bindings expose no row/region decoder for PNG. Keep the full
             // intermediate out of Skia's image cache and release it after scaling.
-            Image.makeFromEncoded(bytes).use { image ->
-                composeBitmap(reducedRasterSize(image.width, image.height)) { bitmap ->
-                    bitmap.peekPixels()?.use { image.scalePixels(it, SHRINKING, cache = false) } == true
-                }
+            // In the file's own pixel form a grey picture takes one byte for each pixel.
+            val whole = codec.imageInfo.withColorAlphaType(ColorAlphaType.PREMUL)
+            readThrough(whole, codec, reducedRasterSize(codec.width, codec.height)) { bitmap, image ->
+                bitmap.peekPixels()?.use { image.scalePixels(it, SHRINKING, cache = false) } == true
             }
         }
     }
@@ -97,46 +97,54 @@ private fun decodeReduced(
 private fun decodeAt(
     size: IntSize,
     codec: Codec,
-): ImageBitmap? {
+): ReadPicture? {
     val origin = codec.encodedOrigin
     if (origin == EncodedOrigin.TOP_LEFT) {
-        return composeBitmap(size) { codec.readWhatIsThere(it) }
+        var isWhole = true
+        return composeBitmap(size) { bitmap ->
+            isWhole = codec.fill(bitmap)
+            true
+        }?.let { ReadPicture(it, isPartial = !isWhole) }
     }
     val shown = orientedSize(size.width, size.height, origin)
-    return Bitmap().use { stored ->
-        if (stored.allocPixels(srgbInfo(size)) && codec.readWhatIsThere(stored)) {
-            composeBitmap(shown) { bitmap ->
-                Image.makeFromBitmap(stored.setImmutable()).use { drawInto(bitmap, it, origin.toMatrix(shown.width, shown.height)) }
-            }
-        } else {
-            null
+    return readThrough(srgbInfo(size), codec, shown) { bitmap, image ->
+        Canvas(bitmap).use { canvas ->
+            canvas.concat(origin.toMatrix(shown.width, shown.height))
+            canvas.drawImage(image, 0f, 0f)
         }
+        true
     }
 }
 
-/** Fills [pixels]; of a file that is cut off or damaged, with the part that can be read, as for a small picture. */
-private fun Codec.readWhatIsThere(pixels: Bitmap): Boolean {
+/** The picture of [codec], read as [info] and then drawn by [draw] into a bitmap of [size]. */
+private inline fun readThrough(
+    info: ImageInfo,
+    codec: Codec,
+    size: IntSize,
+    draw: (Bitmap, Image) -> Boolean,
+): ReadPicture? =
+    Bitmap().use { stored ->
+        if (!stored.allocPixels(info)) {
+            return null
+        }
+        val isWhole = codec.fill(stored)
+        Image.makeFromBitmap(stored.setImmutable()).use { image ->
+            composeBitmap(size) { bitmap -> draw(bitmap, image) }?.let { ReadPicture(it, isPartial = !isWhole) }
+        }
+    }
+
+/** Fills [pixels]; of a file that is cut off or damaged, with the part that can be read. `false` for such a file. */
+private fun Codec.fill(pixels: Bitmap): Boolean {
     try {
         readPixels(pixels)
+        return true
     } catch (error: IllegalArgumentException) {
         val reason = error.message.orEmpty()
         if (!reason.startsWith(CUT_OFF_MESSAGE) && !reason.startsWith(DAMAGED_MESSAGE)) {
             throw error
         }
+        return false
     }
-    return true
-}
-
-private fun drawInto(
-    bitmap: Bitmap,
-    image: Image,
-    matrix: Matrix33,
-): Boolean {
-    Canvas(bitmap).use { canvas ->
-        canvas.concat(matrix)
-        canvas.drawImage(image, 0f, 0f)
-    }
-    return true
 }
 
 private fun srgbInfo(size: IntSize): ImageInfo = ImageInfo.makeN32Premul(size.width, size.height, ColorSpace.sRGB)
