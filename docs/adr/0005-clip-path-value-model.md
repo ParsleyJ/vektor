@@ -37,8 +37,8 @@ unset (the SVG initial value). There is no non-null variant for "no clip";
 (`Fixed`/`ClosestSide`/`FarthestSide`) covers the radius argument of
 `circle()` and `ellipse()`, including the CSS keyword defaults.
 `GeometryBox` is an enum (`BorderBox`, `FillBox`, `StrokeBox`, `ViewBox`);
-when no box is authored, the parser defaults to `FillBox` (the SVG
-object-bounding-box default).
+when no box is authored, the parser defaults to `BorderBox`, as CSS Masking
+says. An SVG element has no border box, so its stroke box counts instead.
 
 ## Consequences
 

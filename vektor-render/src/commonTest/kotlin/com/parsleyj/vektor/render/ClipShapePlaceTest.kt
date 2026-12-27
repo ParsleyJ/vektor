@@ -1,0 +1,86 @@
+package com.parsleyj.vektor.render
+
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+private const val SIDE = 100
+
+/** A square from 30 to 70 with a stroke of 8, clipped by a CSS shape and by a `<clipPath>` that says the same in user space. */
+class ClipShapePlaceTest {
+    @Test
+    fun `lengths begin at the corner of the box with the stroke`() =
+        compare(
+            "circle(10px at 10px 10px)" to """<circle cx="36" cy="36" r="10"/>""",
+            "ellipse(10px 5px at 10px 25%)" to """<ellipse cx="36" cy="38" rx="10" ry="5"/>""",
+            "polygon(0px 0px, 20px 0px, 0px 50%)" to """<path d="M 26 26 L 46 26 L 26 50 Z"/>""",
+            "path('M 0 0 L 20 0 L 0 20 Z')" to """<path d="M 26 26 L 46 26 L 26 46 Z"/>""",
+            "inset(6px)" to """<rect x="32" y="32" width="36" height="36"/>""",
+            "circle(10px at 10px 10px) border-box" to """<circle cx="36" cy="36" r="10"/>""",
+            "circle(10px at 10px 10px) stroke-box" to """<circle cx="36" cy="36" r="10"/>""",
+        )
+
+    @Test
+    fun `a named box is the one that lengths begin at`() =
+        compare(
+            "circle(10px at 10px 10px) fill-box" to """<circle cx="40" cy="40" r="10"/>""",
+            "polygon(0px 0px, 20px 0px, 0px 50%) fill-box" to """<path d="M 30 30 L 50 30 L 30 50 Z"/>""",
+            "path('M 0 0 L 20 0 L 0 20 Z') fill-box" to """<path d="M 30 30 L 50 30 L 30 50 Z"/>""",
+            "path('M 20 20 L 50 20 L 20 50 Z') view-box" to """<path d="M 20 20 L 50 20 L 20 50 Z"/>""",
+        )
+
+    @Test
+    fun `insets that meet leave nothing and large corners shrink together`() =
+        compare(
+            "inset(60%) fill-box" to "",
+            "inset(60% round 5px) fill-box" to "",
+            "inset(0px 80% 0px 30%) fill-box" to "",
+            "inset(10px round 200px) fill-box" to """<circle cx="50" cy="50" r="10"/>""",
+            "inset(0px 10px round 20px / 10px) fill-box" to """<rect x="40" y="30" width="20" height="40" rx="10" ry="5"/>""",
+        )
+
+    @Test
+    fun `a side is measured from the centre on each axis`() =
+        compare(
+            "ellipse(closest-side farthest-side at 10px 10px) fill-box" to """<ellipse cx="40" cy="40" rx="10" ry="30"/>""",
+            "circle(closest-side at 65px 20px) fill-box" to """<circle cx="95" cy="50" r="20"/>""",
+            "circle(farthest-side at 45px 20px) fill-box" to """<circle cx="75" cy="50" r="45"/>""",
+        )
+
+    private fun compare(vararg shapes: Pair<String, String>) =
+        runTest {
+            for (shape in shapes) {
+                val expected = pixels("url(#c)", """<clipPath id="c">${shape.second}</clipPath>""")
+                assertEquals(expected, pixels(shape.first, ""), shape.first)
+            }
+        }
+
+    /** The drawn pixels as text, one sign each, so that a difference can be read. */
+    private suspend fun pixels(
+        clip: String,
+        definition: String,
+    ): String {
+        val svg =
+            """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $SIDE $SIDE">$definition""" +
+                """<rect x="30" y="30" width="40" height="40" fill="red" stroke="blue" stroke-width="8" clip-path="$clip"/></svg>"""
+        val pixels = IntArray(SIDE * SIDE)
+        VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(SIDE, SIDE)).bitmap.readPixels(pixels)
+        return pixels.toList().chunked(SIDE).joinToString("\n") { row -> row.joinToString("", transform = ::sign) }
+    }
+
+    private fun sign(pixel: Int): String =
+        when {
+            pixel ushr ALPHA_SHIFT < HALF -> "."
+            pixel and BLUE > HALF -> "s"
+            else -> "f"
+        }
+
+    private companion object {
+        const val ALPHA_SHIFT = 24
+        const val HALF = 128
+        const val BLUE = 0xFF
+    }
+}

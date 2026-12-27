@@ -208,6 +208,10 @@ any artifact publishing happen separately.
   map in metres). `Affine.inverse()` refused every small scale; now only a transform that flattens the plane has no inverse.
 - The place of `circle()` and `ellipse()` in `clip-path` can have keywords or one value: `circle(40% at top left)`,
   `circle(at 10px)`. With them the clip was ignored, with a warning.
+- The lengths of a CSS shape in `clip-path` begin at the corner of its box, as in browsers, not at 0,0 of user space:
+  `circle(10px at 10px 10px)`, `ellipse()`, `polygon()` with lengths and `path()` move with the element. Without a
+  named box, and with `border-box`, the box includes the stroke. `closest-side` and `farthest-side` measure from the
+  centre, insets that meet hide the element, and corners of `inset()` that are too large shrink together.
 - A comment inside a CSS value separates the words and numbers around it: `1/* a */2` is no longer 12.
 - `feImage` with `href="#id"` is sharp in a turned or mirrored element, and in one that is scaled in one
   direction. Before, the element was drawn at one pixel for each unit there (desktop, iOS, web).

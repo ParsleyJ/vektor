@@ -104,10 +104,10 @@ public sealed interface ShapeRadius {
  * element's geometry or viewport box at render time.
  */
 public enum class GeometryBox {
-    /** `border-box` — the element's border box. */
+    /** `border-box` — the box when none is given; in SVG the same as [StrokeBox]. */
     BorderBox,
 
-    /** `fill-box` — the element's object bounding box (the SVG default). */
+    /** `fill-box` — the element's object bounding box, without its stroke. */
     FillBox,
 
     /** `stroke-box` — the element's stroke bounding box. */

@@ -3,7 +3,6 @@ package com.parsleyj.vektor.core.projection.internal.domain
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
-import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
@@ -42,6 +41,7 @@ import com.parsleyj.vektor.core.style.internal.domain.clipPathProp
 import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
@@ -235,8 +235,8 @@ internal object ClipProjection {
      *
      * Resolution steps:
      * 1. Determine the reference box from [clipPathValue.referenceBox]:
-     *    - BorderBox / FillBox → [targetBounds] (geometry-only, no stroke).
-     *    - StrokeBox → [targetBounds] outset by [strokeWidth]/2.
+     *    - FillBox → [targetBounds] (geometry-only, no stroke).
+     *    - BorderBox / StrokeBox → [targetBounds] outset by [strokeWidth]/2.
      *    - ViewBox → the size of the [viewport] around the element, from 0,0, or [targetBounds] without one.
      * 2. Synthesise [PathData] from the [BasicShape]:
      *    - Circle / Ellipse → [ShapeGeometry.ellipsePath] (% radius resolves
@@ -244,8 +244,9 @@ internal object ClipProjection {
      *    - Inset → [ShapeGeometry.roundedRectPath] when round > 0 else
      *      [ShapeGeometry.sharpRectPath]; insets are edge-relative (% of w/h).
      *    - Polygon → MoveTo + LineTo chain + Close (% of box w/h).
-     *    - Path → data verbatim.
-     * 3. Wrap the path in a single-child [ClipDefinition] with identity CTM and
+     *    - Path → data verbatim, moved to the corner of the box by the CTM.
+     *    All lengths begin at the corner of the box.
+     * 3. Wrap the path in a single-child [ClipDefinition] with
      *    [FillRule.NonZero] (or the shape's own rule for polygon/path).
      */
     private fun resolveBasicShape(
@@ -259,9 +260,24 @@ internal object ClipProjection {
         val shape = clipPathValue.shape
         val fillRule = shapeFillRule(shape)
         val path = synthesisePath(shape, refBox, fontSize)
-        val child = ClipChild(path = path, ctm = Affine.identity(), fillRule = fillRule, intersect = null)
+        val child = ClipChild(path = path, ctm = originOf(shape, refBox), fillRule = fillRule, intersect = null)
         return ClipResolution.Clipped(ClipDefinition(persistentListOf(child), intersect = null))
     }
+
+    /** What moves the path of [shape] into user space: only the data of a `path()` doesn't know [refBox] yet. */
+    private fun originOf(
+        shape: BasicShape,
+        refBox: Rect,
+    ): Affine =
+        when (shape) {
+            is BasicShape.Path -> Affine.translate(refBox.x, refBox.y)
+
+            is BasicShape.Circle,
+            is BasicShape.Ellipse,
+            is BasicShape.Inset,
+            is BasicShape.Polygon,
+            -> Affine.identity()
+        }
 
     /** Resolve a [ClipValue.Rect] against [refBounds] into a single-child [ClipDefinition]. */
     private fun resolveRectClip(
@@ -338,13 +354,13 @@ internal object ClipProjection {
         strokeWidth: Float,
     ): Rect =
         when (box) {
-            GeometryBox.BorderBox,
-            GeometryBox.FillBox,
-            -> {
+            GeometryBox.FillBox -> {
                 targetBounds
             }
 
-            GeometryBox.StrokeBox -> {
+            GeometryBox.BorderBox,
+            GeometryBox.StrokeBox,
+            -> {
                 val hw = strokeWidth / 2f
                 if (hw > 0f) {
                     ShapeGeometry.outset(targetBounds, hw)
@@ -390,8 +406,8 @@ internal object ClipProjection {
     ): PathData {
         val cx = resolveLengthH(shape.cx, refBox, fontSize)
         val cy = resolveLengthV(shape.cy, refBox, fontSize)
-        val rx = resolveEllipseRadius(shape.rx, refBox.width, fontSize)
-        val ry = resolveEllipseRadius(shape.ry, refBox.height, fontSize)
+        val rx = resolveEllipseRadius(shape.rx, cx - refBox.x, refBox.width, fontSize)
+        val ry = resolveEllipseRadius(shape.ry, cy - refBox.y, refBox.height, fontSize)
         return ShapeGeometry.ellipsePath(cx, cy, rx, ry)
     }
 
@@ -409,10 +425,13 @@ internal object ClipProjection {
         val ry = resolveLengthOffset(shape.ry, refBox.height, fontSize)
         val x = refBox.x + left
         val y = refBox.y + top
-        val w = refBox.width - left - right
-        val h = refBox.height - top - bottom
-        return if (rx > 0f || ry > 0f) {
-            ShapeGeometry.roundedRectPath(Rect(x, y, w, h), rx, ry)
+        // Insets that meet leave an area without a width or a height.
+        val w = (refBox.width - left - right).coerceAtLeast(0f)
+        val h = (refBox.height - top - bottom).coerceAtLeast(0f)
+        return if (rx > 0f && ry > 0f) {
+            // Corners that don't fit shrink together and keep their form.
+            val fit = minOf(1f, w / (2f * rx), h / (2f * ry))
+            ShapeGeometry.roundedRectPath(Rect(x, y, w, h), rx * fit, ry * fit)
         } else {
             ShapeGeometry.sharpRectPath(x, y, w, h)
         }
@@ -449,19 +468,11 @@ internal object ClipProjection {
     ): Float =
         when (radius) {
             ShapeRadius.ClosestSide -> {
-                val distLeft = cx - refBox.x
-                val distRight = refBox.right - cx
-                val distTop = cy - refBox.y
-                val distBottom = refBox.bottom - cy
-                minOf(distLeft, distRight, distTop, distBottom)
+                minOf(closestSide(cx - refBox.x, refBox.width), closestSide(cy - refBox.y, refBox.height))
             }
 
             ShapeRadius.FarthestSide -> {
-                val distLeft = cx - refBox.x
-                val distRight = refBox.right - cx
-                val distTop = cy - refBox.y
-                val distBottom = refBox.bottom - cy
-                maxOf(distLeft, distRight, distTop, distBottom)
+                maxOf(farthestSide(cx - refBox.x, refBox.width), farthestSide(cy - refBox.y, refBox.height))
             }
 
             is ShapeRadius.Fixed -> {
@@ -470,19 +481,32 @@ internal object ClipProjection {
             }
         }
 
-    /** Resolve an ellipse axis radius against its axis dimension (for `%`). */
+    /** How far a centre at [center] on an axis from 0 to [axisLength] is from the nearer end. */
+    private fun closestSide(
+        center: Float,
+        axisLength: Float,
+    ): Float = minOf(abs(center), abs(axisLength - center))
+
+    /** How far a centre at [center] on an axis from 0 to [axisLength] is from the other end. */
+    private fun farthestSide(
+        center: Float,
+        axisLength: Float,
+    ): Float = maxOf(abs(center), abs(axisLength - center))
+
+    /** Resolve an ellipse radius on an axis from 0 to [axisLength] with the centre at [center]. */
     private fun resolveEllipseRadius(
         radius: ShapeRadius,
+        center: Float,
         axisLength: Float,
         fontSize: Float,
     ): Float =
         when (radius) {
             ShapeRadius.ClosestSide -> {
-                axisLength / 2f
+                closestSide(center, axisLength)
             }
 
             ShapeRadius.FarthestSide -> {
-                axisLength / 2f
+                farthestSide(center, axisLength)
             }
 
             is ShapeRadius.Fixed -> {
@@ -490,41 +514,19 @@ internal object ClipProjection {
             }
         }
 
-    /**
-     * Resolve a [Length] as a horizontal coordinate within [refBox]:
-     * `%` values are offset from [Rect.x] (so 50% → box centre x).
-     * Absolute values pass through unchanged.
-     */
+    /** Resolve a [Length] as a horizontal coordinate that begins at the edge of [refBox]. */
     private fun resolveLengthH(
         length: Length,
         refBox: Rect,
         fontSize: Float,
-    ): Float {
-        val resolved = length.resolve(LengthContext(viewportRefLength = refBox.width, fontSize = fontSize))
-        return if (length.unit == LengthUnit.PERCENT) {
-            refBox.x + resolved
-        } else {
-            resolved
-        }
-    }
+    ): Float = refBox.x + resolveLengthOffset(length, refBox.width, fontSize)
 
-    /**
-     * Resolve a [Length] as a vertical coordinate within [refBox]:
-     * `%` values are offset from [Rect.y] (so 50% → box centre y).
-     * Absolute values pass through unchanged.
-     */
+    /** Resolve a [Length] as a vertical coordinate that begins at the edge of [refBox]. */
     private fun resolveLengthV(
         length: Length,
         refBox: Rect,
         fontSize: Float,
-    ): Float {
-        val resolved = length.resolve(LengthContext(viewportRefLength = refBox.height, fontSize = fontSize))
-        return if (length.unit == LengthUnit.PERCENT) {
-            refBox.y + resolved
-        } else {
-            resolved
-        }
-    }
+    ): Float = refBox.y + resolveLengthOffset(length, refBox.height, fontSize)
 
     /**
      * Resolve a [Length] as a scalar offset/size against [axisLength] (no origin offset).
