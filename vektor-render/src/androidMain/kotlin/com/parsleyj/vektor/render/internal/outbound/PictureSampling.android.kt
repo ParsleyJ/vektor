@@ -35,6 +35,10 @@ internal actual class PictureSampling actual constructor(
         }
     }
 
+    /**
+     * **Gotcha:** the copy is chosen for the size at which the drawing is recorded. An app that enlarges
+     * it later with a `graphicsLayer` scale, without drawing it again, enlarges the smaller copy.
+     */
     internal actual fun draw(scope: DrawScope) {
         val matrix = scope.drawContext.canvas.deviceMatrix()
         val scaleX = canvasAxisScale(matrix.a, matrix.b)

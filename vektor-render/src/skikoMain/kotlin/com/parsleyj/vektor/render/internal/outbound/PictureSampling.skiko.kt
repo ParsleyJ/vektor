@@ -23,6 +23,13 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 private val mipmapSampling = FilterMipmap(FilterMode.LINEAR, MipmapMode.NEAREST)
+
+/**
+ * How much more a picture may be reduced along one side than along the other to be drawn from a smaller copy.
+ * Skia chooses the copy for the side that is reduced more, so the other one loses detail and its edges get soft.
+ */
+private const val MIPMAP_STRETCH_LIMIT = 1.5f
+
 internal const val SKEW_Y_INDEX: Int = 3
 internal const val SCALE_Y_INDEX: Int = 4
 
@@ -83,5 +90,6 @@ private fun usesPictureMipmaps(
     val matrix = localToDevice.mat
     val deviceX = canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX]) * scaleX
     val deviceY = canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX]) * scaleY
-    return maxOf(deviceX, deviceY) <= MIPMAP_SCALE_LIMIT
+    val larger = maxOf(deviceX, deviceY)
+    return larger <= MIPMAP_SCALE_LIMIT && larger <= MIPMAP_STRETCH_LIMIT * minOf(deviceX, deviceY)
 }
