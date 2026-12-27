@@ -187,7 +187,7 @@ private class DefsEpochAccumulator(
                 addDefinition(node)
             }
 
-            // These and a filter also resolve percentages against the viewport around them:
+            // These also resolve percentages against the viewport around them:
             // their own, or those of a `transform-origin` in their content.
             is SvgClipPath,
             is SvgMask,
@@ -198,7 +198,7 @@ private class DefsEpochAccumulator(
             }
 
             is SvgFilter -> {
-                addDefinition(node, viewport)
+                addDefinition(node)
                 addFragmentTargets(node.primitives)
             }
 
