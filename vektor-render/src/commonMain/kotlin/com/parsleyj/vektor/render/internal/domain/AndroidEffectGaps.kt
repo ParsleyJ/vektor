@@ -174,7 +174,7 @@ internal fun finalNodeReadsSourceAlpha(effect: FilterGraphSpec): Boolean {
 }
 
 /** Android skips the earlier nodes, so an input of [node] counts through those that would change nothing. */
-private fun readsSourceAlpha(
+private tailrec fun readsSourceAlpha(
     effect: FilterGraphSpec,
     node: FilterNodeSpec,
 ): Boolean =
@@ -185,7 +185,11 @@ private fun readsSourceAlpha(
 
         is FilterInputSpec.Node -> {
             val earlier = effect.nodes[input.index]
-            isDisabledPassThrough(earlier.op) && readsSourceAlpha(effect, earlier)
+            if (isDisabledPassThrough(earlier.op)) {
+                readsSourceAlpha(effect, earlier)
+            } else {
+                false
+            }
         }
 
         FilterInputSpec.SourceGraphic,
