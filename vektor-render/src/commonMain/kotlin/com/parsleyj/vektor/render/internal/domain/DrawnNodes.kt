@@ -26,8 +26,13 @@ internal fun List<Renderable>.forEachDrawnNode(action: (Renderable) -> Unit) {
                 node.viewportFill?.forEachTileNode(action)
             }
 
+            is TextLike -> {
+                for (paint in node.runs.flatMap { listOf(it.style.fill, it.style.stroke?.paint) }.distinct()) {
+                    paint?.forEachTileNode(action)
+                }
+            }
+
             is ImageLike,
-            is TextLike,
             is SlotMarker,
             -> {
                 Unit

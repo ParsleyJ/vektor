@@ -87,7 +87,7 @@ private class ReferenceLimiter(
     private val refusedFrom = mutableMapOf<Reference, Int>()
 
     public fun limited(root: SvgSvg): SvgSvg {
-        val style = limited(root.style, vertices = 0, ROOT_LEVEL)
+        val style = limited(root.style, root.style.references(vertices = 0), ROOT_LEVEL)
         val children = root.children.mapSharing { limited(it, ROOT_LEVEL + 1) }
         return if (style === root.style && children === root.children) {
             root
@@ -110,12 +110,7 @@ private class ReferenceLimiter(
             }
 
             is SvgText -> {
-                val runs = limited(node.runs, node.style, level)
-                if (runs === node.runs) {
-                    limitedGraphic(node, level)
-                } else {
-                    limitedGraphic(node.copy(runs = runs), level)
-                }
+                limitedText(node, level)
             }
 
             is SvgGraphic -> {
@@ -149,7 +144,7 @@ private class ReferenceLimiter(
         if (isSkipped(node)) {
             return node
         }
-        val style = limited(node.style, vertices = 0, level)
+        val style = limited(node.style, node.style.references(vertices = 0), level)
         val children = node.children.mapSharing { limited(it, level + 1) }
         return if (style === node.style && children === node.children) {
             node
@@ -165,7 +160,7 @@ private class ReferenceLimiter(
         if (isSkipped(node)) {
             return node
         }
-        val style = limited(node.style, verticesOf(node), level)
+        val style = limited(node.style, node.style.references(verticesOf(node)), level)
         return if (style === node.style) {
             node
         } else {
@@ -173,12 +168,28 @@ private class ReferenceLimiter(
         }
     }
 
+    private fun limitedText(
+        node: SvgText,
+        level: Int,
+    ): SvgNode {
+        if (isSkipped(node)) {
+            return node
+        }
+        val style = limited(node.style, node.style.references(vertices = 0) + node.style.paintReferences(), level)
+        val runs = limited(node.runs, style, level)
+        return if (style === node.style && runs === node.runs) {
+            node
+        } else {
+            node.copy(style = style, runs = runs)
+        }
+    }
+
     private fun limited(
         style: Style,
-        vertices: Int,
+        references: List<Reference>,
         level: Int,
     ): Style =
-        style.references(vertices).fold(style) { kept, reference ->
+        references.fold(style) { kept, reference ->
             if (admits(reference, kept, level)) {
                 kept
             } else {
@@ -198,32 +209,54 @@ private class ReferenceLimiter(
                 }
 
                 is SvgTextRun.Tspan -> {
-                    val inner = limited(run.runs, style, level + 1)
-                    if (inner === run.runs) {
+                    val own = limitedPart(run.style, style, level)
+                    val inner = limited(run.runs, style.paintsOfPart(own) ?: style, level + 1)
+                    if (own === run.style && inner === run.runs) {
                         run
                     } else {
-                        run.copy(runs = inner)
+                        run.copy(style = own, runs = inner)
                     }
                 }
 
                 is SvgTextRun.Tref -> {
                     if (admits(Reference(ReferenceKind.TREF, run.href), style, level)) {
-                        run
+                        val own = limitedPart(run.style, style, level)
+                        if (own === run.style) {
+                            run
+                        } else {
+                            run.copy(style = own)
+                        }
                     } else {
                         null
                     }
                 }
 
                 is SvgTextRun.TextPath -> {
-                    val inner = limited(run.runs, style, level + 1)
-                    if (inner === run.runs) {
+                    val own = limitedPart(run.style, style, level)
+                    val inner = limited(run.runs, style.paintsOfPart(own) ?: style, level + 1)
+                    if (own === run.style && inner === run.runs) {
                         run
                     } else {
-                        run.copy(runs = inner)
+                        run.copy(style = own, runs = inner)
                     }
                 }
             }
         }
+
+    /** The [own] style of a part of a text inside one with the style [around], without the paints there is no room for. */
+    private fun limitedPart(
+        own: Style,
+        around: Style,
+        level: Int,
+    ): Style {
+        val painted = around.paintsOfPart(own) ?: return own
+        val kept = limited(painted, painted.paintReferences(), level)
+        return if (kept === painted) {
+            own
+        } else {
+            own.copy(fill = kept.fill, stroke = kept.stroke)
+        }
+    }
 
     private fun admits(
         reference: Reference,

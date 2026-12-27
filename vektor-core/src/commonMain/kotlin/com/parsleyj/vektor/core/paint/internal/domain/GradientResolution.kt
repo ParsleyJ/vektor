@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.internal.domain.issueValue
@@ -50,6 +51,7 @@ private const val DEFAULT_GRADIENT_RADIUS_PERCENT: Float = 50f
  *   already checked invertible.
  * - [spread]: already defaulted to [SpreadMethod.PAD].
  * - [alpha]: the composed fill/stroke opacity to ride on the gradient.
+ * - [boundingBox]: what bounding-box units measure, `null` in user space.
  * - [refW] / [refH] / [refDiag]: viewport width, height, and the normalized
  *   diagonal `√((w²+h²)/2)` percentages resolve against in user space (0 if
  *   no viewBox).
@@ -61,6 +63,7 @@ internal class GradientResolveContext(
     internal val transform: Affine,
     internal val spread: SpreadMethod,
     internal val alpha: Float,
+    internal val boundingBox: Rect?,
     internal val refW: Float,
     internal val refH: Float,
     internal val refDiag: Float,
@@ -169,6 +172,7 @@ internal sealed interface GradientTemplate {
                 transform = ctx.transform,
                 spread = ctx.spread,
                 alpha = ctx.alpha,
+                boundingBox = ctx.boundingBox,
             )
         }
     }
@@ -247,6 +251,7 @@ internal sealed interface GradientTemplate {
                 transform = ctx.transform,
                 spread = ctx.spread,
                 alpha = ctx.alpha,
+                boundingBox = ctx.boundingBox,
             )
         }
     }

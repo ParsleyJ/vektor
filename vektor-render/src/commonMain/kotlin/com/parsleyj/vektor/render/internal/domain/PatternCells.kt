@@ -116,7 +116,17 @@ private fun List<Renderable>.drawingCost(): Long =
             }
 
             is TextLike -> {
-                TEXT_COST
+                if (node.runs.any {
+                        it.style.fill.isPattern() ||
+                            it.style.stroke
+                                ?.paint
+                                .isPattern()
+                    }
+                ) {
+                    MAX_CELL_NODES
+                } else {
+                    TEXT_COST
+                }
             }
 
             is ImageLike,

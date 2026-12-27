@@ -1,14 +1,22 @@
 package com.parsleyj.vektor.render.internal.domain
 
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
@@ -65,6 +73,19 @@ class PatternCellsTest {
 
         assertNotNull(largePatternCells(masked, renderScale = 3f, bounds = TILE))
         assertNull(largePatternCells(masked, renderScale = 3f, bounds = Rect(100f, 0f, 1_001f, 10f)))
+    }
+
+    @Test
+    fun aTextWithAPatternInTheTileIsDrawnForOneCellOnly() {
+        val size = Length(2f, LengthUnit.USER)
+        val empty = persistentListOf<SvgNode>(Build.g(children = persistentListOf()))
+        val defs = Build.defs(children = persistentListOf(Build.pattern(id = "p", tile = empty, width = size, height = size)))
+        val text = Build.text(runs = persistentListOf(SvgTextRun.Text("a")), style = Style(stroke = Paint.Ref("p")))
+        val tree = VektorPipeline.renderTree(Build.document(Build.svg(viewBox = null, children = persistentListOf(defs, text))))
+        val tile = pattern(*tree.toTypedArray())
+
+        assertNotNull(largePatternCells(tile, renderScale = 3f, bounds = TILE))
+        assertNull(largePatternCells(tile, renderScale = 3f, bounds = Rect(100f, 0f, 1_001f, 10f)))
     }
 
     @Test

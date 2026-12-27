@@ -90,7 +90,8 @@ private fun hasMarkers(style: Style): Boolean = style.markerStart != null || sty
 
 /**
  * What a drawn element refers to through its cascaded style, in the order it is
- * charged. Only a shape, with its [vertices], has paints and markers.
+ * charged. Only a shape, with its [vertices], has paints and markers; those of a
+ * text are its [paintReferences].
  */
 internal fun Style.references(vertices: Int): List<Reference> =
     buildList {
@@ -100,8 +101,7 @@ internal fun Style.references(vertices: Int): List<Reference> =
         if (vertices == 0) {
             serverId(viewportFill)?.let { add(Reference(ReferenceKind.VIEWPORT_FILL, it)) }
         } else {
-            serverId(fill)?.let { add(Reference(ReferenceKind.FILL, it)) }
-            serverId(stroke)?.let { add(Reference(ReferenceKind.STROKE, it)) }
+            addAll(paintReferences())
             markerStart?.let { add(Reference(ReferenceKind.MARKER_START, it)) }
             markerEnd?.let { add(Reference(ReferenceKind.MARKER_END, it)) }
         }
@@ -152,7 +152,8 @@ private fun filterId(value: FilterValue?): String? =
         -> null
     }
 
-private fun serverId(paint: Paint?): String? =
+/** The id of the gradient, pattern or `<solidColor>` that [paint] refers to. */
+internal fun serverId(paint: Paint?): String? =
     when (paint) {
         is Paint.Ref -> paint.id
 

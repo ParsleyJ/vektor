@@ -343,6 +343,7 @@ internal class ReferenceCount(
                 is SvgText -> {
                     countText(node, place)
                     countDrawn(node, NO_ELEMENT, emptyList(), place, isSilhouette)
+                    forEachPaintReference(node, place::resolve) { reference, style -> follow(reference, style, place) }
                 }
 
                 is SvgGraphic -> {

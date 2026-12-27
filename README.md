@@ -277,7 +277,7 @@ More: [asset loading](docs/assets.md) for `<image href>` beyond `data:` URIs,
 | Gradients | `<linearGradient>`, `<radialGradient>` (incl. `spreadMethod`, `gradientUnits`, `href` inheritance) |
 | Clipping | `<clipPath>` |
 | References | `<use>` (expansion, incl. `<symbol>`/`<defs>`) |
-| Text | `<text>` + `<tspan>` (pen controls, `text-anchor`) |
+| Text | `<text>` + `<tspan>` (pen controls, `text-anchor`, fill and stroke with colours, gradients and patterns, `text-decoration`) |
 | Fonts | app-supplied families via `FontResolver` (`fontResolverOf`) on `Vektor()` / `rememberSvgPainter` / `rasterize*` — in-order `font-family` list matching, prepare-time warning on an unresolved named family |
 | Images | `<image>` (`data:` built-in; bring your own resolver for the rest) |
 | Viewport | `viewBox`, `preserveAspectRatio` (all align × meet/slice) |

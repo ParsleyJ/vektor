@@ -523,16 +523,14 @@ private fun resolvePaintServer(
 
     val units = template.units ?: GradientUnits.OBJECT_BOUNDING_BOX
     val viewport = doc.root.viewBox
-    val unitsCtm =
+    val boundingBox =
         when (units) {
-            GradientUnits.OBJECT_BOUNDING_BOX -> {
-                Affine.translate(bounds.x, bounds.y) * Affine.scale(bounds.width, bounds.height)
-            }
-
-            GradientUnits.USER_SPACE_ON_USE -> {
-                Affine.identity()
-            }
+            GradientUnits.OBJECT_BOUNDING_BOX -> bounds
+            GradientUnits.USER_SPACE_ON_USE -> null
         }
+    val unitsCtm =
+        boundingBox?.let { Affine.translate(it.x, it.y) * Affine.scale(it.width, it.height) }
+            ?: Affine.identity()
     val transform = unitsCtm * (template.gradientTransform ?: Affine.identity())
     if (!isDrawable(transform)) {
         onIssue.report(
@@ -553,6 +551,7 @@ private fun resolvePaintServer(
             transform = transform,
             spread = template.spread ?: SpreadMethod.PAD,
             alpha = alpha,
+            boundingBox = boundingBox,
             refW = refW,
             refH = refH,
             refDiag = sqrt((refW * refW + refH * refH) / 2f),

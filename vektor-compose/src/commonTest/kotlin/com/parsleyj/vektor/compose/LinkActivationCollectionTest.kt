@@ -197,6 +197,6 @@ class LinkActivationCollectionTest {
             fontWeight = 400,
             fontStyle = FontStyle.NORMAL,
             textAnchor = TextAnchor.START,
-            fill = Color.Resolved(0f, 0f, 0f, 1f),
+            fill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
         )
 }

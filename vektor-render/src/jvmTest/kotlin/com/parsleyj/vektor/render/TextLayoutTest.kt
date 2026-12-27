@@ -6,12 +6,12 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
 import com.parsleyj.vektor.render.internal.outbound.layoutText
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
@@ -21,7 +21,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import androidx.compose.ui.text.style.TextDecoration as ComposeTextDecoration
 
 /**
  * Pure unit pins for the extracted [layoutText] — the
@@ -169,18 +168,6 @@ class TextLayoutTest {
     }
 
     @Test
-    fun `equal texts keep their own underline`() {
-        val underlined =
-            run("Hxg", style = style().copy(textDecoration = TextDecoration(underline = true, overline = false, lineThrough = false)))
-        val runs = layoutText(textNode(10f, 40f, underlined, run("Hxg")), measurer()).chunks.single().runs
-
-        assertEquals(
-            listOf(ComposeTextDecoration.Underline, ComposeTextDecoration.None),
-            runs.map { it.line.layout.layoutInput.style.textDecoration },
-        )
-    }
-
-    @Test
     fun `eight texts in one style keep their layouts from draw to draw`() {
         assertLayoutsKept(List(8) { run("Text $it") })
     }
@@ -207,7 +194,7 @@ class TextLayoutTest {
 
     @Test
     fun `a fill-none run is still laid out with a position (the skip is a draw concern)`() {
-        val node = textNode(10f, 40f, run("ghost", style = style(fill = null)))
+        val node = textNode(10f, 40f, run("ghost", style = style(fill = ResolvedPaint.None)))
 
         val layout = layoutText(node, measurer())
 
@@ -218,7 +205,7 @@ class TextLayoutTest {
                 .runs
                 .single()
         assertClose(10f, placed.penX, message = "the run has a pen position even though it will not be painted")
-        assertEquals(null, placed.run.style.fill, "layout preserves the null fill; the skip happens at draw time")
+        assertEquals(ResolvedPaint.None, placed.run.style.fill, "layout keeps the missing fill; the skip happens at draw time")
     }
 
     /** Asserts [actual] is within [epsilon] of [expected]; render module cannot import core testutil. */
@@ -256,7 +243,7 @@ class TextLayoutTest {
 
     private fun style(
         anchor: TextAnchor = TextAnchor.START,
-        fill: Color.Resolved? = black,
+        fill: ResolvedPaint = ResolvedPaint.Solid(black),
         fontSize: Float = 24f,
     ): ResolvedTextStyle =
         ResolvedTextStyle(

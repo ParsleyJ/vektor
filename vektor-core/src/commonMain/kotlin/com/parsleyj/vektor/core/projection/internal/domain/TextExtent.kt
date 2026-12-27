@@ -44,7 +44,10 @@ internal data class TextBounds(
     val layer: Rect,
     /** The best guess at the em boxes of the letters; `null` when there are none. */
     val geometry: Rect?,
-)
+) {
+    /** What bounding-box units measure. */
+    val reference: Rect get() = geometry ?: layer
+}
 
 /**
  * The boxes of a text with these [runs]. Core cannot measure letters (R5), so both boxes count each as one

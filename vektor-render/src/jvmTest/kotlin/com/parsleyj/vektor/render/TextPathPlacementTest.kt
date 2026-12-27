@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
@@ -130,7 +131,7 @@ class TextPathPlacementTest {
             fontWeight = 400,
             fontStyle = FontStyle.NORMAL,
             textAnchor = TextAnchor.START,
-            fill = black,
+            fill = ResolvedPaint.Solid(black),
         )
 
     private fun run(

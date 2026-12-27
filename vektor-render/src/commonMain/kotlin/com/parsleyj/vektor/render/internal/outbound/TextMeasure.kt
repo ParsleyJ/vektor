@@ -115,8 +115,7 @@ internal class LineMeasurer(
         val layout = layOut(text, style, direction)
         val known = kept[layout.multiParagraph]
         if (known != null) {
-            // Texts that differ only in their underline share a paragraph, but not a layout.
-            return known.copy(layout = layout)
+            return known
         }
         if (kept.size == KEPT_TEXT_LAYOUTS) {
             kept.clear()

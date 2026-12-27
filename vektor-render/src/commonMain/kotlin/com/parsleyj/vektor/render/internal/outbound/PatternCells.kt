@@ -30,17 +30,18 @@ internal fun Path.paintedBounds(style: DrawStyle): Rect {
 }
 
 /**
- * Paints [path] with a pattern at [alpha] without a bitmap of its tile: [drawTile] draws the
- * tile's content in each of [cells], and only what falls on the shape stays.
+ * Paints [path] with a pattern without a bitmap of its tile: [drawTile] draws the tile's content
+ * in each of [cells], and only what falls on the shape stays. [paint] tells how to lay it over
+ * what is there.
  */
 internal fun DrawScope.drawPatternCells(
     path: Path,
     style: DrawStyle,
-    alpha: Float,
+    paint: Paint,
     cells: PatternCells,
     drawTile: DrawScope.() -> Unit,
 ) {
-    drawInLayer(cells.bounds, Paint().apply { this.alpha = alpha }) {
+    drawInLayer(cells.bounds, paint) {
         drawPath(path, Color.Black, style = style)
         drawInLayer(cells.bounds, Paint().apply { blendMode = BlendMode.SrcIn }) {
             for (row in cells.rows) {

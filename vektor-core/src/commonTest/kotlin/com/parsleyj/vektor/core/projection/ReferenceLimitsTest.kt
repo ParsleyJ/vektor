@@ -322,6 +322,19 @@ private val KINDS =
         "mask" to MASK,
         "clipPath" to CLIP_PATH,
         "pattern" to PATTERN,
+        "pattern on a text" to
+            ReferenceKind(
+                define = PATTERN.define,
+                refer = { Build.text(runs = persistentListOf(SvgTextRun.Text("a")), style = Style(fill = Paint.Ref(it))) },
+            ),
+        "pattern around a part of a text" to
+            ReferenceKind(
+                define = PATTERN.define,
+                refer = {
+                    val part = SvgTextRun.Tspan(runs = persistentListOf(SvgTextRun.Text("a")), style = Style(strokeWidth = 2f))
+                    Build.text(runs = persistentListOf(part), style = Style(stroke = Paint.Ref(it), strokeWidth = 0f))
+                },
+            ),
         "marker" to MARKER,
         "feImage" to
             ReferenceKind(
@@ -431,7 +444,10 @@ private fun shapes(tree: List<Renderable>): Int =
                 1 + shapes(node.clip) + shapes(node.fill)
             }
 
-            is TextLike,
+            is TextLike -> {
+                node.runs.distinctBy { it.style }.sumOf { shapes(it.style.fill) + shapes(it.style.stroke?.paint) }
+            }
+
             is ImageLike,
             is SlotMarker,
             -> {

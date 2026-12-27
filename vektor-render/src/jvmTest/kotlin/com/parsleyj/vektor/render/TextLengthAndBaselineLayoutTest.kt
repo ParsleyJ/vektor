@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLengthGroup
@@ -292,7 +293,7 @@ class TextLengthAndBaselineLayoutTest {
             fontWeight = 400,
             fontStyle = FontStyle.NORMAL,
             textAnchor = TextAnchor.START,
-            fill = black,
+            fill = ResolvedPaint.Solid(black),
             dominantBaseline = dominantBaseline,
             alignmentBaseline = alignmentBaseline,
         )

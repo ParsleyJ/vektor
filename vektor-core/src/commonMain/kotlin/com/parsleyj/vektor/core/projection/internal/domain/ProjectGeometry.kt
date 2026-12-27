@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
@@ -40,10 +41,12 @@ import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.ResolvedStyle
+import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import com.parsleyj.vektor.core.style.internal.domain.resolved
@@ -501,21 +504,26 @@ private fun projectText(
     node: SvgText,
     scope: ProjectionScope,
 ): TextLike? {
-    val flattened = TextFlattening.flatten(node, scope.doc, scope.onIssue)
+    val paints =
+        TextPaints(scope.doc, scope.onIssue, scope.visited, scope.parentCtm) {
+            val unpainted = TextFlattening.flatten(node, scope.doc, NoopIssueSink)
+            boundsOf(node, unpainted).reference
+        }
+    val flattened = TextFlattening.flatten(node, scope.doc, scope.onIssue, paints)
     val runs = flattened.runs
     if (runs.isEmpty()) {
         return null
     }
     val resolved = node.style.resolved()
-    val anchor = Point(node.x, node.y)
-    val bounds = estimatedTextBounds(anchor, runs, flattened.lengthGroups, resolved.writingMode)
+    val bounds = boundsOf(node, flattened)
     val clipDefinition =
         when (
             val clip =
                 ClipProjection.project(
                     scope,
                     node.style.clipPath,
-                    bounds.geometry ?: bounds.layer,
+                    bounds.reference,
+                    strokeWidth = effectiveStrokeWidth(node.style),
                     fontSize = resolved.fontSize,
                 )
         ) {
@@ -526,13 +534,30 @@ private fun projectText(
     return TextLike(
         nodeId = node.nodeId,
         ctm = pivotedCtm(node.style, node.transform, scope.viewport),
-        anchor = anchor,
+        anchor = Point(node.x, node.y),
         runs = runs.toPersistentList(),
         textAnchor = resolved.textAnchor,
         writingMode = resolved.writingMode,
-        localBounds = bounds.layer,
+        localBounds = ShapeGeometry.outset(bounds.layer, runs.maxOf(::outlineReach)),
         opacity = resolved.opacity,
         clip = clipDefinition,
         lengthGroups = flattened.lengthGroups.toPersistentList(),
     )
+}
+
+private fun boundsOf(
+    node: SvgText,
+    flattened: TextFlattening.FlattenedText,
+): TextBounds = estimatedTextBounds(Point(node.x, node.y), flattened.runs, flattened.lengthGroups, node.style.resolved().writingMode)
+
+/** How far the outline of [run] reaches out of its letters at most. */
+private fun outlineReach(run: ResolvedTextRun): Float {
+    val stroke = run.style.stroke ?: return 0f
+    return when (stroke.lineJoin) {
+        StrokeLineJoin.Miter -> stroke.width / 2f * maxOf(1f, stroke.miterLimit)
+
+        StrokeLineJoin.Round,
+        StrokeLineJoin.Bevel,
+        -> stroke.width / 2f
+    }
 }

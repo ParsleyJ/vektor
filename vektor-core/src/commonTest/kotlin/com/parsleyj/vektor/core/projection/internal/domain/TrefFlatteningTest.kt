@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
@@ -80,8 +81,8 @@ class TrefFlatteningTest {
         val out = TextFlattening.flatten(runs, parentStyle, doc, NoopIssueSink)
         assertEquals(1, out.size, "expected one resolved run; got $out")
         val fill = out.single().style.fill
-        assertEquals(
-            Color.Resolved(0f, 0f, 0f, 1f),
+        assertEquals<ResolvedPaint>(
+            ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
             fill,
             "fill must be the tref's own black; got $fill",
         )

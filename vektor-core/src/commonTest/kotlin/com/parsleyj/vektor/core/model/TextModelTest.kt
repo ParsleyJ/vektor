@@ -15,6 +15,7 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
@@ -119,18 +120,18 @@ class TextModelTest {
         assertEquals(listOf("a", "b", "c", "d"), t.runs.map { it.content })
         // "a": element style only.
         assertEquals(20f, t.runs[0].style.fontSize)
-        assertEquals(TestColors.RED, t.runs[0].style.fill)
+        assertEquals(ResolvedPaint.Solid(TestColors.RED), t.runs[0].style.fill)
         assertEquals(FontStyle.NORMAL, t.runs[0].style.fontStyle)
         // "b": italic + green from the tspan; size still 20.
         assertEquals(FontStyle.ITALIC, t.runs[1].style.fontStyle)
-        assertEquals(green, t.runs[1].style.fill)
+        assertEquals(ResolvedPaint.Solid(green), t.runs[1].style.fill)
         assertEquals(20f, t.runs[1].style.fontSize)
         // "c": bold from the inner tspan, italic + green still folded.
         assertEquals(700, t.runs[2].style.fontWeight)
         assertEquals(FontStyle.ITALIC, t.runs[2].style.fontStyle)
-        assertEquals(green, t.runs[2].style.fill)
+        assertEquals(ResolvedPaint.Solid(green), t.runs[2].style.fill)
         // "d": back to the element style.
-        assertEquals(TestColors.RED, t.runs[3].style.fill)
+        assertEquals(ResolvedPaint.Solid(TestColors.RED), t.runs[3].style.fill)
         assertEquals(400, t.runs[3].style.fontWeight)
     }
 
@@ -164,7 +165,7 @@ class TextModelTest {
     }
 
     @Test
-    fun `fill none and paint refs are not painted`() {
+    fun `fill none and a reference to nothing are not painted`() {
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -175,8 +176,8 @@ class TextModelTest {
                 }
             }
         val t = projectText(doc)
-        assertNull(t.runs[0].style.fill)
-        assertNull(t.runs[1].style.fill, "paint-server text fills are not currently supported")
+        assertEquals(ResolvedPaint.None, t.runs[0].style.fill)
+        assertEquals(ResolvedPaint.None, t.runs[1].style.fill)
     }
 
     @Test
@@ -189,7 +190,7 @@ class TextModelTest {
             }
         val t = projectText(doc)
         assertEquals(
-            green,
+            ResolvedPaint.Solid(green),
             t.runs
                 .single()
                 .style.fill,

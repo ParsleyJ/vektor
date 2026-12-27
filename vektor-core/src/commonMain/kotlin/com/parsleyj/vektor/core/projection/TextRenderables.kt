@@ -6,7 +6,8 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.projection.internal.domain.TextBounds
 import com.parsleyj.vektor.core.projection.internal.domain.estimatedTextBounds
@@ -15,6 +16,7 @@ import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.DominantBaseline
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.LengthAdjust
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.core.style.UnicodeBidi
@@ -72,7 +74,8 @@ public data class TextLike(
      * Generous glyph-less estimate, computed once at projection (core
      * cannot measure glyphs — R5; the rendering adapter may re-measure
      * at draw time). It is meant to hold everything the text paints and
-     * is often much larger, to both sides of the start of each line.
+     * is often much larger, to both sides of the start of each line. It includes
+     * the outlines of the letters.
      */
     override val localBounds: Rect,
     val opacity: Float = 1f,
@@ -182,8 +185,7 @@ public data class ResolvedTextRun(
 
 /**
  * A run's fully-cascaded text style: no nulls except [fontFamily]
- * (`null` = the platform default face) and [fill] (`null` = the run
- * is not painted — `fill="none"` or an unresolvable paint).
+ * (`null` = the platform default face) and [stroke] (`null` = no outline).
  *
  * @property fontFamily declared `font-family` list as written; resolved at draw time (ADR-0026).
  * @property fontSize resolved font size in user units.
@@ -201,10 +203,8 @@ public data class ResolvedTextStyle(
      * Resolved decoration line set for this run.
      *
      * Defaults to [TextDecoration.NONE] (no lines). When one or more lines
-     * are active, the renderer paints them using this run's [fill] colour —
-     * no separate paint, no stroke, no independent opacity (known limitation).
-     * Overline is drawn manually by the renderer; underline and line-through
-     * are forwarded to the platform text decoration system.
+     * are active, the renderer paints them with this run's own [fill] and [stroke],
+     * not those of the element that declares the decoration (known limitation).
      */
     val textDecoration: TextDecoration = TextDecoration.NONE,
     /**
@@ -270,7 +270,12 @@ public data class ResolvedTextStyle(
      * paragraph-level bidi); see [UnicodeBidi].
      */
     val unicodeBidi: UnicodeBidi = UnicodeBidi.NORMAL,
-    val fill: Color.Resolved?,
+    /**
+     * What the inside of the letters is painted with. A gradient or pattern in bounding-box
+     * units spans the estimated box of the whole `<text>`, not that of the run
+     * ([ResolvedPaint.Gradient.boundingBox]).
+     */
+    val fill: ResolvedPaint,
     /**
      * Per-run paint suppression from `visibility:hidden`; `false` = this
      * run is not drawn. The run's contribution to [TextLike.localBounds]
@@ -278,4 +283,9 @@ public data class ResolvedTextStyle(
      * Default `true` (painted).
      */
     val visible: Boolean = true,
+    /** The outline of the letters; `null` = none. */
+    val stroke: ResolvedStroke? = null,
+    /** Whether [fill] or [stroke] is painted first; text has no markers. */
+    val paintOrder: ImmutableList<PaintOrderSlot> =
+        persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS),
 )

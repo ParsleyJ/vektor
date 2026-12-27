@@ -13,9 +13,7 @@ import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.FontStyle
-import com.parsleyj.vektor.core.style.TextDecoration
 import androidx.compose.ui.text.font.FontStyle as ComposeFontStyle
-import androidx.compose.ui.text.style.TextDecoration as ComposeTextDecoration
 import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
 
 // Compose TEXT INTEROP: the lowering of VeKTor's resolved run
@@ -30,7 +28,8 @@ import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
  *
  * `letterSpacing` is forwarded as `.sp` at the measure density (1 user
  * unit == 1 sp), so the spacing is absorbed into the whole-run advance
- * without a per-glyph loop.
+ * without a per-glyph loop. The lines of a `text-decoration` are not Compose's:
+ * [LetterPainter] draws them with the paints of the letters.
  *
  * **Gotcha — trailing spacing:** EVERY glyph gets the spacing, including
  * the LAST one in the run. It stands after the glyph; for some fonts Skia
@@ -46,7 +45,6 @@ internal fun ResolvedTextStyle.toComposeTextStyle(fontResolver: FontResolver? = 
         fontWeight = weight,
         fontStyle = style,
         fontFamily = matchFontFamily(fontFamily, weight, style, fontResolver).family,
-        textDecoration = toComposeTextDecoration(textDecoration),
         letterSpacing = letterSpacing.sp,
         platformStyle = platformTextStyle,
         // Android fits every glyph's advance to whole pixels otherwise, and a pixel is a user unit here.
@@ -92,37 +90,6 @@ internal fun ResolvedTextStyle.toComposeAnnotatedString(content: String): Annota
                 addStyle(SpanStyle(letterSpacing = (letterSpacing + wordSpacing).sp), i, i + 1)
             }
         }
-    }
-}
-
-/**
- * Map a [TextDecoration] onto the Compose [ComposeTextDecoration] for the
- * lines the Compose text system natively supports.
- *
- * Maps [TextDecoration.underline] → [ComposeTextDecoration.Underline] and
- * [TextDecoration.lineThrough] → [ComposeTextDecoration.LineThrough].
- * Returns [ComposeTextDecoration.None] when neither bit is set.
- *
- * **Gotcha — overline:** [TextDecoration.overline] is NOT a
- * [ComposeTextDecoration] variant (Compose has no native overline decoration).
- * It is drawn manually by the renderer via `drawOverline` (in
- * `TextDrawing.kt`) AFTER each run's `drawText` call; this function
- * intentionally ignores the overline bit.
- */
-private fun toComposeTextDecoration(decoration: TextDecoration): ComposeTextDecoration {
-    val decorations =
-        buildList {
-            if (decoration.underline) {
-                add(ComposeTextDecoration.Underline)
-            }
-            if (decoration.lineThrough) {
-                add(ComposeTextDecoration.LineThrough)
-            }
-        }
-    return when (decorations.size) {
-        0 -> ComposeTextDecoration.None
-        1 -> decorations.first()
-        else -> ComposeTextDecoration.combine(decorations)
     }
 }
 

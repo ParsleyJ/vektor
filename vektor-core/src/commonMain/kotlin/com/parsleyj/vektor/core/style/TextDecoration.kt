@@ -13,10 +13,9 @@ package com.parsleyj.vektor.core.style
  * `copy(underline = true)` etc. to add lines to an existing instance.
  * The initial / "no decoration" value is [NONE].
  *
- * **Gotcha:** decoration paint is NOT separately specified. All
- * active decoration lines are painted with the run's resolved fill colour
- * ([ResolvedTextStyle.fill]). No stroke paint and no independent
- * `text-decoration-color` are applied — this is a documented known limitation.
+ * **Gotcha:** the lines are painted with the fill and stroke of the text they
+ * belong to, not of the element that declares them, and there is no
+ * `text-decoration-color`.
  *
  * @property underline `true` when the underline rule is active.
  * @property overline `true` when the overline rule is active.

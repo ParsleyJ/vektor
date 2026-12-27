@@ -145,6 +145,20 @@ private fun definitionEdits(): List<NamedEdit> =
             doc.redefine(Build.radialGradient(id = DEF_ID, stops = stops(blue)))
         },
         NamedEdit("pattern", document(patternOf(box()), user = filledRect())) { doc -> doc.redefine(patternOf(box(x = 5f))) },
+        NamedEdit(
+            "pattern on a text",
+            document(patternOf(box()), user = Build.text(runs = literalRuns("a"), style = Style(fill = Paint.Ref(DEF_ID)))),
+        ) { doc -> doc.redefine(patternOf(box(x = 5f))) },
+        NamedEdit(
+            "gradient around a part of a text",
+            document(
+                Build.linearGradient(id = DEF_ID, stops = stops(red)),
+                user =
+                    Build.text(
+                        runs = persistentListOf(SvgTextRun.Tspan(runs = literalRuns("a"), style = Style(stroke = Paint.Ref(DEF_ID)))),
+                    ),
+            ),
+        ) { doc -> doc.redefine(Build.linearGradient(id = DEF_ID, stops = stops(blue))) },
         NamedEdit("solidColor", document(Build.solidColor(id = DEF_ID, solidColor = red), user = filledRect())) { doc ->
             doc.redefine(Build.solidColor(id = DEF_ID, solidColor = blue))
         },

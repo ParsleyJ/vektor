@@ -133,12 +133,26 @@ any artifact publishing happen separately.
 
   Code that only builds these primitives stays as it is. Apps and libraries that use them
   have to be compiled again (ADR-0007).
+- **`ResolvedTextStyle.fill` is a `ResolvedPaint`** — it was a `Color.Resolved?`; `null` is
+  now `ResolvedPaint.None` and a colour `ResolvedPaint.Solid`. `ResolvedTextStyle` gained
+  `stroke` and `paintOrder`. `ResolvedPaint.Linear` and `ResolvedPaint.Radial` gained
+  `boundingBox`: the box of a text is an estimate, so an app with its own renderer can move
+  the gradient from there to the letters it measured.
 
 ### Fixed
 
 - The bitmap of a pattern tile and of an `feImage` that shows an element is given back right
   after the draw on desktop, iOS and web. Before, it stayed until the garbage collector ran,
   which doesn't see this memory: an animation could add several megabytes per frame.
+- Text is filled and outlined like a shape: with gradients, patterns and the colour after a
+  missing reference, with every stroke property and in the order of `paint-order`. Before, it
+  was drawn in one colour or not at all. Bounding-box units of a gradient measure the letters
+  of the whole `<text>`, also when only a `<tspan>` uses it.
+- Underline, overline and the line through text have the fill and stroke of their text on every
+  platform, and text on a path and vertical text can have an overline too. On desktop, iOS and the
+  web an underline was black, or had the colour of another text with the same letters. The lines now
+  stand at the same height on every platform: the overline at the top of the letters' line
+  instead of a third above it.
 - A few finite numbers no longer end the drawing with an exception: a turned or skewed
   gradient on a line that is almost flat, gradient points, dash lengths, spot lights and
   transfer function values so far apart that their distance does not fit in a `Float`, and
@@ -658,6 +672,10 @@ deferred). No CLI binary, no batch rasterize API, no encoder other than PNG.
 - **Resvg acceptance is JVM-measured in this release.** Desktop and headless JVM
   share the renderer; Android/iOS/Web run the same `commonMain` rendering code but
   the suite has not yet been executed on those device runners.
+- **Patterns in bounding-box units on text** measure an estimated box, which counts each
+  letter as one font size wide, so their tiles are too wide. Gradients measure the letters.
+- **The lines of a `text-decoration`** have the paint of the text they belong to, not of the
+  element that declares them.
 - **Radial-gradient focal points** render exactly on Skia targets; the Android
   backend approximates with the plain center radial.
 - **Some filter primitives are Skia-only.** `feOffset`, `feComponentTransfer`,

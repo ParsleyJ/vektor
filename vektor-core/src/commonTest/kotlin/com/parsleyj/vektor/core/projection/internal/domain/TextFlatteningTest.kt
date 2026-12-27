@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.internal.domain.TextFlattening
@@ -120,7 +121,7 @@ class TextFlatteningTest {
         assertEquals(700, resolved.fontWeight)
         assertEquals(TextAnchor.MIDDLE, resolved.textAnchor)
         // Fill folds the parent's red through (fillOpacity = 1 here).
-        assertEquals(Color.Resolved(1f, 0f, 0f, 1f), resolved.fill)
+        assertEquals(ResolvedPaint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), resolved.fill)
     }
 
     // ---- estimatedTextBounds -------------------------------------------------------
@@ -148,5 +149,5 @@ private fun textStyle(fontSize: Float): ResolvedTextStyle =
         fontWeight = 400,
         fontStyle = FontStyle.NORMAL,
         textAnchor = TextAnchor.START,
-        fill = Color.Resolved(0f, 0f, 0f, 1f),
+        fill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
     )

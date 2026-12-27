@@ -12,9 +12,6 @@ import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLengthGroup
@@ -88,6 +85,7 @@ internal object TextFlattening {
         doc: SvgDocument,
         onIssue: IssueSink,
         start: PenCarry = PenCarry(),
+        paints: TextPaints = TextPaints(doc, onIssue),
     ): List<ResolvedTextRun> =
         mutableListOf<ResolvedTextRun>().also {
             flattenRuns(
@@ -100,6 +98,7 @@ internal object TextFlattening {
                 it,
                 pathPlacement = null,
                 href = null,
+                paints = paints,
             )
         }
 
@@ -127,6 +126,7 @@ internal object TextFlattening {
         text: SvgText,
         doc: SvgDocument,
         onIssue: IssueSink,
+        paints: TextPaints = TextPaints(doc, onIssue),
     ): FlattenedText {
         val rootEngages =
             text.xList.size > 1 ||
@@ -138,7 +138,7 @@ internal object TextFlattening {
         val isVertical = text.style.resolved().writingMode != WritingMode.HORIZONTAL_TB
         if (!rootEngages && !anyRunEngagesPerCharacter(text.runs)) {
             val start = PenCarry(dx = text.dxList.firstOrNull() ?: 0f, dy = text.dyList.firstOrNull() ?: 0f)
-            val runs = flatten(text.runs, text.style, doc, onIssue, start)
+            val runs = flatten(text.runs, text.style, doc, onIssue, start, paints)
             val spaces = runs.indices.filter { runs[it].content == SPACE }.toSet()
             return FlattenedText(withoutLineEndSpaces(runs, spaces, isVertical), persistentListOf())
         }
@@ -180,6 +180,7 @@ internal object TextFlattening {
                     groups = groups,
                     currentGroup = rootGroup,
                     viewportRef = viewportRef,
+                    paints = paints,
                 )
             }
         return FlattenedText(withoutLineEndSpaces(runs, spaces, isVertical), groups.toPersistentList())
@@ -274,6 +275,7 @@ internal object TextFlattening {
         currentGroup: Int? = null,
         viewportRef: Float = 0f,
         href: String? = null,
+        paints: TextPaints,
     ) {
         for (run in runs) {
             when (run) {
@@ -281,7 +283,16 @@ internal object TextFlattening {
                     if (run.content == SPACE) {
                         spaces += out.size
                     }
-                    emitCharacters(run.content, parentStyle, stack, accumulatedShift, out, pathPlacement, currentGroup, href)
+                    emitCharacters(
+                        run.content,
+                        paints.styleOf(parentStyle),
+                        stack,
+                        accumulatedShift,
+                        out,
+                        pathPlacement,
+                        currentGroup,
+                        href,
+                    )
                 }
 
                 is SvgTextRun.Tspan -> {
@@ -324,6 +335,7 @@ internal object TextFlattening {
                         childGroup,
                         viewportRef,
                         run.href ?: href,
+                        paints,
                     )
                     stack.removeAt(stack.lastIndex)
                 }
@@ -366,7 +378,7 @@ internal object TextFlattening {
                                 },
                             rotate = emptyList(),
                         )
-                    emitCharacters(content, trefStyle, stack, accumulatedShift, out, pathPlacement, currentGroup, href)
+                    emitCharacters(content, paints.styleOf(trefStyle), stack, accumulatedShift, out, pathPlacement, currentGroup, href)
                     stack.removeAt(stack.lastIndex)
                 }
 
@@ -391,6 +403,7 @@ internal object TextFlattening {
                         currentGroup,
                         viewportRef,
                         href,
+                        paints,
                     )
                 }
             }
@@ -432,7 +445,7 @@ internal object TextFlattening {
      */
     private fun emitCharacters(
         content: String,
-        style: Style,
+        style: ResolvedTextStyle,
         stack: List<CharPositioning>,
         accumulatedShift: Float,
         out: MutableList<ResolvedTextRun>,
@@ -443,7 +456,6 @@ internal object TextFlattening {
         if (content.isEmpty()) {
             return
         }
-        val runStyle = resolvedTextStyle(style)
         for (ch in content) {
             var xVal: Float? = null
             var yVal: Float? = null
@@ -476,7 +488,7 @@ internal object TextFlattening {
                     dx = dxVal ?: 0f,
                     dy = dyVal ?: 0f,
                     baselineShift = accumulatedShift,
-                    style = runStyle,
+                    style = style,
                     textPath = pathPlacement,
                     rotate = rotVal,
                     lengthGroup = currentGroup,
@@ -523,6 +535,7 @@ internal object TextFlattening {
         resolving: Set<String> = emptySet(),
         pathPlacement: TextPathPlacement? = null,
         href: String? = null,
+        paints: TextPaints,
     ) {
         for (run in runs) {
             when (run) {
@@ -538,7 +551,7 @@ internal object TextFlattening {
                             dx = carry.dx,
                             dy = carry.dy,
                             baselineShift = accumulatedShift,
-                            style = resolvedTextStyle(parentStyle),
+                            style = paints.styleOf(parentStyle),
                             textPath = pathPlacement,
                             href = href,
                         )
@@ -583,6 +596,7 @@ internal object TextFlattening {
                         resolving,
                         pathPlacement,
                         run.href ?: href,
+                        paints,
                     )
                 }
 
@@ -622,7 +636,7 @@ internal object TextFlattening {
                             dx = carry.dx,
                             dy = carry.dy,
                             baselineShift = accumulatedShift,
-                            style = resolvedTextStyle(trefStyle),
+                            style = paints.styleOf(trefStyle),
                             textPath = pathPlacement,
                             href = href,
                         )
@@ -649,6 +663,7 @@ internal object TextFlattening {
                         resolving,
                         resolvedPlacement,
                         href,
+                        paints,
                     )
                 }
             }
@@ -704,8 +719,7 @@ internal object TextFlattening {
     /**
      * Layer a tspan's own style over the parent run context — replacement per
      * field, restricted to the properties a text run renders with. The tspan's
-     * own `opacity` folds into fill alpha via [resolvedTextStyle]'s fillOpacity
-     * product upstream of it.
+     * own `opacity` is not drawn.
      */
     private fun foldRunStyle(
         parent: Style,
@@ -715,6 +729,17 @@ internal object TextFlattening {
             fill = own.fill ?: parent.fill,
             color = own.color ?: parent.color,
             fillOpacity = own.fillOpacity ?: parent.fillOpacity,
+            stroke = own.stroke ?: parent.stroke,
+            strokeOpacity = own.strokeOpacity ?: parent.strokeOpacity,
+            strokeWidth = own.strokeWidth ?: parent.strokeWidth,
+            strokeLineCap = own.strokeLineCap ?: parent.strokeLineCap,
+            strokeLineJoin = own.strokeLineJoin ?: parent.strokeLineJoin,
+            strokeMiterLimit = own.strokeMiterLimit ?: parent.strokeMiterLimit,
+            strokeDashArray = own.strokeDashArray ?: parent.strokeDashArray,
+            strokeDashOffset = own.strokeDashOffset ?: parent.strokeDashOffset,
+            paintOrder = own.paintOrder ?: parent.paintOrder,
+            // vector-effect applies to the <text>, not to its parts.
+            vectorEffect = parent.vectorEffect,
             fontFamily = own.fontFamily ?: parent.fontFamily,
             fontSize = own.fontSize ?: parent.fontSize,
             fontWeight = own.fontWeight ?: parent.fontWeight,
@@ -733,41 +758,10 @@ internal object TextFlattening {
             alignmentBaseline = own.alignmentBaseline,
         )
 
-    /**
-     * Lower a run context [Style] to the no-nulls [ResolvedTextStyle].
-     * Paint-server fills on text are not currently supported: a
-     * [Paint.Ref] run is not painted (null fill).
-     */
-    private fun resolvedTextStyle(style: Style): ResolvedTextStyle {
+    /** Lower a run context [style] to the no-nulls [ResolvedTextStyle]. */
+    private fun TextPaints.styleOf(style: Style): ResolvedTextStyle {
         val resolved = style.resolved()
-        val base: Color.Resolved? =
-            when (val p = resolved.fill) {
-                Paint.None -> {
-                    null
-                }
-
-                is Paint.Solid -> {
-                    when (val c = p.color) {
-                        is Color.Resolved -> c
-                        Color.CurrentColor -> PaintProjection.projectColorForCurrentColor(resolved)
-                    }
-                }
-
-                Paint.CurrentColor -> {
-                    PaintProjection.projectColorForCurrentColor(resolved)
-                }
-
-                is Paint.Ref -> {
-                    null
-                }
-
-                // Un-substituted context paints resolve to no paint.
-                Paint.ContextFill,
-                Paint.ContextStroke,
-                -> {
-                    null
-                }
-            }
+        val paint = of(style)
         return ResolvedTextStyle(
             fontFamily = resolved.fontFamily,
             fontSize = resolved.fontSize,
@@ -781,7 +775,9 @@ internal object TextFlattening {
             unicodeBidi = resolved.unicodeBidi,
             dominantBaseline = resolved.dominantBaseline,
             alignmentBaseline = resolved.alignmentBaseline,
-            fill = base?.let { it.copy(a = it.a * resolved.fillOpacity) },
+            fill = paint.fill,
+            stroke = paint.stroke,
+            paintOrder = resolved.paintOrder,
             visible = resolved.visibility == Visibility.Visible,
         )
     }

@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
@@ -90,7 +91,7 @@ class VerticalTextLayoutTest {
             fontWeight = 400,
             fontStyle = FontStyle.NORMAL,
             textAnchor = anchor,
-            fill = black,
+            fill = ResolvedPaint.Solid(black),
         )
 
     private fun node(vararg runs: ResolvedTextRun): TextLike =
