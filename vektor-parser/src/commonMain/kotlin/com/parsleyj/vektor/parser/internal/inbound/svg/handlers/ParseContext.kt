@@ -23,7 +23,9 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.STYLE_ELEMENT
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ViewportAxis
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.along
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.finiteOrNull
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.measuredWith
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColor
@@ -54,7 +56,6 @@ import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
-import kotlin.math.sqrt
 
 /**
  * How many levels of nesting are read, the root `<svg>` being the first; what
@@ -66,23 +67,6 @@ internal const val MAX_NESTING_LEVELS: Int = 256
 
 /** The property a `currentColor` stands for. */
 internal const val COLOR_PROPERTY: String = "color"
-
-/**
- * The viewport reference axis for percentage coordinate resolution
- * (SVG §7.10): x-coordinates and widths scale the viewport WIDTH,
- * y-coordinates and heights the HEIGHT, radii/other distances the
- * normalized diagonal `sqrt((w² + h²) / 2)`.
- */
-internal enum class ViewportAxis {
-    /** x-coordinates and widths → viewport width. */
-    HORIZONTAL,
-
-    /** y-coordinates and heights → viewport height. */
-    VERTICAL,
-
-    /** Radii and other distances → `sqrt((w² + h²) / 2)`. */
-    DIAGONAL,
-}
 
 /**
  * The id/style/transform shared by every stylable SVG element, plus the
@@ -176,11 +160,12 @@ internal class ParseContext(
     private val capturedContexts: MutableMap<NodeId, ElementContext> = mutableMapOf()
     private val openElements = OpenElements()
 
-    /** The font sizes of the element at the cursor. */
+    /** The font sizes of the element at the cursor, and its viewport. */
     private val fontSizes =
         FontSizes(
             ofElement = { fontSizeOf(openElements.currentContext, sizingRulesToTake()) },
             ofParent = { openElements.currentContext.parent?.let { fontSizeOf(it, sizingRulesToTake()) } ?: DEFAULT_FONT_SIZE },
+            ofViewport = ::currentViewport,
         )
 
     /** The fewest rules that were known when an element that is no node of the tree took its own. */
@@ -318,7 +303,7 @@ internal class ParseContext(
     ) {
         recordConditionalFor(nodeId, common.conditional)
         val info = common.matchInfo ?: return
-        capturedContexts[nodeId] = openElements.contextOf(buildMatchKey(tag, info))
+        capturedContexts[nodeId] = openElements.contextOf(buildMatchKey(tag, info), currentViewport())
     }
 
     /**
@@ -457,7 +442,7 @@ internal class ParseContext(
         }
         val key = openElements.current.copy(presentationStyle = presentation, inlineDeclarations = declarations)
         val warn: (String) -> Unit = { message -> recordIssue(Severity.Warning, message, currentLoc()) }
-        return matchAndMerge(rules, openElements.contextOf(key), styleReader, warn)?.style ?: style
+        return matchAndMerge(rules, openElements.contextOf(key, currentViewport()), styleReader, warn)?.style ?: style
     }
 
     /**
@@ -472,7 +457,7 @@ internal class ParseContext(
             return declarations
         }
         val key = openElements.current.copy(inlineDeclarations = declarations)
-        return cascadedDeclarations(rules, openElements.contextOf(key)).map { it.declaration }
+        return cascadedDeclarations(rules, openElements.contextOf(key, currentViewport())).map { it.declaration }
     }
 
     /**
@@ -648,7 +633,7 @@ internal class ParseContext(
      * parsed. The root `<svg>` seeds the stack (its `viewBox`, else its
      * absolute `width`/`height`); each nested `<svg>` pushes its own
      * viewport (its `viewBox`, else its resolved size) around its
-     * children's parse. Every push MUST be paired with a [popViewport].
+     * children's parse, and a `<symbol>` its `viewBox`. Every push MUST be paired with a [popViewport].
      */
     internal fun pushViewport(size: Size) {
         viewportStack.addLast(size)
@@ -987,14 +972,7 @@ internal class ParseContext(
     /** The attribute [name] and its text as a warning quotes them; the name alone when it is not there. */
     private fun quoted(name: String): String = pull.attribute(name)?.let { """$name="${it.issueValue()}"""" } ?: name
 
-    private fun viewportLength(axis: ViewportAxis): Float? =
-        currentViewport()?.let { viewport ->
-            when (axis) {
-                ViewportAxis.HORIZONTAL -> viewport.width
-                ViewportAxis.VERTICAL -> viewport.height
-                ViewportAxis.DIAGONAL -> sqrt((viewport.width * viewport.width + viewport.height * viewport.height) / 2f)
-            }
-        }
+    private fun viewportLength(axis: ViewportAxis): Float? = currentViewport()?.along(axis)
 
     /** The [measured] [lengths] of attribute [name] in user units, up to the first percentage without a reference. */
     private fun coordinates(

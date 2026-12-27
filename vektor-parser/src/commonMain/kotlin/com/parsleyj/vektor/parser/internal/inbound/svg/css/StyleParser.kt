@@ -47,7 +47,7 @@ internal sealed interface DeclaredValue {
  * Carries no opinion about whether [property] is a known name or [value] is
  * well-formed. The [value] is read when an element first asks for it, and then
  * kept: a rule can match thousands of elements, and its value can be long. Only a
- * value measured with the font sizes of the element is read for each of them.
+ * value measured with the font sizes or the viewport of the element is read for each of them.
  *
  * [followsDataUri] is `true` when a data URI that is not closed properly was cut before this
  * declaration, which can then be a piece of its payload: no warning may quote it.
@@ -62,7 +62,7 @@ internal data class StyleDeclaration(
     private var color: Parsed<Color>? = null
     private var opacity: Parsed<Float>? = null
 
-    /** What the [value] says for an element that has a [Style] and these font [sizes]; [reader] knows the [property]. */
+    /** What the [value] says for an element that has a [Style] and these [sizes]; [reader] knows the [property]. */
     internal fun valueBy(
         reader: StyleAttributeReader,
         sizes: FontSizes,
@@ -73,6 +73,7 @@ internal data class StyleDeclaration(
             FontSizes(
                 ofElement = { sizes.own.also { isMeasured = true } },
                 ofParent = { sizes.inherited.also { isMeasured = true } },
+                ofViewport = { sizes.viewport.also { isMeasured = true } },
             )
         val read = reader.readDeclaredValue(property, value, asked)
         if (!isMeasured) {

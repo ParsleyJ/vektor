@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ViewportAxis
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPoints
 import kotlinx.collections.immutable.toPersistentList
 
