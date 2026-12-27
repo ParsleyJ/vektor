@@ -160,6 +160,12 @@ any artifact publishing happen separately.
   drawing larger than that is loaded again by the next call.
 - `rasterize` with its default arguments finds the drawing of the previous call. It loaded and
   kept the same document again each time. All `DataUriAssetResolver` instances are now equal.
+- `rasterize` reports the warnings of a drawing on every call. A call that found the drawing in the
+  cache reported only dropped filter effects.
+- An SVG picture with the same hash as the picture around it is drawn. An SVG file that contains
+  itself is drawn four levels deep, as nested files are; its first repetition was left out.
+- Cancelling the caller of `rasterize` also stops it between loading, projecting and drawing, not
+  only while a picture loads.
 
 ### Added — core capabilities
 

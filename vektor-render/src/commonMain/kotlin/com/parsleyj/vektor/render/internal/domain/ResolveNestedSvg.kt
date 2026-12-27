@@ -22,11 +22,10 @@ import kotlin.math.ceil
  *
  * **Behaviour**
  * - Non-SVG payloads, gzip'd SVGZ included, decode to `null`.
- * - Recursion guard (ADR-0020 policy, keyed by content): a payload whose
- *   content hash is already in `seen`, or a chain already
- *   [MAX_SVG_IMAGE_DEPTH] deep, decodes to `null` (the `<image>` stays
- *   unresolved and paints nothing, matching resvg). The rasterizer receives
- *   `seen` grown by this payload's hash.
+ * - A payload inside [MAX_SVG_IMAGE_DEPTH] others decodes to `null` (the
+ *   `<image>` stays unresolved and paints nothing), which also ends a file
+ *   that contains itself (ADR-0020). The rasterizer receives the depth of what
+ *   is inside this payload.
  * - Unparseable markup or a non-positive intrinsic size decodes to `null`.
  * - A document without a `viewBox` rasterizes at exactly its intrinsic
  *   size; each raster dimension is clamped to `1..`[MAX_SVG_IMAGE_DIM].
@@ -34,23 +33,21 @@ import kotlin.math.ceil
  */
 internal class ResolveNestedSvg {
     /**
-     * Decode [bytes] as a nested SVG image, with [seen] holding the hashes of
-     * the payloads decoding up the chain: the markup parses through [parser]
+     * Decode [bytes] as a nested SVG image inside [depth] others: the markup parses through [parser]
      * and rasterizes through [rasterizer]. [beforeParse] is called once for markup
      * that is not refused already; what it throws propagates unchanged.
      */
     public suspend inline operator fun invoke(
         bytes: ByteArray,
-        seen: Set<Int>,
+        depth: Int,
         parser: NestedSvgParser,
         rasterizer: NestedSvgRasterizer,
         beforeParse: () -> Unit = {},
     ): DecodedImage? {
-        val text = svgTextOrNull(bytes) ?: return null
-        val hash = bytes.contentHashCode()
-        if (hash in seen || seen.size >= MAX_SVG_IMAGE_DEPTH) {
+        if (depth >= MAX_SVG_IMAGE_DEPTH) {
             return null
         }
+        val text = svgTextOrNull(bytes) ?: return null
         beforeParse()
         val doc =
             when (val parse = parser.parse(text)) {
@@ -66,7 +63,7 @@ internal class ResolveNestedSvg {
                 doc,
                 rasterDimension(intrinsic.width, doc),
                 rasterDimension(intrinsic.height, doc),
-                seen + hash,
+                depth + 1,
             )
         return DecodedImage(
             ceil(intrinsic.width).toInt(),

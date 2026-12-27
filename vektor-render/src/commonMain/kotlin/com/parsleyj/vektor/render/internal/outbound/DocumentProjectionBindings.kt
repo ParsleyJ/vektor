@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
+import com.parsleyj.vektor.render.internal.domain.KeptProjection
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 
@@ -65,27 +65,27 @@ internal class InMemoryDocumentProjectionCache(
     }
 
     /**
-     * Return the cached viewBox-space `List<Renderable>` for [key], or `null`
+     * Return the cached projection for [key], or `null`
      * on a miss. A hit marks [key] as most-recently-used and does not
      * increment [misses]. A miss (key absent) increments [misses]. When
      * [maxEntries] is 0, always returns `null` without incrementing [misses]
      * (the disabled path counts the miss in [put] instead).
      *
-     * An entry stored with `dependsOnFonts = true` (its load rasterized a
+     * A projection that depends on fonts (its load rasterized a
      * nested SVG) hits only when [fontResolver] `equals` the
-     * resolver it was stored with; otherwise it is a miss. Other entries
+     * resolver it was made with; otherwise it is a miss. Other entries
      * ignore [fontResolver], so a resolver change never re-loads them.
      */
     override fun get(
         key: DocProjectionKey,
         fontResolver: Any?,
-    ): List<Renderable>? {
+    ): KeptProjection? {
         if (maxEntries == 0) {
             return null
         }
         return synchronized(lock) {
             val entry =
-                touchEntry(key)?.let {
+                touchEntry(key)?.projection?.let {
                     if (!it.dependsOnFonts || it.fontResolver == fontResolver) {
                         it
                     } else {
@@ -95,30 +95,26 @@ internal class InMemoryDocumentProjectionCache(
             if (entry == null) {
                 missCount++
             }
-            entry?.tree
+            entry
         }
     }
 
     /**
-     * Store [tree] under [key], evicting the least-recently-used entries while
+     * Store [projection] under [key], evicting the least-recently-used entries while
      * the cache is over one of its limits. A drawing larger than [maxBytes] is
      * not stored: it would push out all others and then itself. When
      * [maxEntries] is 0, increments [misses] and stores nothing.
-     * [dependsOnFonts] marks a tree holding nested-SVG bitmaps drawn with
-     * [fontResolver] (see [get]).
      */
     override fun put(
         key: DocProjectionKey,
-        tree: List<Renderable>,
-        dependsOnFonts: Boolean,
-        fontResolver: Any?,
+        projection: KeptProjection,
         drawn: SvgDocument,
     ) {
         if (maxEntries == 0) {
             synchronized(lock) { missCount++ }
             return
         }
-        val entry = CachedProjection(tree, dependsOnFonts, fontResolver, drawingSizeInBytes(drawn, tree))
+        val entry = CachedProjection(projection, drawingSizeInBytes(drawn, projection))
         synchronized(lock) {
             removeEntry(key)
             if (entry.bytes <= maxBytes) {
@@ -159,10 +155,8 @@ internal class InMemoryDocumentProjectionCache(
     }
 }
 
-/** One cache entry: the tree, its font dependency and its size. */
+/** One cache entry: the projection and its size. */
 private class CachedProjection(
-    val tree: List<Renderable>,
-    val dependsOnFonts: Boolean,
-    val fontResolver: Any?,
+    val projection: KeptProjection,
     val bytes: Long,
 )

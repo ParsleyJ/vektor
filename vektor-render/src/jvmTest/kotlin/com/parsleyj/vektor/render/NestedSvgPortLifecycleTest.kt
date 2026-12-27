@@ -23,7 +23,7 @@ import kotlin.test.assertSame
  */
 class NestedSvgPortLifecycleTest {
     @Test
-    fun `sibling svgs share the parent port and keep branch-specific guards`() {
+    fun `sibling svgs share the parent port and start at the same depth`() {
         val reads = mutableListOf<String>()
         val resolver =
             AssetResolver { href ->
@@ -41,13 +41,14 @@ class NestedSvgPortLifecycleTest {
             assertNotNull(decoder.decode(NESTED.getValue("a.svg").encodeToByteArray()))
             val port = decoder.builtRasterizerPort.let(::assertNotNull)
 
-            // b.svg nests a.svg: a guard shared with the first sibling would refuse it,
-            // and a missing guard would follow a.svg's self-reference.
+            // b.svg nests a.svg: a depth shared with the first sibling would refuse it,
+            // and no limit at all would follow a.svg's self-reference for ever.
             assertNotNull(decoder.decode(SIBLING_B.encodeToByteArray()))
             assertSame(port, decoder.builtRasterizerPort)
         }
 
-        assertEquals(listOf("c.svg", "a.svg", "a.svg", "c.svg", "a.svg"), reads)
+        val level = listOf("c.svg", "a.svg")
+        assertEquals(List(4) { level }.flatten() + "a.svg" + List(3) { level }.flatten(), reads)
         assertSame(parser, rasterizer.nestedParser)
     }
 

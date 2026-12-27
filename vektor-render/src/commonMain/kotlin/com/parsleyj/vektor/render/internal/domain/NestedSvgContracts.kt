@@ -23,14 +23,13 @@ internal sealed class NestedParse {
 /** Rasterizes a nested SVG document off-screen. The returned key stays owned by the backend that minted it. */
 internal fun interface NestedSvgRasterizer {
     /**
-     * Rasterize [doc] at [width] by [height] pixels, each at least one. Images inside [doc] decode with [seen] as
-     * their recursion guard: the content hashes of every SVG payload being
-     * decoded up the chain, this one included.
+     * Rasterize [doc] at [width] by [height] pixels, each at least one. Images inside [doc]
+     * stand inside [depth] SVG pictures, this one included.
      */
     public suspend fun rasterize(
         doc: SvgDocument,
         width: Int,
         height: Int,
-        seen: Set<Int>,
+        depth: Int,
     ): ImageRef.Key
 }

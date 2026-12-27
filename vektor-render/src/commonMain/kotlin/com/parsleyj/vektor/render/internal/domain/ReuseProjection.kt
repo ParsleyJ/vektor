@@ -5,17 +5,17 @@ import com.parsleyj.vektor.core.projection.Renderable
 
 /**
  * Looks a projected tree up in a [DocumentProjectionCache] before any load,
- * and names the effects the platform drops through [droppedEffects] when it
- * finds one.
+ * reports its issues again, and names the effects the platform drops through
+ * [droppedEffects] when it finds one.
  *
  * Stateless and synchronous, allocating nothing of its own: the cache, key
  * and font resolver arrive as arguments of [invoke], so one instance serves
  * every caller.
  *
  * **Behaviour**
- * - A hit returns the cached tree after reporting its dropped effects, so a
- *   reused tree carries the same diagnosis as a fresh one; it loads and
- *   projects nothing, so it reports no load or projection issue.
+ * - A hit returns the cached tree after reporting the issues of its load and
+ *   projection and then its dropped effects, so a reused tree carries the same
+ *   diagnosis as a fresh one.
  * - A miss returns `null` and reports nothing; the caller loads, then
  *   projects through [ProjectDocument] with a [ProjectionStore] under the
  *   same key.
@@ -30,8 +30,9 @@ internal class ReuseProjection(
         fontResolver: Any?,
         onIssue: (SvgIssue) -> Unit,
     ): List<Renderable>? {
-        val tree = cache.get(key, fontResolver) ?: return null
-        droppedEffects.report(tree, onIssue)
-        return tree
+        val kept = cache.get(key, fontResolver) ?: return null
+        kept.issues.forEach(onIssue)
+        droppedEffects.report(kept.tree, onIssue)
+        return kept.tree
     }
 }

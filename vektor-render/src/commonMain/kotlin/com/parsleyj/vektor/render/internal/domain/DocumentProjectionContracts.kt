@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render.internal.domain
 
 import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
@@ -15,35 +16,46 @@ import com.parsleyj.vektor.core.projection.Renderable
  * density and size, because the stored tree is in viewBox user-space.
  * Implementations are safe to call concurrently.
  *
- * On a hit, any [com.parsleyj.vektor.core.SvgIssue]s the first projection
- * emitted are NOT re-emitted; callers that need per-call issue reporting
- * must disable the cache or use a fresh document instance.
+ * An entry also holds the issues that loading and projecting reported, so that
+ * a call that takes the tree from here can report them again.
  */
 internal interface DocumentProjectionCache {
     /**
-     * Return the cached tree for [key], or `null` on a miss. An entry stored
-     * with `dependsOnFonts = true` hits only when [fontResolver] `equals` the
-     * resolver it was stored with; other entries ignore [fontResolver].
+     * Return what is cached for [key], or `null` on a miss. A projection that
+     * depends on fonts hits only when [fontResolver] `equals` the
+     * resolver it was made with; the others ignore [fontResolver].
      */
     public fun get(
         key: DocProjectionKey,
         fontResolver: Any? = null,
-    ): List<Renderable>?
+    ): KeptProjection?
 
     /**
-     * Store [tree] under [key]. [dependsOnFonts] marks a tree holding
-     * nested-SVG bitmaps drawn with [fontResolver] (see [get]). [drawn] is
+     * Store [projection] under [key]. [drawn] is
      * the document with its pictures loaded: the size of the drawing depends
      * on it. A drawing too large for the cache is not stored.
      */
     public fun put(
         key: DocProjectionKey,
-        tree: List<Renderable>,
-        dependsOnFonts: Boolean = false,
-        fontResolver: Any? = null,
+        projection: KeptProjection,
         drawn: SvgDocument = key.document,
     )
 }
+
+/**
+ * One projection in a [DocumentProjectionCache].
+ *
+ * @property tree the drawing in viewBox user-space.
+ * @property issues what loading and projecting reported, in that order. The issues
+ *   that each call finds for itself (dropped effects, fonts, padding) are not among them.
+ * @property dependsOnFonts whether [tree] holds nested-SVG bitmaps drawn with [fontResolver].
+ */
+internal class KeptProjection(
+    internal val tree: List<Renderable>,
+    internal val issues: List<SvgIssue> = emptyList(),
+    internal val dependsOnFonts: Boolean = false,
+    internal val fontResolver: Any? = null,
+)
 
 /**
  * Keeps nothing, for the SVG pictures inside a document: each is drawn once
@@ -54,13 +66,11 @@ internal object NoProjectionCache : DocumentProjectionCache {
     override fun get(
         key: DocProjectionKey,
         fontResolver: Any?,
-    ): List<Renderable>? = null
+    ): KeptProjection? = null
 
     override fun put(
         key: DocProjectionKey,
-        tree: List<Renderable>,
-        dependsOnFonts: Boolean,
-        fontResolver: Any?,
+        projection: KeptProjection,
         drawn: SvgDocument,
     ) {
         // the next call projects again

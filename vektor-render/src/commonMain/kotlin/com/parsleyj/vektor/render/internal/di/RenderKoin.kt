@@ -100,7 +100,7 @@ internal object RenderKoin {
 /**
  * An [SvgAwareImageDecoder] over [platform] whose nested documents parse
  * with [rasterizer]'s parser and rasterize through [nestedSvgRasterizer],
- * with [seen] as the recursion guard; [pictures] counts what they create and
+ * inside [depth] other SVG pictures; [pictures] counts what they create and
  * passes on their issues. It runs the shared
  * [RenderKoin.resolveNestedSvg] and builds its rasterizer port through
  * [nestedSvgRasterizerFactory].
@@ -111,7 +111,7 @@ internal fun svgAwareDecoder(
     resolver: AssetResolver,
     fontResolver: FontResolver?,
     pictures: EmbeddedPictureCount,
-    seen: Set<Int> = emptySet(),
+    depth: Int = 0,
 ): SvgAwareImageDecoder =
     SvgAwareImageDecoder(
         rasterizer,
@@ -121,7 +121,7 @@ internal fun svgAwareDecoder(
         nestedSvgRasterizerFactory,
         pictures,
         fontResolver = fontResolver,
-        seen = seen,
+        depth = depth,
     )
 
 /** The one stateless [NestedSvgRasterizerFactory]: every decoder builds its port through [nestedSvgRasterizer]. */
@@ -135,7 +135,7 @@ internal fun nestedSvgParser(rasterizer: VektorRasterizer): NestedSvgParser =
  * The [NestedSvgRasterizer] port over [rasterizer]: assets of the nested
  * document resolve through [resolver], text through [fontResolver], and its
  * images decode through a new [svgAwareDecoder] over [platform] carrying the
- * grown recursion guard. [pictures] counts what all of them create.
+ * next depth. [pictures] counts what all of them create.
  */
 internal fun nestedSvgRasterizer(
     rasterizer: VektorRasterizer,
@@ -144,6 +144,6 @@ internal fun nestedSvgRasterizer(
     fontResolver: FontResolver?,
     pictures: EmbeddedPictureCount,
 ): NestedSvgRasterizer =
-    VektorNestedSvgRasterizer(rasterizer, resolver, fontResolver, pictures) { seen ->
-        svgAwareDecoder(rasterizer, platform, resolver, fontResolver, pictures, seen)
+    VektorNestedSvgRasterizer(rasterizer, resolver, fontResolver, pictures) { depth ->
+        svgAwareDecoder(rasterizer, platform, resolver, fontResolver, pictures, depth)
     }

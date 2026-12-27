@@ -40,7 +40,7 @@ class NestedSvgModuleGraphTest {
             assertNotNull(
                 secondResolve(
                     NESTED.encodeToByteArray(),
-                    emptySet(),
+                    0,
                     parser,
                     nestedSvgRasterizer(rasterizer, secondPlatform, second, null, EmbeddedPictureCount()),
                 ),
@@ -56,7 +56,7 @@ class NestedSvgModuleGraphTest {
             assertNotNull(
                 firstResolve(
                     NESTED.encodeToByteArray(),
-                    emptySet(),
+                    0,
                     parser,
                     nestedSvgRasterizer(rasterizer, firstPlatform, first, null, EmbeddedPictureCount()),
                 ),

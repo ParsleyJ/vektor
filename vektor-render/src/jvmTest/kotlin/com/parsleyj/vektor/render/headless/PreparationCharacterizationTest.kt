@@ -7,12 +7,13 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
+import com.parsleyj.vektor.render.internal.domain.KeptProjection
 import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -48,19 +49,30 @@ class PreparationCharacterizationTest {
 
         assertEquals(LOAD_THEN_PIPELINE, issues.map { it.message })
         assertEquals(listOf("get", "put"), cache.calls)
-        assertFalse(cache.stores.single().dependsOnFonts, "no nested svg was rasterized")
-        assertSame(fonts, cache.stores.single().fontResolver)
+        assertFalse(
+            cache.stores
+                .single()
+                .projection.dependsOnFonts,
+            "no nested svg was rasterized",
+        )
+        assertSame(
+            fonts,
+            cache.stores
+                .single()
+                .projection.fontResolver,
+        )
     }
 
     @Test
-    fun `a rasterize hit reports no preparation issue and stores nothing`() {
-        val cache = RecordingCache(cached = emptyList())
+    fun `a rasterize hit reports the kept issues and stores nothing`() {
+        val kept = SvgIssue(Severity.Warning, "kept", source = null)
+        val cache = RecordingCache(cached = KeptProjection(emptyList(), issues = listOf(kept)))
         val issues = mutableListOf<SvgIssue>()
         val resolver = MapResolver(mapOf(GARBAGE to "not an image".encodeToByteArray()))
 
         runBlocking { rasterizerWith(cache).rasterize(issueDocument(), SIZE, assetResolver = resolver, onIssue = { issues += it }) }
 
-        assertEquals(emptyList(), issues.map { it.message })
+        assertEquals(listOf(kept), issues)
         assertEquals(listOf("get"), cache.calls)
         assertEquals(emptyList(), resolver.fetched, "a hit loads nothing")
     }
@@ -76,7 +88,7 @@ class PreparationCharacterizationTest {
         assertEquals(listOf("get", "put"), cache.calls)
         val stored = cache.stores.single()
         assertSame(doc, stored.key.document)
-        assertTrue(stored.dependsOnFonts, "the outer load rasterized a nested svg")
+        assertTrue(stored.projection.dependsOnFonts, "the outer load rasterized a nested svg")
     }
 
     @Test
@@ -103,7 +115,11 @@ class PreparationCharacterizationTest {
             issues.map { it.message },
         )
         assertEquals(listOf("get", "put"), cache.calls)
-        assertFalse(cache.stores.single().dependsOnFonts)
+        assertFalse(
+            cache.stores
+                .single()
+                .projection.dependsOnFonts,
+        )
     }
 
     @Test
@@ -133,7 +149,7 @@ class PreparationCharacterizationTest {
 
     @Test
     fun `prepareSvgUnloaded reports pipeline issues only, keeps the document and never touches the cache`() {
-        val cache = RecordingCache(cached = emptyList())
+        val cache = RecordingCache(cached = KeptProjection(emptyList()))
         val issues = mutableListOf<SvgIssue>()
         val doc = issueDocument()
 
@@ -150,13 +166,12 @@ class PreparationCharacterizationTest {
 /** One recorded [DocumentProjectionCache.put]. */
 private class Store(
     val key: DocProjectionKey,
-    val dependsOnFonts: Boolean,
-    val fontResolver: Any?,
+    val projection: KeptProjection,
 )
 
 /** A [DocumentProjectionCache] answering every lookup with [cached] and recording each call in order. */
 private class RecordingCache(
-    private val cached: List<Renderable>?,
+    private val cached: KeptProjection?,
 ) : DocumentProjectionCache {
     val calls: MutableList<String> = mutableListOf()
     val stores: MutableList<Store> = mutableListOf()
@@ -164,20 +179,18 @@ private class RecordingCache(
     override fun get(
         key: DocProjectionKey,
         fontResolver: Any?,
-    ): List<Renderable>? {
+    ): KeptProjection? {
         calls += "get"
         return cached
     }
 
     override fun put(
         key: DocProjectionKey,
-        tree: List<Renderable>,
-        dependsOnFonts: Boolean,
-        fontResolver: Any?,
+        projection: KeptProjection,
         drawn: SvgDocument,
     ) {
         calls += "put"
-        stores += Store(key, dependsOnFonts = dependsOnFonts, fontResolver = fontResolver)
+        stores += Store(key, projection)
     }
 }
 

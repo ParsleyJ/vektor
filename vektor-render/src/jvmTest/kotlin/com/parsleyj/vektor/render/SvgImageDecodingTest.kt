@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 /**
  * Pins for SVG-in-`<image>` decoding (ADR-0020): a data-URI
  * SVG payload rasterizes into the image slot, and two references to a
- * self-recursive SVG share its guarded rendering.
+ * self-recursive SVG share its rendering.
  */
 class SvgImageDecodingTest {
     /** @covers SVG11.5.7.01 */
@@ -46,11 +46,10 @@ class SvgImageDecodingTest {
     }
 
     @Test
-    fun `repeated self-recursive svg references share their guarded rendering`() {
+    fun `repeated self-recursive svg references share their rendering`() {
         // The resolver hands back the SAME svg bytes for every href — a
-        // self-recursive chain. The content-hash guard must refuse the
-        // re-entry (no stack overflow, no infinite loop) and the outer
-        // image resolves with the inner one blank.
+        // self-recursive chain. The depth limit must end it (no stack
+        // overflow, no infinite loop); the file draws nothing of its own.
         val selfRef =
             """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">""" +
                 """<image width="10" height="10" href="self.svg"/><image width="10" height="10" href="self.svg"/></svg>"""
@@ -82,8 +81,8 @@ class SvgImageDecodingTest {
         bitmap.readPixels(px)
         val centre = px[20 * bitmap.width + 20]
         val alpha = (centre ushr 24) and 0xFF
-        assertEquals(listOf("self.svg", "self.svg"), reads, "one read in the outer load and one in the guarded inner load")
-        assertTrue(alpha == 0, "the guarded recursive chain must bottom out blank; got argb=${centre.toUInt().toString(16)}")
+        assertEquals(List(5) { "self.svg" }, reads, "one read in the outer load and one in each of the four levels")
+        assertTrue(alpha == 0, "the recursive chain must bottom out blank; got argb=${centre.toUInt().toString(16)}")
     }
 
     @Test
