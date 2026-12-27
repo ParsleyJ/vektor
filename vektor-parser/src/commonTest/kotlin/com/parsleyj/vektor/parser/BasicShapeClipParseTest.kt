@@ -163,6 +163,20 @@ class BasicShapeClipParseTest {
         }
 
     @Test
+    fun `a slash separates the horizontal from the vertical corner radius`() =
+        runTest {
+            for (radii in listOf("5px / 3px", "5px/3px")) {
+                val shape = assertIs<ClipPathValue.Shape>(clipPathOf("""<rect clip-path="inset(1px round $radii)"/>"""))
+                val inset = assertIs<BasicShape.Inset>(shape.shape)
+                assertEquals(Length(5f, LengthUnit.PX), inset.rx)
+                assertEquals(Length(3f, LengthUnit.PX), inset.ry)
+            }
+            for (radii in listOf("5px /", "/ 3px", "5px 3px 2px")) {
+                assertNull(clipPathOf("""<rect clip-path="inset(1px round $radii)"/>"""), radii)
+            }
+        }
+
+    @Test
     fun `polygon with evenodd rule and point pairs parses`() =
         runTest {
             val value = clipPathOf("""<rect width="1" height="1" clip-path="polygon(evenodd 0% 0%, 100% 0%, 50% 100%)"/>""")

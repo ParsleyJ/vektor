@@ -35,8 +35,21 @@ private val SAMPLES: Map<String, List<String>> =
         "opacity" to listOf("0.3"),
         "fill-rule" to listOf("evenodd"),
         "color" to listOf("#654321"),
-        "clip-path" to listOf("url(#clip)"),
-        "clip" to listOf("rect(1px, 5px, 4px, 2px)"),
+        "clip-path" to
+            listOf(
+                "url(#clip)",
+                "circle(2px at 25% 3px)",
+                "circle(closest-side at 0px 0px) view-box",
+                "ellipse(farthest-side 10% at 1em 2px) fill-box",
+                "inset(1px 5% 2px 3px)",
+                "inset(1px 1px 1px 1px round 2px) stroke-box",
+                "inset(0px 0px 0px 0px round 2px / 3px)",
+                "polygon(0px 0px, 50% 0px, 3mm 4px)",
+                "polygon(evenodd, 0px 0px, 9px 0px, 0px 9px)",
+                "path('M0 0L9 0L0 9Z')",
+                "path(evenodd, 'M0 0L9 0L0 9Z')",
+            ),
+        "clip" to listOf("rect(1px, 5px, 4px, 2px)", "rect(auto, 10%, auto, 2px)", "auto"),
         "clip-rule" to listOf("evenodd"),
         "filter" to listOf("url(#blur)", "blur(2px)"),
         "mask" to listOf("url(#mask)", "none"),
@@ -132,12 +145,6 @@ private val SAMPLES: Map<String, List<String>> =
         "viewport-fill-opacity" to listOf("0.3"),
     )
 
-/** The style properties that `writeSvg` leaves out with a warning, and why. A property leaves this map when it is written. */
-private val LOSSES: Map<String, String> =
-    mapOf(
-        "clip" to "its value is a shape, as in a clip-path without a <clipPath>",
-    )
-
 /** The style properties that VeKTor keeps in the document but does not draw. */
 private val NOT_DRAWN: Set<String> = setOf("font-stretch", "font-variant", "font-kerning", "shape-rendering")
 
@@ -173,7 +180,7 @@ private fun document(styles: Map<String, String> = emptyMap()): String {
 /** What `writeSvg` does with each style property (ADR-0027 and its amendments). */
 class SvgWriterStyleTest {
     @Test
-    fun `every style property is written or is a named loss`() =
+    fun `every style property is written`() =
         runTest {
             assertEquals(Style.presentationPropertyNames, SAMPLES.keys)
             val plain = VektorParser.parse(document()).doc.drawing()
@@ -183,13 +190,9 @@ class SvgWriterStyleTest {
                 val values = sample.value
                 val atEachPlace = PLACES.map { document(mapOf(it to "$property: ${values.first()}")) }
                 val everywhere = values.drop(1).map { value -> document(PLACES.associateWith { "$property: $value" }) }
-                if (property in LOSSES) {
-                    (atEachPlace + everywhere).forEach { checkLoss(it, property) }
-                } else {
-                    everywhere.forEach { checkWritten(it, property) }
-                    if (atEachPlace.map { checkWritten(it, property) }.all { it == plain }) {
-                        notDrawn += property
-                    }
+                everywhere.forEach { checkWritten(it, property) }
+                if (atEachPlace.map { checkWritten(it, property) }.all { it == plain }) {
+                    notDrawn += property
                 }
             }
             assertEquals(NOT_DRAWN, notDrawn)
@@ -321,15 +324,5 @@ class SvgWriterStyleTest {
             assertEquals(result.original.structure(), result.reparsed.structure(), result.written)
         }
         return result.original.drawing()
-    }
-
-    private suspend fun checkLoss(
-        xml: String,
-        property: String,
-    ) {
-        val written = writeSvg(VektorParser.parse(xml).doc)
-        assertFalse("$property=" in written.svg, written.svg)
-        assertTrue(written.issues.isNotEmpty(), xml)
-        assertTrue(written.issues.all { "drops unsupported property '$property'" in it.message }, written.issues.toString())
     }
 }

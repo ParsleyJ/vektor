@@ -242,7 +242,6 @@ private fun isInlineVocabulary(
         "$CORE_WRITER_PATH/Formatting.kt" -> function in setOf("length", "preserveAspectRatio") && name.echoes(modelName)
         "$CORE_WRITER_PATH/PaintServerWriting.kt" -> function == "spreadMethod" && name.echoes(modelName)
         "$CORE_WRITER_PATH/StyleWriting.kt" -> function == "shapeRendering" && name.echoes(modelName)
-        "$CORE_WRITER_PATH/NodeWriting.kt" -> function == "dropped" && name.echoes(modelName.removePrefix("is Svg"))
         else -> false
     }
 }

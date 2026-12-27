@@ -325,29 +325,37 @@ class SvgWriterTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg><defs><solidColor id="paint" solid-color="red"/></defs><rect width="1" height="1"/></svg>""",
+                        """<svg><metadata id="about"><dc:title>x</dc:title></metadata><rect width="1" height="1"/></svg>""",
                     ).doc
             val result = writeSvg(doc)
-            assertFalse("solid" in result.svg, result.svg)
+            assertFalse("metadata" in result.svg, result.svg)
             assertTrue("<rect" in result.svg, result.svg)
             val issue = result.issues.single()
             assertEquals(Severity.Warning, issue.severity)
-            assertTrue("<solidColor id=\"paint\">" in issue.message, issue.message)
+            assertTrue("<metadata id=\"about\">" in issue.message, issue.message)
         }
 
     @Test
-    fun `an unsupported presentation property is reported by name`() =
+    fun `a view and a solid colour keep their attributes`() =
         runTest {
-            val doc =
-                VektorParser
-                    .parse(
-                        """<svg><rect id="r" width="1" height="1" fill="red" clip="rect(1px, 2px, 3px, 4px)"/></svg>""",
-                    ).doc
-            val result = writeSvg(doc)
-            assertFalse("clip" in result.svg, result.svg)
-            assertTrue("fill=\"#ff0000\"" in result.svg, result.svg)
-            val issue = result.issues.single()
-            assertTrue("<rect id=\"r\">" in issue.message && "'clip'" in issue.message, issue.message)
+            val trip =
+                roundTrip(
+                    """<svg><view id="v" viewBox="1 2 3 4" preserveAspectRatio="none"/><view id="plain"/>""" +
+                        """<solidColor id="c" solid-color="red" solid-opacity="0.5"/>""" +
+                        """<rect width="9" height="9" fill="url(#c)"/></svg>""",
+                )
+            assertEquals(trip.original.structure(), trip.reparsed.structure(), trip.written)
+        }
+
+    @Test
+    fun `the alpha of a solid colour goes to its opacity`() =
+        runTest {
+            val trip =
+                roundTrip(
+                    """<svg><solidColor id="c" solid-color="rgba(255,0,0,0.5)" solid-opacity="0.5"/>""" +
+                        """<rect width="9" height="9" fill="url(#c)"/></svg>""",
+                )
+            assertTrue("solid-color=\"#ff0000\" solid-opacity=\"0.25\"" in trip.written, trip.written)
         }
 
     @Test

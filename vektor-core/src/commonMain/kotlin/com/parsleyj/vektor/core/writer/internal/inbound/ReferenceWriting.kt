@@ -32,14 +32,8 @@ internal fun clipPath(
     report: (String) -> Unit,
 ): String? =
     when (c) {
-        is ClipPathValue.Ref -> {
-            url(c.id, clipPathProp.cssName, report)
-        }
-
-        is ClipPathValue.Shape -> {
-            report("drops unsupported property 'clip-path' (basic shape)")
-            null
-        }
+        is ClipPathValue.Ref -> url(c.id, clipPathProp.cssName, report)
+        is ClipPathValue.Shape -> shapeClip(c)
     }
 
 internal fun filter(
