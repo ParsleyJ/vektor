@@ -104,9 +104,8 @@ private fun parseGeometryBox(after: String): GeometryBox? =
  * Radius: length | `%` | `closest-side` | `farthest-side`; defaults to ClosestSide.
  * `at` position defaults to 50% 50%.
  *
- * Accepted forms: `circle()`, `circle(at <cx> <cy>)`,
+ * Accepted forms: `circle()`, `circle(<radius>)`, `circle(at <cx> <cy>)`,
  * `circle(<radius> at <cx> <cy>)`.
- * A radius without `at` (e.g. `circle(40%)`) is not accepted; return null.
  */
 private fun parseBasicShapeCircle(body: String): BasicShape.Circle? {
     val tokens = tokeniseShapeArgs(body)
@@ -136,8 +135,9 @@ private fun parseBasicShapeCircle(body: String): BasicShape.Circle? {
         }
 
         else -> {
-            // No "at" and non-empty body — unsupported form (e.g. circle(40%))
-            return null
+            // circle(<radius>) — default position
+            radius = parseShapeRadius(tokens.singleOrNull() ?: return null) ?: return null
+            idx = 1
         }
     }
     val cx: Length

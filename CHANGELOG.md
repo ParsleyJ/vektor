@@ -215,8 +215,8 @@ any artifact publishing happen separately.
   it left all of them out with a warning.
 - `writeSvg` writes `<solidColor>`, `<view>`, the basic shapes of `clip-path` (such as `circle()`) and
   `clip`. Before, it left them out with a warning. Only `<metadata>` is still left out.
-- `clip-path="inset(… round 5px / 3px)"` is read. Before, the slash between the two radii made the
-  whole value unreadable, with a warning.
+- `clip-path="inset(… round 5px / 3px)"` and `clip-path="circle(40%)"` are read. Before, the slash
+  between the two radii, and a radius without a position, made the whole value unreadable, with a warning.
 - `writeSvg` no longer drops `transform-origin`, which moved the element: it works the origin into the
   matrix, or writes the property when the point is not known. When the written file is read back, a new
   transform set on such an element turns it around the point 0,0.

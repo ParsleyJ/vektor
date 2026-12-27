@@ -130,7 +130,7 @@ class ClipPathParseTest {
     @Test
     fun `unparseable clip-path warns and stays unset`() =
         runTest {
-            val result = VektorParser.parse("""<svg><rect width="1" height="1" clip-path="circle(40%)"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="1" height="1" clip-path="circle(40% 40%)"/></svg>""")
             assertNull(
                 assertIs<SvgRect>(
                     result.doc.root.children

@@ -163,6 +163,22 @@ class BasicShapeClipParseTest {
         }
 
     @Test
+    fun `a circle with only a radius stands at the centre`() =
+        runTest {
+            val center = Length(50f, LengthUnit.PERCENT)
+            val shapes =
+                listOf("circle(40%)", "circle(farthest-side)", "circle(40% 40%)").map {
+                    clipPathOf("""<rect width="1" height="1" clip-path="$it"/>""")
+                }
+            val circles =
+                listOf(
+                    BasicShape.Circle(ShapeRadius.Fixed(Length(40f, LengthUnit.PERCENT)), center, center),
+                    BasicShape.Circle(ShapeRadius.FarthestSide, center, center),
+                )
+            assertEquals(circles.map { ClipPathValue.Shape(it, GeometryBox.BorderBox) } + null, shapes)
+        }
+
+    @Test
     fun `a slash separates the horizontal from the vertical corner radius`() =
         runTest {
             for (radii in listOf("5px / 3px", "5px/3px")) {
