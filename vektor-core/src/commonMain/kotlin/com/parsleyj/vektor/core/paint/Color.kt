@@ -49,12 +49,13 @@ public sealed interface Color {
     /** Color parsing entry point ([parse]). */
     public companion object {
         /**
-         * Parse a CSS Level 3 color string.
+         * Parse a CSS color string.
          *
          * Accepts: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`; `rgb(...)`
-         * and `rgba(...)` with either integer (`0..255`) or percent
-         * (`0%..100%`) channels; `hsl(...)` and `hsla(...)` in both
-         * comma and space-separated forms; CSS named colors (including
+         * with number (`0..255`) or percent (`0%..100%`) channels and
+         * `hsl(...)`, both as `a, b, c`, `a, b, c, alpha`, `a b c` or
+         * `a b c / alpha`; `rgba(...)` and `hsla(...)`, which mean the
+         * same as those two; CSS named colors (including
          * `rebeccapurple` and `transparent`); and the `currentColor`
          * keyword (returns [CurrentColor]). Surrounding whitespace is
          * tolerated; keyword matching is case-insensitive.
@@ -74,17 +75,11 @@ public sealed interface Color {
                 return parseHex(trimmed)
             }
             val lower = trimmed.lowercase()
-            if (lower.startsWith(RGBA_FUNCTION_PREFIX)) {
-                return parseRgb(lower, alpha = true)
+            if (lower.startsWith(RGB_FUNCTION_PREFIX) || lower.startsWith(RGBA_FUNCTION_PREFIX)) {
+                return parseRgb(lower)
             }
-            if (lower.startsWith(RGB_FUNCTION_PREFIX)) {
-                return parseRgb(lower, alpha = false)
-            }
-            if (lower.startsWith(HSLA_FUNCTION_PREFIX)) {
-                return parseHsl(lower, alpha = true)
-            }
-            if (lower.startsWith(HSL_FUNCTION_PREFIX)) {
-                return parseHsl(lower, alpha = false)
+            if (lower.startsWith(HSL_FUNCTION_PREFIX) || lower.startsWith(HSLA_FUNCTION_PREFIX)) {
+                return parseHsl(lower)
             }
             return CssNamedColors.all[lower]
         }

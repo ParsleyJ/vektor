@@ -123,7 +123,8 @@ internal class CssScanner(
      * They come in the order in which they apply: the `!important` ones last.
      *
      * Only what has no `:` or no name is dropped; an unknown name or a value that cannot be read is for the
-     * caller to report. A name comes in lower case, unless it is that of a custom property (`--x`).
+     * caller to report. A name comes in lower case, unless it is that of a custom property (`--x`). A `font`
+     * comes as the properties it sets.
      */
     internal fun readDeclarations(isBlock: Boolean): List<StyleDeclaration> {
         val valueEnd =
@@ -142,7 +143,7 @@ internal class CssScanner(
                 val value = readUntil(valueEnd)
                 delimiter = readDelimiter()
                 if (name.isNotEmpty()) {
-                    declarations += declarationOf(name, value, followsDataUri)
+                    declarations += declarationOf(name, value, followsDataUri).longhands()
                 }
             }
         } while (delimiter == ';')
@@ -200,8 +201,9 @@ private fun declarationOf(
  * [raw] without its comments. In quotes there are none. In `url(...)` CSS knows none either, but one that
  * ends before the closing parenthesis goes, so that it cannot hide a data URI from the messages.
  *
- * A comment between `@` and the block of an at-rule leaves a space, because it separates words there. In a
- * selector a space would say something else.
+ * A comment between `@` and the block of an at-rule leaves a space, because it separates words there, and so
+ * does one between two characters of names or numbers, which are no longer one word. Elsewhere in a selector a
+ * space would say something else.
  */
 private fun withoutComments(raw: String): String {
     if (COMMENT_START !in raw) {
@@ -221,7 +223,8 @@ private fun withoutComments(raw: String): String {
         if (raw.startsWith(COMMENT_START, pos)) {
             commentEnd = endOfComment(raw, pos, commentEnd)
             if (pos >= urlEnd || commentEnd <= urlEnd) {
-                out.append(raw, copied, pos).append(commentGap)
+                out.append(raw, copied, pos)
+                out.append(gapBetween(out.lastOrNull(), raw.getOrNull(commentEnd), commentGap, isInUrl = pos < urlEnd))
                 copied = commentEnd
                 pos = commentEnd
             } else {
@@ -268,6 +271,19 @@ private fun commentGapAfter(
         '@' -> " "
         in PRELUDE_ENDS -> ""
         else -> before
+    }
+
+/** What a comment between [before] and [after] leaves: a space where they would become one word or number, else [gap]. */
+private fun gapBetween(
+    before: Char?,
+    after: Char?,
+    gap: String,
+    isInUrl: Boolean,
+): String =
+    if (!isInUrl && before != null && after != null && canBeInName(before) && canBeInName(after)) {
+        " "
+    } else {
+        gap
     }
 
 /** Where the comment that starts at [start] ends. [known] is the end of an earlier one: a long search is made once. */

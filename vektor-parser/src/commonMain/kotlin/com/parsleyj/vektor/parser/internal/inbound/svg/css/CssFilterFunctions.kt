@@ -315,7 +315,7 @@ private fun desugarOpacity(
  * **Gotcha:** `floodOpacity` is always 1.0 (opacity from the color token's
  * own alpha channel only; `drop-shadow` has no separate opacity argument).
  *
- * `currentColor` in the color position stays [Color.CurrentColor]: one rule may
+ * `currentColor` in the color position, or no color, is [Color.CurrentColor]: one rule may
  * serve elements of different colors, so the cascade settles it for each.
  */
 private fun desugarDropShadow(
@@ -326,7 +326,7 @@ private fun desugarDropShadow(
     val tokens = splitArguments(args)
 
     // Separate color token from length tokens. A token is a color if Color.parse accepts it.
-    val color = parseDropShadowColor(tokens)
+    val color = tokens.firstNotNullOfOrNull(Color::parse) ?: Color.CurrentColor
     val lengths = tokens.filter { Color.parse(it) == null }
 
     val colorCount = tokens.size - lengths.size
@@ -373,17 +373,6 @@ private fun splitArguments(args: String): List<String> {
     } while (scanner.readDelimiter() != null)
     return arguments.filter { it.isNotEmpty() }
 }
-
-// ---------------------------------------------------------------------------
-// Color helpers
-// ---------------------------------------------------------------------------
-
-/**
- * The first of [tokens] that [Color.parse] accepts, or opaque black if no
- * token parses as a color.
- */
-private fun parseDropShadowColor(tokens: List<String>): Color =
-    tokens.firstNotNullOfOrNull { Color.parse(it) } ?: Color.Resolved(0f, 0f, 0f, 1f)
 
 // ---------------------------------------------------------------------------
 // Length helpers

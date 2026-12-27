@@ -351,19 +351,14 @@ class CssFilterFunctionsParseTest {
         }
 
     @Test
-    fun `drop-shadow without colour defaults black`() =
+    fun `drop-shadow without a colour takes the one of the element`() =
         runTest {
             val rect = parseRect("""<rect style="filter: drop-shadow(4 5 6)"/>""")
-            val inline = assertIs<FilterValue.Inline>(rect.style.filter)
-            val ds = assertIs<FilterPrimitive.DropShadow>(inline.primitives.single())
-            val color = assertIs<Color.Resolved>(ds.floodColor)
-            assertFloatEquals(4f, ds.dx, message = "no-colour dx must be 4")
-            assertFloatEquals(5f, ds.dy, message = "no-colour dy must be 5")
-            assertFloatEquals(6f, ds.stdDeviation, message = "no-colour stdDeviation must be 6")
-            // Default flood-color is black = (0, 0, 0, 1)
-            assertFloatEquals(0f, color.r, message = "default flood r=0 (black)")
-            assertFloatEquals(0f, color.g, message = "default flood g=0 (black)")
-            assertFloatEquals(0f, color.b, message = "default flood b=0 (black)")
+            assertEquals(parseRect("""<rect style="filter: drop-shadow(4 5 6 currentColor)"/>""").style.filter, rect.style.filter)
+            assertEquals(
+                Color.CurrentColor,
+                assertIs<FilterPrimitive.DropShadow>(assertIs<FilterValue.Inline>(rect.style.filter).primitives.single()).floodColor,
+            )
         }
 
     @Test

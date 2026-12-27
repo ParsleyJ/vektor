@@ -157,6 +157,16 @@ class MediaSituationTest {
         }
 
     @Test
+    fun `a comment inside a value separates numbers and words`() =
+        runTest {
+            assertRed("rect{fill:rgb(255/**/0/* a *//* b */0)}")
+            assertRed("rect{fill:rgb(255,/**/0/**/,0)}")
+            for (sheet in listOf("rect{fill:#f00;fill:gr/**/een}", "rect{fill:/**/#f00/**/;fi/**/ll:green}")) {
+                assertEquals(TestColors.RED, fillOf(parse(drawing(sheet), MediaSituation())), sheet)
+            }
+        }
+
+    @Test
     fun `a message quotes a condition in part and no embedded data`() =
         runTest {
             val long = "(min-resolution: 2dppx) and (x: ${"y".repeat(100)})"

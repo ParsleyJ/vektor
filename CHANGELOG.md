@@ -177,6 +177,15 @@ any artifact publishing happen separately.
   stands in; those of `textLength` and of a clip shape with `view-box` measure the nearest viewport
   around the element, from 0,0. They measured the `viewBox` of the root: without one such a gradient
   was a single colour, such a marker was not drawn and such a text was drawn on one spot.
+- The `font` shorthand works in `style` and in style sheets: `font: italic bold 12px/1.5 "Noto Sans", serif`
+  sets the font properties, and those it leaves out get their initial value. It was skipped as unknown.
+- Colours with spaces and a slash (`rgb(0 128 0 / 50%)`, `hsl(120 100% 25% / .5)`), an alpha in `rgb()` and
+  `hsl()`, `rgba()` and `hsla()` without one, and a hue in `grad` are read. HSL percentages outside of 0 to 100
+  count as the nearest. As in browsers, numbers and percentages mixed between commas (`rgb(0, 50%, 0)`) make a
+  colour unreadable.
+- `color="currentColor"` is the inherited colour, and `drop-shadow()` without a colour takes the `color` of its
+  element. Both were black.
+- A comment inside a CSS value separates the words and numbers around it: `1/* a */2` is no longer 12.
 - With `primitiveUnits="objectBoundingBox"`, a point light or a spot light is measured from the
   corner of the bounding box, no longer from the origin of the drawing.
 - Data URIs preserve unescaped emoji and other characters outside the Basic Multilingual Plane.

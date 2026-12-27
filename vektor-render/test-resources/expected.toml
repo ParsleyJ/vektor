@@ -281,7 +281,8 @@
 "painting/fill/rgb-color-with-floats.svg" = 98
 "painting/fill/rgb-color-with-percentage-values.svg" = 98
 "painting/fill/rgb-color-with-percentage-overflow.svg" = 98
-"painting/fill/rgb-int-int-int.svg" = 98
+# The reference is black: rgb() without commas was undefined when it was made. Browsers read it.
+"painting/fill/rgb-int-int-int.svg" = "fail"
 "painting/fill/rgba-0-127-0--1.svg" = 98
 "painting/fill/rgba-0-127-0-0.svg" = 98
 "painting/fill/rgba-0-127-0-0.5.svg" = 98
@@ -316,10 +317,10 @@
 # Graduated: pattern brush lands; live score 100.0; Tier-1 floor 99 (MARGIN 1).
 "painting/fill/pattern-on-shape.svg" = 99
 
-# Score ≈ 31: SVG2 4-arg rgb()/hsl() forms not implemented in color parser.
-"painting/fill/rgb-0-127-0-0.5.svg" = "fail"
-"painting/fill/rgba-0-50percent-0-0.5.svg" = "fail"
-"painting/fill/hsl-with-alpha.svg" = "fail"
+# An alpha in rgb() and hsl(); mixed numbers and percentages are unreadable. Live 99.99, 100, 100.
+"painting/fill/rgb-0-127-0-0.5.svg" = 98
+"painting/fill/rgba-0-50percent-0-0.5.svg" = 98
+"painting/fill/hsl-with-alpha.svg" = 98
 
 # ---------------------------------------------------------------------------
 # painting/stroke — graduated
@@ -2736,7 +2737,7 @@
 # drop-shadow-function-color-last: live 99.93. Color specified after offsets. ≥99 MARGIN 1 → floor 98.
 "filters/filter-functions/drop-shadow-function-color-last.svg" = 98
 
-# drop-shadow-function-no-color: live 99.92. No colour arg → defaults to black (currentColor = initial `color`). ≥99 MARGIN 1 → floor 98.
+# drop-shadow-function-no-color: live 99.92. No colour arg → currentColor, here the initial black. ≥99 MARGIN 1 → floor 98.
 "filters/filter-functions/drop-shadow-function-no-color.svg" = 98
 
 # drop-shadow-function-no-values: live 99.91. drop-shadow() with no args (all defaulted). ≥99 MARGIN 1 → floor 98.
@@ -2764,9 +2765,8 @@
 # drop-shadow-function-extra-value: live 99.91. A fourth length makes the function invalid. ≥99 MARGIN 1 → floor 98.
 "filters/filter-functions/drop-shadow-function-extra-value.svg" = 98
 
-# drop-shadow-function-color-as-attribute: live 92.84. Color as SVG presentation attribute. [85,95) MARGIN 2 → floor 90.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation).
-"filters/filter-functions/drop-shadow-function-color-as-attribute.svg" = 90
+# drop-shadow-function-color-as-attribute: live 99.91. The shadow takes the `color` of the circle. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-color-as-attribute.svg" = 98
 
 # drop-shadow-function-currentColor: live 99.91. The shadow has the color of the circle. ≥99 MARGIN 1 → floor 98.
 "filters/filter-functions/drop-shadow-function-currentColor.svg" = 98
@@ -3828,7 +3828,7 @@
 "painting/fill/funcIRI-to-a-missing-element-with-a-none-fallback.svg" = "skip"
 "painting/fill/funcIRI-to-an-invalid-element-with-a-none-fallback.svg" = "skip"
 "painting/fill/funcIRI-to-an-unsupported-element.svg" = "skip"
-"painting/fill/hsl-120-200percent-25percent.svg" = "skip"
+"painting/fill/hsl-120-200percent-25percent.svg" = 98
 "painting/fill/linear-gradient-on-text.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.73
 "painting/fill/pattern-on-text.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.81
 "painting/fill/radial-gradient-on-text.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.79
@@ -3874,7 +3874,7 @@
 "text/font-variant/small-caps.svg" = "skip"
 
 # text/font — untriaged backlog
-"text/font/font-shorthand.svg" = "skip"
+"text/font/font-shorthand.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.95
 "text/font/simple-case.svg" = "skip"
 
 # text/glyph-orientation-horizontal — untriaged backlog

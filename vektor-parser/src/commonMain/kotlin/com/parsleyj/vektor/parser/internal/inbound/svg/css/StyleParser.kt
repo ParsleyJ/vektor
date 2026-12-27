@@ -100,8 +100,8 @@ internal data class StyleDeclaration(
  * rule body of a `<style>` sheet is split the same way: see
  * [CssScanner.readDeclarations].
  *
- * - **Longhand only**: shorthands (e.g. `font`) are not expanded — they simply
- *   arrive as unknown property names and the consumer warns.
+ * - **Shorthands**: `font` comes as the properties it sets. `marker` and one
+ *   that is not supported come as they are.
  * - **No filtering of unknown property names**: recognising and reporting them
  *   is the consumer's job ([DeclarationFolder]).
  * - **Last-one-wins is NOT applied here**: duplicate properties are all

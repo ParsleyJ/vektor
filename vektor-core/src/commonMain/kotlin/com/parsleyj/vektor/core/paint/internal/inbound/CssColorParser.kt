@@ -18,8 +18,7 @@ private const val HEX_GREEN_BYTE_START: Int = 2
 private const val HEX_BLUE_BYTE_START: Int = 4
 private const val HEX_ALPHA_BYTE_START: Int = 6
 private const val CHANNEL_MAX: Float = 255f
-private const val CHANNEL_ARG_COUNT: Int = 3
-private const val CHANNEL_ALPHA_ARG_COUNT: Int = 4
+private const val CHANNEL_COUNT: Int = 3
 private const val DEGREES_PER_TURN: Float = 360f
 private const val DEGREES_PER_HALF_TURN: Float = 180f
 private const val DEGREES_PER_GRAD: Float = 0.9f
@@ -35,7 +34,6 @@ private const val PERCENT_SUFFIX: String = "%"
 private const val NUMBER_CHARACTERS: String = "0123456789+-.eE"
 private const val ARGUMENT_WHITESPACE_PATTERN: String = "\\s+"
 private val ARGUMENT_WHITESPACE: Regex = Regex(ARGUMENT_WHITESPACE_PATTERN)
-private const val ALPHA_ARG_INDEX: Int = 3
 
 internal fun parseHex(s: String): Color.Resolved? {
     val hex = s.substring(1)
@@ -104,83 +102,66 @@ internal fun hexByte(
     return (h shl HEX_NIBBLE_BITS) or l
 }
 
-internal fun parseRgb(
-    s: String,
-    alpha: Boolean,
-): Color.Resolved? {
-    val args = parseFunctionArgs(s, commaOnly = true) ?: return null
-    val expected =
-        if (alpha) {
-            CHANNEL_ALPHA_ARG_COUNT
-        } else {
-            CHANNEL_ARG_COUNT
-        }
-    if (args.size != expected) {
+/** An `rgb()` or `rgba()`, which are the same. */
+internal fun parseRgb(s: String): Color.Resolved? {
+    val args = parseColorArguments(s) ?: return null
+    val percentages = args.channels.count { it.endsWith(PERCENT_SUFFIX) }
+    if (args.hasCommas && percentages != 0 && percentages != CHANNEL_COUNT) {
         return null
     }
-    val r = parseColorChannel(args[0]) ?: return null
-    val g = parseColorChannel(args[1]) ?: return null
-    val b = parseColorChannel(args[2]) ?: return null
-    val a =
-        if (alpha) {
-            parseAlpha(args[ALPHA_ARG_INDEX]) ?: return null
-        } else {
-            1f
-        }
-    return Color.Resolved(r, g, b, a)
+    val r = parseColorChannel(args.channels[0]) ?: return null
+    val g = parseColorChannel(args.channels[1]) ?: return null
+    val b = parseColorChannel(args.channels[2]) ?: return null
+    return Color.Resolved(r, g, b, args.alpha)
 }
 
-internal fun parseHsl(
-    s: String,
-    alpha: Boolean,
-): Color.Resolved? {
-    val args = parseFunctionArgs(s, commaOnly = false) ?: return null
-    val expected =
-        if (alpha) {
-            CHANNEL_ALPHA_ARG_COUNT
-        } else {
-            CHANNEL_ARG_COUNT
-        }
-    if (args.size != expected) {
-        return null
-    }
-    val hue = parseHue(args[0]) ?: return null
-    val sat = parsePercent(args[1]) ?: return null
-    val light = parsePercent(args[2]) ?: return null
-    val a =
-        if (alpha) {
-            parseAlpha(args[ALPHA_ARG_INDEX]) ?: return null
-        } else {
-            1f
-        }
-    val rgb = hslToRgb(hue, sat, light)
-    return Color.Resolved(rgb.red, rgb.green, rgb.blue, a)
+/** An `hsl()` or `hsla()`, which are the same. */
+internal fun parseHsl(s: String): Color.Resolved? {
+    val args = parseColorArguments(s) ?: return null
+    val hue = parseHue(args.channels[0]) ?: return null
+    val sat = parsePercent(args.channels[1]) ?: return null
+    val light = parsePercent(args.channels[2]) ?: return null
+    val rgb = hslToRgb(hue, sat.coerceIn(0f, 1f), light.coerceIn(0f, 1f))
+    return Color.Resolved(rgb.red, rgb.green, rgb.blue, args.alpha)
 }
 
-internal fun parseFunctionArgs(
-    s: String,
-    commaOnly: Boolean,
-): List<String>? {
+/** The [CHANNEL_COUNT] channels of a color function as written, and its alpha. */
+private class ColorArguments(
+    val channels: List<String>,
+    val alpha: Float,
+    val hasCommas: Boolean,
+)
+
+/** The arguments of `f(a, b, c)`, `f(a, b, c, alpha)`, `f(a b c)` or `f(a b c / alpha)`; `null` for another form. */
+private fun parseColorArguments(s: String): ColorArguments? {
     val open = s.indexOf('(')
     val close = s.lastIndexOf(')')
-    if (open < 0 || close < 0 || close <= open) {
+    if (open < 0 || close <= open) {
         return null
     }
-    val inner = s.substring(open + 1, close).trim()
-    if (inner.isEmpty()) {
-        return null
-    }
-    val args =
-        if (commaOnly || inner.contains(',')) {
-            inner.split(',').map { it.trim() }
-        } else {
-            inner.split(ARGUMENT_WHITESPACE)
-        }
-    return if (args.all { arg -> arg.isNotEmpty() }) {
-        args
+    val inner = s.substring(open + 1, close)
+    val hasCommas = ',' in inner
+    val channels: List<String>
+    val alphas: List<String>
+    if (hasCommas) {
+        val parts = inner.split(',').map { it.trim() }
+        channels = parts.take(CHANNEL_COUNT)
+        alphas = parts.drop(CHANNEL_COUNT)
     } else {
-        null
+        val parts = inner.split('/').map { it.trim() }
+        channels = parts.first().split(ARGUMENT_WHITESPACE)
+        alphas = parts.drop(1)
     }
+    if (channels.size != CHANNEL_COUNT || alphas.size > 1) {
+        return null
+    }
+    val alpha =
+        if (alphas.isEmpty()) {
+            1f
+        } else {
+            parseAlpha(alphas.single()) ?: return null
+        }
+    return ColorArguments(channels, alpha, hasCommas)
 }
 
 /** [text] as a finite CSS number; `toFloatOrNull` alone also accepts `1f`, `0x1p3` and, as infinity, `1e999`. */
@@ -225,6 +206,9 @@ internal fun parseHue(arg: String): Float? {
         when {
             arg.endsWith(ANGLE_UNIT_DEG) -> arg.removeSuffix(ANGLE_UNIT_DEG)
 
+            // Before `rad`, which it ends with.
+            arg.endsWith(ANGLE_UNIT_GRAD) -> return parseNumber(arg.removeSuffix(ANGLE_UNIT_GRAD))?.let { it * DEGREES_PER_GRAD }
+
             arg.endsWith(ANGLE_UNIT_RAD) -> return parseNumber(arg.removeSuffix(ANGLE_UNIT_RAD))?.let {
                 finiteOrNull(it * DEGREES_PER_HALF_TURN / kotlin.math.PI.toFloat())
             }
@@ -232,8 +216,6 @@ internal fun parseHue(arg: String): Float? {
             arg.endsWith(ANGLE_UNIT_TURN) -> return parseNumber(arg.removeSuffix(ANGLE_UNIT_TURN))?.let {
                 finiteOrNull(it * DEGREES_PER_TURN)
             }
-
-            arg.endsWith(ANGLE_UNIT_GRAD) -> return parseNumber(arg.removeSuffix(ANGLE_UNIT_GRAD))?.let { it * DEGREES_PER_GRAD }
 
             else -> arg
         }

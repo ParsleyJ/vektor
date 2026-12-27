@@ -462,7 +462,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
         }
 
         // Resolve color first (needed to rewrite CurrentColor in fill/stroke).
-        val resolvedColor: Color? = own.color ?: inherited.color
+        val resolvedColor: Color? = foldedColor(own.color, inherited.color)
         acc.color = resolvedColor
 
         // Opacity is group-compositing alpha: own value only, concretized.
@@ -552,3 +552,16 @@ internal class InheritingCascadeStyle : CascadeStyle {
             }
         }
 }
+
+/** The `color` of an element that sets [own] in one that has [inherited]; `currentColor` is the inherited one. */
+internal fun foldedColor(
+    own: Color?,
+    inherited: Color?,
+): Color? =
+    when (own) {
+        is Color.Resolved -> own
+
+        Color.CurrentColor,
+        null,
+        -> inherited
+    }

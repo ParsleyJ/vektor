@@ -110,6 +110,8 @@ internal class StyleAttributeReader(
             maskProp("mask") { s, v -> s.copy(mask = v) },
             styleProp("mask-type", { s, v -> s.copy(maskType = v) }, ::parseSvgMaskType),
             styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
+            // Only an unreadable shorthand gets here: a readable one comes as the properties it sets.
+            styleProp(FONT_PROPERTY, { s, _ -> s }, { null }, cssOnly = true),
             styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
             fontRelativeProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
             styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),

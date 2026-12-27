@@ -22,6 +22,7 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.core.style.WritingMode
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.core.style.internal.domain.foldedColor
 import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -730,7 +731,7 @@ internal object TextFlattening {
     ): Style =
         Style(
             fill = own.fill ?: parent.fill,
-            color = own.color ?: parent.color,
+            color = foldedColor(own.color, parent.color),
             fillOpacity = own.fillOpacity ?: parent.fillOpacity,
             stroke = own.stroke ?: parent.stroke,
             strokeOpacity = own.strokeOpacity ?: parent.strokeOpacity,
