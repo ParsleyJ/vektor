@@ -264,12 +264,12 @@ class SvgWriterStyleTest {
                     </svg>""",
                 )
             for (element in listOf(
-                """viewBox="10 0 100 80" transform="matrix(0 1 -1 0 40 0)">""",
-                """<rect x="0" y="0" width="1" height="1" transform="matrix(0 1 -1 0 40 0)"/>""",
-                """<g transform="matrix(2 0 0 2 -110 -20)"/>""",
-                """<text transform="matrix(2 0 0 2 -106 -40)">""",
-                """<g transform="matrix(3 0 0 3 -120 -80)"><svg width="9" height="9"/></g>""",
-                """<use xlink:href="#none" x="0" y="0" transform="matrix(3 0 0 3 -52 0)"/>""",
+                """viewBox="10 0 100 80" transform="matrix(0 1 -1 0 30 10)">""",
+                """<rect x="0" y="0" width="1" height="1" transform="matrix(0 1 -1 0 30 10)"/>""",
+                """<g transform="matrix(2 0 0 2 -100 -20)"/>""",
+                """<text transform="matrix(2 0 0 2 -96 -40)">""",
+                """<g transform="matrix(3 0 0 3 -100 -80)"><svg width="9" height="9"/></g>""",
+                """<use xlink:href="#none" x="0" y="0" transform="matrix(3 0 0 3 -32 0)"/>""",
             )) {
                 assertTrue(element in result.written, "$element\n${result.written}")
             }
@@ -300,8 +300,8 @@ class SvgWriterStyleTest {
                 assertTrue("""transform-origin="10 20"""" in result.written, result.written)
                 assertEquals(result.original.structure(), result.reparsed.structure())
             }
-            val withoutBox = roundTrip("""<svg><rect width="1" height="1" transform="scale(2)" transform-origin="10 20"/></svg>""")
-            assertTrue("""transform-origin="10 20"""" in withoutBox.written, withoutBox.written)
+            val withoutBox = roundTrip("""<svg><rect width="1" height="1" transform="scale(2)" transform-origin="10% 20"/></svg>""")
+            assertTrue("""transform-origin="10% 20"""" in withoutBox.written, withoutBox.written)
         }
 
     @Test

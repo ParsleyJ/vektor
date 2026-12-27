@@ -29,6 +29,7 @@ import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
@@ -156,13 +157,15 @@ internal class BasicShapesProjectGeometry(
                     // null viewport → the stable None sentinel; a
                     // viewport → an outward-rounded Cell (bucket ⊇ viewport,
                     // so the bucket never wrongly culls a node in-viewport).
-                    viewportBucket = ViewportCulling.bucketFor(viewport),
+                    viewportBucket = ViewportCulling.bucketFor(viewport?.let { visibleInside(doc.root, it) }),
                 ),
                 // The accumulated parent CTM for the root is identity; each
                 // container multiplies in its child's node-local transform.
                 // Used for the cull test and the non-scaling stroke width —
                 // never stored on a Renderable, so the toCanvas/render
-                // contract is untouched.
+                // contract is untouched. The root's own transform is not in
+                // it: a non-scaling stroke scales with that one, and the cull
+                // test has it in the bucket.
                 Affine.identity(),
                 emptySet(),
             ),
@@ -210,6 +213,7 @@ internal class BasicShapesProjectGeometry(
                             } else {
                                 null
                             },
+                        viewport = ctx.viewport,
                         rootViewBox = ctx.doc.root.viewBox,
                     ),
                 ) { projectUncached(node, ctx, parentCtm, emptySet()) }
@@ -322,7 +326,12 @@ internal class BasicShapesProjectGeometry(
                 // child's node-local transform, in child-to-root order
                 // (Affine.times applies the right operand first). The stored
                 // Renderable.ctm stays node-local — this product is never stored.
-                val projectedChildren = node.children.mapNotNull { project(it, ctx, parentCtm * ctmOf(it, scope.rootViewBox), visited) }
+                val inside = ctx.inside(viewportInside(node, ctx.viewport))
+                val projectedChildren =
+                    node.children.mapNotNull { child ->
+                        val drawn = child.withoutCopyGroup(inside.viewport)
+                        project(drawn, inside, parentCtm * ctmOf(drawn, inside.viewport), visited)
+                    }
                 // Prune empty containers under an active viewport: all children
                 // culled → the subtree has nothing to render. On the no-cull
                 // path (None) the empty container is still emitted, so culling
@@ -414,6 +423,22 @@ internal class BasicShapesProjectGeometry(
 }
 
 /**
+ * The part of the content of [root] that is visible when [visible] is, a rect around [root]: its
+ * transform moves everything drawn. `null`, which culls nothing, when that transform has no inverse.
+ */
+private fun visibleInside(
+    root: SvgSvg,
+    visible: Rect,
+): Rect? {
+    val placement = ctmOf(root, rootViewportOf(root))
+    return if (placement == Affine.identity()) {
+        visible
+    } else {
+        placement.inverseOrNull()?.apply(visible)
+    }
+}
+
+/**
  * The tail shared by all seven shape-leaf arms of the dispatch: join the
  * projected [geometry] with its `marker-*` instances, then wrap the result in
  * the post-effects chain (filter, then mask), so the effects cover the markers.
@@ -494,7 +519,7 @@ private fun projectText(
         }
     return TextLike(
         nodeId = node.nodeId,
-        ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
+        ctm = pivotedCtm(node.style, node.transform, scope.viewport),
         anchor = anchor,
         runs = runs.toPersistentList(),
         textAnchor = resolved.textAnchor,

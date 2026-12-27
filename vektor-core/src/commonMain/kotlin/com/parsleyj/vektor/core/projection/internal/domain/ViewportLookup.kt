@@ -6,16 +6,11 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgClipPath
-import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgMarker
-import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.core.model.internal.domain.asGroupOrNull
 import com.parsleyj.vektor.core.model.internal.domain.pathFromRoot
 import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 
@@ -45,22 +40,21 @@ internal fun rootViewportOf(root: SvgSvg): Size? = root.viewBox?.let { box -> Si
 
 /** The size of the viewport that a nested `<svg>`, lowered to the group [node], sets up for its content. */
 internal fun nestedViewportOf(node: SvgNode): Size? =
-    when (val container = node.asContainerOrNull()) {
-        is SvgG -> {
-            container.viewport?.let { viewport -> viewport.viewBox?.let { box -> Size(box.width, box.height) } ?: viewport.size }
-        }
-
-        is SvgSvg,
-        is SvgDefs,
-        is SvgSymbol,
-        is SvgClipPath,
-        is SvgMask,
-        is SvgMarker,
-        null,
-        -> {
-            null
-        }
+    node.asGroupOrNull()?.viewport?.let { viewport ->
+        viewport.viewBox?.let { box -> Size(box.width, box.height) } ?: viewport.size
     }
+
+/**
+ * The size of the viewport that the children of [node] stand in, when [node] stands in [around].
+ * A walk down the tree carries it, so that nothing has to look it up per element.
+ *
+ * Unlike [viewportAround], it counts the content of a `<symbol>` that a `<use>` copied: there the
+ * place of the copy is known.
+ */
+internal fun viewportInside(
+    node: SvgNode,
+    around: Size?,
+): Size? = nestedViewportOf(node) ?: symbolViewportInside(node, around)
 
 /** The `width` and `height` of [root], or `null` unless both are given and neither is a percentage. */
 private fun absoluteSizeOf(root: SvgSvg): Size? {

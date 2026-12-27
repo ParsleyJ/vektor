@@ -37,7 +37,7 @@ internal fun rootElement(
     root: SvgSvg,
     scope: WriteScope,
 ): XmlNode.Element {
-    val svg = containerElement(originInMatrix(root, scope.viewBox), scope)
+    val svg = containerElement(originInMatrix(root, scope.viewport), scope)
     return svg.copy(attributes = listOf(XmlAttribute("xmlns", SVG_NS), XmlAttribute("xmlns:xlink", XLINK_NS)) + svg.attributes)
 }
 
@@ -62,9 +62,10 @@ private fun svgElement(
 /** One model node as an element, or null when it is unsupported (reported, ADR-0027 §2). */
 internal fun writeNode(
     node: SvgNode,
-    scope: WriteScope,
-): XmlNode.Element? =
-    when (val placed = originInMatrix(node, scope.viewBox)) {
+    parentScope: WriteScope,
+): XmlNode.Element? {
+    val scope = parentScope.at(node)
+    return when (val placed = originInMatrix(node, scope.viewport)) {
         is SvgSvg,
         is SvgG,
         is SvgDefs,
@@ -97,6 +98,7 @@ internal fun writeNode(
         is SvgView,
         -> dropped(placed, scope)
     }
+}
 
 private fun containerElement(
     node: SvgNode,
@@ -273,5 +275,5 @@ private fun groupElement(
         scope,
         buildList { attr(XLINK_HREF_ATTRIBUTE, g.href) },
         g.style,
-        children(g.children, scope),
+        children(g.children, scope.inside(g)),
     )

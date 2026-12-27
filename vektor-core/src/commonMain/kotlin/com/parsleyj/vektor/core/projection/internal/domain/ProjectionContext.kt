@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
@@ -28,13 +29,40 @@ internal class ProjectionContext(
      * AND as the intersect operand inside the cull gate.
      */
     internal val viewportBucket: ViewportBucket,
+    /**
+     * The size of the nearest viewport around the node being projected, in the
+     * user units inside it: the root's, or that of a nested `<svg>` or of the
+     * copy of a `<symbol>`. `null` when the document states none.
+     */
+    internal val viewport: Size? = rootViewportOf(doc.root),
+    private val walk: WalkState = WalkState(doc, viewportBucket),
+) {
+    /** See [WalkState.readsParentCtm]. */
+    internal val readsParentCtm: Boolean get() = walk.readsParentCtm
+
+    /** The context of the same walk for nodes that stand in [viewport]. */
+    internal fun inside(viewport: Size?): ProjectionContext =
+        if (viewport == this.viewport) {
+            this
+        } else {
+            ProjectionContext(doc, onIssue, defsEpoch, viewportBucket, viewport, walk)
+        }
+
+    /** See [WalkState.markClipChildReported]. */
+    internal fun markClipChildReported(nodeId: NodeId): Boolean = walk.markClipChildReported(nodeId)
+}
+
+/** What all contexts of one walk share. */
+internal class WalkState(
+    doc: SvgDocument,
+    viewportBucket: ViewportBucket,
 ) {
     /**
      * Whether a subtree's projection in this walk can depend on its
      * accumulated parent CTM, so [ProjectionKey.parentCtm] must carry it.
      *
      * True when a viewport is active (every node's cull test maps its bounds
-     * through the parent CTM) or when any node in [doc] declares
+     * through the parent CTM) or when any node in the document declares
      * `vector-effect: non-scaling-stroke` (its stroke width divides by the
      * parent CTM's scale). The document-wide check, rather than a per-subtree
      * one, also covers marker, mask and clip content reached by reference
@@ -42,13 +70,14 @@ internal class ProjectionContext(
      * reads the parent CTM and an ancestor transform edit still reuses
      * unchanged descendants.
      *
-     * One early-exit walk of [doc] per invocation, not per lookup.
+     * One early-exit walk of the document per invocation, not per lookup.
      */
-    internal val readsParentCtm: Boolean =
+    internal val readsParentCtm: Boolean by lazy(LazyThreadSafetyMode.NONE) {
         when (viewportBucket) {
             ViewportBucket.None -> containsNonScalingStroke(doc.root)
             is ViewportBucket.Cell -> true
         }
+    }
 
     private val reportedClipChildren = mutableSetOf<NodeId>()
 

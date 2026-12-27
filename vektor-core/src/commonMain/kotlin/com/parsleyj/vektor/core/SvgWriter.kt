@@ -46,7 +46,7 @@ public data class SvgWriteResult(
  */
 public fun writeSvg(doc: SvgDocument): SvgWriteResult {
     val reach = useReach(doc)
-    val scope = WriteScope(reach.targets, doc.root.viewBox)
+    val scope = WriteScope(doc, reach.targets)
     val svg = serialize(rootElement(alphaToOpacity(doc, reach), scope), scope)
     return SvgWriteResult(svg, scope.issuesSnapshot())
 }

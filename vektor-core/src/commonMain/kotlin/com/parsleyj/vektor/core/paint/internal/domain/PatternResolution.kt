@@ -17,6 +17,7 @@ import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.internal.domain.viewportAround
+import com.parsleyj.vektor.core.projection.internal.domain.withFoldedOrigins
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -146,7 +147,7 @@ private fun mergePatternChain(
     val seen = mutableSetOf<String>()
     var node: SvgPattern? = start
     while (node != null) {
-        acc.merge(node)
+        acc.merge(node, doc)
         val nextHref = node.href
         if (nextHref == null || !seen.add(nextHref)) {
             break
@@ -167,9 +168,13 @@ private class PatternChainAccumulator {
     private var patternContentUnits: PatternContentUnits? = null
     private var patternTransform: Affine? = null
 
-    fun merge(node: SvgPattern) {
+    fun merge(
+        node: SvgPattern,
+        doc: SvgDocument,
+    ) {
         if (tile == null && node.tile.isNotEmpty()) {
-            tile = node.tile
+            val viewport = doc.viewportAround(node.nodeId)
+            tile = node.tile.map { it.withFoldedOrigins(viewport) }.toPersistentList()
         }
         x = x ?: node.x
         y = y ?: node.y

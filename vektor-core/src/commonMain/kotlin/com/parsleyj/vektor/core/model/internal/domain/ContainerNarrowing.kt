@@ -67,6 +67,21 @@ internal fun SvgNode.asContainerOrNull(): SvgContainer? =
         -> null
     }
 
+/** This node as a group, or `null` when it is none. */
+internal fun SvgNode.asGroupOrNull(): SvgG? =
+    when (val container = asContainerOrNull()) {
+        is SvgG -> container
+
+        is SvgSvg,
+        is SvgDefs,
+        is SvgSymbol,
+        is SvgClipPath,
+        is SvgMask,
+        is SvgMarker,
+        null,
+        -> null
+    }
+
 /**
  * Narrow [this] node to its [SvgContainer] type, throwing
  * [IllegalStateException] (via [error]) on any non-container node —

@@ -284,7 +284,7 @@ internal object ShapeProjection {
         val composite = elementOpacity < 1f && (style.filter != null || style.hasMarkers || (fillPaints && stroke != null))
         return PathLike(
             nodeId = node.nodeId,
-            ctm = pivotedCtm(style, node.transform, scope.rootViewBox),
+            ctm = pivotedCtm(style, node.transform, scope.viewport),
             path = path,
             fill =
                 if (composite) {

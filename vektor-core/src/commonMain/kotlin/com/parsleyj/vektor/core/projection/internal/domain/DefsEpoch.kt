@@ -112,18 +112,19 @@ private class DefsEpochAccumulator {
             // - marker: children, viewport, or orient changed.
             // When a new definition type is added, it belongs here so the epoch
             // stays consistent with the cache correctness contract.
-            is SvgClipPath,
             is SvgLinearGradient,
             is SvgRadialGradient,
             is SvgFilter,
             is SvgSolidColor,
-            is SvgMarker,
             -> {
                 definitions = combineDefHashes(definitions, defHash(node))
             }
 
-            // These two also resolve percentages against the viewport around them.
+            // These also resolve percentages against the viewport around them:
+            // their own, or those of a `transform-origin` in their content.
+            is SvgClipPath,
             is SvgMask,
+            is SvgMarker,
             is SvgPattern,
             -> {
                 definitions = combineDefHashes(definitions, defHash(node))

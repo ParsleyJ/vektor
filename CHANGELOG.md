@@ -79,6 +79,9 @@ any artifact publishing happen separately.
 - `transform-origin` now also acts at the right place on a `<use>` of a shape and on the shape it names, on
   mask content with `maskContentUnits="objectBoundingBox"`, and on a path that text follows. A shape that its
   origin moves into the visible part is no longer left out when only a part of the drawing is drawn.
+- Percentages and keywords in `transform-origin` now measure the nearest `<svg>` or `<symbol>` around the
+  element, from the point 0,0 as in browsers, and `em` and `ex` follow the font size also on a `<use>`. When
+  only a part of the drawing is drawn, the root's `transform` now counts for what is left out.
 - `writeSvg` now writes the text layout properties (such as `letter-spacing`, `text-decoration` and
   `writing-mode`), `paint-order`, `vector-effect`, `mask-type`, `mix-blend-mode`, `isolation` and
   `viewport-fill`, which it left out with a warning.

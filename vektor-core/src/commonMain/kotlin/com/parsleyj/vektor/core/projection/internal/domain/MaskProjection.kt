@@ -118,12 +118,11 @@ internal object MaskProjection {
         }
         val maskNode = scope.doc.maskById(refId) ?: return MaskResolution.None
         val nextVisited = visited + refId
-        val viewport =
-            scope.doc.viewportAround(maskNode.nodeId)?.let { size -> Rect(0f, 0f, size.width, size.height) }
-                ?: targetBounds
+        val around = scope.doc.viewportAround(maskNode.nodeId)
+        val viewport = around?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: targetBounds
         val region = computeRegion(maskNode, targetBounds, viewport, fontSize)
         val contentCtm = computeContentCtm(maskNode.maskContentUnits, targetBounds)
-        val renderables = lowerMaskChildren(maskNode, nextVisited, contentCtm, scope)
+        val renderables = lowerMaskChildren(maskNode, nextVisited, contentCtm, scope.inside(around))
         if (renderables.isEmpty()) {
             return MaskResolution.Hidden
         }
@@ -280,7 +279,7 @@ internal object MaskProjection {
         scope: ProjectionScope,
     ): List<Renderable> =
         maskNode.children.mapNotNull { child ->
-            val placed = child.withFoldedOrigin(scope.rootViewBox)
+            val placed = child.withoutCopyGroup(scope.viewport).withFoldedOrigin(scope.viewport)
             scope.lower(placed.withTransform(contentCtm * placed.transform), nextVisited, ProjectionMode.Rendered)
         }
 }

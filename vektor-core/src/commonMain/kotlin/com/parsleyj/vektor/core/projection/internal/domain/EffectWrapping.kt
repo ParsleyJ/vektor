@@ -251,7 +251,7 @@ internal object EffectWrapping {
         // registered in the SvgDocument (unlike ExpandUses pre-pass nodes).
         return syntheticNodes.mapNotNull { instance ->
             val renderable =
-                scope.lower(instance.node, scope.visited + instance.markerId, ProjectionMode.Rendered)
+                scope.inside(instance.viewport).lower(instance.node, scope.visited + instance.markerId, ProjectionMode.Rendered)
             val clipBox = instance.clipBox
             if (clipBox != null && renderable is Container) {
                 val clipChild =

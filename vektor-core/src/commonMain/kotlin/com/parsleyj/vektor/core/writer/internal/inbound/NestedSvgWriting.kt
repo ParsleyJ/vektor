@@ -84,7 +84,7 @@ internal fun nestedSvgElement(
                 attr("preserveAspectRatio", preserveAspectRatio(viewport.preserveAspectRatio))
             },
             g.style,
-            children(inner.children, scope),
+            children(inner.children, scope.inside(g)),
         )
     return if (isTranslation || keepsTransform) {
         svg

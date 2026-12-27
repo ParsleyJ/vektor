@@ -84,7 +84,7 @@ internal object ImageProjection {
         }
         return ImageLike(
             nodeId = node.nodeId,
-            ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
+            ctm = pivotedCtm(node.style, node.transform, scope.viewport),
             source = node.href,
             dst = dst,
             fit = node.preserveAspectRatio,
