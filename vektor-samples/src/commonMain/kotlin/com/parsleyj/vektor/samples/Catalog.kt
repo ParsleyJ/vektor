@@ -349,8 +349,7 @@ internal object Catalog {
                             title = "Transforms",
                             description =
                                 "translate, scale, rotate, skewX, skewY and matrix applied to copies " +
-                                    "of one shape on groups. rotate uses an explicit centre because " +
-                                    "transform-origin is modelled but not yet honoured in rendering.",
+                                    "of one shape on groups. rotate names its centre.",
                             svg = STRUCT_TRANSFORM_SVG,
                         ),
                         SvgExample(

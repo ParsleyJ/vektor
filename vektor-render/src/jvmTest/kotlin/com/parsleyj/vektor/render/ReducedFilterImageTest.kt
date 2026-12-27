@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
 class ReducedFilterImageTest {
+    /** @covers SVG11.15.18.01 */
     @Test
     fun `feImage minifies through the filter placement and root viewbox`() =
         runTest {

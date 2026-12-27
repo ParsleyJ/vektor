@@ -36,12 +36,12 @@ public enum class SpreadMethod {
  * One `<stop>` of a gradient. [offset] is already normalized by the
  * parser/DSL contract: clamped to `0..1` and non-decreasing within the
  * stop list. [stopColor] may be [Color.CurrentColor]; resolution maps
- * it to the referencing element's cascaded `color`.
+ * it to the `color` in force where the gradient is defined.
  *
  * @property offset position along the gradient vector, normalized to `0..1`
  *   and non-decreasing within the stop list.
  * @property stopColor the stop color; may be [Color.CurrentColor], resolved
- *   against the referencing element's cascaded `color`.
+ *   against the `color` in force where the gradient is defined.
  * @property stopOpacity per-stop alpha multiplier in `0..1` (default `1`).
  */
 public data class SvgStop(

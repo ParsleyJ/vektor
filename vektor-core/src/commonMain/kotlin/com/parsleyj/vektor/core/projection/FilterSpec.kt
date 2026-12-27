@@ -118,30 +118,16 @@ public sealed interface FilterInputSpec {
  * `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam; core
  * stays Compose-free.
  *
- * Subset: [Blur], [DropShadow], [ColorMatrix],
- * [ComponentTransfer], [Offset],
- * [Flood], [Morphology], and [ConvolveMatrix].
  * Sealed → callers branch with an exhaustive `when` (no `else`).
  *
  * **Known limitations (canonical list):**
- * - Supported primitives: `feGaussianBlur`, the `feDropShadow` shorthand,
- *   `feColorMatrix`, `feComponentTransfer`, `feOffset`, `feFlood` (GENERATOR —
- *   no input, fills the default filter region), `feMorphology`,
- *   `feConvolveMatrix`, and — on the filter graph — the two/N-input `feBlend`,
- *   `feComposite`, `feMerge`, and `feDisplacementMap`. All other `fe*`
- *   primitives are dropped at parse time
- *   (the parser reports each unsupported primitive as an Info issue).
+ * - The parser drops an `fe*` element it does not know and reports it as an
+ *   Info issue.
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
- * - Blur, `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
- *   `luminanceToAlpha`), `feComponentTransfer`, and `feConvolveMatrix` are
- *   computed in **sRGB**, not the SVG-default linearRGB
- *   `color-interpolation-filters`. Colours near soft edges (blur),
- *   channel-mixing boundaries (feColorMatrix/feConvolveMatrix), or transfer
- *   knots (feComponentTransfer) will differ from a spec-compliant or resvg
- *   reference. The `table-on-blue-with-sRGB-interpolation` fixture validates
- *   RGB transfers at score 100; the sRGB offset is a documented known limitation.
- *   [Morphology] is a monotonic min/max op and has NO sRGB/linearRGB gap.
+ * - Android computes every primitive in sRGB, whatever
+ *   `color-interpolation-filters` says. Skia computes in linearRGB unless the
+ *   filter asks for sRGB (ADR-0018).
  * - Element `opacity` on a filtered element multiplies the FILTERED RESULT
  *   (SVG rendering model: filter, then clip/mask/group opacity), never the
  *   filter's input — so a `feFuncA` transfer reads the element's intrinsic
@@ -161,10 +147,8 @@ public sealed interface FilterInputSpec {
  * - CSS filter functions have no filter region: [Container.bounds] is outset by
  *   how far they spread, `3σ` for a blur plus the absolute offset for
  *   [DropShadow], so that nothing is cut.
- * - The `primitiveUnits=objectBoundingBox` scaling is NOT applied to
- *   [Offset], [Morphology], or [ConvolveMatrix] — those values are always
- *   treated as user-coordinate units. `kernelUnitLength` on `feConvolveMatrix`
- *   is also NOT applied.
+ * - `primitiveUnits=objectBoundingBox` and `kernelUnitLength` do NOT scale a
+ *   [ConvolveMatrix].
  * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or blurs on
  *   the CPU; the Skiko backends are the resvg-graded reference.
  */

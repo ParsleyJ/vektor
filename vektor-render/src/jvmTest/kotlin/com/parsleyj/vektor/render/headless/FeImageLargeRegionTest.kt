@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class FeImageLargeRegionTest {
+    /** @covers SVG11.15.18.01 */
     @Test
     fun `an element drawn by feImage keeps its place in a region above the bitmap limit`() {
         // At this scale the region is 10,000 pixels wide.

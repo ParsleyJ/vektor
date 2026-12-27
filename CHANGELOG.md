@@ -684,11 +684,8 @@ any artifact publishing happen separately.
 ### Not currently supported
 
 SMIL animation, scripting, `<foreignObject>` (slots replace it), variable fonts,
-ICC color management, `<cursor>`, external stylesheet files, multi-primitive
-filter graphs (`in`/`result` chaining) and the remaining primitives
-(`feComposite`, `feMerge`, `feBlend`, `feTile`, `feImage`, lighting, turbulence),
-and `<a>` link *activation* (the element parses — only the interaction is
-deferred). No CLI binary, no batch rasterize API, no encoder other than PNG.
+ICC color management, `<cursor>`, external stylesheet files. No CLI binary, no
+batch rasterize API, no encoder other than PNG.
 
 ### Known limitations
 
@@ -708,13 +705,8 @@ deferred). No CLI binary, no batch rasterize API, no encoder other than PNG.
   element that declares them.
 - **Radial-gradient focal points** render exactly on Skia targets; the Android
   backend approximates with the plain center radial.
-- **Some filter primitives are Skia-only.** `feOffset`, `feComponentTransfer`,
-  `feMorphology`, and `feConvolveMatrix` render on the
-  Desktop/iOS/Web Skia backend but currently no-op on Android.
-- **Mask luminance fidelity.** Gradient / partial-alpha mask content renders
-  slightly bright versus a strict sRGB-luminance reference (a working-space gap).
-- **`<a>` link activation is not surfaced.** The element parses as a transparent
-  group; the hyperlink target is dropped pending an activation API.
+- **Some filter primitives are Skia-only.** Android draws only the last primitive of a
+  filter, and most primitives do nothing there, with a warning; `docs/filters.md` has the table.
 - **Text font-fallback** differs slightly between iOS/Wasm and the JVM/Android
   Skia stacks; covered by the ±5 SSIM text-heavy tolerance.
 

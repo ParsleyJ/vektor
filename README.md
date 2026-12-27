@@ -304,6 +304,21 @@ issue).
 Pattern tiles, elements drawn by `feImage`, and on Android masks, blurs and shadows
 are drawn less sharp when they need a temporary bitmap of more than 8 million pixels.
 
+**Read but not drawn:** `shape-rendering`, `font-stretch`, `font-variant` and `font-kerning`
+are kept, inherited and written back, but do not change the drawing.
+
+**Known limits:**
+
+- The `middle`, `hanging` and `mathematical` baselines are fixed parts of the font size or
+  of the ascent, because Compose reports only the ascent and the descent of a font.
+- `unicode-bidi: bidi-override` is best effort.
+- On Android `rasterize` draws no text and says so in a warning. `Vektor` and
+  `rememberSvgPainter` do draw it.
+- On Android a radial gradient with a moved focus is drawn as if the focus were the centre.
+- Percentages in a gradient, `<pattern>`, `<mask>`, `<clipPath>` or `<marker>` measure the
+  viewport around the definition, not the one around the element that uses it. Those of a
+  `<filter>` measure the viewport around the filtered element.
+
 ## For maintainers
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md): modules, the parse, model, projection

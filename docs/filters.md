@@ -99,8 +99,8 @@ These are documented limitations of the model, not platform drift:
 - **`feConvolveMatrix` `bias`** is applied on a premultiplied surface by Skia;
   SVG defines it on unpremultiplied values — a permanent, deliberate deviation
   ([ADR-0021](adr/0021-feconvolvematrix-bias-premultiplied-wontfix.md)).
-- **`primitiveUnits="objectBoundingBox"`** is not applied to `feOffset`,
-  `feMorphology`, or `feConvolveMatrix`; `kernelUnitLength` is ignored.
+- **`primitiveUnits="objectBoundingBox"`** is not applied to `feConvolveMatrix`;
+  `kernelUnitLength` is ignored.
 - **`BackgroundImage` / `BackgroundAlpha`** inputs are removed from the spec and
   fall back to the default input
   ([ADR-0017](adr/0017-enable-background-wontfix.md)).

@@ -98,8 +98,7 @@ internal val STRUCT_TRANSFORM_SVG: String =
   </g>
   <text x="70" y="44" font-family="sans-serif" font-size="8" fill="#1B3A57">scale 1.6</text>
 
-  <!-- rotate about an explicit centre (transform-origin is modelled but not
-       yet honoured in rendering, so we pass cx/cy directly). -->
+  <!-- rotate about the centre of the tile. -->
   <g transform="translate(140 14) rotate(30 9 6)">
     <use href="#tile" fill="#F5A623"/>
   </g>

@@ -715,18 +715,8 @@ public data class SvgMarker internal constructor(
  * `asContainerOrNull`, `walk` recursion). It is also NOT [SvgStylable] —
  * a `<filter>` carries no rendered style.
  *
- * Scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
- * `feColorMatrix`, `feComponentTransfer`,
- * `feOffset`, `feFlood`, `feMorphology`,
- * and `feConvolveMatrix` are modeled; every other `fe*` primitive
- * is silently dropped at parse time (an Info [SvgIssue]) and never becomes a
- * [FilterPrimitive] here.
- *
- * **Filter-region attributes ignored:** the SVG `x`, `y`, `width`,
- * `height`, `filterUnits`, and `primitiveUnits` attributes on `<filter>`
- * are not parsed and have no effect. The rendered spread is approximated
- * from the [primitives] alone — see [RenderEffectSpec] for the exact
- * approximation.
+ * An `fe*` element without a [FilterPrimitive] is dropped at parse time, with
+ * an Info [SvgIssue]. [RenderEffectSpec] lists the known limits.
  *
  * The primary constructor is `internal`; mint via [Build.filter].
  */

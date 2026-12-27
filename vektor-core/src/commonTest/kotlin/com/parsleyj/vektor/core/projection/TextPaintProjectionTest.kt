@@ -72,6 +72,7 @@ class TextPaintProjectionTest {
         )
     }
 
+    /** @covers SVG11.11.2.01 */
     @Test
     fun `a paint server that is not there leaves the colour behind it`() {
         val fallback = Paint.Ref("missing", Paint.Solid(TestColors.RED))

@@ -138,8 +138,7 @@ internal object MarkerProjection {
         shapePath: PathData,
         resolvedStyle: ResolvedStyle,
         references: ReferenceResolution,
-    ): List<SvgNode> =
-        expandTagged(references.doc, shapePath, resolvedStyle, references.visited, references.onIssue).map { it.node }
+    ): List<SvgNode> = expandTagged(references.doc, shapePath, resolvedStyle, references.visited, references.onIssue).map { it.node }
 
     /**
      * Like [expand] but returns each synthetic `<g>` as a [MarkerInstance] —

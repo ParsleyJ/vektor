@@ -65,6 +65,8 @@ The implementation is `internal`, under `com.parsleyj.vektor.core.writer.interna
 
 ### 2 — The supported subset
 
+The amendments below add to this subset.
+
 **Elements written:** `svg` (root), `g` (and `a` when `SvgG.href` is set),
 `defs`, `symbol`, `use`, `clipPath`, `mask`, `rect`, `circle`, `ellipse`,
 `line`, `polyline`, `polygon`, `path`, `image` (unresolved `href` only),
