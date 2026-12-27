@@ -49,14 +49,20 @@ internal const val CORE_WRITER_PATH: String = "$CORE_PATH/writer/internal/inboun
 
 private val writerMarkupFiles: Set<String> =
     setOf(
+        "BlendingFilterWriting.kt",
+        "CompoundFilterWriting.kt",
         "DefsWriting.kt",
+        "FilterAttributes.kt",
+        "FilterWriting.kt",
         "NestedSvgWriting.kt",
         "NodeWriting.kt",
         "PaintServerWriting.kt",
+        "ReferenceWriting.kt",
         "ShapeWriting.kt",
         "StyleWriting.kt",
         "TextWriting.kt",
     ).mapTo(mutableSetOf()) { "$CORE_WRITER_PATH/$it" }
+private val styleReportFiles: Set<String> = setOf("$CORE_WRITER_PATH/ReferenceWriting.kt", "$CORE_WRITER_PATH/StyleWriting.kt")
 internal val markupName: Regex = Regex("[A-Za-z_][A-Za-z0-9_.-]*(?::[A-Za-z_][A-Za-z0-9_.-]*)?")
 private val cssPropertyName: Regex = Regex("[a-z]+(?:-[a-z]+)*")
 private val xmlEntity: Regex = Regex("&(?:amp|lt|gt|quot|#(?:9|10|13));")
@@ -72,6 +78,7 @@ private val dataTableFiles: Set<String> =
     setOf(
         "$CORE_PATH/paint/internal/inbound/CssNamedColors.kt", // CSS named-color keywords and channel values.
         "$CORE_PATH/projection/internal/domain/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
+        "$CORE_WRITER_PATH/FilterFunctionMatrices.kt", // Spec coefficients of the filter functions that are matrices.
     )
 
 internal const val BUILD_TWINS_PROCESSOR_PATH: String =
@@ -310,7 +317,7 @@ private fun isCoreInlineDiagnostic(
                 }
 
                 "report" -> {
-                    source.path == "$CORE_WRITER_PATH/StyleWriting.kt" && argument.isArgument(call, "message", 0)
+                    source.path in styleReportFiles && argument.isArgument(call, "message", 0)
                 }
 
                 else -> {

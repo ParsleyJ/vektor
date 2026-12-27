@@ -39,6 +39,9 @@ internal fun translucent(c: Color): Color.Resolved? =
         }
     }
 
+/** [c] without its alpha. */
+internal fun opaque(c: Color): Color = translucent(c)?.copy(a = 1f) ?: c
+
 private fun functionColor(c: Color.Resolved): String {
     val rgb = "${num(c.r * BYTE_MAX)}, ${num(c.g * BYTE_MAX)}, ${num(c.b * BYTE_MAX)}"
     return if (c.a == 1f) {

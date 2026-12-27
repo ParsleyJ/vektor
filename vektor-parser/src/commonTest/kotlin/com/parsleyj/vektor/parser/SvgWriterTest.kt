@@ -325,14 +325,14 @@ class SvgWriterTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg><defs><filter id="blur"><feGaussianBlur stdDeviation="2"/></filter></defs><rect width="1" height="1"/></svg>""",
+                        """<svg><defs><marker id="arrow"><path d="M0 0L1 1"/></marker></defs><rect width="1" height="1"/></svg>""",
                     ).doc
             val result = writeSvg(doc)
-            assertFalse("filter" in result.svg, result.svg)
+            assertFalse("marker" in result.svg, result.svg)
             assertTrue("<rect" in result.svg, result.svg)
             val issue = result.issues.single()
             assertEquals(Severity.Warning, issue.severity)
-            assertTrue("<filter id=\"blur\">" in issue.message, issue.message)
+            assertTrue("<marker id=\"arrow\">" in issue.message, issue.message)
         }
 
     @Test

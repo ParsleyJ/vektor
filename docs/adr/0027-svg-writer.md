@@ -315,3 +315,21 @@ The subset of section 2 grows by the elements that only a reference draws.
 the reference to a dropped pattern stayed and painted nothing. The tile inherits from the
 elements around the pattern, so colours with alpha in it follow the rule of the amendment
 of 2026-12-24, and a `<use>` in it counts like any other.
+
+**`<filter>`** is written with all 17 primitives of the model, and the `filter` property
+with it. Before, the property was dropped, so the element was drawn without its filter.
+
+- Every number is written, also a default. The attributes that name a mode are left out
+  when they have their default.
+- The alpha of a flood colour goes to `flood-opacity`. The colour of a light has no opacity
+  property, so it keeps its alpha.
+- A list of filter functions is written as functions. A primitive that is no function's
+  result, which only code can put into such a list, drops the property with a warning.
+  A `<filter>` in its place would need an id that the document does not have.
+- `grayscale()` and `sepia()` are stored as matrices, and the writer computes their amount
+  back to six decimals.
+- An `<feImage>` keeps its `href`, whether its picture is loaded or not. Without one, a
+  loaded picture cannot be written, and the warning names the filter.
+- A `<feConvolveMatrix>` in error is written with a `targetX` outside its kernel when its
+  other attributes no longer show the error. Without that, the element would be drawn after
+  re-reading.
