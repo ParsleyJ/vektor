@@ -140,12 +140,22 @@ internal fun viewportClip(
     }
 
 /**
- * What takes the place of a `<use>` of [target], without the references inside
+ * Whether the clip of a [symbol] shown by [use] gets a group of its own inside those
+ * with their styles: a filter takes what is clipped already.
+ */
+internal fun isClippedInside(
+    use: SvgUse,
+    symbol: SvgSymbol,
+): Boolean = use.style.filter != null || symbol.style.filter != null
+
+/**
+ * What takes the place of [use], a `<use>` of [target], without the references inside
  * [target]; [box] is the viewport a symbol is shown in. A reference that is
  * dropped counts as one element, `null` being one without a usable target: each
  * is reported, and reports multiply as well.
  */
 internal fun replacementExtent(
+    use: SvgUse,
     target: SvgNode?,
     box: Size?,
 ): Extent =
@@ -158,7 +168,7 @@ internal fun replacementExtent(
         is SvgUse,
         -> wrapped(target, WRAPPER_ELEMENTS)
 
-        is SvgSymbol -> wrapped(target, symbolWrapperElements(target, box))
+        is SvgSymbol -> symbolExtent(use, target, box)
 
         is SvgSvg,
         is SvgDefs,
@@ -177,22 +187,24 @@ internal fun replacementExtent(
         -> ELEMENT
     }
 
-private fun symbolWrapperElements(
+private fun symbolExtent(
+    use: SvgUse,
     symbol: SvgSymbol,
     box: Size?,
-): Int =
-    if (viewportClip(symbol, box) == null) {
-        WRAPPER_ELEMENTS
-    } else {
-        CLIPPED_SYMBOL_WRAPPER_ELEMENTS
+): Extent =
+    when {
+        viewportClip(symbol, box) == null -> wrapped(symbol, WRAPPER_ELEMENTS)
+        isClippedInside(use, symbol) -> wrapped(symbol, CLIPPED_SYMBOL_WRAPPER_ELEMENTS + 1, levels = 2)
+        else -> wrapped(symbol, CLIPPED_SYMBOL_WRAPPER_ELEMENTS)
     }
 
 private fun wrapped(
     target: SvgNode,
     wrapperElements: Int,
+    levels: Int = 1,
 ): Extent {
     val content = extentOf(target)
-    return Extent(content.elements + wrapperElements, content.levelsBelow + 1, content.parts)
+    return Extent(content.elements + wrapperElements, content.levelsBelow + levels, content.parts)
 }
 
 internal fun extentOf(node: SvgNode): Extent =

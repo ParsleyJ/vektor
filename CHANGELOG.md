@@ -184,6 +184,8 @@ any artifact publishing happen separately.
   with a warning; `userSpaceOnUse` units show it.
 - Percentages of a filter region and of filter primitives in `userSpaceOnUse` units measure the nearest
   `<svg>` or `<symbol>` around the filtered element, as in browsers. They measured the root.
+- A filter on a `<use>` of a `<symbol>`, or on the `<symbol>`, takes what the box of the symbol leaves of its
+  content. The box cut the result: a shadow or blur stopped at its edge.
 - Percentages of a `userSpaceOnUse` gradient and of a `<marker>` measure the viewport the definition
   stands in; those of `textLength` and of a clip shape with `view-box` measure the nearest viewport
   around the element, from 0,0. They measured the `viewBox` of the root: without one such a gradient

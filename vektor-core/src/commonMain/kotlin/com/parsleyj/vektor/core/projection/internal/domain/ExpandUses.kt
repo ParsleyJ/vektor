@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.core.geometry.internal.domain.isCollapsed
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.NodeId
@@ -261,7 +262,7 @@ internal class InliningExpandUses : ExpandUses {
                 expansion.doc.nodeById(refId)
             }
         val box = viewportBox(use, place.viewport)
-        if (!expansion.admits(replacementExtent(target, box), place.level)) {
+        if (!expansion.admits(replacementExtent(use, target, box), place.level)) {
             return null
         }
         if (refId in place.enclosing) {
@@ -307,12 +308,24 @@ internal class InliningExpandUses : ExpandUses {
             }
 
             is SvgSymbol -> {
-                val contentPlace = targetPlace.inside(target).copy(viewport = target.viewBox?.let { Size(it.width, it.height) } ?: box)
+                val fit = box?.let { viewBoxFor(target, it) } ?: Affine.identity()
+                val clipBox = viewportClip(target, box)
+                val clipsInside = clipBox != null && isClippedInside(use, target) && !fit.isCollapsed
+                val symbolPlace = targetPlace.inside(target)
+                val contentPlace =
+                    symbolPlace.copy(
+                        viewport = target.viewBox?.let { Size(it.width, it.height) } ?: box,
+                        level =
+                            if (clipsInside) {
+                                symbolPlace.level + 1
+                            } else {
+                                symbolPlace.level
+                            },
+                    )
                 val expandedChildren =
                     expandChildren(target.children, expansion, contentPlace) ?: target.children
                 // The symbol's own `transform` is IGNORED (SVG 1.1
                 // semantics; resvg structure/symbol/with-transform).
-                val fit = box?.let { viewBoxFor(target, it) } ?: Affine.identity()
                 val inner =
                     SvgG(
                         nodeId = NodeId.mint(),
@@ -333,34 +346,25 @@ internal class InliningExpandUses : ExpandUses {
                 // Synthesized as a regular clipPath node +
                 // reference so projection needs no special case; a clip-path
                 // already on the use chains through the synthetic
-                // definition's own style.
-                val clipBox = viewportClip(target, box)
+                // definition's own style. A filter takes what is clipped, so with
+                // one on the use or the symbol the clip has a group of its own.
                 if (clipBox != null) {
                     // One use stands at several places when its parent is used again, each with a viewport of its own.
                     val clipId = "$USE_VIEWPORT_CLIP_PREFIX${use.nodeId}$clipBox"
-                    val clipRect =
-                        SvgRect(
-                            nodeId = NodeId.mint(),
-                            x = 0f,
-                            y = 0f,
-                            width = clipBox.width,
-                            height = clipBox.height,
+                    if (!clipsInside) {
+                        SvgG(
+                            nodeId = use.nodeId,
+                            children = persistentListOf(viewportClipPath(clipId, clipBox, Style(clipPath = use.style.clipPath)), inner),
+                            style = use.style.copy(clipPath = ClipPathValue.Ref(clipId)),
+                            transform = outerTransform,
+                            id = use.id,
+                            data = use.data,
                         )
-                    val clipNode =
-                        SvgClipPath(
-                            nodeId = NodeId.mint(),
-                            id = clipId,
-                            children = persistentListOf(clipRect),
-                            style = Style(clipPath = use.style.clipPath),
-                        )
-                    SvgG(
-                        nodeId = use.nodeId,
-                        children = persistentListOf(clipNode, inner),
-                        style = use.style.copy(clipPath = ClipPathValue.Ref(clipId)),
-                        transform = outerTransform,
-                        id = use.id,
-                        data = use.data,
-                    )
+                    } else {
+                        val clip = viewportClipPath(clipId, clipBox, Style(), fit.inverse())
+                        val clipped = SvgG(NodeId.mint(), inner.children, style = Style(clipPath = ClipPathValue.Ref(clipId)))
+                        useWrapper(use, outerTransform, listOf(inner.copy(children = persistentListOf(clip, clipped))))
+                    }
                 } else {
                     useWrapper(use, outerTransform, listOf(inner))
                 }
@@ -598,6 +602,23 @@ internal class InliningExpandUses : ExpandUses {
         return viewBoxFit(viewBox, box, symbol.preserveAspectRatio)
     }
 }
+
+/** The `<clipPath>` that stands for the [box] of a symbol; [transform] leads from the units of the box to those around it. */
+private fun viewportClipPath(
+    id: String,
+    box: Size,
+    style: Style,
+    transform: Affine = Affine.identity(),
+): SvgClipPath =
+    SvgClipPath(
+        nodeId = NodeId.mint(),
+        id = id,
+        children =
+            persistentListOf(
+                SvgRect(nodeId = NodeId.mint(), x = 0f, y = 0f, width = box.width, height = box.height, transform = transform),
+            ),
+        style = style,
+    )
 
 /** The ids of a use cycle as its message quotes them, each one bounded, and of a long chain only its ends. */
 private fun quotedChain(ids: Set<String>): List<String> {

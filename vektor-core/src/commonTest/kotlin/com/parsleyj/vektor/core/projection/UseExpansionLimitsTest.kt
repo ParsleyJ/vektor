@@ -26,6 +26,7 @@ import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.projection.internal.domain.Expansion
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.remove
@@ -108,6 +109,8 @@ class UseExpansionLimitsTest {
         assertCreates(symbolSheet(Style(overflow = Overflow.VISIBLE)), elements = SHEET_USES * (SHEET_SHAPES + 2))
         // with the clip path for the viewport of each and the rectangle in it
         assertCreates(symbolSheet(Style()), elements = SHEET_USES * (SHEET_SHAPES + 4))
+        // and a group for that clip inside the filter
+        assertCreates(symbolSheet(Style(filter = FilterValue.Ref("f"))), elements = SHEET_USES * (SHEET_SHAPES + 5))
     }
 
     @Test
@@ -142,6 +145,27 @@ class UseExpansionLimitsTest {
         issues.assertSingleError("$MAX_LEVELS")
         assertTrue(depth(out.root) <= MAX_LEVELS, "the expanded tree is ${depth(out.root)} levels deep")
         assertIs<SvgG>(out.node("shallow"), "a later reference that fits is expanded")
+    }
+
+    @Test
+    fun `symbols with filters in each other stop at the depth limit`() {
+        val filtered = Style(filter = FilterValue.Ref("f"))
+        val doc =
+            svgDoc {
+                defs {
+                    repeat(25) { step ->
+                        symbol(id = "s$step", style = filtered) {
+                            nested(levels = 10) { use(href = "#s${step + 1}", width = 1f, height = 1f) }
+                        }
+                    }
+                    g(id = "s25") { unitRect() }
+                }
+                use(href = "#s0", width = 1f, height = 1f)
+            }
+        val issues = IssueRecorder()
+        val out = InliningExpandUses()(doc, issues)
+        issues.assertSingleError("$MAX_LEVELS")
+        assertTrue(depth(out.root) <= MAX_LEVELS, "the expanded tree is ${depth(out.root)} levels deep")
     }
 
     @Test
