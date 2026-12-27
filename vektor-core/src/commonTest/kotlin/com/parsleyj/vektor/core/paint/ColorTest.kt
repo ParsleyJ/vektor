@@ -160,7 +160,7 @@ class ColorTest {
     }
 
     @Test
-    fun `parse - mixed separators, a missing slash and mixed channels between commas are unreadable`() {
+    fun `parse - mixed separators or channels and a missing slash are unreadable`() {
         val unreadable =
             listOf(
                 "rgb(0 128 0 0.5)",

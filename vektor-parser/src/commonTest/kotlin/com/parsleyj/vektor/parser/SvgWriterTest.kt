@@ -412,7 +412,7 @@ class SvgWriterTest {
         }
 
     @Test
-    fun `a marker keeps its attributes, its content and the references to it`() =
+    fun `a marker keeps its attributes and content and the references to it`() =
         runTest {
             val own =
                 listOf(
