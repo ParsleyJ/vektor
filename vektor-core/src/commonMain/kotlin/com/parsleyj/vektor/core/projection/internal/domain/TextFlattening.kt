@@ -24,6 +24,7 @@ import com.parsleyj.vektor.core.style.WritingMode
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import com.parsleyj.vektor.core.style.internal.domain.foldedColor
 import com.parsleyj.vektor.core.style.internal.domain.resolved
+import com.parsleyj.vektor.core.style.internal.domain.withLines
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
@@ -749,7 +750,7 @@ internal object TextFlattening {
             fontWeight = own.fontWeight ?: parent.fontWeight,
             fontStyle = own.fontStyle ?: parent.fontStyle,
             textAnchor = own.textAnchor ?: parent.textAnchor,
-            textDecoration = own.textDecoration ?: parent.textDecoration,
+            textDecoration = parent.textDecoration,
             letterSpacing = own.letterSpacing ?: parent.letterSpacing,
             wordSpacing = own.wordSpacing ?: parent.wordSpacing,
             visibility = own.visibility ?: parent.visibility,
@@ -760,7 +761,7 @@ internal object TextFlattening {
             // dominant-baseline IS inherited; alignment-baseline is own-only.
             dominantBaseline = own.dominantBaseline ?: parent.dominantBaseline,
             alignmentBaseline = own.alignmentBaseline,
-        )
+        ).withLines(own.textDecoration, parent.textDecoration)
 
     /** Lower a run context [style] to the no-nulls [ResolvedTextStyle]. */
     private fun TextPaints.styleOf(style: Style): ResolvedTextStyle {
@@ -772,7 +773,7 @@ internal object TextFlattening {
             fontWeight = resolved.fontWeight,
             fontStyle = resolved.fontStyle,
             textAnchor = resolved.textAnchor,
-            textDecoration = resolved.textDecoration,
+            textDecoration = lines(style),
             letterSpacing = resolved.letterSpacing,
             wordSpacing = resolved.wordSpacing,
             direction = resolved.direction,

@@ -3,6 +3,8 @@ package com.parsleyj.vektor.core.projection.internal.domain
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.internal.domain.painters
+import com.parsleyj.vektor.core.style.internal.domain.paintsOnly
 
 private val UNPAINTED: Style = Style()
 
@@ -42,7 +44,7 @@ private fun paintedStyles(text: SvgText): List<Style> =
     if (isSkipped(text)) {
         emptyList()
     } else {
-        listOf(text.style) + paintedStyles(text.runs, text.style)
+        (listOf(text.style.paintsOnly()) + text.style.textDecoration.painters()).distinct() + paintedStyles(text.runs, text.style)
     }
 
 private fun paintedStyles(

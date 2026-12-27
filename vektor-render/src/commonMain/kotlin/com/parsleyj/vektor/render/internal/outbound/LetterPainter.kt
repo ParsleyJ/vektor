@@ -9,17 +9,17 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.TextLinePaint
 import com.parsleyj.vektor.core.style.PaintOrderSlot
-import com.parsleyj.vektor.core.style.TextDecoration
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.Paint as ComposePaint
 
 /** What a text consists of, in the order it is painted. */
 internal enum class TextPart {
-    /** Underline and overline. */
-    LINES_BELOW_LETTERS,
+    UNDERLINE,
+    OVERLINE,
     LETTERS,
-    LINE_THROUGH_LETTERS,
+    LINE_THROUGH,
 }
 
 /** One colour for one [part] of a text, over its inside or along its outline. */
@@ -41,10 +41,10 @@ internal class LetterPainter(
 ) {
     /**
      * Whether the opacity of the text needs a layer. Letters of one colour hardly overlap, so
-     * their colour can take it.
+     * their colour can take it, also with lines of the same colour.
      */
     private val isGroup: Boolean =
-        node.opacity < 1f && node.runs.any { it.style.stroke != null || !hasOneColour(it.style.fill) }
+        node.opacity < 1f && node.runs.any { it.style.stroke != null || !hasOneColour(it.style) }
 
     private val inkOpacity: Float =
         if (isGroup) {
@@ -74,7 +74,9 @@ internal class LetterPainter(
             while (end < letters.size && letters[end].style == style) {
                 end++
             }
-            partsOf(style.textDecoration).forEach { paintPart(letters.subList(start, end), it, style) }
+            for (part in TextPart.entries) {
+                paintOf(part, style)?.let { paintPart(letters.subList(start, end), part, it, style.paintOrder) }
+            }
             start = end
         }
     }
@@ -82,12 +84,13 @@ internal class LetterPainter(
     private fun DrawScope.paintPart(
         letters: List<PlacedLine>,
         part: TextPart,
-        style: ResolvedTextStyle,
+        paint: TextLinePaint,
+        order: List<PaintOrderSlot>,
     ) {
-        for (slot in style.paintOrder) {
+        for (slot in order) {
             when (slot) {
-                PaintOrderSlot.FILL -> paintWith(letters, part, style.fill, Fill)
-                PaintOrderSlot.STROKE -> style.stroke?.let { paintWith(letters, part, it.paint, it.toComposeStroke()) }
+                PaintOrderSlot.FILL -> paintWith(letters, part, paint.fill, Fill)
+                PaintOrderSlot.STROKE -> paint.stroke?.let { paintWith(letters, part, it.paint, it.toComposeStroke()) }
                 PaintOrderSlot.MARKERS -> Unit
             }
         }
@@ -153,14 +156,20 @@ private fun boxToBox(
     }
 }
 
-private fun partsOf(lines: TextDecoration): List<TextPart> =
-    TextPart.entries.filter { part ->
-        when (part) {
-            TextPart.LINES_BELOW_LETTERS -> lines.underline || lines.overline
-            TextPart.LETTERS -> true
-            TextPart.LINE_THROUGH_LETTERS -> lines.lineThrough
-        }
+/** What paints a [part] of a text with this [style]; `null` when it has no such line. */
+private fun paintOf(
+    part: TextPart,
+    style: ResolvedTextStyle,
+): TextLinePaint? =
+    when (part) {
+        TextPart.UNDERLINE -> style.textDecoration.underline
+        TextPart.OVERLINE -> style.textDecoration.overline
+        TextPart.LETTERS -> TextLinePaint(style.fill, style.stroke)
+        TextPart.LINE_THROUGH -> style.textDecoration.lineThrough
     }
+
+private fun hasOneColour(style: ResolvedTextStyle): Boolean =
+    hasOneColour(style.fill) && style.textDecoration.paints.all { it == TextLinePaint(style.fill, style.stroke) }
 
 private fun hasOneColour(paint: ResolvedPaint): Boolean =
     when (paint) {

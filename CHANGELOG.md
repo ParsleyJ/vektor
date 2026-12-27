@@ -139,6 +139,8 @@ any artifact publishing happen separately.
 
   Code that only builds these primitives stays as it is. Apps and libraries that use them
   have to be compiled again (ADR-0007).
+- **`ResolvedTextStyle.textDecoration` is a `ResolvedTextDecoration`** — it was a `TextDecoration`. Each line is a
+  `TextLinePaint` (fill and stroke) instead of a Boolean; `null` means that the line isn't drawn.
 - **`ResolvedTextStyle.fill` is a `ResolvedPaint`** — it was a `Color.Resolved?`; `null` is
   now `ResolvedPaint.None` and a colour `ResolvedPaint.Solid`. `ResolvedTextStyle` gained
   `stroke` and `paintOrder`. `ResolvedPaint.Linear` and `ResolvedPaint.Radial` gained
@@ -160,7 +162,10 @@ any artifact publishing happen separately.
   missing reference, with every stroke property and in the order of `paint-order`. Before, it
   was drawn in one colour or not at all. Bounding-box units of a gradient measure the letters
   of the whole `<text>`, also when only a `<tspan>` uses it.
-- Underline, overline and the line through text have the fill and stroke of their text on every
+- Each line of `text-decoration` has the fill and stroke of the element that declares it, and runs
+  along everything inside that element. Before, it had the paint of the letters, and a decoration
+  on a `<tspan>`, also `none`, ended the lines of the text around it.
+- Underline, overline and the line through text are painted with fill and stroke on every
   platform, and text on a path and vertical text can have an overline too. On desktop, iOS and the
   web an underline was black, or had the colour of another text with the same letters. The lines now
   stand at the same height on every platform: the overline at the top of the letters' line
@@ -724,8 +729,6 @@ batch rasterize API, no encoder other than PNG.
   the suite has not yet been executed on those device runners.
 - **Patterns in bounding-box units on text** measure an estimated box, which counts each
   letter as one font size wide, so their tiles are too wide. Gradients measure the letters.
-- **The lines of a `text-decoration`** have the paint of the text they belong to, not of the
-  element that declares them.
 - **Radial-gradient focal points** render exactly on Skia targets; the Android
   backend approximates with the plain center radial.
 - **Some filter primitives are Skia-only.** Android draws only the last primitive of a

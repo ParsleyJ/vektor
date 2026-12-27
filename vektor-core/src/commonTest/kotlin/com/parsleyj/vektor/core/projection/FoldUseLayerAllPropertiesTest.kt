@@ -66,7 +66,7 @@ class FoldUseLayerAllPropertiesTest {
                 "fontVariant" to (result.fontVariant == use.fontVariant),
                 "fontKerning" to (result.fontKerning == use.fontKerning),
                 "textAnchor" to (result.textAnchor == use.textAnchor),
-                "textDecoration" to (result.textDecoration == use.textDecoration),
+                "textDecoration" to (result.textDecoration?.copy() == use.textDecoration),
                 "letterSpacing" to (result.letterSpacing == use.letterSpacing),
                 "wordSpacing" to (result.wordSpacing == use.wordSpacing),
                 "baselineShift" to (result.baselineShift == use.baselineShift),

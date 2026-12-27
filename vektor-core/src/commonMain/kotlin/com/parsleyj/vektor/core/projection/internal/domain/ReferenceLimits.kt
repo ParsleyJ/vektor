@@ -26,6 +26,8 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.internal.domain.withChildren
 import com.parsleyj.vektor.core.model.internal.domain.withStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.internal.domain.mapPainters
+import com.parsleyj.vektor.core.style.internal.domain.paintsOnly
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 
@@ -175,7 +177,8 @@ private class ReferenceLimiter(
         if (isSkipped(node)) {
             return node
         }
-        val style = limited(node.style, node.style.references(vertices = 0) + node.style.paintReferences(), level)
+        val painted = limited(node.style, node.style.references(vertices = 0) + node.style.paintReferences(), level)
+        val style = painted.changeLines { limited(it, it.paintReferences(), level) }
         val runs = limited(node.runs, style, level)
         return if (style === node.style && runs === node.runs) {
             node
@@ -305,6 +308,18 @@ private class ReferenceLimiter(
             repeated[reference] = count.repeated
         }
         return isAdmitted
+    }
+}
+
+/** This style with [change] made to the paints of the lines that elements around the text declare, once for each paint. */
+private fun Style.changeLines(change: (Style) -> Style): Style {
+    val own = paintsOnly()
+    val known = mutableMapOf(own to own)
+    val lines = textDecoration?.mapPainters { known.getOrPut(it) { change(it) } }
+    return if (lines === textDecoration) {
+        this
+    } else {
+        copy(textDecoration = lines)
     }
 }
 

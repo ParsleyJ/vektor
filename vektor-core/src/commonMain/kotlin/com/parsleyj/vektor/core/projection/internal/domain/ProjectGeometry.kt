@@ -37,6 +37,7 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.PathLike
@@ -549,9 +550,18 @@ private fun boundsOf(
     flattened: TextFlattening.FlattenedText,
 ): TextBounds = estimatedTextBounds(Point(node.x, node.y), flattened.runs, flattened.lengthGroups, node.style.resolved().writingMode)
 
-/** How far the outline of [run] reaches out of its letters at most. */
-private fun outlineReach(run: ResolvedTextRun): Float {
-    val stroke = run.style.stroke ?: return 0f
+/** How far the outlines of [run] and of its lines reach out of its letters at most. */
+private fun outlineReach(run: ResolvedTextRun): Float =
+    maxOf(
+        outlineReach(run.style.stroke),
+        run.style.textDecoration.paints
+            .maxOfOrNull { outlineReach(it.stroke) } ?: 0f,
+    )
+
+private fun outlineReach(stroke: ResolvedStroke?): Float {
+    if (stroke == null) {
+        return 0f
+    }
     return when (stroke.lineJoin) {
         StrokeLineJoin.Miter -> stroke.width / 2f * maxOf(1f, stroke.miterLimit)
 

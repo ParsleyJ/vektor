@@ -1,0 +1,85 @@
+package com.parsleyj.vektor.core.style.internal.domain
+
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.TextDecoration
+
+/** For each line along a text, the paints of the element that declares it; `null` for a line that nothing declares. */
+internal data class LinePainters(
+    internal val underline: Style?,
+    internal val overline: Style?,
+    internal val lineThrough: Style?,
+)
+
+/** This style of an element that declares the lines [own], in a place with the lines [around]. */
+internal fun Style.withLines(
+    own: TextDecoration?,
+    around: TextDecoration?,
+): Style = own?.let { copy(textDecoration = it.within(around, this)) } ?: this
+
+/**
+ * The lines along the text of an element that declares these, in one with the lines [around] it.
+ * A line of both has the paints of the inner element, which are those of [style].
+ */
+internal fun TextDecoration.within(
+    around: TextDecoration?,
+    style: Style,
+): TextDecoration {
+    if (!underline && !overline && !lineThrough) {
+        return around ?: this
+    }
+    val paints = style.paintsOnly()
+    return TextDecoration(
+        underline = underline || around?.underline == true,
+        overline = overline || around?.overline == true,
+        lineThrough = lineThrough || around?.lineThrough == true,
+        painters =
+            LinePainters(
+                underline = painterOf(underline, painters?.underline ?: paints, around?.painters?.underline),
+                overline = painterOf(overline, painters?.overline ?: paints, around?.painters?.overline),
+                lineThrough = painterOf(lineThrough, painters?.lineThrough ?: paints, around?.painters?.lineThrough),
+            ),
+    )
+}
+
+private fun painterOf(
+    isDeclared: Boolean,
+    own: Style,
+    around: Style?,
+): Style? =
+    if (isDeclared) {
+        own
+    } else {
+        around
+    }
+
+/** The paints of each line that an element declares. */
+internal fun TextDecoration?.painters(): List<Style> =
+    listOfNotNull(this?.painters?.underline, this?.painters?.overline, this?.painters?.lineThrough)
+
+/** These lines with [change] made to the paints of each; the lines themselves stay. */
+internal fun TextDecoration.mapPainters(change: (Style) -> Style): TextDecoration {
+    val known = painters ?: return this
+    val changed = LinePainters(known.underline?.let(change), known.overline?.let(change), known.lineThrough?.let(change))
+    return if (changed == known) {
+        this
+    } else {
+        TextDecoration(underline, overline, lineThrough, changed)
+    }
+}
+
+/** What fills and outlines a text with this style, without the rest. */
+internal fun Style.paintsOnly(): Style =
+    Style(
+        fill = fill,
+        fillOpacity = fillOpacity,
+        color = color,
+        stroke = stroke,
+        strokeOpacity = strokeOpacity,
+        strokeWidth = strokeWidth,
+        strokeLineCap = strokeLineCap,
+        strokeLineJoin = strokeLineJoin,
+        strokeMiterLimit = strokeMiterLimit,
+        strokeDashArray = strokeDashArray,
+        strokeDashOffset = strokeDashOffset,
+        vectorEffect = vectorEffect,
+    )

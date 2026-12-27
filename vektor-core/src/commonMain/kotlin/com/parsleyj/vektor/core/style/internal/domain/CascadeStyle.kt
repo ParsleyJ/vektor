@@ -488,7 +488,9 @@ internal class InheritingCascadeStyle : CascadeStyle {
         // The generic row took the filter; settle a drop-shadow() colour in it.
         acc.filter = acc.filter?.let { rewriteCurrentColor(it, resolvedColor) }
 
-        return acc.toStyle()
+        // Paints that a <use> gave its line have not met the element around it yet.
+        val lines = own.textDecoration?.mapPainters { resolveStyle(it, inherited).paintsOnly() }
+        return acc.toStyle().withLines(lines, inherited.textDecoration)
     }
 
     /**

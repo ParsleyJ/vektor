@@ -18,7 +18,6 @@ import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.core.style.UnicodeBidi
 import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.ImmutableList
@@ -200,13 +199,10 @@ public data class ResolvedTextStyle(
     val fontStyle: FontStyle,
     val textAnchor: TextAnchor,
     /**
-     * Resolved decoration line set for this run.
-     *
-     * Defaults to [TextDecoration.NONE] (no lines). When one or more lines
-     * are active, the renderer paints them with this run's own [fill] and [stroke],
-     * not those of the element that declares the decoration (known limitation).
+     * The lines along this run (`text-decoration`), each with the paints of the
+     * element that declares it. Defaults to no lines.
      */
-    val textDecoration: TextDecoration = TextDecoration.NONE,
+    val textDecoration: ResolvedTextDecoration = ResolvedTextDecoration.NONE,
     /**
      * Resolved `dominant-baseline` for this run: which font
      * baseline the pen's `y` anchors. The renderer approximates the named
@@ -288,4 +284,37 @@ public data class ResolvedTextStyle(
     /** Whether [fill] or [stroke] is painted first; text has no markers. */
     val paintOrder: ImmutableList<PaintOrderSlot> =
         persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS),
+)
+
+/**
+ * The lines along a run of text and what paints each of them; `null` for a line that is not drawn.
+ *
+ * @property underline the line under the text.
+ * @property overline the line over the text.
+ * @property lineThrough the line through the text.
+ */
+public data class ResolvedTextDecoration(
+    val underline: TextLinePaint?,
+    val overline: TextLinePaint?,
+    val lineThrough: TextLinePaint?,
+) {
+    /** The paints of all lines that are drawn. */
+    public val paints: List<TextLinePaint> get() = listOfNotNull(underline, overline, lineThrough)
+
+    /** The value of a run without lines. */
+    public companion object {
+        /** No lines. */
+        public val NONE: ResolvedTextDecoration = ResolvedTextDecoration(underline = null, overline = null, lineThrough = null)
+    }
+}
+
+/**
+ * What fills and outlines the letters of a run of text or a line along them.
+ *
+ * @property fill the paint inside.
+ * @property stroke the outline, or `null` for none.
+ */
+public data class TextLinePaint(
+    val fill: ResolvedPaint,
+    val stroke: ResolvedStroke?,
 )

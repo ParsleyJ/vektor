@@ -17,8 +17,8 @@ import kotlin.test.assertTrue
  * Pixel evidence for `text-decoration` rendering.
  *
  * All tests rasterize a 200×60 viewport at 1:1 pixels with black text
- * (`fontSize = 24f`, baseline at `y = 40`). Decoration lines have the paint
- * of their text, so any unexpected ink in the probe region is a
+ * (`fontSize = 24f`, baseline at `y = 40`). The lines are declared on the text
+ * itself and so are black too: any unexpected ink in the probe region is a
  * decoration-line pixel.
  *
  * The probe strategy targets narrow horizontal bands where the spec says

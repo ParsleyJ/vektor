@@ -115,15 +115,13 @@ internal class PlacedLine(
     }
 
     private fun DrawScope.drawInPlace(ink: Ink) {
-        val lines = style.textDecoration
         when (ink.part) {
-            TextPart.LINES_BELOW_LETTERS -> {
-                if (lines.underline) {
-                    drawDecoration(ink, middle = start.y + style.fontSize * UNDERLINE_DEPTH)
-                }
-                if (lines.overline) {
-                    drawDecoration(ink, middle = start.y - line.ascent)
-                }
+            TextPart.UNDERLINE -> {
+                drawDecoration(ink, middle = start.y + style.fontSize * UNDERLINE_DEPTH)
+            }
+
+            TextPart.OVERLINE -> {
+                drawDecoration(ink, middle = start.y - line.ascent)
             }
 
             TextPart.LETTERS -> {
@@ -137,10 +135,8 @@ internal class PlacedLine(
                 )
             }
 
-            TextPart.LINE_THROUGH_LETTERS -> {
-                if (lines.lineThrough) {
-                    drawDecoration(ink, middle = start.y - line.ascent * LINE_THROUGH_HEIGHT)
-                }
+            TextPart.LINE_THROUGH -> {
+                drawDecoration(ink, middle = start.y - line.ascent * LINE_THROUGH_HEIGHT)
             }
         }
     }

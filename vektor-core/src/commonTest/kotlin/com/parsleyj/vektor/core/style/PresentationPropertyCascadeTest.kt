@@ -62,7 +62,8 @@ class PresentationPropertyCascadeTest {
                 }
             val out = cascade(doc, NoopIssueSink)
             val childStyle = stylable(out.root.children.single()).style
-            val resolvedOwn = row.get(childStyle)
+            // The lines of a text also know the paints of the parent.
+            val resolvedOwn = row.get(childStyle).let { (it as? TextDecoration)?.copy() ?: it }
 
             if (row.inherited) {
                 assertEquals(

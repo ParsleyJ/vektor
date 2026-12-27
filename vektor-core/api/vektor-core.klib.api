@@ -4519,6 +4519,32 @@ final class com.parsleyj.vektor.core.projection/PathLike : com.parsleyj.vektor.c
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/PathLike.toString|toString(){}[0]
 }
 
+final class com.parsleyj.vektor.core.projection/ResolvedTextDecoration { // com.parsleyj.vektor.core.projection/ResolvedTextDecoration|null[0]
+    constructor <init>(com.parsleyj.vektor.core.projection/TextLinePaint?, com.parsleyj.vektor.core.projection/TextLinePaint?, com.parsleyj.vektor.core.projection/TextLinePaint?) // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.<init>|<init>(com.parsleyj.vektor.core.projection.TextLinePaint?;com.parsleyj.vektor.core.projection.TextLinePaint?;com.parsleyj.vektor.core.projection.TextLinePaint?){}[0]
+
+    final val lineThrough // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.lineThrough|{}lineThrough[0]
+        final fun <get-lineThrough>(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.lineThrough.<get-lineThrough>|<get-lineThrough>(){}[0]
+    final val overline // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.overline|{}overline[0]
+        final fun <get-overline>(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.overline.<get-overline>|<get-overline>(){}[0]
+    final val paints // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.paints|{}paints[0]
+        final fun <get-paints>(): kotlin.collections/List<com.parsleyj.vektor.core.projection/TextLinePaint> // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.paints.<get-paints>|<get-paints>(){}[0]
+    final val underline // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.underline|{}underline[0]
+        final fun <get-underline>(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.underline.<get-underline>|<get-underline>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.component2|component2(){}[0]
+    final fun component3(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.component3|component3(){}[0]
+    final fun copy(com.parsleyj.vektor.core.projection/TextLinePaint? = ..., com.parsleyj.vektor.core.projection/TextLinePaint? = ..., com.parsleyj.vektor.core.projection/TextLinePaint? = ...): com.parsleyj.vektor.core.projection/ResolvedTextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.copy|copy(com.parsleyj.vektor.core.projection.TextLinePaint?;com.parsleyj.vektor.core.projection.TextLinePaint?;com.parsleyj.vektor.core.projection.TextLinePaint?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.toString|toString(){}[0]
+
+    final object Companion { // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.Companion|null[0]
+        final val NONE // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.Companion.NONE|{}NONE[0]
+            final fun <get-NONE>(): com.parsleyj.vektor.core.projection/ResolvedTextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.Companion.NONE.<get-NONE>|<get-NONE>(){}[0]
+    }
+}
+
 final class com.parsleyj.vektor.core.projection/ResolvedTextRun { // com.parsleyj.vektor.core.projection/ResolvedTextRun|null[0]
     constructor <init>(kotlin/String, kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.projection/ResolvedTextStyle, com.parsleyj.vektor.core.projection/TextPathPlacement? = ..., kotlin/Float? = ..., kotlin/Int? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.projection/ResolvedTextRun.<init>|<init>(kotlin.String;kotlin.Float?;kotlin.Float?;kotlin.Float;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.projection.ResolvedTextStyle;com.parsleyj.vektor.core.projection.TextPathPlacement?;kotlin.Float?;kotlin.Int?;kotlin.String?){}[0]
 
@@ -4563,7 +4589,7 @@ final class com.parsleyj.vektor.core.projection/ResolvedTextRun { // com.parsley
 }
 
 final class com.parsleyj.vektor.core.projection/ResolvedTextStyle { // com.parsleyj.vektor.core.projection/ResolvedTextStyle|null[0]
-    constructor <init>(kotlin/String?, kotlin/Float, kotlin/Int, com.parsleyj.vektor.core.style/FontStyle, com.parsleyj.vektor.core.style/TextAnchor, com.parsleyj.vektor.core.style/TextDecoration = ..., com.parsleyj.vektor.core.style/DominantBaseline = ..., com.parsleyj.vektor.core.style/AlignmentBaseline = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.style/Direction = ..., com.parsleyj.vektor.core.style/UnicodeBidi = ..., com.parsleyj.vektor.core.paint/ResolvedPaint, kotlin/Boolean = ..., com.parsleyj.vektor.core.paint/ResolvedStroke? = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot> = ...) // com.parsleyj.vektor.core.projection/ResolvedTextStyle.<init>|<init>(kotlin.String?;kotlin.Float;kotlin.Int;com.parsleyj.vektor.core.style.FontStyle;com.parsleyj.vektor.core.style.TextAnchor;com.parsleyj.vektor.core.style.TextDecoration;com.parsleyj.vektor.core.style.DominantBaseline;com.parsleyj.vektor.core.style.AlignmentBaseline;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.style.Direction;com.parsleyj.vektor.core.style.UnicodeBidi;com.parsleyj.vektor.core.paint.ResolvedPaint;kotlin.Boolean;com.parsleyj.vektor.core.paint.ResolvedStroke?;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.style.PaintOrderSlot>){}[0]
+    constructor <init>(kotlin/String?, kotlin/Float, kotlin/Int, com.parsleyj.vektor.core.style/FontStyle, com.parsleyj.vektor.core.style/TextAnchor, com.parsleyj.vektor.core.projection/ResolvedTextDecoration = ..., com.parsleyj.vektor.core.style/DominantBaseline = ..., com.parsleyj.vektor.core.style/AlignmentBaseline = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.style/Direction = ..., com.parsleyj.vektor.core.style/UnicodeBidi = ..., com.parsleyj.vektor.core.paint/ResolvedPaint, kotlin/Boolean = ..., com.parsleyj.vektor.core.paint/ResolvedStroke? = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot> = ...) // com.parsleyj.vektor.core.projection/ResolvedTextStyle.<init>|<init>(kotlin.String?;kotlin.Float;kotlin.Int;com.parsleyj.vektor.core.style.FontStyle;com.parsleyj.vektor.core.style.TextAnchor;com.parsleyj.vektor.core.projection.ResolvedTextDecoration;com.parsleyj.vektor.core.style.DominantBaseline;com.parsleyj.vektor.core.style.AlignmentBaseline;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.style.Direction;com.parsleyj.vektor.core.style.UnicodeBidi;com.parsleyj.vektor.core.paint.ResolvedPaint;kotlin.Boolean;com.parsleyj.vektor.core.paint.ResolvedStroke?;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.style.PaintOrderSlot>){}[0]
 
     final val alignmentBaseline // com.parsleyj.vektor.core.projection/ResolvedTextStyle.alignmentBaseline|{}alignmentBaseline[0]
         final fun <get-alignmentBaseline>(): com.parsleyj.vektor.core.style/AlignmentBaseline // com.parsleyj.vektor.core.projection/ResolvedTextStyle.alignmentBaseline.<get-alignmentBaseline>|<get-alignmentBaseline>(){}[0]
@@ -4590,7 +4616,7 @@ final class com.parsleyj.vektor.core.projection/ResolvedTextStyle { // com.parsl
     final val textAnchor // com.parsleyj.vektor.core.projection/ResolvedTextStyle.textAnchor|{}textAnchor[0]
         final fun <get-textAnchor>(): com.parsleyj.vektor.core.style/TextAnchor // com.parsleyj.vektor.core.projection/ResolvedTextStyle.textAnchor.<get-textAnchor>|<get-textAnchor>(){}[0]
     final val textDecoration // com.parsleyj.vektor.core.projection/ResolvedTextStyle.textDecoration|{}textDecoration[0]
-        final fun <get-textDecoration>(): com.parsleyj.vektor.core.style/TextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextStyle.textDecoration.<get-textDecoration>|<get-textDecoration>(){}[0]
+        final fun <get-textDecoration>(): com.parsleyj.vektor.core.projection/ResolvedTextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextStyle.textDecoration.<get-textDecoration>|<get-textDecoration>(){}[0]
     final val unicodeBidi // com.parsleyj.vektor.core.projection/ResolvedTextStyle.unicodeBidi|{}unicodeBidi[0]
         final fun <get-unicodeBidi>(): com.parsleyj.vektor.core.style/UnicodeBidi // com.parsleyj.vektor.core.projection/ResolvedTextStyle.unicodeBidi.<get-unicodeBidi>|<get-unicodeBidi>(){}[0]
     final val visible // com.parsleyj.vektor.core.projection/ResolvedTextStyle.visible|{}visible[0]
@@ -4610,11 +4636,11 @@ final class com.parsleyj.vektor.core.projection/ResolvedTextStyle { // com.parsl
     final fun component3(): kotlin/Int // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component3|component3(){}[0]
     final fun component4(): com.parsleyj.vektor.core.style/FontStyle // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component4|component4(){}[0]
     final fun component5(): com.parsleyj.vektor.core.style/TextAnchor // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component5|component5(){}[0]
-    final fun component6(): com.parsleyj.vektor.core.style/TextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component6|component6(){}[0]
+    final fun component6(): com.parsleyj.vektor.core.projection/ResolvedTextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component6|component6(){}[0]
     final fun component7(): com.parsleyj.vektor.core.style/DominantBaseline // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component7|component7(){}[0]
     final fun component8(): com.parsleyj.vektor.core.style/AlignmentBaseline // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component8|component8(){}[0]
     final fun component9(): kotlin/Float // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component9|component9(){}[0]
-    final fun copy(kotlin/String? = ..., kotlin/Float = ..., kotlin/Int = ..., com.parsleyj.vektor.core.style/FontStyle = ..., com.parsleyj.vektor.core.style/TextAnchor = ..., com.parsleyj.vektor.core.style/TextDecoration = ..., com.parsleyj.vektor.core.style/DominantBaseline = ..., com.parsleyj.vektor.core.style/AlignmentBaseline = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.style/Direction = ..., com.parsleyj.vektor.core.style/UnicodeBidi = ..., com.parsleyj.vektor.core.paint/ResolvedPaint = ..., kotlin/Boolean = ..., com.parsleyj.vektor.core.paint/ResolvedStroke? = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot> = ...): com.parsleyj.vektor.core.projection/ResolvedTextStyle // com.parsleyj.vektor.core.projection/ResolvedTextStyle.copy|copy(kotlin.String?;kotlin.Float;kotlin.Int;com.parsleyj.vektor.core.style.FontStyle;com.parsleyj.vektor.core.style.TextAnchor;com.parsleyj.vektor.core.style.TextDecoration;com.parsleyj.vektor.core.style.DominantBaseline;com.parsleyj.vektor.core.style.AlignmentBaseline;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.style.Direction;com.parsleyj.vektor.core.style.UnicodeBidi;com.parsleyj.vektor.core.paint.ResolvedPaint;kotlin.Boolean;com.parsleyj.vektor.core.paint.ResolvedStroke?;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.style.PaintOrderSlot>){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/Float = ..., kotlin/Int = ..., com.parsleyj.vektor.core.style/FontStyle = ..., com.parsleyj.vektor.core.style/TextAnchor = ..., com.parsleyj.vektor.core.projection/ResolvedTextDecoration = ..., com.parsleyj.vektor.core.style/DominantBaseline = ..., com.parsleyj.vektor.core.style/AlignmentBaseline = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.style/Direction = ..., com.parsleyj.vektor.core.style/UnicodeBidi = ..., com.parsleyj.vektor.core.paint/ResolvedPaint = ..., kotlin/Boolean = ..., com.parsleyj.vektor.core.paint/ResolvedStroke? = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot> = ...): com.parsleyj.vektor.core.projection/ResolvedTextStyle // com.parsleyj.vektor.core.projection/ResolvedTextStyle.copy|copy(kotlin.String?;kotlin.Float;kotlin.Int;com.parsleyj.vektor.core.style.FontStyle;com.parsleyj.vektor.core.style.TextAnchor;com.parsleyj.vektor.core.projection.ResolvedTextDecoration;com.parsleyj.vektor.core.style.DominantBaseline;com.parsleyj.vektor.core.style.AlignmentBaseline;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.style.Direction;com.parsleyj.vektor.core.style.UnicodeBidi;com.parsleyj.vektor.core.paint.ResolvedPaint;kotlin.Boolean;com.parsleyj.vektor.core.paint.ResolvedStroke?;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.style.PaintOrderSlot>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/ResolvedTextStyle.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/ResolvedTextStyle.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/ResolvedTextStyle.toString|toString(){}[0]
@@ -4760,6 +4786,22 @@ final class com.parsleyj.vektor.core.projection/TextLike : com.parsleyj.vektor.c
     final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/TextLike.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/TextLike.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/TextLike.toString|toString(){}[0]
+}
+
+final class com.parsleyj.vektor.core.projection/TextLinePaint { // com.parsleyj.vektor.core.projection/TextLinePaint|null[0]
+    constructor <init>(com.parsleyj.vektor.core.paint/ResolvedPaint, com.parsleyj.vektor.core.paint/ResolvedStroke?) // com.parsleyj.vektor.core.projection/TextLinePaint.<init>|<init>(com.parsleyj.vektor.core.paint.ResolvedPaint;com.parsleyj.vektor.core.paint.ResolvedStroke?){}[0]
+
+    final val fill // com.parsleyj.vektor.core.projection/TextLinePaint.fill|{}fill[0]
+        final fun <get-fill>(): com.parsleyj.vektor.core.paint/ResolvedPaint // com.parsleyj.vektor.core.projection/TextLinePaint.fill.<get-fill>|<get-fill>(){}[0]
+    final val stroke // com.parsleyj.vektor.core.projection/TextLinePaint.stroke|{}stroke[0]
+        final fun <get-stroke>(): com.parsleyj.vektor.core.paint/ResolvedStroke? // com.parsleyj.vektor.core.projection/TextLinePaint.stroke.<get-stroke>|<get-stroke>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.paint/ResolvedPaint // com.parsleyj.vektor.core.projection/TextLinePaint.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.paint/ResolvedStroke? // com.parsleyj.vektor.core.projection/TextLinePaint.component2|component2(){}[0]
+    final fun copy(com.parsleyj.vektor.core.paint/ResolvedPaint = ..., com.parsleyj.vektor.core.paint/ResolvedStroke? = ...): com.parsleyj.vektor.core.projection/TextLinePaint // com.parsleyj.vektor.core.projection/TextLinePaint.copy|copy(com.parsleyj.vektor.core.paint.ResolvedPaint;com.parsleyj.vektor.core.paint.ResolvedStroke?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/TextLinePaint.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/TextLinePaint.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/TextLinePaint.toString|toString(){}[0]
 }
 
 final class com.parsleyj.vektor.core.projection/TextPathPlacement { // com.parsleyj.vektor.core.projection/TextPathPlacement|null[0]

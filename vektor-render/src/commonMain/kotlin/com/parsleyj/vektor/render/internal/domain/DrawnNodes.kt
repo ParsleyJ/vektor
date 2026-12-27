@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.forEachNode
@@ -27,9 +28,10 @@ internal fun List<Renderable>.forEachDrawnNode(action: (Renderable) -> Unit) {
             }
 
             is TextLike -> {
-                for (paint in node.runs.flatMap { listOf(it.style.fill, it.style.stroke?.paint) }.distinct()) {
-                    paint?.forEachTileNode(action)
-                }
+                node.runs
+                    .flatMap { it.style.paints() }
+                    .distinct()
+                    .forEach { it.forEachTileNode(action) }
             }
 
             is ImageLike,
@@ -40,6 +42,10 @@ internal fun List<Renderable>.forEachDrawnNode(action: (Renderable) -> Unit) {
         }
     }
 }
+
+/** What paints a run of text and the lines along it. */
+internal fun ResolvedTextStyle.paints(): List<ResolvedPaint> =
+    listOfNotNull(fill, stroke?.paint) + textDecoration.paints.flatMap { listOfNotNull(it.fill, it.stroke?.paint) }
 
 private fun ResolvedPaint.forEachTileNode(action: (Renderable) -> Unit) {
     when (this) {

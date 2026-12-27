@@ -5,13 +5,16 @@ import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.ResolvedTextDecoration
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.TextLinePaint
 import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.writeSvg
 import kotlinx.collections.immutable.persistentListOf
@@ -46,12 +49,13 @@ private fun List<Renderable>.drawing(parent: Affine): String =
 
             is PathLike -> {
                 val tiles = listOfNotNull(node.fill, node.stroke?.paint).map { it.tileDrawing() }
-                val stroke = node.stroke?.let { it.copy(paint = it.paint.withoutTile()) }
+                val stroke = node.stroke?.let { it.withoutTile() }
                 "${node.copy(ctm = absolute, fill = node.fill.withoutTile(), stroke = stroke)} tiles $tiles\n"
             }
 
             is TextLike -> {
-                val tiles = node.runs.flatMap { listOfNotNull(it.style.fill, it.style.stroke?.paint) }.map { it.tileDrawing() }
+                val paints = node.runs.flatMap { listOf(TextLinePaint(it.style.fill, it.style.stroke)) + it.style.textDecoration.paints }
+                val tiles = paints.flatMap { listOfNotNull(it.fill, it.stroke?.paint) }.map { it.tileDrawing() }
                 val runs = node.runs.map { it.copy(style = it.style.withoutTiles()) }
                 "${node.copy(ctm = absolute, runs = runs.toPersistentList())} tiles $tiles\n"
             }
@@ -75,7 +79,20 @@ private fun ResolvedPaint.withoutTile(): ResolvedPaint =
     }
 
 private fun ResolvedTextStyle.withoutTiles(): ResolvedTextStyle =
-    copy(fill = fill.withoutTile(), stroke = stroke?.let { it.copy(paint = it.paint.withoutTile()) })
+    copy(
+        fill = fill.withoutTile(),
+        stroke = stroke?.withoutTile(),
+        textDecoration =
+            ResolvedTextDecoration(
+                underline = textDecoration.underline?.withoutTiles(),
+                overline = textDecoration.overline?.withoutTiles(),
+                lineThrough = textDecoration.lineThrough?.withoutTiles(),
+            ),
+    )
+
+private fun TextLinePaint.withoutTiles(): TextLinePaint = copy(fill = fill.withoutTile(), stroke = stroke?.withoutTile())
+
+private fun ResolvedStroke.withoutTile(): ResolvedStroke = copy(paint = paint.withoutTile())
 
 private const val RANDOM_DOCUMENTS: Int = 400
 private const val TREE_DEPTH: Int = 3

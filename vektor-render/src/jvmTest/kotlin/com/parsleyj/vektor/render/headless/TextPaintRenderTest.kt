@@ -102,6 +102,23 @@ class TextPaintRenderTest {
         assertTrue(differingPixels(text(style, "ggg"), text("$style text-decoration=\"underline\"", "ggg")) > 0)
     }
 
+    /** @covers SVG11.10.12.02 */
+    @Test
+    fun `a line has the fill and the outline of the element that declares it`() {
+        val around = "fill=\"#ff0000\" $DARK_OUTLINE text-decoration=\"underline\""
+        val part = "<tspan fill=\"#0000ff\" stroke=\"none\">gÅg</tspan>"
+
+        assertEquals(0, differingPixels(text(around, BLANKS) + text("fill=\"#0000ff\"", "gÅg"), text(around, part)))
+    }
+
+    @Test
+    fun `opacity acts on letters and lines of different colours together`() {
+        val part = "<tspan fill=\"#0000ff\">gÅg</tspan>"
+        val around = "fill=\"#ff0000\" text-decoration=\"underline line-through\""
+
+        assertEquals(0, differingPixels("<g opacity=\"0.7\">${text(around, part)}</g>", text("$around opacity=\"0.7\"", part)))
+    }
+
     @Test
     fun `a part of a text has an outline of its own`() {
         val parts = "<text $FONT x=\"20\" y=\"100\" fill=\"none\" $WIDE_OUTLINE>M<tspan stroke=\"none\">M</tspan></text>"

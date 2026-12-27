@@ -51,9 +51,11 @@ import com.parsleyj.vektor.core.style.internal.domain.StyleAccumulator
 import com.parsleyj.vektor.core.style.internal.domain.StyleProp
 import com.parsleyj.vektor.core.style.internal.domain.displayProp
 import com.parsleyj.vektor.core.style.internal.domain.fillProp
+import com.parsleyj.vektor.core.style.internal.domain.mapPainters
 import com.parsleyj.vektor.core.style.internal.domain.opacityProp
 import com.parsleyj.vektor.core.style.internal.domain.presentationProps
 import com.parsleyj.vektor.core.style.internal.domain.strokeProp
+import com.parsleyj.vektor.core.style.internal.domain.within
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -713,11 +715,9 @@ internal fun substituteContextPaint(
 ): SvgNode {
     val restyled: SvgNode =
         if (node is SvgStylable) {
-            val s = node.style
-            val newFill = resolveContextPaint(s.fill, contextFill, contextStroke)
-            val newStroke = resolveContextPaint(s.stroke, contextFill, contextStroke)
-            if (newFill != s.fill || newStroke != s.stroke) {
-                node.withStyle(s.copy(fill = newFill, stroke = newStroke))
+            val style = rewriteStyleContextPaint(node.style, contextFill, contextStroke)
+            if (style != node.style) {
+                node.withStyle(style)
             } else {
                 node
             }
@@ -762,7 +762,7 @@ private fun resolveContextPaint(
         else -> paint
     }
 
-/** Apply [resolveContextPaint] to a style's fill and stroke; identity when neither is a sentinel. */
+/** Apply [resolveContextPaint] to the fill and stroke of a style and of its text lines; identity when none is a sentinel. */
 private fun rewriteStyleContextPaint(
     style: Style,
     contextFill: Paint?,
@@ -770,8 +770,9 @@ private fun rewriteStyleContextPaint(
 ): Style {
     val newFill = resolveContextPaint(style.fill, contextFill, contextStroke)
     val newStroke = resolveContextPaint(style.stroke, contextFill, contextStroke)
-    return if (newFill != style.fill || newStroke != style.stroke) {
-        style.copy(fill = newFill, stroke = newStroke)
+    val newLines = style.textDecoration?.mapPainters { rewriteStyleContextPaint(it, contextFill, contextStroke) }
+    return if (newFill != style.fill || newStroke != style.stroke || newLines != style.textDecoration) {
+        style.copy(fill = newFill, stroke = newStroke, textDecoration = newLines)
     } else {
         style
     }
@@ -819,7 +820,8 @@ private fun substituteRunContextPaint(
  * - `clip-path` (non-inherited): the target's own wins; the use's
  *   applies only when the target has none (with shape-only content
  *   the use's content bounds equal the shape's, so resolving the
- *   region against the clone is equivalent).
+ *   region against the clone is equivalent);
+ * - `text-decoration`: the lines of both, each with the paints of its own element.
  * - context paints: a target `context-fill`/`context-stroke`
  *   defers to the USE's corresponding paint (which may itself be unset —
  *   the clone then inherits the use element's computed value through its
@@ -852,7 +854,12 @@ internal fun Style.foldUseLayer(use: Style): Style {
         } else {
             (display ?: use.display)
         }
-    return acc.toStyle()
+    val style = acc.toStyle()
+    if (style.textDecoration == null) {
+        return style
+    }
+    val around = use.textDecoration?.within(around = null, use)
+    return style.copy(textDecoration = textDecoration?.within(around, style) ?: around)
 }
 
 /**

@@ -26,6 +26,7 @@ import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.testsupport.IssueRecorder
 import com.parsleyj.vektor.testsupport.allNodes
 import com.parsleyj.vektor.testsupport.svgDocOf
@@ -326,6 +327,15 @@ private val KINDS =
             ReferenceKind(
                 define = PATTERN.define,
                 refer = { Build.text(runs = persistentListOf(SvgTextRun.Text("a")), style = Style(fill = Paint.Ref(it))) },
+            ),
+        "pattern of a line from a group around a text" to
+            ReferenceKind(
+                define = PATTERN.define,
+                refer = {
+                    val text = Build.text(runs = persistentListOf(SvgTextRun.Text("a")), style = Style(fill = Paint.None))
+                    val underline = TextDecoration(underline = true, overline = false, lineThrough = false)
+                    Build.g(persistentListOf(text), style = Style(fill = Paint.Ref(it), textDecoration = underline))
+                },
             ),
         "pattern around a part of a text" to
             ReferenceKind(

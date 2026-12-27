@@ -1414,7 +1414,7 @@
 "text/tspan/text-shaping-across-multiple-tspan-1.svg" = "skip"  # 98.21
 "text/tspan/text-shaping-across-multiple-tspan-2.svg" = "skip"  # 94.80
 "text/tspan/tspan-bbox-1.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.60
-"text/tspan/tspan-bbox-2.svg" = "skip"  # 93.38 — the preserved spaces at its start are dropped
+"text/tspan/tspan-bbox-2.svg" = "skip"  # 93.03 — the preserved spaces at its start are dropped; the line is black, as in Chrome
 
 # Per-glyph coordinate lists position every character; VeKTor keeps
 # the first value only and draws one run.
@@ -1422,13 +1422,13 @@
 
 # --- text/text-decoration (TXT-1 #188) ---
 # Probe sweep 2026-06-24 (issue #84). text-decoration underline/overline/
-# line-through painted per run with the run's fill and stroke. Tier-2 text fixtures →
+# line-through painted per run with the paints of the element that declares them. Tier-2 text fixtures →
 # rich text_heavy form; jvm = margin-policy floor (live ≥99 → live−1;
 # [85,99) → live−2), android/ios/web carry the standard cross-surface
 # leeway (88/85/80, dropping proportionally below jvm 90), desktop = jvm.
 #
 # Graduated (combine / inheritance / single-value coordinate cases):
-"text/text-decoration/outside-the-text-element.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.39
+"text/text-decoration/outside-the-text-element.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.75 — green line from the <g>, see "Outlined decorations"
 "text/text-decoration/style-resolving-4.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.58 — no stroke (decoration font-size only), renders cleanly
 "text/text-decoration/with-textLength-on-a-single-character.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.60
 "text/text-decoration/all-types-inline-comma-separated.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.38
@@ -1447,13 +1447,13 @@
 "text/text-decoration/underline-with-y-list.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.45 — multi-y list, first value drives the run
 "text/text-decoration/underline-with-rotate-list-3.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.36 — single rotate=15 applies to whole run, no per-glyph walk needed
 #
-# Outlined decorations. A line has the paint of its own run, not of the element that
-# declares it, which only the last one shows:
-"text/text-decoration/style-resolving-1.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.74
-"text/text-decoration/style-resolving-2.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.74
+# Outlined decorations. The reference gives a line that is declared outside the <text> the
+# paints of the <text>; ours has those of the element that declares it, as in Chrome:
+"text/text-decoration/style-resolving-1.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.87
+"text/text-decoration/style-resolving-2.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.87
 "text/text-decoration/style-resolving-3.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.84
-"text/text-decoration/tspan-decoration.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.28
-"text/text-decoration/indirect-with-multiple-colors.svg" = "skip"  # 97.43 — each line should have the paint of the element that declares it
+"text/text-decoration/tspan-decoration.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.74
+"text/text-decoration/indirect-with-multiple-colors.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.24 — the line of the <g> is black, not blue
 #
 # Gradient fill and stroke on top of the per-glyph list:
 "text/text-decoration/underline-with-rotate-list-4.svg" = "skip"  # 93.40 — gradient fill + stroke + rotate list
@@ -3016,7 +3016,7 @@
 "text/textPath/with-baseline-shift.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.61
 "text/textPath/with-filter.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.58
 "text/textPath/nested.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.55 — nested textPath (spec: only direct text child); renders correctly in VeKTor
-"text/textPath/complex.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.02
+"text/textPath/complex.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.03 — the red line of the element around the text
 "text/textPath/mixed-children-2.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.79
 "text/textPath/with-baseline-shift-and-rotate.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.58
 "text/textPath/tspan-with-relative-position.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.12
