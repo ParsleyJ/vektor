@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgFilter
@@ -61,6 +62,24 @@ class LargePictureTest {
                 val decoded = DefaultImageDecoder.decode(whole.copyOf(whole.size * 6 / 10)).let(::assertNotNull)
                 val pixels = assertIs<BitmapKey>(decoded.key).bitmap.toPixelMap()
                 assertTrue(pixels[pixels.width / 2, pixels.height / 4].red > 0.9f, format)
+            }
+        }
+
+    @Test
+    fun `a picture that is cut off or damaged gives a warning in every size and format`() =
+        runTest {
+            for (format in listOf("jpg", "png", "gif")) {
+                for (size in listOf(IntSize(200, 100), IntSize(5000, 4000))) {
+                    val whole = encoded(noise(size), format)
+                    val damaged = whole.copyOf().also { bytes -> bytes.fill(0x55, bytes.size / 2, bytes.size / 2 + 16) }
+                    val name = "$format $size"
+
+                    assertEquals(0, partialWarnings(whole), name)
+                    assertEquals(1, partialWarnings(whole.copyOf(whole.size * 6 / 10)), "$name cut off")
+                    if (format == "png") {
+                        assertEquals(1, partialWarnings(damaged), "$name damaged")
+                    }
+                }
             }
         }
 
@@ -173,6 +192,24 @@ private fun filled(
     graphics.fillRect(0, 0, width, height)
     graphics.dispose()
     return image
+}
+
+/** Stripes of many colours, so that every part of the encoded file matters. */
+private fun noise(size: IntSize): BufferedImage {
+    val image = filled(size.width, size.height, AwtColor.RED)
+    for (x in 0 until size.width) {
+        for (y in 0 until size.height) {
+            image.setRGB(x, y, x * y * 31)
+        }
+    }
+    return image
+}
+
+/** How many warnings about a file that is cut off or damaged [bytes] give. */
+private suspend fun partialWarnings(bytes: ByteArray): Int {
+    val issues = mutableListOf<SvgIssue>()
+    assertNotNull(warningImageDecoder { issues += it }.decode(bytes))
+    return issues.count { "cut off or damaged" in it.message }
 }
 
 private fun encoded(

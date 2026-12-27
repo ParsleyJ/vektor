@@ -27,6 +27,7 @@ internal const val MAX_DECLARED_PIXELS: Long = (Int.MAX_VALUE / BYTES_PER_PIXEL)
 internal class BitmapKey(
     internal val bitmap: ImageBitmap,
     internal val reducedFrom: IntSize? = null,
+    internal val isPartial: Boolean = false,
 ) : ImageRef.CustomKey {
     internal val sampling: PictureSampling = PictureSampling(bitmap)
 }
@@ -34,10 +35,14 @@ internal class BitmapKey(
 /** Platform codec hook for [DefaultImageDecoder]; `null` = undecodable. */
 internal expect fun decodeImageBytes(bytes: ByteArray): DecodedImage?
 
-/** Keep the source dimensions for layout even when the platform decoded fewer pixels. */
+/**
+ * Keep the source dimensions for layout even when the platform decoded fewer pixels.
+ * [isPartial] when the file is cut off or damaged and [bitmap] holds only a part of it.
+ */
 internal fun decodedRaster(
     bitmap: ImageBitmap,
     intrinsic: IntSize,
+    isPartial: Boolean = false,
 ): DecodedImage {
     val reduced =
         if (intrinsic.width.toLong() * intrinsic.height > MAX_PICTURE_PIXELS) {
@@ -45,7 +50,7 @@ internal fun decodedRaster(
         } else {
             null
         }
-    return DecodedImage(intrinsic.width, intrinsic.height, BitmapKey(bitmap, reduced))
+    return DecodedImage(intrinsic.width, intrinsic.height, BitmapKey(bitmap, reduced, isPartial))
 }
 
 /** Fit a raster to the area limit, rounding down to keep both dimensions within the budget. */

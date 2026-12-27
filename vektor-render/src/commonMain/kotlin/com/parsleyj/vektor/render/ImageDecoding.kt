@@ -15,7 +15,9 @@ import com.parsleyj.vektor.render.internal.outbound.decodeImageBytes
  * Android. The EXIF orientation of a JPEG is applied on every platform.
  * Pictures above 16,777,216 pixels use a smaller bitmap and keep their
  * intrinsic size. `rasterize`, `prepareSvg` and `Vektor` give a warning for each;
- * a caller that passes this decoder to `loadAssets` gets none.
+ * a caller that passes this decoder to `loadAssets` gets none. The same holds for a
+ * file that is cut off or damaged, of which the readable part is drawn; Android gives
+ * no warning for it, because the platform does not tell.
  * Undecodable payloads yield `null` per the [ImageDecoder]
  * contract — never an exception.
  */
@@ -23,16 +25,33 @@ public object DefaultImageDecoder : ImageDecoder {
     override suspend fun decode(bytes: ByteArray): DecodedImage? = decodeImageBytes(bytes)
 }
 
-/** [DefaultImageDecoder] that also gives [onIssue] a warning for each picture it makes smaller. */
+/** [DefaultImageDecoder] that also gives [onIssue] a warning for each picture it makes smaller or can read only in part. */
 @InternalVektorApi
 public fun warningImageDecoder(onIssue: (SvgIssue) -> Unit): ImageDecoder =
     object : ImageDecoder {
         override suspend fun decode(bytes: ByteArray): DecodedImage? {
             val picture = decodeImageBytes(bytes)
+            warnIfPartial(picture, onIssue)
             warnIfReduced(picture?.key as? BitmapKey, onIssue)
             return picture
         }
     }
+
+private fun warnIfPartial(
+    picture: DecodedImage?,
+    onIssue: (SvgIssue) -> Unit,
+) {
+    if ((picture?.key as? BitmapKey)?.isPartial != true) {
+        return
+    }
+    onIssue(
+        SvgIssue(
+            Severity.Warning,
+            "an embedded picture of ${picture.width} × ${picture.height} pixels is cut off or damaged; only the part that can be read is drawn",
+            source = null,
+        ),
+    )
+}
 
 private fun warnIfReduced(
     key: BitmapKey?,
