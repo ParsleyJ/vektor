@@ -432,4 +432,15 @@ class SvgWriterTest {
             assertTrue("stroke=\"rgba(255, 0, 0, 0.5)\"" in written.first(), written.first())
             assertTrue("stroke=\"#ff0000\" stroke-opacity=\"0.5\"" in written.last(), written.last())
         }
+
+    @Test
+    fun `a marker that inherits a context paint also keeps the alpha in the colour`() =
+        runTest {
+            val marker = """<g fill="context-stroke"><marker id="m"><path d="M0 0L1 1Z"/></marker></g>"""
+            val shape = """<path d="M0 0H9" stroke="rgba(255,0,0,0.5)" marker-end="url(#m)"/>"""
+
+            val trip = roundTrip("<svg>$marker$shape</svg>")
+
+            assertTrue("stroke=\"rgba(255, 0, 0, 0.5)\"" in trip.written, trip.written)
+        }
 }

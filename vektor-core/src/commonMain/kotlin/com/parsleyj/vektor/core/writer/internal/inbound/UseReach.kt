@@ -28,8 +28,8 @@ import com.parsleyj.vektor.core.style.Style
  * @property donors the styles of the elements whose colour can meet another opacity than their own: every
  *   `<use>`, and every element around a `<use>`, a target or a context paint. A target inherits from no
  *   other element, wherever it is drawn. A context paint takes the colour of the `<use>`, or the inherited
- *   one when the `<use>` has none. In a marker it takes the colour of the marked shape, so with such a
- *   marker every graphic is a donor. Empty in a document with neither.
+ *   one when the `<use>` has none. In a marker, which can also inherit it, it takes the colour of the
+ *   marked shape, so with markers and a context paint every graphic is a donor. Empty in a document with neither.
  */
 internal data class UseReach(
     val targets: Set<NodeId>,
@@ -49,7 +49,7 @@ private class UseScan {
     private val uses: MutableList<SvgUse> = mutableListOf()
     private val graphics: MutableList<NodeId> = mutableListOf()
     private val aroundContextPaints: MutableList<NodeId?> = mutableListOf()
-    private var markerTakesColour: Boolean = false
+    private var hasMarkerElement: Boolean = false
 
     internal fun visit(
         node: SvgNode,
@@ -70,9 +70,8 @@ private class UseScan {
             }
 
             is SvgMarker -> {
-                val contextPaintsBefore = aroundContextPaints.size
                 visitContainer(node, parent)
-                markerTakesColour = markerTakesColour || aroundContextPaints.size > contextPaintsBefore
+                hasMarkerElement = true
             }
 
             is SvgContainer -> {
@@ -129,7 +128,7 @@ private class UseScan {
         }
 
     private fun startsOfMarkers(): List<NodeId?> =
-        if (markerTakesColour && styles.values.any(::hasMarker)) {
+        if (hasMarkerElement && aroundContextPaints.isNotEmpty() && styles.values.any(::hasMarker)) {
             graphics + aroundContextPaints
         } else {
             emptyList()

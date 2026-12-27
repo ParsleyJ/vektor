@@ -336,5 +336,6 @@ with it. Before, the property was dropped, so the element was drawn without its 
 
 **`<marker>`** is written with every attribute and its content, and `marker-start`,
 `marker-mid` and `marker-end` with it. A context paint in a marker takes the colour of the
-marked shape but not its opacity. So when a marker holds one, the graphics and the elements
-around them keep the alpha in their colours, as the elements around a `<use>` do.
+marked shape but not its opacity, and a marker can inherit one from the elements around it. So
+in a document with markers and a context paint, the graphics and the elements around them keep
+the alpha in their colours, as the elements around a `<use>` do.
