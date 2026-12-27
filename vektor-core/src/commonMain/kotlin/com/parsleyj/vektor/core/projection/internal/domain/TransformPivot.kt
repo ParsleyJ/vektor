@@ -3,10 +3,20 @@ package com.parsleyj.vektor.core.projection.internal.domain
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.model.SvgDesc
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgGradient
+import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.internal.domain.withStyle
 import com.parsleyj.vektor.core.model.internal.domain.withTransform
 import com.parsleyj.vektor.core.style.OriginComponent
@@ -25,8 +35,8 @@ import com.parsleyj.vektor.core.style.internal.domain.resolved
  *
  * Percentages of the pivot measure [viewport], the size of the viewport that
  * the element stands in ([ProjectionScope.viewport]). The reference box starts
- * at the point 0,0 of the coordinates around the element, not at the start of
- * the `viewBox`. `em` and `ex` measure the font size of [style], so [style] is
+ * at [corner]: the point 0,0 of the coordinates around the element, not the start of
+ * the `viewBox`, except for the outermost `<svg>` ([ctmOf]). `em` and `ex` measure the font size of [style], so [style] is
  * the one after the cascade.
  *
  * Without an origin (the initial value), and when a percentage has no
@@ -50,11 +60,12 @@ internal fun pivotedCtm(
     style: Style,
     nodeTransform: Affine,
     viewport: Size?,
+    corner: Point = Point(0f, 0f),
 ): Affine {
     val origin: TransformOrigin = style.transformOrigin ?: return nodeTransform
     val fontSize = style.resolved().fontSize
-    val ox = resolveAxis(origin.x, viewport?.width, fontSize) ?: return nodeTransform
-    val oy = resolveAxis(origin.y, viewport?.height, fontSize) ?: return nodeTransform
+    val ox = corner.x + (resolveAxis(origin.x, viewport?.width, fontSize) ?: return nodeTransform)
+    val oy = corner.y + (resolveAxis(origin.y, viewport?.height, fontSize) ?: return nodeTransform)
     val m = nodeTransform
     // Direct construction of T(ox,oy) * m * T(-ox,-oy).
     // e and f use a numerically stable ordering to avoid catastrophic
@@ -69,15 +80,28 @@ internal fun pivotedCtm(
     )
 }
 
-/** The transform that the renderable of [node] carries, with its `transform-origin`, inside [viewport]. */
+/**
+ * The transform that the renderable of [node] carries, with its `transform-origin`, inside [viewport].
+ *
+ * The outermost `<svg>` is a box of the page, whose origin starts at its corner: where the `viewBox` starts.
+ */
 internal fun ctmOf(
     node: SvgNode,
     viewport: Size?,
 ): Affine =
-    if (node is SvgStylable) {
-        pivotedCtm(node.style, node.transform, viewport)
-    } else {
-        node.transform
+    when (node) {
+        is SvgSvg -> {
+            val corner = node.viewBox?.let { box -> Point(box.x, box.y) } ?: Point(0f, 0f)
+            pivotedCtm(node.style, node.transform, viewport, corner)
+        }
+
+        is SvgStylable -> {
+            pivotedCtm(node.style, node.transform, viewport)
+        }
+
+        is SvgPattern, is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView, is SvgTitle, is SvgDesc, is SvgMetadata -> {
+            node.transform
+        }
     }
 
 /** This style without a `transform-origin`, for an element whose transform already includes it. */
@@ -99,7 +123,7 @@ internal fun SvgNode.withFoldedOrigin(
 ): SvgNode =
     if (this is SvgStylable && style.transformOrigin != null) {
         val sized = style.copy(fontSize = style.fontSize ?: inheritedFontSize)
-        withStyle(style.withoutTransformOrigin()).withTransform(pivotedCtm(sized, transform, viewport))
+        withStyle(style.withoutTransformOrigin()).withTransform(ctmOf(withStyle(sized), viewport))
     } else {
         this
     }

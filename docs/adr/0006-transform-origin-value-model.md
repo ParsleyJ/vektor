@@ -166,6 +166,10 @@ point: with `viewBox="100 0 200 200"`, `center` is the point 100,100. So a lengt
 is the coordinate itself and needs no viewport. Only a percentage in a document
 without any of these sizes still leaves the transform as it is.
 
+The outermost `<svg>` is the exception. It is a box of the page, so its own origin
+starts at the corner of that box, where its `viewBox` starts: with the same `viewBox`,
+its `center` is the point 200,100.
+
 **Copies and definitions.** What a `<use>` copies stands in the viewport of the
 copy. The content of a `<mask>`, `<clipPath>`, `<marker>` or `<pattern>`, a path that
 text follows and what an `<feImage>` draws stand in the viewport around the

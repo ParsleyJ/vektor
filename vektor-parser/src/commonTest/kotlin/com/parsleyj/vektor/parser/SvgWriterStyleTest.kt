@@ -266,7 +266,7 @@ class SvgWriterStyleTest {
                     </svg>""",
                 )
             for (element in listOf(
-                """viewBox="10 0 100 80" transform="matrix(0 1 -1 0 30 10)">""",
+                """viewBox="10 0 100 80" transform="matrix(0 1 -1 0 40 0)">""",
                 """<rect x="0" y="0" width="1" height="1" transform="matrix(0 1 -1 0 30 10)"/>""",
                 """<g transform="matrix(2 0 0 2 -100 -20)"/>""",
                 """<text transform="matrix(2 0 0 2 -96 -40)">""",
