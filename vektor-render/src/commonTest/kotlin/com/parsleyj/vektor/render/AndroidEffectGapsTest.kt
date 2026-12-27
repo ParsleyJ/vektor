@@ -53,6 +53,16 @@ class AndroidEffectGapsTest {
         assertFalse(finalNodeReadsSourceAlpha(graphOf(RenderEffectSpec.Blur(4f))))
     }
 
+    @Test
+    fun `a filter with very many nodes that are switched off does not run out of stack`() {
+        val off = RenderEffectSpec.Blur(0f)
+        val first = FilterNodeSpec(off, persistentListOf(FilterInputSpec.SourceAlpha))
+        val nodes = List(100_000) { FilterNodeSpec(off, persistentListOf(FilterInputSpec.Node(it))) }
+        val last = FilterNodeSpec(RenderEffectSpec.Blur(4f), persistentListOf(FilterInputSpec.Node(nodes.size)))
+
+        assertTrue(finalNodeReadsSourceAlpha(FilterGraphSpec((listOf(first) + nodes + last).toPersistentList())))
+    }
+
     // -------------------------------------------------------------------------
     // T1 — Single-node graphs Android renders FAITHFULLY report nothing.
     // -------------------------------------------------------------------------
