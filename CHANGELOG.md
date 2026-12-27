@@ -146,6 +146,8 @@ any artifact publishing happen separately.
 - A `filter` list with text between its functions or without a closing parenthesis, and a
   `drop-shadow()` with a fourth length, a second color or a color that cannot be read, now make
   the whole declaration invalid with a warning. Before, the rest of the value was used.
+- A negative amount or blur in a CSS filter function, such as `contrast(-1)`, makes the whole
+  declaration invalid with a warning, as CSS asks for. Before, it counted as 0, or turned colors around.
 - The names of CSS filter functions are read in any case, such as `Blur(4px)`.
 - `x`, `y`, `width` and `height` of `feBlend`, and of an `feMerge` without content, are no
   longer lost.

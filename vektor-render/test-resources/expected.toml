@@ -2774,9 +2774,8 @@
 # color-adjust-functions-default-value: live 100.00. All functions at default values (identity). ≥99 MARGIN 1 → floor 99.
 "filters/filter-functions/color-adjust-functions-default-value.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
 
-# color-adjust-functions-negative: live 89.93. Negative arguments (clamped). [85,95) MARGIN 2 → floor 87.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation).
-"filters/filter-functions/color-adjust-functions-negative.svg" = { score = 87, text_heavy = true, per_target = { jvm = 87, android = 85, ios = 82, web = 78, desktop = 87 } }
+# color-adjust-functions-negative: live 100.00. Negative amounts make the property invalid. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-negative.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
 
 # ---------------------------------------------------------------------------
 # drop-shadow-function* (single feDropShadow — parity is high)
