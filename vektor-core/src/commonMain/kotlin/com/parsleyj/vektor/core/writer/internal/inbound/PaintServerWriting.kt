@@ -80,7 +80,8 @@ internal fun patternElement(
             attr(XLINK_HREF_ATTRIBUTE, p.href?.let { "$FRAGMENT_PREFIX$it" })
         },
         null,
-        children(p.tile, scope),
+        // Without children the pattern would take the tile of its href, so an empty group stands for one that isn't written.
+        children(p.tile, scope).ifEmpty { p.tile.take(1).map { XmlNode.Element("g", emptyList(), emptyList()) } },
     )
 
 internal fun solidColorElement(

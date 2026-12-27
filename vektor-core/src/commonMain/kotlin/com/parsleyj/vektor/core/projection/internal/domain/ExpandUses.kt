@@ -224,11 +224,15 @@ internal class InliningExpandUses : ExpandUses {
                 // includes the pattern's own id, so a tile <use> that
                 // references the pattern itself (direct cycle) is caught and
                 // dropped. Returns the same pattern reference when nothing in the
-                // tile changed (structural-sharing contract).
+                // tile changed (structural-sharing contract). An empty group
+                // stands for a tile that lost all: without children the
+                // pattern would take the tile that its href names.
                 val expandedTile =
                     expandChildren(node.tile, expansion, place.inside(node))
                         ?: return node
-                node.copy(tile = expandedTile)
+                node.copy(
+                    tile = expandedTile.ifEmpty { persistentListOf(SvgG(node.tile.first().nodeId, children = persistentListOf())) },
+                )
             }
         }
 

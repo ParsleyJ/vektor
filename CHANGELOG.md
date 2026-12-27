@@ -246,6 +246,8 @@ any artifact publishing happen separately.
 - `writeSvg` now writes the text layout properties (such as `letter-spacing`, `text-decoration` and
   `writing-mode`), `paint-order`, `vector-effect`, `mask-type`, `mix-blend-mode`, `isolation` and
   `viewport-fill`, which it left out with a warning.
+- A `<pattern>` with an `href` that contains only a `<use>` of a missing element paints nothing. Before, it
+  painted the tile of the pattern that its `href` names.
 - `writeSvg` writes `<pattern>`. Before, it left the element out with a warning, and what it painted
   was gone from the written file.
 - `writeSvg` writes `<filter>` with all its primitives, and the `filter` property with a reference or
@@ -334,7 +336,7 @@ any artifact publishing happen separately.
   every element, `<title>` and `<style>` included. Before, `.a + .b rect` and `a + b + c`
   matched nothing, and a shape after a `<title>` counted as the first child.
 - A comma or `]` in the quotes of an attribute selector no longer breaks the selector.
-- CSS escapes now work in selectors such as `#a\:b` and `[data-x="a\"b"]`.
+- CSS escapes now work in selectors such as `#a\:b`, `[data\-x]` and `[data-x="a\"b"]`.
 - `<style>` rules, `<switch>`, `systemLanguage` and the other conditional attributes work in
   the content of a `<pattern>`, and `data-*` attributes there are kept.
 - An inline `transform` is no longer reported as an unknown property, and a value that cannot

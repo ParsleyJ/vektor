@@ -383,7 +383,7 @@ private class SelectorScanner(
         }
         val eqIdx = body.indexOf('=')
         return if (eqIdx < 0) {
-            AttributeSelector(attr = body.trim(), op = AttrOp.Exists, value = null)
+            AttributeSelector(attr = decodeCssEscapes(body).trim(), op = AttrOp.Exists, value = null)
         } else {
             // [attr=value], or [attr~=value] etc. when '=' follows an operator char.
             val op = OPERATOR_CHARS[body.getOrNull(eqIdx - 1)] ?: AttrOp.Equals
@@ -393,7 +393,7 @@ private class SelectorScanner(
                 } else {
                     eqIdx - 1
                 }
-            val attr = body.substring(0, nameEnd).trim()
+            val attr = decodeCssEscapes(body.substring(0, nameEnd)).trim()
             val value = readAttributeValue(body.substring(eqIdx + 1).trimStart()) ?: return null
             if (attr.isEmpty()) {
                 null

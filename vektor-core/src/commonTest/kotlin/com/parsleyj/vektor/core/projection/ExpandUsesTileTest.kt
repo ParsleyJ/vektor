@@ -142,13 +142,9 @@ class ExpandUsesTileTest {
         // Act
         val (out, issues) = expandCollecting(doc)
 
-        // Assert: tile must be empty after dropping the unresolved use; Warning emitted.
+        // Assert: nothing is left of the unresolved use; Warning emitted.
         val outPat = patternFromDoc(out)
-        // FAILS at current code: tile still contains the SvgUse (untouched pass-through).
-        assertTrue(
-            outPat.tile.isEmpty(),
-            "unresolved tile <use> must be dropped; tile still has ${outPat.tile.size} child(ren)",
-        )
+        assertLeftEmpty(outPat)
         assertTrue(
             issues.any { it.severity == Severity.Warning },
             "unresolved tile <use> must emit a Warning; got $issues",
@@ -191,10 +187,7 @@ class ExpandUsesTileTest {
         val outG = assertIs<SvgG>(out.root.children.single())
         val outPat = outG.children.filterIsInstance<SvgPattern>().single()
         // FAILS at current code: tile use is never visited, passes through.
-        assertTrue(
-            outPat.tile.isEmpty(),
-            "cycle tile use must be dropped; tile still has ${outPat.tile.size} child(ren)",
-        )
+        assertLeftEmpty(outPat)
         assertTrue(
             issues.any { it.severity == Severity.Error || it.severity == Severity.Warning },
             "cycle must emit an issue; got $issues",
@@ -331,4 +324,9 @@ class ExpandUsesTileTest {
         doc.root.children
             .filterIsInstance<SvgPattern>()
             .single()
+
+    /** An empty group is left of the tile, so that the pattern doesn't take the one that its href names. */
+    private fun assertLeftEmpty(pattern: SvgPattern) {
+        assertEquals(0, assertIs<SvgG>(pattern.tile.single()).children.size)
+    }
 }
