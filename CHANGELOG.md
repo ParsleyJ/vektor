@@ -84,6 +84,8 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- **`stop-color="inherit"` and `stop-opacity="inherit"` take the gradient's value** — a `<stop>` that inherits
+  was black and opaque, whatever `stop-color` and `stop-opacity` stood on its gradient.
 - SVG issue messages and strict parse errors now cut long values from the file at 60
   characters and leave out the encoded data of a data URI, such as the bytes of an image.
   Text in a data URI can still show in pieces of up to 60 characters when its scheme is

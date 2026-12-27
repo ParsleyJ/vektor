@@ -19,6 +19,7 @@ import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_LANGUAGE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.INHERIT_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.STYLE_ELEMENT
@@ -471,6 +472,15 @@ internal class ParseContext(
         name: String,
         declarations: List<StyleDeclaration>,
     ): Float? = readProperty(readAttr(name, ::parseSvgOpacity), name, declarations, StyleDeclaration::readOpacity)
+
+    /** Whether the property [name], for which the readers above found no value, is set to `inherit`. */
+    internal fun inherits(
+        name: String,
+        declarations: List<StyleDeclaration>,
+    ): Boolean {
+        val keyword = declarations.lastOrNull { it.property == name && clearsProperty(it.value) }?.value ?: pull.attribute(name)
+        return keyword?.trim() == INHERIT_KEYWORD
+    }
 
     /**
      * Read a presentation attribute by [name], apply [parse], and warn on failure.

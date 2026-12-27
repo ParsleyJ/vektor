@@ -21,6 +21,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPatternU
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgSpreadMethod
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
 import com.parsleyj.vektor.parser.internal.inbound.svg.finishTile
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
@@ -34,6 +35,7 @@ private const val SOLID_OPACITY_PROPERTY = "solid-opacity"
 
 /** The initial `stop-color`, `solid-color` and `flood-color`. */
 internal val OPAQUE_BLACK: Color.Resolved = Color.Resolved(0f, 0f, 0f, 1f)
+private val INITIAL_STOP = SvgStop(offset = 0f, stopColor = OPAQUE_BLACK)
 
 // Paint-server handlers (split from ElementHandlers.kt): the definitional
 // elements resolved through `url(#id)` — `<linearGradient>`, `<radialGradient>`
@@ -49,7 +51,7 @@ internal fun parseLinearGradient(ctx: ParseContext): SvgLinearGradient {
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseGradientStops(ctx, "linearGradient")
+            parseGradientStops(ctx, "linearGradient", common.inheritedStop)
         }
     val node =
         Build.linearGradient(
@@ -83,7 +85,7 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseGradientStops(ctx, "radialGradient")
+            parseGradientStops(ctx, "radialGradient", common.inheritedStop)
         }
     val node =
         Build.radialGradient(
@@ -158,6 +160,8 @@ private class GradientCommonAttrs(
     val spread: SpreadMethod?,
     val href: String?,
     val color: Color?,
+    /** Its colour and opacity are the gradient's own, which a stop takes by `inherit`. */
+    val inheritedStop: SvgStop,
     val conditional: ConditionalProcessing?,
 )
 
@@ -170,8 +174,9 @@ private class GradientCommonAttrs(
  * happen here while the START is current. The gradient handler commits the
  * captured value via [ParseContext.recordConditionalFor] once the node is built.
  */
-private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs =
-    GradientCommonAttrs(
+private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs {
+    val declarations = ctx.readDeclarations()
+    return GradientCommonAttrs(
         id = ctx.readIdAttr(),
         units = ctx.readAttr("gradientUnits", ::parseSvgGradientUnits),
         transform = ctx.readAttr("gradientTransform", ::parseSvgTransform),
@@ -179,9 +184,16 @@ private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs =
         href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX),
         // Feeds stop-color="currentColor" resolution at the
         // definition site (the cascade rewrites the sentinel).
-        color = ctx.readColor(COLOR_PROPERTY, ctx.readDeclarations()),
+        color = ctx.readColor(COLOR_PROPERTY, declarations),
+        inheritedStop =
+            SvgStop(
+                offset = 0f,
+                stopColor = readColorOrOwn(ctx, STOP_COLOR_PROPERTY, declarations) ?: OPAQUE_BLACK,
+                stopOpacity = ctx.readOpacity(STOP_OPACITY_PROPERTY, declarations) ?: 1f,
+            ),
         conditional = ctx.readConditionalAttrs(),
     )
+}
 
 /**
  * Read `<stop>` children until the gradient's end tag. Offsets are
@@ -191,6 +203,7 @@ private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs =
 private fun parseGradientStops(
     ctx: ParseContext,
     parentName: String,
+    inherited: SvgStop,
 ): List<SvgStop> {
     val stops = mutableListOf<SvgStop>()
     while (ctx.pull.next() != XmlEvent.EOF) {
@@ -198,7 +211,7 @@ private fun parseGradientStops(
             XmlEvent.START -> {
                 ctx.readElement {
                     if (ctx.pull.name == STOP_ELEMENT) {
-                        stops += parseStop(ctx, floor = stops.lastOrNull()?.offset ?: 0f)
+                        stops += parseStop(ctx, floor = stops.lastOrNull()?.offset ?: 0f, inherited)
                     } else {
                         ctx.recordIssue(
                             Severity.Info,
@@ -237,7 +250,8 @@ private fun parseGradientStops(
  * One `<stop>`: offset (number or %), plus stop-color and stop-opacity. The
  * offset is clamped to `0..1` then raised to [floor], keeping a gradient's stop
  * offsets non-decreasing. A `currentColor` is the stop's own `color` when it has
- * one, else that of the gradient.
+ * one, else that of the gradient. Neither property is inherited, so only a stop
+ * that says `inherit` takes it from [inherited].
  *
  * Gotcha: unknown properties in the `style=""` of a `<stop>`, or in a rule for
  * it, are silently ignored, while a [StyleAttributeReader] warns about them.
@@ -245,15 +259,33 @@ private fun parseGradientStops(
 private fun parseStop(
     ctx: ParseContext,
     floor: Float,
+    inherited: SvgStop,
 ): SvgStop {
     val offset = ctx.readAttr("offset", ::parseSvgOpacity) ?: 0f
     val declarations = ctx.readDeclarations()
     return SvgStop(
         offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
-        stopColor = readColorOrOwn(ctx, STOP_COLOR_PROPERTY, declarations) ?: OPAQUE_BLACK,
-        stopOpacity = ctx.readOpacity(STOP_OPACITY_PROPERTY, declarations) ?: 1f,
+        stopColor =
+            readColorOrOwn(ctx, STOP_COLOR_PROPERTY, declarations)
+                ?: unsetStop(ctx, STOP_COLOR_PROPERTY, declarations, inherited).stopColor,
+        stopOpacity =
+            ctx.readOpacity(STOP_OPACITY_PROPERTY, declarations)
+                ?: unsetStop(ctx, STOP_OPACITY_PROPERTY, declarations, inherited).stopOpacity,
     )
 }
+
+/** The stop that gives [name] its value when a stop has none of its own. */
+private fun unsetStop(
+    ctx: ParseContext,
+    name: String,
+    declarations: List<StyleDeclaration>,
+    inherited: SvgStop,
+): SvgStop =
+    if (ctx.inherits(name, declarations)) {
+        inherited
+    } else {
+        INITIAL_STOP
+    }
 
 /**
  * Parse `<solidColor>`. Definitional paint server

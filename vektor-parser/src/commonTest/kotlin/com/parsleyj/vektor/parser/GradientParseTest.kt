@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgGradient
 import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStop
@@ -415,6 +416,35 @@ class GradientParseTest {
         }
 
     @Test
+    fun `a stop that inherits takes the value of its gradient`() =
+        runTest {
+            val gradients =
+                listOf(
+                    """<linearGradient stop-color="red" stop-opacity="0.5"><stop stop-color="inherit" stop-opacity="inherit"/></linearGradient>""",
+                    """<radialGradient style="stop-color: red; stop-opacity: 0.5"><stop style="stop-color: inherit; stop-opacity: inherit"/></radialGradient>""",
+                    """<style>.g { stop-color: red; stop-opacity: 0.5 } stop { stop-color: inherit; stop-opacity: inherit }</style>
+                    <linearGradient class="g"><stop stop-color="blue"/></linearGradient>""",
+                    """<linearGradient color="blue" stop-color="currentColor" stop-opacity="0.5" style="color: red">
+                    <stop color="blue" stop-color="inherit" stop-opacity="inherit"/></linearGradient>""",
+                )
+            for (gradient in gradients) {
+                val result = VektorParser.parse("<svg>$gradient</svg>")
+                val stop = singleStop(result)
+                assertEquals(SvgStop(0f, Color.Resolved(1f, 0f, 0f, 1f), 0.5f), stop, gradient)
+                assertEquals(emptyList(), result.issues, gradient)
+            }
+        }
+
+    @Test
+    fun `only inherit takes the value of the gradient`() =
+        runTest {
+            for (stop in listOf("<stop/>", """<stop stop-color="initial" stop-opacity="unset"/>""", """<stop stop-color="nonsense"/>""")) {
+                val result = VektorParser.parse("""<svg><linearGradient stop-color="red" stop-opacity="0.5">$stop</linearGradient></svg>""")
+                assertEquals(SvgStop(0f, Color.Resolved(0f, 0f, 0f, 1f)), singleStop(result), stop)
+            }
+        }
+
+    @Test
     fun `stop-opacity inherit unsets to default 1 without warning`() =
         runTest {
             val result =
@@ -448,7 +478,7 @@ class GradientParseTest {
 
     /** A `<stop>`'s single, fully-resolved colour/opacity, for terse pin assertions. */
     private fun singleStop(result: ParseResult): SvgStop =
-        assertIs<SvgLinearGradient>(
+        assertIs<SvgGradient>(
             result.doc.root.children
                 .single(),
         ).stops.single()
