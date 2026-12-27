@@ -193,9 +193,7 @@ private val ELEMENTS: Map<String, String> =
     )
 
 /**
- * [body] inside a moved, clipped and half-opaque group, with a green bar painted after it. The
- * white backdrop makes the group larger than the slot: a group with an opacity is drawn in a layer
- * of the size of its own elements, which cuts a slot that is larger.
+ * [body] inside a moved, clipped and half-opaque group, with a green bar painted after it.
  */
 private fun document(body: String): String =
     """
@@ -212,7 +210,6 @@ private fun document(body: String): String =
         </marker>
       </defs>
       <g opacity="0.5" transform="translate(5 0)" clip-path="url(#window)">
-        <rect width="90" height="100" fill="#ffffff"/>
         $body
         <rect x="45" width="10" height="100" fill="#00ff00"/>
       </g>

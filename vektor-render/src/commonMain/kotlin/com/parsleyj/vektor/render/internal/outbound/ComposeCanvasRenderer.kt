@@ -31,6 +31,7 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.anyNode
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.ImageRendering
@@ -257,7 +258,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     drawMasked = {
                         withGroupLayer(
                             container.opacity,
-                            container.bounds,
+                            layerBounds(container),
                             container.effect,
                             if (container.mask == null) {
                                 container.blendMode
@@ -290,6 +291,14 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             }
         }
     }
+
+    /** The bounds of a group don't include its slots: the content of a slot is measured after projection. */
+    private fun layerBounds(container: Container): Rect =
+        if (container.effect == null && container.children.anyNode { it is SlotMarker }) {
+            UNBOUNDED
+        } else {
+            container.bounds
+        }
 
     /**
      * Route [drawMasked] through [renderWithMask] when [mask] is non-null,
