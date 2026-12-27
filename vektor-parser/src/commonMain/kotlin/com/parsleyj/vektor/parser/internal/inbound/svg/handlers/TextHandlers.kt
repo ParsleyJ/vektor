@@ -130,7 +130,7 @@ private fun parseChildRun(
         }
 
         TREF_ELEMENT -> {
-            listOf(parseTref(ctx)).also { spaces.addReferencedText() }
+            listOf(parseTref(ctx).also(spaces::add))
         }
 
         TEXT_PATH_ELEMENT -> {
@@ -246,12 +246,7 @@ private fun parseTextPath(
     ctx.pull.attribute("method")
     ctx.pull.attribute("spacing")
     val style = ctx.readStyleAttrs()
-    val runs =
-        if (ctx.pull.selfClose) {
-            emptyList()
-        } else {
-            parseTextRuns(ctx, TEXT_PATH_ELEMENT, spaces)
-        }
+    val runs = parsePieces(ctx, TEXT_PATH_ELEMENT, style, spaces)
     return SvgTextRun.TextPath(
         href = href,
         startOffset = startOffset,

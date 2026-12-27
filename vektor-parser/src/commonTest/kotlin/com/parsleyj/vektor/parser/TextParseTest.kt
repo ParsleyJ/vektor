@@ -200,6 +200,12 @@ private val COLLAPSED: Map<String, String> =
         "<a href=\"#t\" style=\"display:none\">x</a> First" to "<x>First",
         "First <tspan display=\"none\">x</tspan>" to "First[x]",
         "<tspan display=\"none\">x </tspan>" to "[x ]",
+        "First <textPath href=\"#p\" display=\"none\"> x </textPath> Second" to "First (x )Second",
+        "<textPath href=\"#p\" display=\"none\">x</textPath> First" to "(x)First",
+        "First <textPath href=\"#p\" display=\"none\">x</textPath>" to "First(x)",
+        "First <tref href=\"#t\" display=\"none\"/> Second" to "First {t}Second",
+        "<tref href=\"#t\" display=\"none\"/> First" to "{t}First",
+        "First <tref href=\"#t\" display=\"none\"/>" to "First{t}",
     )
 
 private fun documentWith(body: String): String =
