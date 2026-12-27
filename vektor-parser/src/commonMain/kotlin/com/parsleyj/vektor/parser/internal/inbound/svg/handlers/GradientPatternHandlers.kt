@@ -133,6 +133,9 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
     val patternUnits = ctx.readAttr("patternUnits", ::parseSvgPatternUnits)
     val patternContentUnits = ctx.readAttr("patternContentUnits", ::parseSvgPatternContentUnits)
     val patternTransform = ctx.readAttr("patternTransform", ::parseSvgTransform)
+    if (ctx.pull.attribute("viewBox") != null) {
+        ctx.recordIssue(Severity.Warning, "viewBox of <pattern> is not supported; its content keeps its own size", ctx.currentLoc())
+    }
     val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX)
     val id = ctx.readIdAttr()
     val tile: List<SvgNode> =

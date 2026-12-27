@@ -250,6 +250,7 @@ any artifact publishing happen separately.
 - `writeSvg` now writes the text layout properties (such as `letter-spacing`, `text-decoration` and
   `writing-mode`), `paint-order`, `vector-effect`, `mask-type`, `mix-blend-mode`, `isolation` and
   `viewport-fill`, which it left out with a warning.
+- A `viewBox` on a `<pattern>`, which is still not supported, gives a warning.
 - A `<pattern>` with an `href` that contains only a `<use>` of a missing element paints nothing. Before, it
   painted the tile of the pattern that its `href` names.
 - `writeSvg` writes `<pattern>`. Before, it left the element out with a warning, and what it painted
