@@ -57,7 +57,7 @@ import kotlinx.atomicfu.locks.synchronized
  *   stale result when only that input changes.
  *
  * @property maxEntries bounded-LRU capacity; `0` disables caching.
- * @property maxBytes how much the parts in the keys may take together, as [sizeInBytes] counts them.
+ * @property maxBytes how much the parts and definitions in the keys may take together, as [sizeInBytes] counts them.
  */
 internal class ProjectionCache(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
@@ -67,9 +67,10 @@ internal class ProjectionCache(
      * Distinguishes "cached null result" from "key absent" in the backing map.
      */
     private class CacheEntry(
+        val key: ProjectionKey,
         val result: Renderable?,
         val issues: List<WalkIssue>,
-        val bytes: Long,
+        val part: KeptPart,
     )
 
     /**
@@ -137,14 +138,19 @@ internal class ProjectionCache(
             return existing.result
         }
         val issuesBefore = issues.count
+        val partsBefore = issues.partCount
         val result = compute()
         val ownIssues = issues.after(issuesBefore)
         // No part with a picture comes here (see PictureParts).
         val bytes = key.subtree.sizeInBytes(pictureBytes = { 0L }) + ownIssues.sumOf { it.issue.sizeInBytes() }
+        val part = KeptPart(bytes)
         synchronized(lock) {
             if (!map.containsKey(key)) {
                 missCount++
-                keep(key, CacheEntry(result, ownIssues, bytes))
+                keep(CacheEntry(key, result, ownIssues, part), issues.partsAfter(partsBefore))
+                if (part.isKept) {
+                    issues.stored(part, partsBefore)
+                }
             }
         }
         return result
@@ -153,11 +159,13 @@ internal class ProjectionCache(
     /**
      * Look [key] up and, on a hit, mark it most-recently-used by re-inserting
      * it at the tail of the insertion order — emulating the access-order move
-     * the JVM-only access-ordered map did on read. Must be called under [lock].
+     * the JVM-only access-ordered map did on read. The entry stays under its own
+     * key: an equal one holds another copy of the part, which [KeptPart] doesn't
+     * count. Must be called under [lock].
      */
     private fun touch(key: ProjectionKey): CacheEntry? {
         val entry = map.remove(key) ?: return null
-        map[key] = entry
+        map[entry.key] = entry
         return entry
     }
 
@@ -165,20 +173,36 @@ internal class ProjectionCache(
      * Store [entry], then evict the least-recently-used entries — the head of
      * the insertion order — until both limits hold. An entry larger than
      * [maxBytes] is not stored: it would push out all others and then itself.
-     * Must be called under [lock], for a [key] that is absent.
+     * It counts without the parts [inside] it that this walk stored. The
+     * definitions count once for each walk that has entries: they are a part of
+     * the root, but that is not here when it holds a picture.
+     * Must be called under [lock], for a key that is absent.
      */
     private fun keep(
-        key: ProjectionKey,
         entry: CacheEntry,
+        inside: List<KeptPart>,
     ) {
-        if (entry.bytes > maxBytes) {
+        val epoch = entry.key.defsEpoch
+        if (entry.part.size + epoch.size > maxBytes) {
             return
         }
-        map[key] = entry
-        keptBytes += entry.bytes
+        map[entry.key] = entry
+        keptBytes += entry.part.keepAround(inside)
+        if (epoch.entries++ == 0) {
+            keptBytes += epoch.size
+        }
         while (map.size > maxEntries || keptBytes > maxBytes) {
             val eldest = map.keys.firstOrNull() ?: break
-            map.remove(eldest)?.let { evicted -> keptBytes -= evicted.bytes }
+            map.remove(eldest)?.let(::release)
+        }
+    }
+
+    /** Take [evicted] off [keptBytes]. Must be called under [lock], after its removal. */
+    private fun release(evicted: CacheEntry) {
+        val epoch = evicted.key.defsEpoch
+        keptBytes -= evicted.part.drop()
+        if (--epoch.entries == 0) {
+            keptBytes -= epoch.size
         }
     }
 
@@ -193,11 +217,52 @@ internal class ProjectionCache(
         /**
          * 64 MB. An edited document leaves the old version of its root behind, and that
          * holds the whole old document: about 100 versions of one with a thousand
-         * elements fit. A part also counts inside every group around it, so a document
-         * at rest takes less than what is counted; one of 16,384 elements fits up to a
-         * depth of six.
+         * elements fit.
          */
         internal const val DEFAULT_MAX_BYTES: Long = 64L * 1024L * 1024L
+    }
+}
+
+/**
+ * What one entry of a [ProjectionCache] counts for. All of it is guarded by the lock of the cache.
+ *
+ * The cascade copies the elements for every walk, and the parts of one walk share that copy: a group holds
+ * the parts inside it. So the bytes of a part count for its own entry, and once that is gone for the entry
+ * of the group around it, if this is still there. A part that an earlier walk stored is another copy.
+ *
+ * @property size how many bytes the part takes with all that is inside it.
+ */
+internal class KeptPart(
+    internal val size: Long,
+) {
+    internal var isKept: Boolean = false
+        private set
+    private var counted: Long = 0L
+    private var holder: KeptPart? = null
+
+    /** Keep this part, the holder of those [inside] it from now on; returns how many bytes it adds. */
+    internal fun keepAround(inside: List<KeptPart>): Long {
+        counted = size
+        for (part in inside) {
+            if (part.isKept) {
+                part.holder = this
+                counted -= part.size
+            }
+        }
+        isKept = true
+        return counted
+    }
+
+    /** Drop this part; returns how many bytes that frees. */
+    internal fun drop(): Long {
+        val around = holder
+        holder = null
+        isKept = false
+        if (around != null && around.isKept) {
+            around.counted += counted
+            return 0L
+        }
+        return counted
     }
 }
 

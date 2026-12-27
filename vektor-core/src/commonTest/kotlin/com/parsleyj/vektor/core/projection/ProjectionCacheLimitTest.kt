@@ -1,13 +1,22 @@
 package com.parsleyj.vektor.core.projection
 
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.ContainerScope
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.clipPath
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.polyline
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgStop
+import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.svgDoc
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,10 +59,80 @@ class ProjectionCacheLimitTest {
 
         assertEquals(0, missesOf(cache, document))
     }
+
+    @Test
+    fun `an edit deep inside many groups computes only the way to it again`() {
+        val cache = ProjectionCache()
+        val document = svgDoc(viewBox = VIEW_BOX) { nested(DEPTH) { largeDocumentContent(circles = 5_000) } }
+        projectThrough(cache, document, viewport = null)
+
+        assertEquals(DEPTH + ROOT_AND_LEAF, missesOf(cache, document.restyle(EDITED_ID) { it.copy(opacity = .5f) }))
+    }
+
+    @Test
+    fun `a document that outlives the entries of its parts still counts whole`() {
+        val cache = ProjectionCache(maxBytes = 5 * LARGE_DOCUMENT_BYTES / 2)
+        val shown = largeDocument()
+        val others = List(5) { largeDocument() }
+        projectThrough(cache, shown, viewport = null)
+        for (other in others) {
+            projectThrough(cache, other, viewport = null)
+            projectThrough(cache, shown, viewport = null)
+        }
+
+        assertEquals(0, missesOf(cache, shown))
+        assertTrue(missesOf(cache, others[3]) > 0, "no room for a third one")
+    }
+
+    @Test
+    fun `text and gradient stops count`() {
+        val positions = List(1_000) { it.toFloat() }.toPersistentList()
+        val stops = List(1_000) { SvgStop(offset = it / 1_000f) }.toPersistentList()
+        val contents =
+            mapOf(
+                "characters" to Build.text(runs = persistentListOf(SvgTextRun.Text("a".repeat(20_000)))),
+                "positions" to Build.text(runs = persistentListOf(SvgTextRun.Tspan(xList = positions))),
+                "stops" to Build.linearGradient(id = "g", stops = stops),
+            )
+        for (entry in contents) {
+            val what = entry.key
+            val cache = ProjectionCache(maxBytes = 3 * LARGE_DOCUMENT_BYTES)
+            val versions =
+                List(
+                    8,
+                ) { version -> Build.document(Build.svg(viewBox = VIEW_BOX, id = "v$version", children = persistentListOf(entry.value))) }
+            versions.forEach { projectThrough(cache, it, viewport = null) }
+
+            assertEquals(0, missesOf(cache, versions.last()), what)
+            assertTrue(missesOf(cache, versions.first()) > 0, "$what of the oldest version are gone")
+        }
+    }
+
+    /** The root holds a picture, so it is not here, but every version has definitions of its own. */
+    @Test
+    fun `the definitions of a document with a picture count`() {
+        val cache = ProjectionCache(maxBytes = 3 * LARGE_DOCUMENT_BYTES)
+        val picture = ImageRef.Resolved(TestPicture, width = 1, height = 1)
+        val document =
+            svgDoc(viewBox = VIEW_BOX) {
+                clipPath(id = "c") { largeDocumentContent(circles = 100) }
+                image(href = picture, width = 1f, height = 1f)
+                circle(cx = 5f, cy = 5f, r = 5f, style = Style(), id = SIBLING_ID)
+            }
+        val versions = List(12) { version -> document.restyle(SIBLING_ID) { it.copy(opacity = version / 20f) } }
+        versions.forEach { projectThrough(cache, it, viewport = null) }
+
+        assertEquals(0, missesOf(cache, versions.last()))
+        assertEquals(1, missesOf(cache, versions.first()), "the oldest version is gone")
+    }
 }
 
-/** Above the counted size of [largeDocument] with its parts, and below that of the long line. */
-private const val LARGE_DOCUMENT_BYTES: Long = 150_000L
+private object TestPicture : ImageRef.CustomKey
+
+private const val DEPTH: Int = 30
+
+/** Just above the counted size of [largeDocument], and below that of the long line. */
+private const val LARGE_DOCUMENT_BYTES: Long = 70_000L
 
 private const val LONG_LINE: Int = 10_000
 
@@ -68,8 +147,22 @@ private fun missesOf(
     return cache.misses
 }
 
-private fun largeDocument(): SvgDocument =
-    svgDoc(viewBox = VIEW_BOX) {
-        circle(cx = 5f, cy = 5f, r = 5f, style = Style(), id = EDITED_ID)
-        repeat(100) { circle(cx = it.toFloat(), cy = 50f, r = 5f, style = Style()) }
+private fun largeDocument(): SvgDocument = svgDoc(viewBox = VIEW_BOX) { largeDocumentContent(circles = 100) }
+
+context(_: ContainerScope)
+private fun largeDocumentContent(circles: Int) {
+    circle(cx = 5f, cy = 5f, r = 5f, style = Style(), id = EDITED_ID)
+    repeat(circles) { circle(cx = it.toFloat(), cy = 50f, r = 5f, style = Style()) }
+}
+
+context(_: ContainerScope)
+private fun nested(
+    depth: Int,
+    content: context(ContainerScope) () -> Unit,
+) {
+    if (depth == 0) {
+        content()
+    } else {
+        g { nested(depth - 1, content) }
     }
+}

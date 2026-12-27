@@ -36,6 +36,7 @@ import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
 import com.parsleyj.vektor.core.model.internal.domain.withData
+import com.parsleyj.vektor.core.model.sizeInBytes
 import com.parsleyj.vektor.core.style.FilterValue
 import kotlinx.collections.immutable.persistentMapOf
 import kotlin.concurrent.Volatile
@@ -86,6 +87,12 @@ internal class DefsEpoch(
     /** The last list that had the same hash and was not equal. */
     @Volatile
     private var unequal: List<ReadNode>? = null
+
+    /** About how many bytes the nodes take, as [sizeInBytes] counts them, without pictures. */
+    internal val size: Long by lazy { this.nodes.sumOf { read -> read.node.sizeInBytes(pictureBytes = { 0L }) } }
+
+    /** How many entries of a [ProjectionCache] hold this epoch; guarded by the lock of the cache. */
+    internal var entries: Int = 0
 
     override fun equals(other: Any?): Boolean {
         if (other !is DefsEpoch) {
