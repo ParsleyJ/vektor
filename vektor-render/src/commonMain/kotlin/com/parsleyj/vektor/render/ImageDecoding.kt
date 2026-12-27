@@ -17,7 +17,7 @@ import com.parsleyj.vektor.render.internal.outbound.decodeImageBytes
  * intrinsic size. `rasterize`, `prepareSvg` and `Vektor` give a warning for each;
  * a caller that passes this decoder to `loadAssets` gets none. The same holds for a
  * file that is cut off or damaged, of which the readable part is drawn; Android gives
- * no warning for it, because the platform does not tell.
+ * no warning for it, and Skia often none for a progressive JPEG, because they do not tell.
  * Undecodable payloads yield `null` per the [ImageDecoder]
  * contract — never an exception.
  */
