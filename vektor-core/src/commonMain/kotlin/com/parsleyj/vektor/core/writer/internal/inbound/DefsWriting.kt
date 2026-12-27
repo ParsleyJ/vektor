@@ -11,6 +11,7 @@ import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 
 internal fun symbolElement(
     s: SvgSymbol,
@@ -96,6 +97,21 @@ private fun orient(o: MarkerOrient): String =
         MarkerOrient.Auto, MarkerOrient.AutoStartReverse -> keyword(o.toString())
         is MarkerOrient.Angle -> num(o.degrees)
     }
+
+internal fun viewElement(
+    v: SvgView,
+    scope: WriteScope,
+): XmlNode.Element =
+    element(
+        "view",
+        v,
+        scope,
+        buildList {
+            attr("viewBox", v.viewBox?.let(::viewBox))
+            attr("preserveAspectRatio", preserveAspectRatio(v.preserveAspectRatio))
+        },
+        null,
+    )
 
 internal fun useElement(
     u: SvgUse,

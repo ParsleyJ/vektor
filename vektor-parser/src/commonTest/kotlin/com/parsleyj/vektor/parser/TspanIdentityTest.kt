@@ -68,7 +68,7 @@ class TspanIdentityTest {
     @Test
     fun `a property that cannot be written is reported with the id of its tspan`() =
         runTest {
-            val doc = VektorParser.parse(document("""<text><tspan id="s" clip="rect(1px, 5px, 4px, 2px)">a</tspan></text>""")).doc
+            val doc = VektorParser.parse(document("""<text><tspan id="s" clip-path="url(#a b)">a</tspan></text>""")).doc
             val message = writeSvg(doc).issues.single().message
 
             assertTrue(message.startsWith("""writeSvg: <tspan id="s"> """), message)

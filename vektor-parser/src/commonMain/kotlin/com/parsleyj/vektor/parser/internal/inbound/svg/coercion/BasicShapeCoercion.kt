@@ -11,6 +11,8 @@ import kotlinx.collections.immutable.toPersistentList
 
 private const val SHAPE_POSITION_KEYWORD = "at"
 private const val INSET_ROUND_KEYWORD = "round"
+private const val RADII_SEPARATOR = "/"
+private const val SEPARATED_RADII_SIZE = 3
 private const val EVEN_ODD_FILL_KEYWORD = "evenodd"
 private const val NON_ZERO_FILL_KEYWORD = "nonzero"
 private const val CENTER_PERCENT = 50f
@@ -215,11 +217,11 @@ private fun parseBasicShapeEllipse(body: String): BasicShape.Ellipse? {
 }
 
 /**
- * Parse `inset( <t> <r>? <b>? <l>? (round <rx> <ry>?)? )`.
- * 1-4 edge shorthand expansion; optional `round <rx> [<ry>]`.
+ * Parse `inset( <t> <r>? <b>? <l>? (round <rx> (/? <ry>)?)? )`.
+ * 1-4 edge shorthand expansion; optional `round <rx> [/ <ry>]`, also without the slash.
  */
 private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
-    val tokens = tokeniseShapeArgs(body)
+    val tokens = tokeniseShapeArgs(body.replace(RADII_SEPARATOR, " $RADII_SEPARATOR "))
     val roundIdx = tokens.indexOfFirst { it.equals(INSET_ROUND_KEYWORD, ignoreCase = true) }
     val edgeTokens =
         if (roundIdx < 0) {
@@ -239,47 +241,18 @@ private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
     }
     val lengths = edgeTokens.map { parseSvgLength(it) ?: return null }
     val top = lengths[0]
-    val right =
-        if (lengths.size > 1) {
-            lengths[1]
-        } else {
-            top
-        }
-    val bottom =
-        if (lengths.size > 2) {
-            lengths[2]
-        } else {
-            top
-        }
-    val left =
-        if (lengths.size == MAX_INSET_EDGES) {
-            lengths[LEFT_INSET_INDEX]
-        } else {
-            right
-        }
-
-    val rx: Length
-    val ry: Length
-    when (roundTokens.size) {
-        0 -> {
-            rx = Length(0f, LengthUnit.USER)
-            ry = Length(0f, LengthUnit.USER)
-        }
-
-        1 -> {
-            rx = parseSvgLength(roundTokens[0]) ?: return null
-            ry = rx
-        }
-
-        2 -> {
-            rx = parseSvgLength(roundTokens[0]) ?: return null
-            ry = parseSvgLength(roundTokens[1]) ?: return null
-        }
-
-        else -> {
-            return null
-        }
+    val right = lengths.getOrElse(1) { top }
+    val bottom = lengths.getOrElse(2) { top }
+    val left = lengths.getOrElse(LEFT_INSET_INDEX) { right }
+    if (roundTokens.isEmpty()) {
+        return BasicShape.Inset(top, right, bottom, left, Length(0f, LengthUnit.USER), Length(0f, LengthUnit.USER))
     }
+    val isSeparated = roundTokens.size == SEPARATED_RADII_SIZE && roundTokens[1] == RADII_SEPARATOR
+    if (roundTokens.size > 2 && !isSeparated) {
+        return null
+    }
+    val rx = parseSvgLength(roundTokens.first()) ?: return null
+    val ry = parseSvgLength(roundTokens.last()) ?: return null
     return BasicShape.Inset(top, right, bottom, left, rx, ry)
 }
 

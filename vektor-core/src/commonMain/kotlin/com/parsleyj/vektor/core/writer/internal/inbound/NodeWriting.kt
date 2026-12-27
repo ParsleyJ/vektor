@@ -7,9 +7,9 @@ import com.parsleyj.vektor.core.model.SvgDesc
 import com.parsleyj.vektor.core.model.SvgEllipse
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgGradient
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
-import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
@@ -18,7 +18,6 @@ import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
-import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgSvg
@@ -31,6 +30,7 @@ import com.parsleyj.vektor.core.style.Style
 
 private const val SVG_NS = "http://www.w3.org/2000/svg"
 private const val XLINK_NS = "http://www.w3.org/1999/xlink"
+private const val METADATA_ELEMENT = "metadata"
 
 /** The root `<svg>`, with the namespace declarations (ADR-0027 §3). */
 internal fun rootElement(
@@ -75,10 +75,12 @@ internal fun writeNode(
         is SvgMarker,
         is SvgUse,
         is SvgText,
-        is SvgLinearGradient,
-        is SvgRadialGradient,
+        is SvgGradient,
         is SvgPattern,
-        -> containerElement(placed, scope)
+        is SvgSolidColor,
+        -> {
+            containerElement(placed, scope)
+        }
 
         is SvgCircle,
         is SvgRect,
@@ -91,12 +93,16 @@ internal fun writeNode(
         is SvgTitle,
         is SvgDesc,
         is SvgFilter,
-        -> leafElement(placed, scope)
-
-        is SvgMetadata,
-        is SvgSolidColor,
         is SvgView,
-        -> dropped(placed, scope)
+        -> {
+            leafElement(placed, scope)
+        }
+
+        // Its content is kept as text whose prefixes may be declared outside of it.
+        is SvgMetadata -> {
+            scope.unsupported(METADATA_ELEMENT, placed.id, "is not supported; element dropped")
+            null
+        }
     }
 }
 
@@ -123,11 +129,11 @@ private fun containerElement(
 
         is SvgText -> textElement(node, scope)
 
-        is SvgLinearGradient -> linearGradientElement(node, scope)
-
-        is SvgRadialGradient -> radialGradientElement(node, scope)
+        is SvgGradient -> gradientElement(node, scope)
 
         is SvgPattern -> patternElement(node, scope)
+
+        is SvgSolidColor -> solidColorElement(node, scope)
 
         is SvgCircle,
         is SvgRect,
@@ -141,7 +147,6 @@ private fun containerElement(
         is SvgDesc,
         is SvgMetadata,
         is SvgFilter,
-        is SvgSolidColor,
         is SvgView,
         -> error("not a container: ${node::class}")
     }
@@ -173,6 +178,8 @@ private fun leafElement(
 
         is SvgFilter -> filterElement(node, scope)
 
+        is SvgView -> viewElement(node, scope)
+
         is SvgSvg,
         is SvgG,
         is SvgDefs,
@@ -181,56 +188,13 @@ private fun leafElement(
         is SvgMask,
         is SvgUse,
         is SvgText,
-        is SvgLinearGradient,
-        is SvgRadialGradient,
+        is SvgGradient,
         is SvgMetadata,
         is SvgMarker,
         is SvgPattern,
         is SvgSolidColor,
-        is SvgView,
         -> error("not a leaf: ${node::class}")
     }
-
-private fun dropped(
-    node: SvgNode,
-    scope: WriteScope,
-): XmlNode.Element? {
-    val name =
-        when (node) {
-            is SvgMetadata -> "metadata"
-
-            is SvgSolidColor -> "solidColor"
-
-            is SvgView -> "view"
-
-            is SvgSvg,
-            is SvgG,
-            is SvgDefs,
-            is SvgSymbol,
-            is SvgClipPath,
-            is SvgMask,
-            is SvgMarker,
-            is SvgUse,
-            is SvgText,
-            is SvgLinearGradient,
-            is SvgRadialGradient,
-            is SvgPattern,
-            is SvgCircle,
-            is SvgRect,
-            is SvgEllipse,
-            is SvgLine,
-            is SvgPolygon,
-            is SvgPolyline,
-            is SvgPath,
-            is SvgImage,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgFilter,
-            -> error("supported element: ${node::class}")
-        }
-    scope.unsupported(name, node.id, "is not supported; element dropped")
-    return null
-}
 
 internal fun children(
     nodes: List<SvgNode>,

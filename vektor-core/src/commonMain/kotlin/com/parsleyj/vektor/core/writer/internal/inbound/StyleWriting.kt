@@ -47,14 +47,12 @@ import com.parsleyj.vektor.core.style.internal.domain.visibilityProp
 internal fun styleAttributes(
     style: Style,
     report: (String) -> Unit,
-): List<XmlAttribute> {
-    if (style.clip != null) {
-        report("drops unsupported property '${clipProp.cssName}'")
-    }
-    return buildList {
+): List<XmlAttribute> =
+    buildList {
         strokeAndFill(style, report)
         attr(clipPathProp.cssName, style.clipPath?.let { clipPath(it, report) })
         attr(clipRuleProp.cssName, style.clipRule?.name?.lowercase())
+        attr(clipProp.cssName, style.clip?.let(::clip))
         attr(filterProp.cssName, style.filter?.let { filter(it, report) })
         attr(maskProp.cssName, style.mask?.let { mask(it, report) })
         attr(maskTypeProp.cssName, style.maskType?.name?.let(::keyword))
@@ -66,7 +64,6 @@ internal fun styleAttributes(
         viewportFill(style, report)
         attr("style", cssDeclarations(style))
     }
-}
 
 private const val CONTEXT_FILL_KEYWORD: String = "context-fill"
 private const val CONTEXT_STROKE_KEYWORD: String = "context-stroke"

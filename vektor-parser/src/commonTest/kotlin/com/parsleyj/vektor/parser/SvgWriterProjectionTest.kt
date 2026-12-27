@@ -121,6 +121,7 @@ private val PAINTS =
         "url(#missing) #aabbcc33",
         "url(#gradient)",
         "url(#pattern)",
+        "url(#solid)",
         "context-fill",
         "context-stroke",
     )
@@ -167,6 +168,7 @@ private class RandomSvg(
                     <stop offset="1" stop-color="currentColor"/>
                 </linearGradient>
                 <pattern id="pattern" width="7" height="30%" patternTransform="${transform()}">${tree(1)}</pattern>
+                <solidColor id="solid" solid-color="${color()}" solid-opacity="${random.nextFloat()}"/>
                 <clipPath id="clip"><circle r="9"/></clipPath>
                 ${marker()}
                 <filter id="filter" x="1" width="50%" filterUnits="userSpaceOnUse"><feFlood width="40%" flood-color="${color()}"/></filter>
@@ -264,11 +266,13 @@ private class RandomSvg(
         }
 
     private fun effects(): String =
-        when (random.nextInt(6)) {
+        when (random.nextInt(8)) {
             0 -> "clip-path=\"url(#clip)\""
             1 -> "mask=\"url(#mask)\""
             2 -> "opacity=\"0.5\""
             3 -> "filter=\"url(#filter)\""
+            4 -> "clip-path=\"inset(5% 1px round 1px / 2px) ${listOf("view-box", "fill-box", "stroke-box").random(random)}\""
+            5 -> "clip=\"rect(1px, auto, 5%, 2px)\""
             else -> ""
         }
 

@@ -9,8 +9,18 @@ import com.parsleyj.vektor.core.model.SvgGradient
 import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgSolidColor
 
-internal fun linearGradientElement(
+internal fun gradientElement(
+    g: SvgGradient,
+    scope: WriteScope,
+): XmlNode.Element =
+    when (g) {
+        is SvgLinearGradient -> linearGradientElement(g, scope)
+        is SvgRadialGradient -> radialGradientElement(g, scope)
+    }
+
+private fun linearGradientElement(
     g: SvgLinearGradient,
     scope: WriteScope,
 ): XmlNode.Element =
@@ -29,7 +39,7 @@ internal fun linearGradientElement(
         stops(g),
     )
 
-internal fun radialGradientElement(
+private fun radialGradientElement(
     g: SvgRadialGradient,
     scope: WriteScope,
 ): XmlNode.Element =
@@ -70,6 +80,21 @@ internal fun patternElement(
         },
         null,
         children(p.tile, scope),
+    )
+
+internal fun solidColorElement(
+    s: SvgSolidColor,
+    scope: WriteScope,
+): XmlNode.Element =
+    element(
+        "solidColor",
+        s,
+        scope,
+        listOf(
+            XmlAttribute("solid-color", color(opaque(s.solidColor))),
+            XmlAttribute("solid-opacity", num(s.solidOpacity * (translucent(s.solidColor)?.a ?: 1f))),
+        ),
+        null,
     )
 
 private fun patternUnits(units: PatternUnits): String =

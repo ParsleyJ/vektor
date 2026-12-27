@@ -336,5 +336,19 @@ with it. Before, the property was dropped, so the element was drawn without its 
 
 **`<marker>`** is written with every attribute and its content, and `marker-start`,
 `marker-mid` and `marker-end` with it. A context paint in a marker takes the colour of the
-marked shape but not its opacity. So when a marker holds one, the graphics and the elements
-around them keep the alpha in their colours, as the elements around a `<use>` do.
+marked shape but not its opacity, and a marker can inherit one from the elements around it. So
+in a document with markers and a context paint, the graphics and the elements around them keep
+the alpha in their colours, as the elements around a `<use>` do.
+
+**`<solidColor>`** and **`<view>`** are written. The alpha of a solid colour goes to
+`solid-opacity`.
+
+**The basic shapes of `clip-path`, and `clip`,** are written as CSS functions, with every
+position and edge. Different horizontal and vertical radii of an `inset()` get the slash that
+CSS asks for, and the parser reads it. The form without it, two radii side by side, is still
+read as before.
+
+**`<metadata>`** stays the only element that is dropped, with a warning. The model holds its
+content as text, and the prefixes in it can be declared on an element around it, so the written
+file might not be well-formed. Of the style properties, only a `paint-order` set in code that
+lacks a layer is still dropped.

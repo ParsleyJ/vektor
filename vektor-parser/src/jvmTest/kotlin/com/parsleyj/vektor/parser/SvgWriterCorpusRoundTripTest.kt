@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /** Files that must round-trip, so the test cannot pass by skipping everything (ADR-0027 §5). */
-private const val ROUND_TRIP_FLOOR = 1640
+private const val ROUND_TRIP_FLOOR = 1644
 
 /**
  * ADR-0027 §5 and its amendments: every resvg-suite file the writer handles
