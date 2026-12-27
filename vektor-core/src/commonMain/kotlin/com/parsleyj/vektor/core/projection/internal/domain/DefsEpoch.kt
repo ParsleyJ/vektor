@@ -180,17 +180,18 @@ private class DefsEpochAccumulator(
         viewport: Size?,
     ) {
         when (node) {
-            is SvgClipPath,
             is SvgLinearGradient,
             is SvgRadialGradient,
             is SvgSolidColor,
-            is SvgMarker,
             -> {
                 addDefinition(node)
             }
 
-            // These two and a filter also resolve percentages against the viewport around them.
+            // These and a filter also resolve percentages against the viewport around them:
+            // their own, or those of a `transform-origin` in their content.
+            is SvgClipPath,
             is SvgMask,
+            is SvgMarker,
             is SvgPattern,
             -> {
                 addDefinition(node, viewport)

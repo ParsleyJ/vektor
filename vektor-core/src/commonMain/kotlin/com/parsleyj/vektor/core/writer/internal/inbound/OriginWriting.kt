@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgDesc
@@ -27,17 +27,18 @@ import com.parsleyj.vektor.core.style.TransformOrigin
 
 /**
  * [node] with its `transform-origin` worked into its transform, since SVG 1.1 has no such property
- * (ADR-0027, amendment). It stays a property where the projection does not use it or where the point
- * is not known here: without a root [viewBox], and in `em` or `ex`, which can depend on an inherited font size.
+ * (ADR-0027, amendments). It stays a property where the projection does not use it or where the point
+ * is not known here: in percent without a known [viewport], and in `em` or `ex`, which can depend on an
+ * inherited font size.
  */
 internal fun originInMatrix(
     node: SvgNode,
-    viewBox: Rect?,
+    viewport: Size?,
 ): SvgNode =
     when (node) {
         is SvgSvg, is SvgG, is SvgUse, is SvgGraphic -> {
-            if (viewBox != null && originActsAlone(node)) {
-                node.withFoldedOrigin(viewBox)
+            if (originIsKnown(node, viewport)) {
+                node.withFoldedOrigin(viewport)
             } else {
                 node
             }
@@ -50,14 +51,32 @@ internal fun originInMatrix(
         }
     }
 
-/** Whether the origin of [node] moves its drawing by an amount that only the root `viewBox` decides. */
-private fun originActsAlone(node: SvgStylable): Boolean =
-    node.style.transformOrigin?.let { !isTranslation(node.transform) && !isFontRelative(it.x) && !isFontRelative(it.y) } ?: false
+/** Whether the origin of [node] moves its drawing by an amount that is known for an element in [viewport]. */
+private fun originIsKnown(
+    node: SvgStylable,
+    viewport: Size?,
+): Boolean =
+    node.style.transformOrigin?.let { !isTranslation(node.transform) && isKnown(it.x, viewport) && isKnown(it.y, viewport) } ?: false
 
-private fun isFontRelative(component: OriginComponent): Boolean =
+private fun isKnown(
+    component: OriginComponent,
+    viewport: Size?,
+): Boolean =
     when (component) {
-        is OriginComponent.Percent -> false
-        is OriginComponent.Len -> component.length.unit == LengthUnit.EM || component.length.unit == LengthUnit.EX
+        is OriginComponent.Percent -> {
+            viewport != null
+        }
+
+        is OriginComponent.Len -> {
+            when (component.length.unit) {
+                LengthUnit.EM, LengthUnit.EX -> false
+
+                LengthUnit.PERCENT -> viewport != null
+
+                LengthUnit.USER, LengthUnit.PX, LengthUnit.PT, LengthUnit.PC, LengthUnit.MM, LengthUnit.CM, LengthUnit.IN,
+                -> true
+            }
+        }
     }
 
 internal fun transformOrigin(o: TransformOrigin): String = "${originComponent(o.x)} ${originComponent(o.y)}"

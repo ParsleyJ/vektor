@@ -29,6 +29,7 @@ import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
@@ -165,7 +166,7 @@ internal class BasicShapesProjectGeometry(
                 // Used for the cull test and the non-scaling stroke width —
                 // never stored on a Renderable, so the toCanvas/render
                 // contract is untouched.
-                ctmOf(doc.root, doc.root.viewBox),
+                ctmOf(doc.root, rootViewportOf(doc.root)),
                 emptySet(),
             ),
         )
@@ -233,6 +234,7 @@ internal class BasicShapesProjectGeometry(
                             } else {
                                 null
                             },
+                        viewport = ctx.viewport,
                         rootViewBox = ctx.doc.root.viewBox,
                     ),
                 ) { projectUncached(node, ctx, parentCtm, emptySet()) }
@@ -345,7 +347,12 @@ internal class BasicShapesProjectGeometry(
                 // child's node-local transform, in child-to-root order
                 // (Affine.times applies the right operand first). The stored
                 // Renderable.ctm stays node-local — this product is never stored.
-                val projectedChildren = node.children.mapNotNull { project(it, ctx, parentCtm * ctmOf(it, scope.rootViewBox), visited) }
+                val inside = ctx.inside(viewportInside(node, ctx.viewport))
+                val projectedChildren =
+                    node.children.mapNotNull { child ->
+                        val drawn = child.withoutCopyGroup(inside.viewport)
+                        project(drawn, inside, parentCtm * ctmOf(drawn, inside.viewport), visited)
+                    }
                 // Prune empty containers under an active viewport: all children
                 // culled → the subtree has nothing to render. On the no-cull
                 // path (None) the empty container is still emitted, so culling
@@ -517,7 +524,7 @@ private fun projectText(
         }
     return TextLike(
         nodeId = node.nodeId,
-        ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
+        ctm = pivotedCtm(node.style, node.transform, scope.viewport),
         anchor = anchor,
         runs = runs.toPersistentList(),
         textAnchor = resolved.textAnchor,

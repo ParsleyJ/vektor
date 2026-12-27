@@ -188,8 +188,9 @@ internal object ClipProjection {
         // be read in bounding-box fractions.
         val baseCtm = clipNode.transform * unitsCtm
         val children = mutableListOf<ClipChild>()
-        for (child in clipNode.children) {
-            when (val lowered = scope.lower(child, nextVisited, ProjectionMode.ClipSilhouette)) {
+        val content = scope.inside(doc.viewportAround(clipNode.nodeId))
+        for (child in clipNode.children.map { it.withoutCopyGroup(content.viewport) }) {
+            when (val lowered = content.lower(child, nextVisited, ProjectionMode.ClipSilhouette)) {
                 is PathLike -> {
                     children +=
                         ClipChild(

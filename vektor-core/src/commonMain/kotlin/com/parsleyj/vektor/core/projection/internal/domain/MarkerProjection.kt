@@ -75,11 +75,14 @@ internal object MarkerProjection {
      *   (no clip). Without a `viewBox` the content space IS the viewport space, so
      *   the box is `[0, 0, markerWidth, markerHeight]`; with a `viewBox` the box is
      *   pre-mapped through the inverse of the viewBox fit.
+     * @property viewport the size of the viewport around the `<marker>`, which the
+     *   percentages of a `transform-origin` in its content measure.
      */
     internal data class MarkerInstance(
         val node: SvgNode,
         val markerId: String,
         val clipBox: Rect?,
+        val viewport: Size?,
     )
 
     /**
@@ -194,6 +197,7 @@ internal object MarkerProjection {
                 onIssue.reportMissing(propertyOf(placement), markerId)
                 continue
             }
+            val around = doc.viewportAround(marker.nodeId)
 
             // Resolve marker geometry lengths against the viewport. em/ex lengths
             // resolve against the <marker> element's own cascaded font-size — the
@@ -317,7 +321,7 @@ internal object MarkerProjection {
                         style = Style(),
                         transform = outerCtm,
                     )
-                result.add(MarkerInstance(instance, markerId, clipBox))
+                result.add(MarkerInstance(instance, markerId, clipBox, around))
             }
         }
 

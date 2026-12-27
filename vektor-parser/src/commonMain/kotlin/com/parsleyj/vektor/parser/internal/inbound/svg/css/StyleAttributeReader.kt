@@ -163,7 +163,7 @@ internal class StyleAttributeReader(
             urlRefProp("marker-end") { s, v -> s.copy(markerEnd = v) },
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
             styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
-            fontRelativeProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
+            styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
             // vector-effect: normal presentation attribute (NOT cssOnly).
             styleProp("vector-effect", { s, v -> s.copy(vectorEffect = v) }, ::parseSvgVectorEffect),
             // viewport-fill / viewport-fill-opacity: normal presentation

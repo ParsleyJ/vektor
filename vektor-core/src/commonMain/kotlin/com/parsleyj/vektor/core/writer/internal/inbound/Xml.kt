@@ -2,9 +2,22 @@ package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgMarker
+import com.parsleyj.vektor.core.model.SvgMask
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.core.projection.internal.domain.nestedViewportOf
+import com.parsleyj.vektor.core.projection.internal.domain.rootViewportOf
+import com.parsleyj.vektor.core.projection.internal.domain.viewportInside
 
 /** A named attribute in the writer's ordered XML output. */
 internal data class XmlAttribute(
@@ -28,16 +41,35 @@ internal sealed interface XmlNode {
 }
 
 /**
- * Collects the writer's issues (ADR-0027 §1).
+ * Where the writer is in the tree, and its issues (ADR-0027 §1).
  *
  * @property useTargets the elements a `<use>` names.
- * @property viewBox the root `viewBox`, the box of every `transform-origin`.
+ * @property viewport the size of the viewport around the elements being written, which the percentages
+ *   of a `transform-origin` measure; `null` when it is not known.
  */
-internal class WriteScope(
+internal class WriteScope private constructor(
     internal val useTargets: Set<NodeId>,
-    internal val viewBox: Rect?,
+    internal val viewport: Size?,
+    private val isOnlyViewport: Boolean,
+    private val issues: MutableList<SvgIssue>,
 ) {
-    private val issues: MutableList<SvgIssue> = mutableListOf()
+    internal constructor(doc: SvgDocument, useTargets: Set<NodeId>) : this(
+        useTargets = useTargets,
+        viewport = rootViewportOf(doc.root),
+        isOnlyViewport = !doc.root.hasInnerViewport(),
+        issues = mutableListOf(),
+    )
+
+    /** The scope for [node]: a copy of what a `<use>` names can stand in any viewport of the document. */
+    internal fun at(node: SvgNode): WriteScope =
+        if (isOnlyViewport || node.nodeId !in useTargets) {
+            this
+        } else {
+            around(null)
+        }
+
+    /** The scope for the children of [node]. */
+    internal fun inside(node: SvgNode): WriteScope = around(viewportInside(node, viewport))
 
     internal fun issuesSnapshot(): List<SvgIssue> = issues.toList()
 
@@ -55,7 +87,25 @@ internal class WriteScope(
             }
         issues += SvgIssue(Severity.Warning, "writeSvg: $label $what", source = null)
     }
+
+    private fun around(viewport: Size?): WriteScope = WriteScope(useTargets, viewport, isOnlyViewport, issues)
 }
+
+/** Whether an element below this one sets up a viewport for its content, as a nested `<svg>` and a `<symbol>` do. */
+private fun SvgNode.hasInnerViewport(): Boolean =
+    when (val container = asContainerOrNull()) {
+        is SvgSymbol -> {
+            true
+        }
+
+        is SvgG, is SvgSvg, is SvgDefs, is SvgClipPath, is SvgMask, is SvgMarker -> {
+            nestedViewportOf(container) != null || container.children.any { it.hasInnerViewport() }
+        }
+
+        null -> {
+            false
+        }
+    }
 
 /**
  * Serialise [root] to one line of well-formed markup. The last guard before

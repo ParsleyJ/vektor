@@ -71,7 +71,7 @@ internal object ContainerProjection {
         val svgViewBox = viewportRectOf(node)
         return Container(
             nodeId = node.nodeId,
-            ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
+            ctm = pivotedCtm(node.style, node.transform, scope.viewport),
             children = children.toPersistentList(),
             bounds = layers.bounds,
             opacity = resolved.opacity,

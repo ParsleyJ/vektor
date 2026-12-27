@@ -145,3 +145,44 @@ declare `viewBox`.
     Projection already holds the viewport uniformly; resolve there.
   - *Element bbox reference*: rejected — proven wrong by resvg fixtures;
     see Decision 2 above.
+
+## Amendment — 2026-12-27: the viewport around the element, and its font size
+
+Decision 2 measures the root `viewBox` for every element, from the corner where
+it starts. Browsers measure the viewport that the element stands in, from the
+point 0,0. The pivot now does the same. This replaces the rules of Decision 2 and
+removes two known limitations, "`em`/font-relative lengths" and "nested viewports".
+
+**Box.** A percentage or a keyword measures the nearest viewport around the
+element, in the user units inside it:
+
+- in a nested `<svg>`, its `viewBox`, else its own size;
+- in a `<symbol>` that a `<use>` draws, its `viewBox`, else the `width` and
+  `height` of the `<use>`, and for a missing side that of the viewport around;
+- else the root `viewBox`, else the absolute `width` and `height` of the root.
+
+The box starts at the point 0,0 there, also when the `viewBox` starts at another
+point: with `viewBox="100 0 200 200"`, `center` is the point 100,100. So a length
+is the coordinate itself and needs no viewport. Only a percentage in a document
+without any of these sizes still leaves the transform as it is.
+
+**Copies and definitions.** What a `<use>` copies stands in the viewport of the
+copy. The content of a `<mask>`, `<clipPath>`, `<marker>` or `<pattern>`, a path that
+text follows and what an `<feImage>` draws stand in the viewport around the
+definition. A `<symbol>` around a definition does not count, as for the other
+percentages of a definition.
+
+**Font size.** `em` and `ex` measure the computed font size of the element that has
+the origin, also when it is a `<use>` or gets the size from a style rule.
+
+**One place.** Only the projection resolves an origin, after the cascade. The
+expansion of a `<use>` of one shape folds both transforms into one matrix. When one
+of the two has an origin, it now keeps them apart, as a group around the shape, and
+the projection makes the one shape of it, so that such a `<use>` is still a legal
+child of a `<clipPath>`. Without an origin nothing changes. The projection carries
+the viewport down its walk, and the viewport is a part of the key of the memo,
+because an edit of a nested `viewBox` leaves the elements inside it equal.
+
+**Visible part.** With a visible part given, the transform of the root, with its
+origin, now counts when an element is left out: the visible part is mapped into the
+coordinates inside the root.

@@ -30,19 +30,16 @@ private const val ORIGIN_COMPONENTS_WITH_Z = 3
  * is no distinction between "absent attribute" and "malformed value" at
  * this layer.
  */
-internal fun parseSvgTransformOrigin(
-    raw: String,
-    sizes: FontSizes = FontSizes(),
-): TransformOrigin? {
+internal fun parseSvgTransformOrigin(raw: String): TransformOrigin? {
     val tokens = raw.trim().split(WHITESPACE_RUN).filter { it.isNotEmpty() }
     return when (tokens.size) {
         0 -> null
 
-        1 -> parseSingleToken(tokens[0], sizes)
+        1 -> parseSingleToken(tokens[0])
 
-        2 -> parseTwoTokens(tokens[0], tokens[1], sizes)
+        2 -> parseTwoTokens(tokens[0], tokens[1])
 
-        ORIGIN_COMPONENTS_WITH_Z -> parseTwoTokens(tokens[0], tokens[1], sizes)
+        ORIGIN_COMPONENTS_WITH_Z -> parseTwoTokens(tokens[0], tokens[1])
 
         // z token ignored
         else -> null
@@ -74,10 +71,7 @@ private sealed interface TokenResult {
  * Classify a single token into a [TokenResult], or return `null` when the
  * token is not a valid `transform-origin` component.
  */
-private fun classifyToken(
-    token: String,
-    sizes: FontSizes,
-): TokenResult? {
+private fun classifyToken(token: String): TokenResult? {
     val lower = token.trim().lowercase()
     return when (lower) {
         "left" -> {
@@ -101,7 +95,7 @@ private fun classifyToken(
         }
 
         else -> {
-            val length = parseSvgLength(token)?.measuredWith(sizes) ?: return null
+            val length = parseSvgLength(token) ?: return null
             val component =
                 if (length.unit == LengthUnit.PERCENT) {
                     OriginComponent.Percent(length.value / PERCENT_SCALE)
@@ -119,12 +113,9 @@ private fun classifyToken(
  * A `top`/`bottom` keyword sets the y axis; everything else sets the x axis.
  * The other axis always defaults to `Percent(0.5)` (center).
  */
-private fun parseSingleToken(
-    token: String,
-    sizes: FontSizes,
-): TransformOrigin? {
+private fun parseSingleToken(token: String): TransformOrigin? {
     val center = OriginComponent.Percent(0.5f)
-    return when (val result = classifyToken(token, sizes) ?: return null) {
+    return when (val result = classifyToken(token) ?: return null) {
         is TokenResult.YKeyword -> TransformOrigin(x = center, y = result.component)
         is TokenResult.XKeyword -> TransformOrigin(x = result.component, y = center)
         is TokenResult.OpenComponent -> TransformOrigin(x = result.component, y = center)
@@ -143,10 +134,9 @@ private fun parseSingleToken(
 private fun parseTwoTokens(
     first: String,
     second: String,
-    sizes: FontSizes,
 ): TransformOrigin? {
-    val r1 = classifyToken(first, sizes) ?: return null
-    val r2 = classifyToken(second, sizes) ?: return null
+    val r1 = classifyToken(first) ?: return null
+    val r2 = classifyToken(second) ?: return null
 
     // Nested exhaustive when over both sealed results: each r1 arm covers
     // all three r2 cases, making the 3×3 matrix structurally visible and

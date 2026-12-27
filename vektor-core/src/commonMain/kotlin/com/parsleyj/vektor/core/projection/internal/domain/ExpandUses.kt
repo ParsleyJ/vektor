@@ -4,7 +4,6 @@ import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.internal.domain.issueValue
@@ -58,6 +57,7 @@ import com.parsleyj.vektor.core.style.internal.domain.strokeProp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 
 private const val USE_VIEWPORT_CLIP_PREFIX: String = "__vektor-use-viewport-"
@@ -108,7 +108,10 @@ internal fun interface ExpandUses {
  *   composed into one node-local transform and the use's style folded
  *   UNDER the target's own ([foldUseLayer]). A bare shape keeps the
  *   clone valid as a `<clipPath>` child — `<use>` of a shape is a
- *   legal clip child, while container content is not.
+ *   legal clip child, while container content is not. With a
+ *   `transform-origin` on either of them the clone keeps the target's
+ *   transform and stands in a [shapeCopyGroup] with the rest;
+ *   the projection makes one bare shape of the two.
  * - CONTAINER target (`<g>`) → an [SvgG] wrapper carrying the use's
  *   NodeId, style, and `use.transform * translate(x,y)`; the cloned
  *   target keeps its own transform/style inside.
@@ -117,7 +120,7 @@ internal fun interface ExpandUses {
  *   into the use's `width`/`height` box (falling back to the root
  *   viewport's size, then to no fit).
  * - `<use>` target → expanded recursively; a chain bottoming out in a
- *   shape stays a bare shape (transforms and style layers fold).
+ *   shape stays the copy of a shape (transforms and style layers fold).
  *
  * Cloned DESCENDANTS get fresh [NodeId]s — one definition used twice
  * must not produce colliding identities; only the top-level node of
@@ -278,7 +281,7 @@ internal class InliningExpandUses : ExpandUses {
         val outerTransform = use.transform * Affine.translate(use.x, use.y)
         return when (target) {
             is SvgGraphic -> {
-                inlineShape(use, target, outerTransform, expansion.doc.root.viewBox)
+                copyOfShape(use, target, outerTransform)
             }
 
             is SvgG -> {
@@ -291,7 +294,7 @@ internal class InliningExpandUses : ExpandUses {
                 useWrapper(
                     use,
                     outerTransform,
-                    listOf(substituteContextPaint(reident(expanded), use.style.fill, use.style.stroke)),
+                    listOf(substituteContextPaint(reidentNode(expanded), use.style.fill, use.style.stroke)),
                 )
             }
 
@@ -306,10 +309,11 @@ internal class InliningExpandUses : ExpandUses {
                         nodeId = NodeId.mint(),
                         children =
                             expandedChildren
-                                .map { substituteContextPaint(reident(it), use.style.fill, use.style.stroke) }
+                                .map { substituteContextPaint(reidentNode(it), use.style.fill, use.style.stroke) }
                                 .toPersistentList(),
-                        style = target.style,
+                        style = target.style.withoutTransformOrigin(),
                         transform = fit,
+                        data = symbolContentData(target.viewBox?.width ?: use.width, target.viewBox?.height ?: use.height),
                     )
                 // A symbol establishes a VIEWPORT: content outside the
                 // (width × height) box is clipped unless overflow:visible.
@@ -361,7 +365,7 @@ internal class InliningExpandUses : ExpandUses {
                     }
 
                     is SvgGraphic -> {
-                        inlineShape(use, expanded, outerTransform, expansion.doc.root.viewBox)
+                        copyOfShape(use, expanded, outerTransform)
                     }
 
                     is SvgG,
@@ -382,10 +386,10 @@ internal class InliningExpandUses : ExpandUses {
                     is SvgSolidColor,
                     is SvgView,
                     -> {
-                        useWrapper(
+                        copyOfShapeCopy(use, expanded, outerTransform) ?: useWrapper(
                             use,
                             outerTransform,
-                            listOf(substituteContextPaint(reident(expanded), use.style.fill, use.style.stroke)),
+                            listOf(substituteContextPaint(reidentNode(expanded), use.style.fill, use.style.stroke)),
                         )
                     }
                 }
@@ -438,22 +442,38 @@ internal class InliningExpandUses : ExpandUses {
         )
 
     /**
+     * What [use] makes of one shape: a bare clone, or a [shapeCopyGroup]
+     * around it when the `<use>` or the shape has a `transform-origin`.
+     * Each transform turns around its own origin, and that point depends on the
+     * font size and the viewport, which the later stages know.
+     */
+    private fun copyOfShape(
+        use: SvgUse,
+        target: SvgGraphic,
+        outerTransform: Affine,
+    ): SvgNode {
+        val style = target.style.foldUseLayer(use.style)
+        return if (use.style.transformOrigin == null && target.style.transformOrigin == null) {
+            inlineShape(use, target, outerTransform * target.transform, style)
+        } else {
+            val anonymous = use.copy(id = null, data = persistentMapOf())
+            val shape = inlineShape(anonymous, target, target.transform, style.copy(transformOrigin = target.style.transformOrigin))
+            shapeCopyGroup(use, outerTransform, shape)
+        }
+    }
+
+    /**
      * Inline a graphics-leaf target: the clone carries the use's
-     * NodeId, the fully composed transform (`outerTransform` over the
-     * target's own), and the use's style folded under the graphic's own
-     * ([foldUseLayer]). Each transform turns around its own origin, so
-     * both origins are folded into the transform. Total over [SvgGraphic]
-     * — no unreachable arms.
+     * NodeId, the composed [transform] and the folded [style]. Total over
+     * [SvgGraphic] — no unreachable arms.
      */
     private fun inlineShape(
         use: SvgUse,
         target: SvgGraphic,
-        outerTransform: Affine,
-        viewBox: Rect?,
-    ): SvgGraphic {
-        val transform = pivotedCtm(use.style, outerTransform, viewBox) * pivotedCtm(target.style, target.transform, viewBox)
-        val style = target.style.foldUseLayer(use.style).withoutTransformOrigin()
-        return when (target) {
+        transform: Affine,
+        style: Style,
+    ): SvgGraphic =
+        when (target) {
             is SvgCircle -> {
                 target.copy(
                     nodeId = use.nodeId,
@@ -544,7 +564,6 @@ internal class InliningExpandUses : ExpandUses {
                 )
             }
         }
-    }
 
     /**
      * The symbol's viewport box: the use's declared `width`/`height`,
@@ -569,14 +588,6 @@ internal class InliningExpandUses : ExpandUses {
         val viewBox = symbol.viewBox ?: return Affine.identity()
         return viewBoxFit(viewBox, box, symbol.preserveAspectRatio)
     }
-
-    /**
-     * Deep-clone [node] with FRESH NodeIds throughout — clones of one
-     * definition used twice must not collide in identity indices.
-     * Delegates to the package-internal [reidentNode] helper so
-     * [MarkerProjection] can share the same logic without duplication.
-     */
-    private fun reident(node: SvgNode): SvgNode = reidentNode(node)
 }
 
 /** The ids of a use cycle as its message quotes them, each one bounded, and of a long chain only its ends. */

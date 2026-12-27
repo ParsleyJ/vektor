@@ -295,3 +295,14 @@ For them the `id` of a `<tspan>` does not exist, and it does not hide a node tha
 the same `id` later in the file. An edit replaces the runs of the `<text>`
 (`SvgText.Runs`). A slot placed on such an `id` still places nothing, and its warning
 now says that the `id` names a `<tspan>`.
+
+## Amendment — 2026-12-27: the viewport of a `transform-origin`
+
+Percentages and keywords refer to the nearest viewport around the element, as in the
+projection (ADR-0006, amendment), and no longer to the root `viewBox`. An origin in
+absolute lengths goes into the matrix in every document. One in percent stays a
+property where the writer does not know that viewport:
+
+- in a document whose root has neither a `viewBox` nor an absolute size;
+- on an element that a `<use>` names, and inside it, when the document has more than
+  one viewport, because each copy can stand in another one.

@@ -272,7 +272,7 @@ private fun comparisonsFor(lookups: Int): Int {
     val shapes = List(lookups) { index -> box(x = index.toFloat()) }
     for (epoch in listOf(DefsEpoch(before.map(::ReadNode)), DefsEpoch(after.map(::ReadNode)))) {
         for (shape in shapes) {
-            cache.getOrComputeNullable(ProjectionKey(shape, epoch, parentCtm = null, rootViewBox = null)) { null }
+            cache.getOrComputeNullable(ProjectionKey(shape, epoch, parentCtm = null, viewport = null, rootViewBox = null)) { null }
         }
     }
     assertEquals(2 * lookups, cache.misses, "the edit must miss for every shape")

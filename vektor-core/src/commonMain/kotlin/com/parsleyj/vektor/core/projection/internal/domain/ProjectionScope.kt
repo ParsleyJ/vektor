@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.projection.internal.domain
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.projection.Renderable
@@ -69,11 +70,20 @@ internal class ProjectionScope(
     internal val onIssue: IssueSink get() = ctx.onIssue
 
     /**
+     * The size of the nearest viewport around this scope's node, or `null` when
+     * the document states none: what the percentages of the node measure, its
+     * `transform-origin` for one (SVG2 `transform-box: view-box`).
+     */
+    internal val viewport: Size? get() = ctx.viewport
+
+    /**
      * The root `<svg>` viewBox, or `null` when the document declares none.
-     * The reference box for `transform-origin` pivots and marker length
-     * resolution (SVG2 `transform-box: view-box`).
+     * The reference box for marker lengths and filter regions.
      */
     internal val rootViewBox: Rect? get() = ctx.doc.root.viewBox
+
+    /** This scope for content that stands in [viewport], such as that of a definition. */
+    internal fun inside(viewport: Size?): ProjectionScope = ProjectionScope(ctx.inside(viewport), parentCtm, visited, lowering)
 
     /**
      * The single recursion back-edge into the projection walk (target shape):
@@ -109,5 +119,8 @@ internal class ProjectionScope(
         node: SvgNode,
         visited: Set<String>,
         mode: ProjectionMode,
-    ): Renderable? = lowering.lower(node, ctx, parentCtm * ctmOf(node, rootViewBox), visited, mode)
+    ): Renderable? {
+        val drawn = node.withoutCopyGroup(viewport)
+        return lowering.lower(drawn, ctx, parentCtm * ctmOf(drawn, viewport), visited, mode)
+    }
 }
