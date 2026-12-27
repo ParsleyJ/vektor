@@ -39,7 +39,7 @@ class QuotedReferenceTest {
     fun `a reference to another file or a broken one is not read`() =
         runTest {
             for (property in listOf("fill", "clip-path", "mask", "marker", "filter")) {
-                for (form in listOf("url(file.svg#a)", "url('file.svg#a')", "url('#a)", "url(#a", "url('#a' b)", "url()", "url('')")) {
+                for (form in listOf("url(file.svg#a)", "url('file.svg#a')", "url('#a' b)", "url()", "url('')")) {
                     val result = VektorParser.parse("""<svg><rect $property="$form"/></svg>""")
                     assertEquals(
                         Style(),

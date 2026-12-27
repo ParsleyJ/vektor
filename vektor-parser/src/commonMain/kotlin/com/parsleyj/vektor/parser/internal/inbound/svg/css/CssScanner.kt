@@ -2,6 +2,7 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
 import com.parsleyj.vektor.parser.internal.inbound.svg.holdsDataUri
 
+private const val FUNCTION_END = ")"
 private const val COMMENT_START = "/*"
 private const val COMMENT_END = "*/"
 private const val IMPORTANT_KEYWORD = "important"
@@ -334,6 +335,46 @@ internal fun endOfString(
         pos++
     }
     return text.length
+}
+
+/** [value] with the quote and the brackets that are still open at its end closed, as CSS says. */
+internal fun withEndClosed(value: String): String {
+    if ('(' !in value) {
+        return value
+    }
+    val urls = UrlEnds(value)
+    var open = 0
+    var quote = ""
+    var pos = 0
+    while (pos < value.length) {
+        when (value[pos]) {
+            '(' -> {
+                open++
+                if (opensUrl(value, pos)) {
+                    // The next turn finds the closing one.
+                    pos = urls.endOf(pos) - 1
+                }
+            }
+
+            ')' -> {
+                open--
+            }
+
+            '"', '\'' -> {
+                val start = pos
+                pos = endOfString(value, start, spansLines = true)
+                if (pos == value.length) {
+                    quote = value[start].toString()
+                }
+            }
+        }
+        pos++
+    }
+    return if (open > 0) {
+        value + quote + FUNCTION_END.repeat(open)
+    } else {
+        value
+    }
 }
 
 /** Whether [c] can be in a name, such as that of a function or of an at-rule. */

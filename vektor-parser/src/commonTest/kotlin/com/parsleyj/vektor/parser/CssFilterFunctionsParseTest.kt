@@ -499,8 +499,6 @@ class CssFilterFunctionsParseTest {
                     "blur(1px) (2px)",
                     "blur (1px)",
                     "blur(1px) opacity (.5)",
-                    "drop-shadow(8px 8px 0 red",
-                    "blur(1px) drop-shadow(8px 8px 0 rgba(255,0,0,.3)",
                     "drop-shadow(8px 8px 0 lab(50 40 59))",
                     "drop-shadow(8px 8px 0 2px red)",
                     "drop-shadow(8px 8px red rgb(0,0,255))",

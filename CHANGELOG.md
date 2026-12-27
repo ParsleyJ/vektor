@@ -341,9 +341,10 @@ any artifact publishing happen separately.
 - `currentColor` works in `flood-color`, `lighting-color` and `drop-shadow()`, which drew it
   black. A primitive takes its own `color`, else that of its `<filter>`, else the one around
   the filter, and `drop-shadow()` takes the `color` of the element that has it.
-- A `filter` list with text between its functions or without a closing parenthesis, and a
-  `drop-shadow()` with a fourth length, a second color or a color that cannot be read, now make
-  the whole declaration invalid with a warning. Before, the rest of the value was used.
+- The end of a CSS value closes the brackets and the quote that are still open, as in `rgb(0,128,0`
+  or `filter="blur(4px"`, and `URL(#a)` is read as `url(#a)`. Before, the value was ignored.
+- A `filter` list with text between its functions, and a `drop-shadow()` with a fourth length, a
+  second color or a color that cannot be read, now make the whole declaration invalid with a warning. Before, the rest of the value was used.
 - A negative amount or blur in a CSS filter function, such as `contrast(-1)`, makes the whole
   declaration invalid with a warning, as CSS asks for. Before, it counted as 0, or turned colors around.
 - The names of CSS filter functions are read in any case, such as `Blur(4px)`.

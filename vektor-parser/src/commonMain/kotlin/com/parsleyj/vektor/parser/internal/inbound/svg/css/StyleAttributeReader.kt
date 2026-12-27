@@ -267,7 +267,10 @@ internal class StyleAttributeReader(
         property: String,
         value: String,
         sizes: FontSizes,
-    ): DeclaredValue = lookupStyleHandler(property)?.read?.invoke(value, sizes) ?: readNodeLevelValue(property, value, sizes)
+    ): DeclaredValue {
+        val whole = withEndClosed(value)
+        return lookupStyleHandler(property)?.read?.invoke(whole, sizes) ?: readNodeLevelValue(property, whole, sizes)
+    }
 
     private fun readPresentationProperty(
         style: Style,
@@ -275,7 +278,7 @@ internal class StyleAttributeReader(
         raw: String,
         sizes: FontSizes,
     ): Style =
-        when (val value = handler.read(raw, sizes)) {
+        when (val value = handler.read(withEndClosed(raw), sizes)) {
             is DeclaredValue.StyleChange -> {
                 value.applyTo(style)
             }
@@ -536,7 +539,7 @@ internal class StyleAttributeReader(
     ) = StyleDeclHandler(cssName) { value, sizes ->
         if (clearsProperty(value)) {
             changeWith(set, null)
-        } else if (value.trim().startsWith(CSS_URL_PREFIX)) {
+        } else if (value.trim().startsWith(CSS_URL_PREFIX, ignoreCase = true)) {
             when (val parsed = parseSvgClipRef(value)) {
                 is ClipRefParse.Ref -> {
                     changeWith(set, FilterValue.Ref(parsed.id))

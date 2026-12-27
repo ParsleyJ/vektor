@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.PaintOrderSlot
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.withEndClosed
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -19,7 +20,7 @@ import kotlinx.collections.immutable.toPersistentList
  * recognised by [Color.parse]. Surrounding whitespace is tolerated.
  * Returns `null` on unrecognised input.
  */
-internal fun parseSvgColor(raw: String): Color? = Color.parse(raw)
+internal fun parseSvgColor(raw: String): Color? = Color.parse(withEndClosed(raw))
 
 /**
  * Outcome of coercing a paint-valued attribute (`fill` / `stroke`).
@@ -48,7 +49,7 @@ internal class UrlReference(
  * not start with `#`: only elements of the same document can be referenced.
  */
 internal fun parseUrlReference(text: String): UrlReference? {
-    if (!text.startsWith(CSS_URL_PREFIX)) {
+    if (!text.startsWith(CSS_URL_PREFIX, ignoreCase = true)) {
         return null
     }
     val content = text.drop(CSS_URL_PREFIX.length).trimStart()
@@ -111,7 +112,7 @@ internal fun parseSvgPaint(raw: String): PaintParse {
     if (trimmed.equals(CONTEXT_STROKE_KEYWORD, ignoreCase = true)) {
         return PaintParse(Paint.ContextStroke)
     }
-    if (trimmed.startsWith(CSS_URL_PREFIX)) {
+    if (trimmed.startsWith(CSS_URL_PREFIX, ignoreCase = true)) {
         val reference = parseUrlReference(trimmed) ?: return PaintParse(null)
         val fallbackText = reference.trailing.trim()
         val fallback =
