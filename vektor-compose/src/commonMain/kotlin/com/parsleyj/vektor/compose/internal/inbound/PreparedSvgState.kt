@@ -25,14 +25,19 @@ import com.parsleyj.vektor.render.prepareSvgUnloaded
  * What to draw for one document: the projection of [source], which is the document with its
  * pictures or, until [isLoaded], with a stand-in for each picture that is still loading.
  *
- * @property reported the issues that the projections of this document have given so far.
+ * @property issues what the projections of this document found so far.
  */
 internal class PreparedDocument(
     internal val source: SvgDocument,
     internal val prepared: PreparedSvg,
     internal val isLoaded: Boolean,
-    internal val reported: List<SvgIssue>,
+    internal val issues: List<SvgIssue>,
 )
+
+/** The state of the document that the composition shows, for the document that comes after it. Not observed. */
+private class ShownDocument {
+    var state: State<PreparedDocument>? = null
+}
 
 /**
  * The last load that ended: its inputs, its [pictures] and the [result] it left on screen. A plain
@@ -111,7 +116,9 @@ private fun isSamePicture(
  * draw time, so for any other document the resolver only repaints.
  *
  * [onIssue] gets the issues of a projection when it is made and those of a load as it runs, each
- * once. A picture that is still loading gives none.
+ * once. A picture that is still loading gives none. After an edit the projection gives only the
+ * issues that the one before it did not have, so an animated document does not repeat them on
+ * every frame.
  *
  * The first projection has all of [maxCreatedElements] for the document, the one after a load what
  * the pictures leave of it. So a document that goes over the limit only together with its pictures
@@ -135,18 +142,22 @@ internal fun producePreparedSvg(
         } else {
             null
         }
+    val shown = remember { ShownDocument() }
     val state: MutableState<PreparedDocument> =
         remember(document, maxCreatedElements) {
             // Not observed: the caller would be composed again when the load ends.
             val last = Snapshot.withoutReadObservation { lastLoad.value }
+            val before = Snapshot.withoutReadObservation { shown.state?.value }
             mutableStateOf(
                 if (last != null && last.document === document && last.maxCreatedElements == maxCreatedElements) {
                     last.result
                 } else {
                     val source = document.withPictures(last?.picturesFor(document, assetResolver).orEmpty())
-                    firstProjection(source, maxCreatedElements, onIssue, instrumentation)
+                    firstProjection(source, maxCreatedElements, instrumentation).also { first ->
+                        first.issuesNotIn(before).forEach(onIssue)
+                    }
                 },
-            )
+            ).also { shown.state = it }
         }
     LaunchedEffect(document, assetResolver, fontKey, maxCreatedElements) {
         if (lastLoad.value?.sameInputs(document, assetResolver, fontResolver, maxCreatedElements) == true) {
@@ -167,14 +178,26 @@ internal fun producePreparedSvg(
 private fun firstProjection(
     source: SvgDocument,
     maxCreatedElements: Int,
-    onIssue: (SvgIssue) -> Unit,
     instrumentation: VektorInstrumentation?,
 ): PreparedDocument {
     val issues = mutableListOf<SvgIssue>()
     instrumentation?.countProjection()
     val prepared = VektorRasterizer.prepareSvgUnloaded(source, maxCreatedElements, issues::add)
-    issues.forEach(onIssue)
-    return PreparedDocument(source, prepared, isLoaded = false, reported = issues)
+    return PreparedDocument(source, prepared, isLoaded = false, issues = issues)
+}
+
+/** The issues that are new since [before], which are all of them when this document is no edit of that one. */
+private fun PreparedDocument.issuesNotIn(before: PreparedDocument?): List<SvgIssue> =
+    if (before == null || issues.isEmpty() || before.issues.isEmpty() || !source.isEditOf(before.source)) {
+        issues
+    } else {
+        issues.without(before.issues)
+    }
+
+/** These issues without one for each equal issue in [known]. */
+private fun List<SvgIssue>.without(known: List<SvgIssue>): List<SvgIssue> {
+    val repeated = known.toMutableList()
+    return filterNot(repeated::remove)
 }
 
 /**
@@ -191,13 +214,12 @@ private fun finishLoad(
     instrumentation: VektorInstrumentation?,
 ): PreparedDocument {
     if (loaded === current.source) {
-        return PreparedDocument(loaded, current.prepared, isLoaded = true, reported = current.reported)
+        return PreparedDocument(loaded, current.prepared, isLoaded = true, issues = current.issues)
     }
     val issues = mutableListOf<SvgIssue>()
     instrumentation?.countProjection()
     val prepared = VektorRasterizer.prepareSvgUnloaded(loaded, budget, issues::add)
-    val repeated = current.reported.toMutableList()
-    val unreported = issues.filterNot(repeated::remove)
+    val unreported = issues.without(current.issues)
     unreported.forEach(onIssue)
-    return PreparedDocument(loaded, prepared, isLoaded = true, reported = current.reported + unreported)
+    return PreparedDocument(loaded, prepared, isLoaded = true, issues = current.issues + unreported)
 }

@@ -42,7 +42,7 @@ internal fun projectionTestScope(
     val ctx =
         ProjectionContext(
             doc = doc,
-            onIssue = onIssue,
+            issues = onIssue,
             defsEpoch = computeDefsEpochForDoc(doc),
             viewportBucket = ViewportCulling.bucketFor(null),
         )

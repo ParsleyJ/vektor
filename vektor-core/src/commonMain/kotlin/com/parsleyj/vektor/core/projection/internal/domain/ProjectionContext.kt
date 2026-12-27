@@ -16,7 +16,7 @@ import com.parsleyj.vektor.core.style.VectorEffect
  */
 internal class ProjectionContext(
     internal val doc: SvgDocument,
-    internal val onIssue: IssueSink,
+    issues: IssueSink,
     /** The nodes that others may read by id, for this walk (cache key). */
     internal val defsEpoch: DefsEpoch,
     /**
@@ -28,6 +28,9 @@ internal class ProjectionContext(
      */
     internal val viewportBucket: ViewportBucket,
 ) {
+    /** Where the walk reports. */
+    internal val onIssue: WalkIssues = WalkIssues(issues)
+
     /**
      * Whether a subtree's projection in this walk can depend on its
      * accumulated parent CTM, so [ProjectionKey.parentCtm] must carry it.

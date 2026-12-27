@@ -149,7 +149,7 @@ internal class BasicShapesProjectGeometry(
                 doc.root,
                 ProjectionContext(
                     doc = doc,
-                    onIssue = onIssue,
+                    issues = onIssue,
                     defsEpoch = computeDefsEpochForDoc(doc),
                     // Quantise ONCE here so the bucket is the same operand used
                     // BOTH as the cache-key axis AND as the cull intersect rect
@@ -212,6 +212,7 @@ internal class BasicShapesProjectGeometry(
                             },
                         rootViewBox = ctx.doc.root.viewBox,
                     ),
+                    ctx.onIssue,
                 ) { projectUncached(node, ctx, parentCtm, emptySet()) }
             }
         }
