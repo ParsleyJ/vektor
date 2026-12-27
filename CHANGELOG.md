@@ -84,6 +84,12 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- The colour of `feDropShadow`, `feDiffuseLighting` and `feSpecularLighting` is drawn as the
+  file gives it on desktop, iOS and web. Before, middle tones came out much too light in a
+  filter that works in linearRGB, the default: `#808080` was drawn as `#bcbcbc`.
+- `color-interpolation-filters` now works on each filter primitive and on the elements around
+  a `<filter>`, also in a `style` attribute or a style sheet. Before, only the attribute on
+  `<filter>` itself was read. This holds for desktop, iOS and web; Android still ignores it.
 - SVG issue messages and strict parse errors now cut long values from the file at 60
   characters and leave out the encoded data of a data URI, such as the bytes of an image.
   Text in a data URI can still show in pieces of up to 60 characters when its scheme is

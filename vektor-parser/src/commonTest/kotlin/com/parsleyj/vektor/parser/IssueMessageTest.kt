@@ -274,8 +274,8 @@ private const val SILENT_ATTRIBUTES =
 
 /** The style properties whose bad value a message quotes, as an attribute and in a declaration. */
 private const val STYLE_PROPERTIES =
-    "alignment-baseline baseline-shift clip clip-path clip-rule color direction dominant-baseline fill fill-opacity " +
-        "fill-rule filter font-kerning font-size font-stretch font-style font-variant font-weight image-rendering " +
+    "alignment-baseline baseline-shift clip clip-path clip-rule color color-interpolation-filters direction dominant-baseline " +
+        "fill fill-opacity fill-rule filter font-kerning font-size font-stretch font-style font-variant font-weight image-rendering " +
         "letter-spacing marker marker-end marker-mid marker-start mask mask-type opacity overflow paint-order shape-rendering " +
         "stroke stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity stroke-width " +
         "text-anchor text-decoration transform-origin unicode-bidi vector-effect viewport-fill viewport-fill-opacity visibility " +

@@ -84,9 +84,8 @@ internal fun projectFragment(
  * `in`/`result` names are resolved here to [FilterInputSpec]
  * references, so the renderer never sees name strings.
  *
- * **Filter-region approximation (documented simplification):** `filterUnits`,
- * `primitiveUnits`, and explicit `x/y/width/height` on `<filter>` are ignored.
- * [outsetBounds] approximates the SVG default filter region (see its KDoc).
+ * Referenced filters use the definition's resolved region and working space.
+ * Each primitive can override that working space. CSS filter functions stay sRGB.
  */
 internal object FilterProjection {
     /**
@@ -174,6 +173,7 @@ internal object FilterProjection {
                     // CSS filter functions are defined in sRGB (Filter Effects
                     // L1 §2): color-interpolation-filters does not apply.
                     linearRgb = false,
+                    allowColorSpaceOverrides = false,
                 )
             }
         }

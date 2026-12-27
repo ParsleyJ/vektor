@@ -67,7 +67,7 @@ private class MeasuredViewport(
 }
 
 /**
- * Accumulates a polynomial hash of the definition nodes in a tree, and one of
+ * Accumulates a rolling hash of the definition nodes in a tree, and one of
  * the viewports they measure, producing a combined epoch integer via [result].
  *
  * Feed the tree via [visitTree]; call [result] once when the walk is done.
@@ -167,8 +167,11 @@ private fun defHash(node: SvgNode): Int {
     return ownDataStripped.hashCode()
 }
 
-/** Multiplier for [combineDefHashes]' polynomial rolling hash. */
+/** Multiplier for [combineDefHashes]' rolling hash. */
 private const val DEFS_HASH_PRIME: Int = 31
+
+/** Moves high bits from float-heavy definition hashes into lower positions before folding the next hash. */
+private const val DEFS_HASH_ROTATION: Int = 11
 
 /**
  * Multiplier for the rolling hash of the viewports. Not the 31 that the hash of a
@@ -177,11 +180,11 @@ private const val DEFS_HASH_PRIME: Int = 31
 private const val VIEWPORTS_HASH_PRIME: Int = 1_000_003
 
 /**
- * Fold [hash] into the running epoch [acc] via a polynomial rolling step.
- * Sensitive to both the set and the document-order of definition nodes,
- * so distinct definition sets do not accidentally produce the same epoch.
+ * Fold [hash] into the running epoch [acc] in document order. Rotating the
+ * accumulator helps keep simultaneous edits to float-heavy definitions from
+ * cancelling when their hash differences occupy the same high bits.
  */
 private fun combineDefHashes(
     acc: Int,
     hash: Int,
-): Int = DEFS_HASH_PRIME * acc + hash
+): Int = DEFS_HASH_PRIME * acc.rotateLeft(DEFS_HASH_ROTATION) + hash

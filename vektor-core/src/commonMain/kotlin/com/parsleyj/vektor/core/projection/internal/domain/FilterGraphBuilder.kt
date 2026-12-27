@@ -40,6 +40,7 @@ internal fun buildGraph(
     ctx: UnitsContext,
     scope: ProjectionScope,
     linearRgb: Boolean,
+    allowColorSpaceOverrides: Boolean = true,
 ): FilterGraphSpec? {
     if (primitives.isEmpty()) {
         return null
@@ -56,39 +57,7 @@ internal fun buildGraph(
     val effective = arrayOfNulls<Rect?>(primitives.size)
     for (index in primitives.indices) {
         val primitive = primitives[index]
-        val inputs =
-            when (primitive) {
-                is FilterPrimitive.Blend -> {
-                    persistentListOf(
-                        resolveInput(primitive.input, index, byResult, onIssue),
-                        resolveInput(primitive.input2, index, byResult, onIssue),
-                    )
-                }
-
-                is FilterPrimitive.Composite -> {
-                    persistentListOf(
-                        resolveInput(primitive.input, index, byResult, onIssue),
-                        resolveInput(primitive.input2, index, byResult, onIssue),
-                    )
-                }
-
-                is FilterPrimitive.DisplacementMap -> {
-                    persistentListOf(
-                        resolveInput(primitive.input, index, byResult, onIssue),
-                        resolveInput(primitive.input2, index, byResult, onIssue),
-                    )
-                }
-
-                is FilterPrimitive.Merge -> {
-                    primitive.nodeInputs
-                        .map { resolveInput(it, index, byResult, onIssue) }
-                        .toPersistentList()
-                }
-
-                else -> {
-                    persistentListOf(resolveInput(primitive.input, index, byResult, onIssue))
-                }
-            }
+        val inputs = resolvePrimitiveInputs(primitive, index, byResult, onIssue)
         val inheritedDefault =
             when (primitive) {
                 // feTile FILLS the region by tiling; generators (feFlood)
@@ -110,11 +79,69 @@ internal fun buildGraph(
                 op = primitiveToSpec(primitive, ctx, onIssue, scope),
                 inputs = inputs,
                 subregion = subregion,
+                linearRgb =
+                    if (allowColorSpaceOverrides) {
+                        primitive.colorInterpolationLinear
+                    } else {
+                        null
+                    },
             )
         primitive.result?.let { byResult[it] = index }
     }
     return FilterGraphSpec(nodes = nodes.toPersistentList(), region = ctx.region, linearRgb = linearRgb)
 }
+
+private fun resolvePrimitiveInputs(
+    primitive: FilterPrimitive,
+    index: Int,
+    byResult: Map<String, Int>,
+    onIssue: IssueSink,
+): ImmutableList<FilterInputSpec> =
+    when (primitive) {
+        is FilterPrimitive.Blend -> {
+            persistentListOf(
+                resolveInput(primitive.input, index, byResult, onIssue),
+                resolveInput(primitive.input2, index, byResult, onIssue),
+            )
+        }
+
+        is FilterPrimitive.Composite -> {
+            persistentListOf(
+                resolveInput(primitive.input, index, byResult, onIssue),
+                resolveInput(primitive.input2, index, byResult, onIssue),
+            )
+        }
+
+        is FilterPrimitive.DisplacementMap -> {
+            persistentListOf(
+                resolveInput(primitive.input, index, byResult, onIssue),
+                resolveInput(primitive.input2, index, byResult, onIssue),
+            )
+        }
+
+        is FilterPrimitive.Merge -> {
+            primitive.nodeInputs
+                .map { resolveInput(it, index, byResult, onIssue) }
+                .toPersistentList()
+        }
+
+        is FilterPrimitive.GaussianBlur,
+        is FilterPrimitive.DropShadow,
+        is FilterPrimitive.ColorMatrix,
+        is FilterPrimitive.ComponentTransfer,
+        is FilterPrimitive.Offset,
+        is FilterPrimitive.Flood,
+        is FilterPrimitive.Morphology,
+        is FilterPrimitive.ConvolveMatrix,
+        is FilterPrimitive.Tile,
+        is FilterPrimitive.Turbulence,
+        is FilterPrimitive.DiffuseLighting,
+        is FilterPrimitive.SpecularLighting,
+        is FilterPrimitive.Image,
+        -> {
+            persistentListOf(resolveInput(primitive.input, index, byResult, onIssue))
+        }
+    }
 
 /**
  * The §15.7.5 default subregion: the union of the referenced nodes'

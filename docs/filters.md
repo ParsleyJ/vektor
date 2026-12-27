@@ -43,6 +43,20 @@ primitive is silently skipped and the element draws *unfiltered*.
 Primitives outside this list are dropped at **parse** time with an Info issue —
 they never reach either backend.
 
+## Working colour space
+
+Skiko honours `color-interpolation-filters` on the filter and on individual
+primitives. Set it with a presentation attribute, inline `style`, or a
+stylesheet rule. The property inherits from the filter's definition site
+(for example, through `<svg>`, `<g>` and `<defs>`). Use `sRGB` or `linearRGB`;
+`auto` and the initial value are `linearRGB`, and `inherit` uses the parent's
+value. Unrecognized values are reported and ignored. CSS filter functions
+always use sRGB.
+
+Skiko exchanges sRGB pixels between nodes and converts where a node needs
+linearRGB. This uses 8-bit transfer tables, so repeated conversions can round
+channel values. `writeSvg` does not export filter definitions.
+
 ## Two whole-graph Android gaps
 
 Beyond the per-primitive rows, two properties of the graph itself degrade:
@@ -51,10 +65,8 @@ Beyond the per-primitive rows, two properties of the graph itself degrade:
    to its last primitive; every earlier node is skipped. A two-node
    `feGaussianBlur → feOffset` renders as neither blur nor offset (the offset is
    a no-op stub *and* the blur was collapsed away).
-2. **`color-interpolation-filters` is ignored.** The skiko path brackets
-   colour-mixing nodes with sRGB↔linearRGB transfer LUTs
-   ([ADR-0018](adr/0018-filter-graph-model-and-color-interpolation.md));
-   Android computes in sRGB regardless.
+2. **`color-interpolation-filters` is ignored.** Android computes in sRGB
+   regardless of the final primitive's working space.
 
 One rule is *shared*, and is therefore **not** a gap: an in-error
 `feConvolveMatrix` anywhere in the graph (SVG §15.18) suppresses the whole

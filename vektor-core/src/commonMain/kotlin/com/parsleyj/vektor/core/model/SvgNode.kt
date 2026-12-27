@@ -705,28 +705,14 @@ public data class SvgMarker internal constructor(
  * The `<filter>` element: a DEFINITIONAL node carrying the supported
  * filter [primitives]. It is *definitional* like [SvgClipPath] / [SvgDefs]
  * — it projects to nothing and is reached only via `filter="url(#id)"`
- * ([Style.filter]); the projection resolves the reference through
- * [SvgDocument.getElementById] and attaches a [RenderEffectSpec] to the
- * referencing element's [Renderable.Container].
+ * ([Style.filter]); projection attaches the lowered filter graph to the
+ * referencing element.
  *
  * Modeled as a leaf-ish [SvgNode] (NOT an [SvgContainer]): its children
  * are TYPED [FilterPrimitive] values, not general [SvgNode]s, so it does
  * not participate in the container children machinery (`withChildren`,
- * `asContainerOrNull`, `walk` recursion). It is also NOT [SvgStylable] —
- * a `<filter>` carries no rendered style.
- *
- * Scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
- * `feColorMatrix`, `feComponentTransfer`,
- * `feOffset`, `feFlood`, `feMorphology`,
- * and `feConvolveMatrix` are modeled; every other `fe*` primitive
- * is silently dropped at parse time (an Info [SvgIssue]) and never becomes a
- * [FilterPrimitive] here.
- *
- * **Filter-region attributes ignored:** the SVG `x`, `y`, `width`,
- * `height`, `filterUnits`, and `primitiveUnits` attributes on `<filter>`
- * are not parsed and have no effect. The rendered spread is approximated
- * from the [primitives] alone — see [RenderEffectSpec] for the exact
- * approximation.
+ * `asContainerOrNull`, `walk` recursion). It carries a working colour
+ * space for its primitives and does not have a general [SvgStylable] style.
  *
  * The primary constructor is `internal`; mint via [Build.filter].
  */
@@ -748,15 +734,16 @@ public data class SvgFilter internal constructor(
     val filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
     /** Unit space of primitive lengths/subregions; USER_SPACE_ON_USE lacuna (§15.7.4). */
     val primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
-    /**
-     * `color-interpolation-filters`: `true` = the linearRGB
-     * SVG default working space; `false` = authored `sRGB`. Read on the
-     * `<filter>` element; per-primitive overrides are a documented
-     * limitation (ADR-0018).
-     */
-    val colorInterpolationLinear: Boolean = true,
+    internal val colorInterpolationOverride: Boolean? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgNode {
+    /**
+     * The filter's working space (`true` for linearRGB, `false` for sRGB).
+     * An unset value inherits from the definition's parent during the cascade,
+     * with linearRGB as the initial value. Individual primitives may override it.
+     */
+    public val colorInterpolationLinear: Boolean get() = colorInterpolationOverride ?: true
+
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
         /** The primitive list — replaced whole by the asset pass (raster `feImage`). */

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.internal.outbound
 
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.render.internal.domain.CHANNEL_MAX
 import com.parsleyj.vektor.render.internal.domain.SRGB_ENCODE_THRESHOLD
@@ -70,17 +71,51 @@ internal fun linearizeFilter(input: ImageFilter?): ImageFilter = ImageFilter.mak
 /** Wrap [filter] with the linear→sRGB encode LUT. */
 internal fun encodeFilter(filter: ImageFilter): ImageFilter = ImageFilter.makeColorFilter(LINEAR_TO_SRGB_FILTER, filter, null)
 
-/** The exact sRGB EOTF (γ 2.4 piecewise), quantised to a 256-entry byte LUT. */
+/**
+ * [op] with its own colour, which the file gives in sRGB, as a linearRGB value. The other
+ * operations have no colour, or give it on in sRGB like a flood.
+ */
+internal fun withLinearColor(op: RenderEffectSpec): RenderEffectSpec =
+    when (op) {
+        is RenderEffectSpec.DropShadow -> op.copy(color = linearColor(op.color))
+
+        is RenderEffectSpec.DiffuseLighting -> op.copy(lightingColor = linearColor(op.lightingColor))
+
+        is RenderEffectSpec.SpecularLighting -> op.copy(lightingColor = linearColor(op.lightingColor))
+
+        is RenderEffectSpec.Blur,
+        is RenderEffectSpec.ColorMatrix,
+        is RenderEffectSpec.ComponentTransfer,
+        is RenderEffectSpec.ConvolveMatrix,
+        is RenderEffectSpec.Blend,
+        is RenderEffectSpec.Composite,
+        RenderEffectSpec.Merge,
+        is RenderEffectSpec.DisplacementMap,
+        is RenderEffectSpec.Morphology,
+        is RenderEffectSpec.Offset,
+        RenderEffectSpec.Tile,
+        is RenderEffectSpec.Flood,
+        is RenderEffectSpec.ImageRaster,
+        is RenderEffectSpec.ImageFragment,
+        is RenderEffectSpec.Turbulence,
+        -> op
+    }
+
+private fun linearColor(color: Color.Resolved): Color.Resolved =
+    color.copy(r = srgbToLinear(color.r), g = srgbToLinear(color.g), b = srgbToLinear(color.b))
+
+/** The exact sRGB EOTF (γ 2.4 piecewise). */
+private fun srgbToLinear(encoded: Float): Float =
+    if (encoded <= SRGB_LINEAR_THRESHOLD) {
+        encoded / SRGB_LINEAR_SLOPE
+    } else {
+        ((encoded + SRGB_OFFSET) / SRGB_SCALE).pow(SRGB_GAMMA)
+    }
+
+/** The sRGB EOTF, quantised to a 256-entry byte LUT. */
 private val SRGB_TO_LINEAR_LUT: ByteArray =
     ByteArray(LUT_SIZE) { v ->
-        val c = v / CHANNEL_MAX
-        val lin =
-            if (c <= SRGB_LINEAR_THRESHOLD) {
-                c / SRGB_LINEAR_SLOPE
-            } else {
-                ((c + SRGB_OFFSET) / SRGB_SCALE).pow(SRGB_GAMMA)
-            }
-        (lin * CHANNEL_MAX).roundToInt().coerceIn(0, MAX_BYTE_VALUE).toByte()
+        (srgbToLinear(v / CHANNEL_MAX) * CHANNEL_MAX).roundToInt().coerceIn(0, MAX_BYTE_VALUE).toByte()
     }
 
 /** The inverse sRGB OETF, quantised to a 256-entry byte LUT. */

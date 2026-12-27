@@ -149,8 +149,9 @@ internal actual fun renderWithEffect(
         // (and a whole-graph pass-through must stay null so the element
         // draws unfiltered, exactly as before).
         val disabled = isDisabledPassThrough(node.op)
-        val mixes = effect.linearRgb && !disabled && opMixesColor(node.op)
-        val generates = effect.linearRgb && !disabled && opGeneratesWorkingSpace(node.op)
+        val linearRgb = node.linearRgb ?: effect.linearRgb
+        val mixes = linearRgb && !disabled && opMixesColor(node.op)
+        val generates = linearRgb && !disabled && opGeneratesWorkingSpace(node.op)
         val rawInputs = node.inputs.map { lowerInput(it, memo) }
         val inputFilters =
             if (mixes) {
@@ -167,7 +168,13 @@ internal actual fun renderWithEffect(
             } else {
                 null
             }
-        val lowered = skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds, fragmentRasterizer)
+        val op =
+            if (mixes || generates) {
+                withLinearColor(node.op)
+            } else {
+                node.op
+            }
+        val lowered = skiaImageFilterFor(op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds, fragmentRasterizer)
         memo[index] =
             if ((mixes || generates) && lowered != null) {
                 encodeFilter(lowered)

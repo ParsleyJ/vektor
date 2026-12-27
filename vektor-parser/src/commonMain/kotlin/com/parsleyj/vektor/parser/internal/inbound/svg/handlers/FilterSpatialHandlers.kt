@@ -20,7 +20,13 @@ internal fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlu
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     val stdDeviation = ctx.readAttr("stdDeviation", ::parseSvgFirstNumber) ?: 0f
-    return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation, subregion = subregion, input = io.input, result = io.result)
+    return FilterPrimitive.GaussianBlur(
+        stdDeviation = stdDeviation,
+        subregion = subregion,
+        input = io.input,
+        result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
+    )
 }
 
 /**
@@ -36,7 +42,14 @@ internal fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
     val subregion = filterSubregionAttrs(ctx)
     val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 0f
     val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 0f
-    return FilterPrimitive.Offset(dx = dx, dy = dy, subregion = subregion, input = io.input, result = io.result)
+    return FilterPrimitive.Offset(
+        dx = dx,
+        dy = dy,
+        subregion = subregion,
+        input = io.input,
+        result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
+    )
 }
 
 /**
@@ -69,6 +82,7 @@ internal fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
         subregion = subregion,
         input = io.input,
         result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
     )
 }
 

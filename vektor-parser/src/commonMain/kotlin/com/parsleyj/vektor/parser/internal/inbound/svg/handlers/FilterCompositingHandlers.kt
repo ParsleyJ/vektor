@@ -9,7 +9,6 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgMixBlendMode
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 private const val MERGE_NODE_ELEMENT = "feMergeNode"
@@ -32,7 +31,14 @@ internal fun parseFeBlend(ctx: ParseContext): FilterPrimitive.Blend {
             ?.trim()
             ?.ifEmpty { null }
     val mode = ctx.pull.attribute("mode")?.let { parseSvgMixBlendMode(it) } ?: BlendMode.Normal
-    return FilterPrimitive.Blend(mode = mode, input2 = input2, subregion = subregion, input = io.input, result = io.result)
+    return FilterPrimitive.Blend(
+        mode = mode,
+        input2 = input2,
+        subregion = subregion,
+        input = io.input,
+        result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
+    )
 }
 
 /**
@@ -68,6 +74,7 @@ internal fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {
         subregion = subregion,
         input = io.input,
         result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
     )
 }
 
@@ -75,14 +82,24 @@ internal fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {
  * Parse an `<feMerge>` primitive. Consumes its own `feMergeNode`
  * children to the matching END tag (like [parseFeComponentTransfer]), reading
  * each child's `in` attribute into [FilterPrimitive.Merge.nodeInputs] in
- * document order (bottom-to-top stacking, SVG §15.20). Non-feMergeNode
+ * document order (bottom-to-top stacking, SVG §15.19). Non-feMergeNode
  * children are skipped with an Info issue.
  */
 internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
+    return FilterPrimitive.Merge(
+        nodeInputs = readMergeInputs(ctx).toPersistentList(),
+        subregion = subregion,
+        input = io.input,
+        result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
+    )
+}
+
+private fun readMergeInputs(ctx: ParseContext): List<String?> {
     if (ctx.pull.selfClose) {
-        return FilterPrimitive.Merge(nodeInputs = persistentListOf(), subregion = subregion, input = io.input, result = io.result)
+        return emptyList()
     }
     val nodeInputs = mutableListOf<String?>()
     while (ctx.pull.next() != XmlEvent.EOF) {
@@ -95,28 +112,20 @@ internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
                             .attribute("in")
                             ?.trim()
                             ?.ifEmpty { null }
-                    if (!ctx.pull.selfClose) {
-                        ctx.skipToMatchingEnd(childName)
-                    }
                 } else {
                     ctx.recordIssue(
                         Severity.Info,
                         "skipping unsupported element <${childName.issueName()}> inside <feMerge>",
                         source = ctx.currentLoc(),
                     )
-                    if (!ctx.pull.selfClose) {
-                        ctx.skipToMatchingEnd(childName)
-                    }
+                }
+                if (!ctx.pull.selfClose) {
+                    ctx.skipToMatchingEnd(childName)
                 }
             }
 
             XmlEvent.END -> {
-                return FilterPrimitive.Merge(
-                    nodeInputs = nodeInputs.toPersistentList(),
-                    subregion = subregion,
-                    input = io.input,
-                    result = io.result,
-                )
+                return nodeInputs
             }
 
             XmlEvent.TEXT -> {
@@ -133,12 +142,7 @@ internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
         "reached end of input without closing <feMerge>",
         source = ctx.currentLoc(),
     )
-    return FilterPrimitive.Merge(
-        nodeInputs = nodeInputs.toPersistentList(),
-        subregion = subregion,
-        input = io.input,
-        result = io.result,
-    )
+    return nodeInputs
 }
 
 /**
@@ -163,6 +167,7 @@ internal fun parseFeDisplacementMap(ctx: ParseContext): FilterPrimitive.Displace
         subregion = subregion,
         input = io.input,
         result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
     )
 }
 
@@ -174,7 +179,12 @@ internal fun parseFeDisplacementMap(ctx: ParseContext): FilterPrimitive.Displace
 internal fun parseFeTile(ctx: ParseContext): FilterPrimitive.Tile {
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
-    return FilterPrimitive.Tile(subregion = subregion, input = io.input, result = io.result)
+    return FilterPrimitive.Tile(
+        subregion = subregion,
+        input = io.input,
+        result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
+    )
 }
 
 /** Map a channel-selector keyword to [DisplacementChannel]; absent/unknown → A (§15.15 lacuna). */

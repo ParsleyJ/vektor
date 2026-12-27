@@ -25,10 +25,8 @@ import kotlin.test.assertTrue
  * `Style` field, so it is deliberately excluded from
  * [PARSER_HANDLER_CSS_NAMES_EXCLUDING_MARKER_SHORTHAND].
  *
- * Each direction is gated behind an explicit `assertEquals(51, ...)` on
- * `Style.presentationPropertyNames`, so a core table that shrank back to
- * empty (or partial) would fail loudly rather than passing vacuously (an
- * empty set trivially satisfies "every element of the empty set...").
+ * Both tables' sizes are checked so an incomplete table fails even if the
+ * remaining entries all match.
  */
 class StylePropertyLinkageTest {
     private val reader = StyleAttributeReader(attribute = { null }, warn = {})
@@ -36,7 +34,7 @@ class StylePropertyLinkageTest {
     @Test
     fun `every core table css name resolves to a parser style handler`() {
         assertEquals(
-            51,
+            52,
             Style.presentationPropertyNames.size,
             "core table must be populated before this linkage check is meaningful",
         )
@@ -51,9 +49,9 @@ class StylePropertyLinkageTest {
     @Test
     fun `every parser handler except the marker shorthand appears as a core table row`() {
         assertEquals(
-            51,
+            52,
             PARSER_HANDLER_CSS_NAMES_EXCLUDING_MARKER_SHORTHAND.size,
-            "sanity: this test's own hardcoded parser-handler reference list must list 51 names",
+            "the parser-handler reference list must include every presentation property",
         )
         for (cssName in PARSER_HANDLER_CSS_NAMES_EXCLUDING_MARKER_SHORTHAND) {
             assertTrue(
@@ -98,6 +96,7 @@ private val PARSER_HANDLER_CSS_NAMES_EXCLUDING_MARKER_SHORTHAND: Set<String> =
         "clip-path",
         "clip",
         "filter",
+        "color-interpolation-filters",
         "mask",
         "mask-type",
         "clip-rule",

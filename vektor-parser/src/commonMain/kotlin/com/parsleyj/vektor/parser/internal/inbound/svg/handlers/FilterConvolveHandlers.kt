@@ -92,6 +92,7 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
         subregion = subregion,
         input = io.input,
         result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
     )
 }
 

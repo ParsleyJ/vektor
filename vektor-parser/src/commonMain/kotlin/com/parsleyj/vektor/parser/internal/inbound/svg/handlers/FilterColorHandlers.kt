@@ -80,7 +80,13 @@ internal fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix 
         }
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
-    return FilterPrimitive.ColorMatrix(colorMatrixType, subregion = subregion, input = io.input, result = io.result)
+    return FilterPrimitive.ColorMatrix(
+        colorMatrixType,
+        subregion = subregion,
+        input = io.input,
+        result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
+    )
 }
 
 private fun parseColorMatrixTypeMatrix(ctx: ParseContext): ColorMatrixType.Matrix =
@@ -126,6 +132,7 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
             subregion = subregion,
             input = io.input,
             result = io.result,
+            colorInterpolationLinear = io.colorInterpolationLinear,
         )
     }
     var r: TransferFunction = TransferFunction.Identity
@@ -187,6 +194,7 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
                     subregion = subregion,
                     input = io.input,
                     result = io.result,
+                    colorInterpolationLinear = io.colorInterpolationLinear,
                 )
             }
 
@@ -204,7 +212,16 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
         "reached end of input without closing <feComponentTransfer>",
         source = ctx.currentLoc(),
     )
-    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = io.input, result = io.result)
+    return FilterPrimitive.ComponentTransfer(
+        r = r,
+        g = g,
+        b = b,
+        a = a,
+        subregion = subregion,
+        input = io.input,
+        result = io.result,
+        colorInterpolationLinear = io.colorInterpolationLinear,
+    )
 }
 
 /**

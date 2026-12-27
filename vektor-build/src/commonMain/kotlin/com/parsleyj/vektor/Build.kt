@@ -360,16 +360,17 @@ public object Build {
      *
      * The produced node is definitional — it projects to nothing and is
      * resolved only when an element references it via
-     * `Style(filter = id)`. Typical usage: place the node inside a
-     * `<defs>` block and reference its [id] from one or more element
-     * styles. DSL consumers use its generated `filter(...)` twin.
+     * `Style(filter = FilterValue.Ref(id))`. DSL consumers use the generated
+     * `filter(...)` twin, typically inside a `<defs>` block.
      *
      * @param id The SVG `id=` string by which elements reference this
      *   filter (`url(#id)`). `null` means the filter is unreachable by
      *   reference — valid but useless.
-     * @param primitives The filter primitives ([FilterPrimitive.GaussianBlur]
-     *   or [FilterPrimitive.DropShadow]). An empty list produces a
-     *   no-op filter (no effect applied).
+     * @param primitives The filter primitives in execution order. An empty
+     *   list produces a no-op filter.
+     * @param colorInterpolationLinear Filter working space: `true` for linearRGB,
+     *   `false` for sRGB, or `null` to inherit from the definition's parent.
+     *   A primitive can override this via [FilterPrimitive.colorInterpolationLinear].
      */
     @DslTwin public fun filter(
         id: String? = null,
@@ -381,7 +382,7 @@ public object Build {
         height: Length? = null,
         filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
         primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
-        colorInterpolationLinear: Boolean = true,
+        colorInterpolationLinear: Boolean? = null,
     ): SvgFilter =
         SvgFilter(
             NodeId.mint(),

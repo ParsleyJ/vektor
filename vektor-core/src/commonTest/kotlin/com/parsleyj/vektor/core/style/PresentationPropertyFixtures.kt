@@ -86,8 +86,9 @@ internal object PresentationPropertyFixtures {
     val vectorEffect: VectorEffect = VectorEffect.NonScalingStroke
     val viewportFill: Paint = Paint.Solid(Color.Resolved(0.9f, 0.8f, 0.7f, 1f))
     val viewportFillOpacity: Float = 0.33f
+    val colorInterpolationLinear: Boolean = false
 
-    /** A [Style] with every one of the 51 fields set to its fixture value above. */
+    /** A [Style] with every field set to its fixture value above. */
     val style: Style =
         Style(
             fill = fill,
@@ -141,10 +142,11 @@ internal object PresentationPropertyFixtures {
             vectorEffect = vectorEffect,
             viewportFill = viewportFill,
             viewportFillOpacity = viewportFillOpacity,
+            colorInterpolationLinear = colorInterpolationLinear,
         )
 
     /**
-     * The same 51 values as [style], keyed by CSS name — for table-driven
+     * The same values as [style], keyed by CSS name — for table-driven
      * tests that look a value up by [StyleProp.cssName] rather than by
      * field name.
      */
@@ -201,6 +203,7 @@ internal object PresentationPropertyFixtures {
             "vector-effect" to vectorEffect,
             "viewport-fill" to viewportFill,
             "viewport-fill-opacity" to viewportFillOpacity,
+            "color-interpolation-filters" to colorInterpolationLinear,
         )
 
     /**

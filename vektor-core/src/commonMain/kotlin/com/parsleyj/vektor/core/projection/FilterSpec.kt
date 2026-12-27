@@ -28,10 +28,8 @@ import kotlinx.collections.immutable.ImmutableList
  * the filter's output. Renderers lower the list front-to-back, memoizing each
  * node's platform filter, and composite the last node's output.
  *
- * **Colour space:** the graph is evaluated in encoded sRGB — the
- * `color-interpolation-filters` linearRGB default is a documented known
- * limitation (see [RenderEffectSpec]); the flip is staged separately so graph
- * regressions and colour-space regressions stay attributable (ADR-0018).
+ * A node can override the graph's working colour space. Inputs and outputs
+ * between nodes are sRGB; Skiko converts at each node that needs linearRGB.
  */
 public data class FilterGraphSpec(
     /** The lowered primitives in document order; never empty; last = output. */
@@ -45,11 +43,9 @@ public data class FilterGraphSpec(
      */
     val region: Rect? = null,
     /**
-     * `true` when the graph evaluates in the linearRGB working space (the
-     * `color-interpolation-filters` SVG default): renderers
-     * bracket colour-mixing nodes with sRGB↔linear transfer LUTs. `false`
-     * for authored `sRGB` filters and CSS filter functions (which the spec
-     * defines in sRGB).
+     * Working space for nodes without an override. SVG projection uses the
+     * filter definition's `color-interpolation-filters` (initial: linearRGB).
+     * CSS filter functions and default hand-built graphs use sRGB.
      */
     val linearRgb: Boolean = false,
 ) {
@@ -84,6 +80,8 @@ public data class FilterNodeSpec(
      * components fall back to the filter-region edges at resolution time.
      */
     val subregion: Rect? = null,
+    /** `true` for linearRGB, `false` for sRGB, or `null` to use [FilterGraphSpec.linearRgb]. */
+    val linearRgb: Boolean? = null,
 )
 
 /**
@@ -134,15 +132,9 @@ public sealed interface FilterInputSpec {
  *   (the parser reports each unsupported primitive as an Info issue).
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
- * - Blur, `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
- *   `luminanceToAlpha`), `feComponentTransfer`, and `feConvolveMatrix` are
- *   computed in **sRGB**, not the SVG-default linearRGB
- *   `color-interpolation-filters`. Colours near soft edges (blur),
- *   channel-mixing boundaries (feColorMatrix/feConvolveMatrix), or transfer
- *   knots (feComponentTransfer) will differ from a spec-compliant or resvg
- *   reference. The `table-on-blue-with-sRGB-interpolation` fixture validates
- *   RGB transfers at score 100; the sRGB offset is a documented known limitation.
- *   [Morphology] is a monotonic min/max op and has NO sRGB/linearRGB gap.
+ * - Skiko honours each node's `color-interpolation-filters` using 8-bit
+ *   transfer tables. Android applies only the final primitive and ignores
+ *   the setting. [Morphology] is a min/max op and is colour-space independent.
  * - Element `opacity` on a filtered element multiplies the FILTERED RESULT
  *   (SVG rendering model: filter, then clip/mask/group opacity), never the
  *   filter's input — so a `feFuncA` transfer reads the element's intrinsic

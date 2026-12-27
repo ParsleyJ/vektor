@@ -673,6 +673,12 @@ public data class Style(
      * @see ResolvedStyle.viewportFillOpacity
      */
     val viewportFillOpacity: Float? = null,
+    /**
+     * `color-interpolation-filters` inherited by SVG filter definitions below this element.
+     * `true` is linearRGB, `false` is sRGB, and `null` inherits (initial: linearRGB).
+     * A filter reference does not transmit this value. CSS filter functions always use sRGB.
+     */
+    val colorInterpolationLinear: Boolean? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     public companion object {

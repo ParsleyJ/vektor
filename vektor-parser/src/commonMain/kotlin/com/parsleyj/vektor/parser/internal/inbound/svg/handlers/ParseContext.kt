@@ -472,6 +472,9 @@ internal class ParseContext(
         declarations: List<StyleDeclaration>,
     ): Float? = readProperty(readAttr(name, ::parseSvgOpacity), name, declarations, StyleDeclaration::readOpacity)
 
+    /** Read the filter colour space from the same matched declarations as [readColor]. */
+    internal fun readFilterColorSpace(declarations: List<StyleDeclaration>): Boolean? = styleReader.readFilterColorSpace(declarations)
+
     /**
      * Read a presentation attribute by [name], apply [parse], and warn on failure.
      * Returns `null` when the attribute is absent, when the value [clearsProperty], or

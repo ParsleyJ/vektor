@@ -48,10 +48,8 @@ public sealed interface FilterValue {
      * single-primitive limit described on [FilterValue]); the full list is retained so
      * the multi-primitive compositor can consume it without re-parsing.
      *
-     * **Gotcha — sRGB working space:** the primitives desugared from color-modifying
-     * functions (`grayscale`, `sepia`, `saturate`, `hue-rotate`, `contrast`) are
-     * applied in sRGB. The SVG spec default for `color-interpolation-filters` is
-     * `linearRGB`; the resulting systematic SSIM offset is a known limitation.
+     * CSS filter functions are defined in sRGB. SVG `color-interpolation-filters`
+     * declarations and [FilterPrimitive.colorInterpolationLinear] do not apply here.
      */
     public data class Inline(
         val primitives: ImmutableList<FilterPrimitive>,

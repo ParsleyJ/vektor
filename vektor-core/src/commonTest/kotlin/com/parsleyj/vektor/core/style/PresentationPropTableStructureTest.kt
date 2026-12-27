@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.style
 
 import com.parsleyj.vektor.core.style.internal.domain.StyleProp
+import com.parsleyj.vektor.core.style.internal.domain.filterColorInterpolationProp
 import com.parsleyj.vektor.core.style.internal.domain.presentationProps
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,10 +15,10 @@ import kotlin.test.assertEquals
  */
 class PresentationPropTableStructureTest {
     @Test
-    fun `table has exactly 51 rows with unique css names`() {
-        assertEquals(51, presentationProps.size, "the table must carry exactly one row per Style field (51)")
+    fun `table has exactly 52 rows with unique css names`() {
+        assertEquals(52, presentationProps.size, "the table must carry exactly one row per Style field")
         assertEquals(
-            51,
+            52,
             presentationProps.map { it.cssName }.distinct().size,
             "every row's css name must be unique — no property described twice",
         )
@@ -31,7 +32,7 @@ class PresentationPropTableStructureTest {
         assertEquals(
             expected.keys,
             presentationProps.map { it.cssName }.toSet(),
-            "the table's css names must match the full 51-field set exactly (no missing, no extra)",
+            "the table's css names must match the full field set exactly",
         )
 
         for (row in presentationProps) {
@@ -46,12 +47,14 @@ class PresentationPropTableStructureTest {
     @Test
     fun `every ResolvedStyle accessor on an all-null Style returns its row's resolvedDefault`() {
         val resolved = ResolvedStyle(Style())
+        // The working space defaults on the filter definition, which has no ResolvedStyle.
+        val shapeRows = presentationProps.filter { it != filterColorInterpolationProp }
         assertEquals(
-            presentationProps.map { it.cssName }.toSet(),
+            shapeRows.map { it.cssName }.toSet(),
             RESOLVED_ACCESSORS.keys,
             "every row must have exactly one ResolvedStyle accessor in this test's map",
         )
-        for (row in presentationProps) {
+        for (row in shapeRows) {
             val accessor = RESOLVED_ACCESSORS.getValue(row.cssName)
             assertEquals(
                 row.resolvedDefault,
