@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.TextMeasurer
@@ -43,6 +44,8 @@ private const val MAX_ENLARGEMENT = 2f
  * - **Skiko targets** (desktop/JVM, iOS, web): Skia `ImageShader` with
  *   `FilterTileMode.REPEAT` on both axes.
  * - **Android**: `BitmapShader` with `TileMode.REPEAT`.
+ *
+ * The caller closes the brush after its last draw.
  */
 internal expect fun patternBrush(
     pattern: ResolvedPaint.Pattern,
@@ -50,7 +53,15 @@ internal expect fun patternBrush(
     tileRenderer: TreeRenderer,
     textMeasurer: TextMeasurer?,
     fontResolver: FontResolver?,
-): Brush
+): TileBrush
+
+/** A brush over the bitmap of a tile. Closing it gives the bitmap back where the platform allows. */
+internal abstract class TileBrush :
+    ShaderBrush(),
+    AutoCloseable
+
+/** Lets go of the bitmap this canvas draws into, where the canvas holds native memory. */
+internal expect fun Canvas.release()
 
 /**
  * Draw [children] into a bitmap that holds exactly one tile. [renderScale] is
@@ -64,10 +75,11 @@ internal fun PatternTileGeometry.renderTile(
     fontResolver: FontResolver?,
 ): ImageBitmap {
     val bitmap = ImageBitmap(bitmapWidth, bitmapHeight, ImageBitmapConfig.Argb8888)
+    val canvas = Canvas(bitmap)
     CanvasDrawScope().draw(
         density = Density(1f),
         layoutDirection = LayoutDirection.Ltr,
-        canvas = Canvas(bitmap),
+        canvas = canvas,
         size = Size(bitmapWidth.toFloat(), bitmapHeight.toFloat()),
     ) {
         scale(contentScaleX, contentScaleY, pivot = Offset.Zero) {
@@ -76,5 +88,6 @@ internal fun PatternTileGeometry.renderTile(
             tileRenderer.draw(this, children, textMeasurer, fontResolver, null, nestedScale)
         }
     }
+    canvas.release()
     return bitmap
 }

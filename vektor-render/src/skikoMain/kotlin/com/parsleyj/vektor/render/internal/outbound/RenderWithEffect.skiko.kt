@@ -15,6 +15,7 @@ import com.parsleyj.vektor.render.internal.domain.triageEffect
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.impl.use
 import org.jetbrains.skia.Paint as SkiaPaint
 import org.jetbrains.skia.Rect as SkiaRect
 
@@ -112,8 +113,11 @@ internal actual fun renderWithEffect(
     // restore, well beyond [bounds] — a bounds hint on the enclosing layer
     // would crop that halo away (caught by feComponentTransfer/mixed-types).
     withGroupAlphaLayer(scope, layerRect = null, opacity) {
-        val filterPaint = SkiaPaint().apply { imageFilter = composed }
-        skCanvas.saveLayer(skiaRect, filterPaint)
+        // The layer keeps its own reference: a filter can hold a bitmap as large as its region.
+        SkiaPaint().use { filterPaint ->
+            composed.use { filterPaint.imageFilter = it }
+            skCanvas.saveLayer(skiaRect, filterPaint)
+        }
         try {
             scope.drawChildren()
         } finally {
@@ -194,14 +198,25 @@ private fun composedFilter(
         val region = effect.region ?: bounds
         val lowered =
             skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSource(node, nodes, region), region, fragmentRasterizer)
+        if (mixes) {
+            closeFilters(inputFilters)
+        }
         memo[index] =
             if ((mixes || generates) && lowered != null) {
-                encodeFilter(lowered)
+                lowered.use { encodeFilter(it) }
             } else {
                 lowered
             }
     }
-    return memo[nodes.size - 1]
+    val composed = memo[nodes.size - 1]
+    // A node that changes nothing shares the filter of its input.
+    closeFilters(memo.toSet() - composed)
+    return composed
+}
+
+/** Drops this side's references: a filter made from [filters] keeps its own. */
+private fun closeFilters(filters: Collection<ImageFilter?>) {
+    filters.forEach { it?.close() }
 }
 
 /**

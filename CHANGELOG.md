@@ -72,6 +72,9 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- The bitmap of a pattern tile and of an `feImage` that shows an element is given back right
+  after the draw on desktop, iOS and web. Before, it stayed until the garbage collector ran,
+  which doesn't see this memory: an animation could add several megabytes per frame.
 - A few finite numbers no longer end the drawing with an exception: a turned or skewed
   gradient on a line that is almost flat, gradient points, dash lengths, spot lights and
   transfer function values so far apart that their distance does not fit in a `Float`, and
