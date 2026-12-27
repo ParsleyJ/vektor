@@ -221,11 +221,11 @@ class SlotLifecycleTest {
                 tick++
                 waitForIdle()
             }
-            val reason = "inside a <text>; slots stand only on elements, such as that <text>; it places nothing"
+            val reason = "which is a <tspan> or <a> inside a <text>; slots stand only on elements, such as that <text>; it places nothing"
             assertEquals(
                 listOf(
-                    "slot 'a' names element id 'name', which is a <tspan> $reason",
-                    "slot 'b' names element id 'link', which is an <a> $reason",
+                    "slot 'a' names element id 'name', $reason",
+                    "slot 'b' names element id 'link', $reason",
                     "slot 'c' has no geometry and no default box for element id 'line'; it is hidden",
                     "slot 'd' names element id 'nowhere', which does not exist; it places nothing",
                 ),

@@ -52,7 +52,9 @@ public sealed interface SlotPlacement {
      *   its parent does: this is the same place as [Above]. The element's own transform, clip,
      *   mask, filter and opacity don't apply to the slot, whether it has them or not.
      *
-     * A `<use>` counts as what it draws: a group, or a single element.
+     * A `<use>` counts as what it draws: a group, or a single element. The slot lies in the frame of
+     * the `<use>` itself then, moved by its `x` and `y`: the `viewBox` of the `<symbol>` or
+     * `<svg>` it shows doesn't scale the slot, while the viewport of a `<symbol>` cuts it.
      */
     public data class TopOfGroup(
         val id: String,

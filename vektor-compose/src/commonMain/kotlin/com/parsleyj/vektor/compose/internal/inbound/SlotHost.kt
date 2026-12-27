@@ -33,6 +33,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.childFrame
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SpliceAnchor
@@ -66,9 +67,7 @@ private const val COLLAPSED_DETERMINANT_RATIO = 1e-6f
 
 /** Why a placement names no element. */
 private const val UNKNOWN_ID_REASON = "which does not exist"
-private const val TEXT_PIECE_REASON = "inside a <text>; slots stand only on elements, such as that <text>"
-private const val TSPAN_REASON = "which is a <tspan> $TEXT_PIECE_REASON"
-private const val TEXT_ANCHOR_REASON = "which is an <a> $TEXT_PIECE_REASON"
+private const val TEXT_PIECE_REASON = "which is a <tspan> or <a> inside a <text>; slots stand only on elements, such as that <text>"
 
 /** Smallest slot content size in pixels: a box under a pixel wide still lays out one. */
 private const val MIN_SLOT_PX = 1
@@ -346,12 +345,11 @@ internal class SlotIssueReporter(
         if (problem in reported) {
             return
         }
-        val piece = anchorId(entry.placement)?.let { id -> document.findTspan(id) }
         val reason =
-            when {
-                piece == null -> UNKNOWN_ID_REASON
-                piece.href == null -> TSPAN_REASON
-                else -> TEXT_ANCHOR_REASON
+            if (anchorId(entry.placement)?.let { id -> document.findTspan(id) } == null) {
+                UNKNOWN_ID_REASON
+            } else {
+                TEXT_PIECE_REASON
             }
         warn(
             problem,
@@ -383,7 +381,8 @@ internal class SlotIssueReporter(
                 "consumed anchor without a replacing slot"
             }
         val replacers = replacing.joinToString { other -> "$SLOT_LABEL '${other.key}'" }
-        if (anchors[index] == SpliceAnchor.TopOf(replacedId)) {
+        // Only a top-of-group slot can name the replaced element itself.
+        if (anchorId(entry.placement) == elementId) {
             warn(
                 problem,
                 SvgIssue(
@@ -542,7 +541,7 @@ private fun SlotEntry.anchor(document: SvgDocument): SpliceAnchor? {
         is SlotPlacement.Element -> node?.let { SpliceAnchor.Replace(it.nodeId) }
         is SlotPlacement.Below -> node?.let { SpliceAnchor.Below(it.nodeId) }
         is SlotPlacement.Above -> node?.let { SpliceAnchor.Above(it.nodeId) }
-        is SlotPlacement.TopOfGroup -> node?.let { SpliceAnchor.TopOf(it.nodeId) }
+        is SlotPlacement.TopOfGroup -> node?.let { SpliceAnchor.TopOf(it.childFrame().nodeId) }
         SlotPlacement.Top -> SpliceAnchor.Top
     }
 }

@@ -412,6 +412,8 @@ any artifact publishing happen separately.
   and other references still find only elements, not a `<tspan>`.
 - A slot placed on the `id` of a `<tspan>`, or of an `<a>` in a text, now warns that slots stand only on
   elements such as the `<text>` around it, instead of claiming that the `id` does not exist.
+- A `TopOfGroup` slot on a nested `<svg>` now lies among its children: the `viewBox` scales it and
+  the viewport cuts it. Before, it was drawn unscaled and uncut above them.
 - A slot under a transform without an inverse, such as `scale(0)`, is left out: it has no
   bounds and takes no input, and one warning names the slot and the element that has the
   transform. Before, it was laid out at 1×1 pixel, not drawn, and nothing was reported. The
