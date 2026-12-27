@@ -38,7 +38,7 @@ internal class ProjectDocument(
     ): List<Renderable> {
         val tree = projector.project(document, budget, onIssue)
         if (store != null && !budget.hasLeftOut) {
-            store.cache.put(store.key, tree, dependsOnFonts = store.dependsOnFonts, fontResolver = store.fontResolver)
+            store.cache.put(store.key, tree, store.dependsOnFonts, store.fontResolver, drawn = document)
         }
         droppedEffects.report(tree, onIssue)
         return tree

@@ -1,0 +1,40 @@
+package com.parsleyj.vektor.core.projection
+
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.image
+import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.testsupport.svgDoc
+import kotlin.test.Test
+
+/**
+ * Edits of a document that shows a decoded picture. The parts that hold the
+ * picture are projected on every call; the others must still be reused.
+ */
+class PictureEditProjectionTest {
+    @Test
+    fun `an edit beside a picture reuses the parts without the picture`() {
+        val before = documentWithPicture()
+        val edit = ProjectionEdit(before, before.restyle(EDITED_ID) { it.copy(opacity = 0.5f) })
+
+        assertIncrementalEdit(edit, GROUP_AND_LEAF, listOf(SIBLING_ID, INNER_ID))
+    }
+}
+
+/** Misses after the edit: the group and the leaf. The root holds the picture, so the cache is not asked for it. */
+private const val GROUP_AND_LEAF: Int = 2
+
+private object StubPicture : ImageRef.CustomKey
+
+private fun documentWithPicture(): SvgDocument =
+    svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+        image(href = ImageRef.Resolved(StubPicture, 8, 8), width = 8f, height = 8f)
+        circle(cx = 80f, cy = 80f, r = 10f, style = Style(), id = SIBLING_ID)
+        g(id = GROUP_ID) {
+            circle(cx = 20f, cy = 20f, r = 10f, style = Style(), id = EDITED_ID)
+            circle(cx = 50f, cy = 50f, r = 10f, style = Style(), id = INNER_ID)
+        }
+    }

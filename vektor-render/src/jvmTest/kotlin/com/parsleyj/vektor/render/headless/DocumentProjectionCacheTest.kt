@@ -43,9 +43,7 @@ class DocumentProjectionCacheTest {
     // instance. The cache must record exactly 1 miss (the first projection
     // computed from scratch).
     //
-    // An explicit resolver is required: the default DataUriAssetResolver()
-    // is minted fresh on every call and would always be a miss even on a
-    // warm cache, because resolverToken is compared by reference.
+    // The resolver is explicit here; I8 covers the default one.
     // -------------------------------------------------------------------------
 
     @Test
@@ -376,6 +374,27 @@ class DocumentProjectionCacheTest {
                 assertEquals(1, spyCache.misses, "dropping the font resolver must miss")
             }
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // I8 — default resolver
+    //
+    // The default argument is a new DataUriAssetResolver on every call. All of
+    // them load the same, so the second call must find the drawing of the first.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `I8 a second rasterize with default arguments is a cache hit`() {
+        val spyCache = InMemoryDocumentProjectionCache()
+        val doc = simpleCircleDoc()
+
+        with(rasterizerWith(spyCache)) {
+            runBlocking {
+                repeat(2) { rasterize(document = doc, size = DEFAULT_SIZE) }
+            }
+        }
+
+        assertEquals(1, spyCache.misses)
     }
 }
 

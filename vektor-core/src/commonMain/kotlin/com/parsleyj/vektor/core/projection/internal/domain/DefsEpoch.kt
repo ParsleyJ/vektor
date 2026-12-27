@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.projection.internal.domain
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgDefs
@@ -108,6 +109,9 @@ internal class DefsEpoch(
     }
 
     override fun hashCode(): Int = hash
+
+    /** Whether one of the nodes has its id in [ids]. */
+    internal fun containsAny(ids: Set<NodeId>): Boolean = nodes.any { read -> read.node.nodeId in ids }
 }
 
 /**

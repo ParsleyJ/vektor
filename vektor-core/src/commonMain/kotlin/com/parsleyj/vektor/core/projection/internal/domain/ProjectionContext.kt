@@ -52,6 +52,9 @@ internal class ProjectionContext(
         }
     }
 
+    /** The parts whose projection is not kept, because they hold a picture. Asked for only where parts are kept at all. */
+    internal val pictureParts: PictureParts by lazy(LazyThreadSafetyMode.NONE) { PictureParts(doc.root, defsEpoch) }
+
     private val reportedClipChildren = mutableSetOf<NodeId>()
 
     /**

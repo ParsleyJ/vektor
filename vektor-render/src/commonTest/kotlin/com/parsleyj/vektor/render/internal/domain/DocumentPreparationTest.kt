@@ -129,6 +129,7 @@ private class FakePorts(
                 tree: List<Renderable>,
                 dependsOnFonts: Boolean,
                 fontResolver: Any?,
+                drawn: SvgDocument,
             ) {
                 events += "put"
                 stores += Stored(key, tree, dependsOnFonts = dependsOnFonts, fontResolver = fontResolver)

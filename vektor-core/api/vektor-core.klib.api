@@ -4904,6 +4904,8 @@ final class com.parsleyj.vektor.core.style/TransformOrigin { // com.parsleyj.vek
 final class com.parsleyj.vektor.core/DataUriAssetResolver : com.parsleyj.vektor.core/AssetResolver { // com.parsleyj.vektor.core/DataUriAssetResolver|null[0]
     constructor <init>() // com.parsleyj.vektor.core/DataUriAssetResolver.<init>|<init>(){}[0]
 
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core/DataUriAssetResolver.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core/DataUriAssetResolver.hashCode|hashCode(){}[0]
     final suspend fun resolve(kotlin/String): kotlin/ByteArray? // com.parsleyj.vektor.core/DataUriAssetResolver.resolve|resolve(kotlin.String){}[0]
 }
 

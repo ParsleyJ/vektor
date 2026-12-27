@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.sizeInBytes
 import com.parsleyj.vektor.core.projection.Renderable
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -29,8 +30,10 @@ import kotlinx.atomicfu.locks.synchronized
  * this one is per-subtree and value-keyed.
  *
  * **Behaviour:**
- * - Bounded LRU: evicts the least-recently-used entry once capacity
- *   reaches [maxEntries], bounding memory across many `doc.set` mutations.
+ * - Bounded LRU: evicts the least-recently-used entries above [maxEntries]
+ *   or [maxBytes], bounding memory across many `doc.set` mutations.
+ * - Keeps no picture: the walk does not ask for a part that holds one
+ *   ([PictureParts]).
  * - `null` results ARE cached: a node that projects to nothing (definitional
  *   container, degenerate shape) must not recompute on every hit.
  * - `maxEntries = 0`: the cache is fully disabled — every call computes
@@ -51,15 +54,18 @@ import kotlinx.atomicfu.locks.synchronized
  *   stale result when only that input changes.
  *
  * @property maxEntries bounded-LRU capacity; `0` disables caching.
+ * @property maxBytes how much the parts in the keys may take together, as [sizeInBytes] counts them.
  */
 internal class ProjectionCache(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
+    private val maxBytes: Long = DEFAULT_MAX_BYTES,
 ) {
     /**
      * Distinguishes "cached null result" from "key absent" in the backing map.
      */
     private class CacheEntry(
         val result: Renderable?,
+        val bytes: Long,
     )
 
     /**
@@ -81,6 +87,9 @@ internal class ProjectionCache(
 
     /** Backing counter incremented on every real cache miss. */
     private var missCount: Int = 0
+
+    /** What the entries of [map] take together; guarded by [lock]. */
+    private var keptBytes: Long = 0L
 
     /**
      * Number of times the `compute` lambda was actually invoked since
@@ -119,11 +128,12 @@ internal class ProjectionCache(
             return existing.result
         }
         val result = compute()
+        // No part with a picture comes here (see PictureParts).
+        val bytes = key.subtree.sizeInBytes(pictureBytes = { 0L })
         synchronized(lock) {
             if (!map.containsKey(key)) {
                 missCount++
-                map[key] = CacheEntry(result)
-                evictEldest()
+                keep(key, CacheEntry(result, bytes))
             }
         }
         return result
@@ -141,13 +151,23 @@ internal class ProjectionCache(
     }
 
     /**
-     * Evict the least-recently-used entries — the head of the insertion order
-     * — until the size is within [maxEntries]. Must be called under [lock].
+     * Store [entry], then evict the least-recently-used entries — the head of
+     * the insertion order — until both limits hold. An entry larger than
+     * [maxBytes] is not stored: it would push out all others and then itself.
+     * Must be called under [lock], for a [key] that is absent.
      */
-    private fun evictEldest() {
-        while (map.size > maxEntries) {
+    private fun keep(
+        key: ProjectionKey,
+        entry: CacheEntry,
+    ) {
+        if (entry.bytes > maxBytes) {
+            return
+        }
+        map[key] = entry
+        keptBytes += entry.bytes
+        while (map.size > maxEntries || keptBytes > maxBytes) {
             val eldest = map.keys.firstOrNull() ?: break
-            map.remove(eldest)
+            map.remove(eldest)?.let { evicted -> keptBytes -= evicted.bytes }
         }
     }
 
@@ -158,6 +178,15 @@ internal class ProjectionCache(
          * tuning for shallower or denser document graphs.
          */
         internal const val DEFAULT_MAX_ENTRIES: Int = 16_384
+
+        /**
+         * 64 MB. An edited document leaves the old version of its root behind, and that
+         * holds the whole old document: about 100 versions of one with a thousand
+         * elements fit. A part also counts inside every group around it, so a document
+         * at rest takes less than what is counted; one of 16,384 elements fits up to a
+         * depth of six.
+         */
+        internal const val DEFAULT_MAX_BYTES: Long = 64L * 1024L * 1024L
     }
 }
 

@@ -13,6 +13,7 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.Style
@@ -100,6 +101,7 @@ private class RecordingProjectionCache(
         tree: List<Renderable>,
         dependsOnFonts: Boolean,
         fontResolver: Any?,
+        drawn: SvgDocument,
     ) {
         stores += StoredProjection(key, tree, dependsOnFonts, fontResolver)
     }

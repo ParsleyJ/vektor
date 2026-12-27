@@ -4,7 +4,6 @@ private const val PREVIEW_LIMIT = 60
 
 /** How much of a value is read: the preview, and room for a media type that starts inside it. */
 private const val HEAD_LIMIT = 120
-private const val DATA_SCHEME = "data:"
 private const val MISSING_TYPE = "(no media type)"
 private const val LENGTH_UNIT = "characters"
 
@@ -26,7 +25,7 @@ internal fun String.issueValue(): String {
         if (dataUri == null) {
             this
         } else {
-            take(dataUri.range.first).trimStart() + DATA_SCHEME + dataUri.groupValues[1].ifEmpty { MISSING_TYPE }
+            take(dataUri.range.first).trimStart() + DATA_URI_SCHEME + dataUri.groupValues[1].ifEmpty { MISSING_TYPE }
         }
     return "${preview.cut()} ($length $LENGTH_UNIT)"
 }

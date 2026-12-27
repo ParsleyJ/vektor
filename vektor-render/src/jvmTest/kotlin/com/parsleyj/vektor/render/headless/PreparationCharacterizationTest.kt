@@ -174,6 +174,7 @@ private class RecordingCache(
         tree: List<Renderable>,
         dependsOnFonts: Boolean,
         fontResolver: Any?,
+        drawn: SvgDocument,
     ) {
         calls += "put"
         stores += Store(key, dependsOnFonts = dependsOnFonts, fontResolver = fontResolver)

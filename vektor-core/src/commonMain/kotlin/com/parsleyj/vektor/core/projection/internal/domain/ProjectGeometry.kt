@@ -201,7 +201,8 @@ internal class BasicShapesProjectGeometry(
      * an unchanged container subtree short-circuits at its top
      * without descending — the O(depth) win. The recursion inside a
      * reference (non-empty [visited]) bypasses the cache and always recomputes
-     * (rare, shallow, and its key would need [visited] in it).
+     * (rare, shallow, and its key would need [visited] in it). So does a part
+     * that holds a picture ([PictureParts]).
      */
     private fun project(
         node: SvgNode,
@@ -210,7 +211,7 @@ internal class BasicShapesProjectGeometry(
         visited: Set<String>,
     ): Renderable? =
         when {
-            visited.isNotEmpty() -> {
+            visited.isNotEmpty() || ctx.pictureParts.includes(node) -> {
                 projectUncached(node, ctx, parentCtm, visited)
             }
 
