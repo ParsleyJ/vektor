@@ -151,7 +151,7 @@ private fun desugarFilterFunction(
 /**
  * `blur(<length>)` → `GaussianBlur(stdDeviation = <resolved px>)`.
  *
- * Empty args → stdDeviation 0 (identity). Negative values are clamped to 0.
+ * Empty args → stdDeviation 0 (identity).
  * Only the first space-separated token is used; a two-value (anisotropic)
  * stdDeviation is not supported — the second value is silently ignored.
  * Returns `null` and warns if the token cannot be parsed as a length.
@@ -167,12 +167,12 @@ private fun desugarBlur(
             0f
         } else {
             val firstToken = trimmed.split(WHITESPACE_RUN).first()
-            val resolved = resolveLengthToUserUnits(firstToken, sizes)
+            val resolved = resolveBlurToUserUnits(firstToken, sizes)
             if (resolved == null) {
                 warn("blur(): cannot parse length '${firstToken.issueValue()}'")
                 return null
             }
-            resolved.coerceAtLeast(0f)
+            resolved
         }
     return FilterPrimitive.GaussianBlur(stdDeviation = stdDev)
 }
@@ -180,28 +180,28 @@ private fun desugarBlur(
 /**
  * `grayscale(<amount>)` → `ColorMatrix(Matrix(grayscaleMatrix(a)))`.
  *
- * Default amount = 1. Amount is clamped to [0, 1].
+ * Default amount = 1. Amounts above 1 count as 1.
  */
 private fun desugarGrayscale(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ColorMatrix? {
     val a = parseOptionalAmount(args, default = 1f, warn = warn, context = GRAYSCALE_FUNCTION) ?: return null
-    val clamped = a.coerceIn(0f, 1f)
+    val clamped = a.coerceAtMost(1f)
     return FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(grayscaleMatrix(clamped)))
 }
 
 /**
  * `sepia(<amount>)` → `ColorMatrix(Matrix(sepiaMatrix(a)))`.
  *
- * Default amount = 1. Amount is clamped to [0, 1].
+ * Default amount = 1. Amounts above 1 count as 1.
  */
 private fun desugarSepia(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ColorMatrix? {
     val a = parseOptionalAmount(args, default = 1f, warn = warn, context = SEPIA_FUNCTION) ?: return null
-    val clamped = a.coerceIn(0f, 1f)
+    val clamped = a.coerceAtMost(1f)
     return FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(sepiaMatrix(clamped)))
 }
 
@@ -271,14 +271,14 @@ private fun desugarContrast(
 /**
  * `invert(<amount>)` → `ComponentTransfer(r/g/b = Table([a, 1-a]), a = Identity)`.
  *
- * Default amount = 1. Amount is clamped to [0, 1].
+ * Default amount = 1. Amounts above 1 count as 1.
  */
 private fun desugarInvert(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ComponentTransfer? {
     val a = parseOptionalAmount(args, default = 1f, warn = warn, context = INVERT_FUNCTION) ?: return null
-    val clamped = a.coerceIn(0f, 1f)
+    val clamped = a.coerceAtMost(1f)
     val fn = TransferFunction.Table(persistentListOf(clamped, 1f - clamped))
     return FilterPrimitive.ComponentTransfer(r = fn, g = fn, b = fn, a = TransferFunction.Identity)
 }
@@ -286,14 +286,14 @@ private fun desugarInvert(
 /**
  * `opacity(<amount>)` → `ComponentTransfer(r/g/b = Identity, a = Table([0, a]))`.
  *
- * Default amount = 1. Amount is clamped to [0, 1].
+ * Default amount = 1. Amounts above 1 count as 1.
  */
 private fun desugarOpacity(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ComponentTransfer? {
     val a = parseOptionalAmount(args, default = 1f, warn = warn, context = OPACITY_FUNCTION) ?: return null
-    val clamped = a.coerceIn(0f, 1f)
+    val clamped = a.coerceAtMost(1f)
     val aFn = TransferFunction.Table(persistentListOf(0f, clamped))
     return FilterPrimitive.ComponentTransfer(
         r = TransferFunction.Identity,
@@ -347,7 +347,7 @@ private fun desugarDropShadow(
         }
     val blur =
         if (lengths.size >= DROP_SHADOW_LENGTHS_WITH_BLUR) {
-            resolveLengthToUserUnits(lengths[2], sizes) ?: run {
+            resolveBlurToUserUnits(lengths[2], sizes) ?: run {
                 warn("drop-shadow(): cannot parse blur '${lengths[2].issueValue()}'")
                 return null
             }
@@ -358,7 +358,7 @@ private fun desugarDropShadow(
     return FilterPrimitive.DropShadow(
         dx = dx,
         dy = dy,
-        stdDeviation = blur.coerceAtLeast(0f),
+        stdDeviation = blur,
         floodColor = color,
         floodOpacity = 1f,
     )
@@ -407,6 +407,19 @@ private fun resolveLengthToUserUnits(
     }
 }
 
+/** Like [resolveLengthToUserUnits], but also `null` for a negative length, which CSS does not allow for a blur. */
+private fun resolveBlurToUserUnits(
+    token: String,
+    sizes: FontSizes,
+): Float? {
+    val blur = resolveLengthToUserUnits(token, sizes) ?: return null
+    return if (blur < 0f) {
+        null
+    } else {
+        blur
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Amount helpers
 // ---------------------------------------------------------------------------
@@ -441,8 +454,8 @@ private fun parseAmount(token: String): Float? {
  *
  * Returns [default] for blank [args]; returns the parsed float for a valid
  * token (applying the `%` ÷ 100 normalisation via [parseAmount]); returns
- * `null` and emits [warn] when [args] is non-empty but the token is
- * unparseable — signalling a list-invalidating parse failure to the caller.
+ * `null` and emits [warn] when [args] is non-empty but the token is unparseable
+ * or negative — signalling a list-invalidating parse failure to the caller.
  */
 private fun parseOptionalAmount(
     args: String,
@@ -455,7 +468,7 @@ private fun parseOptionalAmount(
         return default
     }
     val value = parseAmount(trimmed)
-    if (value == null) {
+    if (value == null || value < 0f) {
         warn("$context(): cannot parse amount '${trimmed.issueValue()}'")
         return null
     }

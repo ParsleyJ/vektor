@@ -512,7 +512,9 @@ class CssFilterFunctionsParseTest {
                     "url(#f) blur(1px)",
                     "blur(1px) url(#f)",
                     "blur(1px) url('#a)b')",
-                )
+                    "drop-shadow(8px 8px -1px)",
+                    "opacity(.5) blur(-1px)",
+                ) + listOf("brightness", "contrast", "grayscale", "invert", "opacity", "sepia", "saturate").map { "$it(-10%)" }
             val before = FilterValue.Inline(persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)))
             assertEquals(
                 lists.associateWith { ReadFilter(before, listOf(Severity.Warning)) },
