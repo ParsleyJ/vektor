@@ -139,6 +139,8 @@ any artifact publishing happen separately.
   - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
   - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
   - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
+  - Editing the path of a `<textPath>`, the text a `<tref>` refers to or the element an `<feImage>` refers to now redraws what uses it.
+  - Every edit of a clip path, mask, paint server, filter or marker now redraws what uses it. Some moves and resizes, such as a clip from (0, 0) to (2, 2), kept the old drawing.
 - On Android, a group with `opacity` keeps it when its filter changes nothing (a zero blur or
   morphology radius) or uses a primitive that Android does not draw. It was fully opaque.
 - On Android below 12, and in headless rasterization on any version, the time a blur takes
