@@ -179,6 +179,8 @@ any artifact publishing happen separately.
 - `viewport-fill` with a gradient or a pattern now paints the viewport. Before, it painted
   nothing, and a gradient or pattern in bounding-box units also gave a misleading warning.
 - `mix-blend-mode` on a group that also has a `filter` is no longer ignored.
+- A slot that is larger than its group is drawn in full when the group has an `opacity`, a
+  `mix-blend-mode` or `isolation: isolate`. Before, the group's own size cut it.
 - `mix-blend-mode` now works on `<image>` and `<text>`, and on any element that also has a
   `filter` or a `mask`. Before, it was ignored there.
 - `clip-path` on a shape, text or image with a `filter` now cuts the filter's result. Before,

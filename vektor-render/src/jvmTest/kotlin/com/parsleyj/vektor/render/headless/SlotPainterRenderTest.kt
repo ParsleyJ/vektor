@@ -105,6 +105,24 @@ class SlotPainterRenderTest {
         }
     }
 
+    @Test
+    fun `slot_larger_than_its_group_is_drawn_in_full`() {
+        val small = rectPath(Rect(20f, 20f, 4f, 4f), BLUE)
+        val variants: List<(List<Renderable>) -> Container> =
+            listOf(
+                { kids -> group(kids, opacity = 0.5f) },
+                { kids -> group(kids, blendMode = BlendMode.Multiply) },
+                { kids -> group(listOf(group(kids)), opacity = 0.5f) },
+            )
+
+        for (variant in variants) {
+            val slotted = render(listOf(variant(listOf(small, marker())).copy(bounds = small.bounds)), fillPainter)
+            val reference = render(listOf(variant(listOf(small, rectPath(box, GREEN)))), painter = null)
+
+            assertSame(reference, slotted, "larger slot")
+        }
+    }
+
     /** R19 */
     @Test
     fun `clip_edge_aa_matches_template`() {
