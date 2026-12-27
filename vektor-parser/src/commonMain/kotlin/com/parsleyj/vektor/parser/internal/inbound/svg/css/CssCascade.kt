@@ -256,6 +256,7 @@ internal fun matchAndMerge(
         FontSizes(
             ofElement = { fontSizeOf(context, rules) },
             ofParent = { context.parent?.let { fontSizeOf(it, rules) } ?: DEFAULT_FONT_SIZE },
+            ofViewport = { context.viewport },
         )
     val folder = DeclarationFolder(key.presentationStyle, key.tag, reader, sizes)
     for (cascaded in declarations) {
@@ -276,7 +277,7 @@ internal fun matchAndMerge(
  *
  * [tag] is the element's name, or `null` where the node-level properties cannot
  * be set: on a text run, and without the cascade that applies them. [sizes] are
- * the font sizes that its lengths are measured with.
+ * the font sizes and the viewport that its lengths are measured with.
  */
 internal class DeclarationFolder(
     private var style: Style,

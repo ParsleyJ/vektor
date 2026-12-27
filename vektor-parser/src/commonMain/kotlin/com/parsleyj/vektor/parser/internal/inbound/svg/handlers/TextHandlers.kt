@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ViewportAxis
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumberList
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName

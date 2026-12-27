@@ -17,6 +17,7 @@ import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
 import com.parsleyj.vektor.parser.internal.domain.clippedToViewport
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.SVG_ELEMENT
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ViewportAxis
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.toUserUnits
 import com.parsleyj.vektor.viewportG
@@ -58,17 +59,15 @@ private const val NESTED_SVG_INNER_LEVELS = 2
  */
 internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
     val parent = ctx.currentViewport()
-    val xAttr = ctx.readLengthAttr("x", parent?.width)
-    val yAttr = ctx.readLengthAttr("y", parent?.height)
-    val widthAttr = ctx.readLengthAttr("width", parent?.width)
-    val heightAttr = ctx.readLengthAttr("height", parent?.height)
+    val originX = ctx.readCoordAttr("x", ViewportAxis.HORIZONTAL) ?: 0f
+    val originY = ctx.readCoordAttr("y", ViewportAxis.VERTICAL) ?: 0f
+    val authoredWidth = ctx.readCoordAttr("width", ViewportAxis.HORIZONTAL)
+    val authoredHeight = ctx.readCoordAttr("height", ViewportAxis.VERTICAL)
     val viewBox = readViewBoxAttr(ctx)
     val par = readPreserveAspectRatioAttr(ctx)
-    val originX = inUserUnits(xAttr) ?: 0f
-    val originY = inUserUnits(yAttr) ?: 0f
-    val width = inUserUnits(widthAttr) ?: parent?.width
-    val height = inUserUnits(heightAttr) ?: parent?.height
-    val sizeAuthored = widthAttr != null || heightAttr != null
+    val width = authoredWidth ?: parent?.width
+    val height = authoredHeight ?: parent?.height
+    val sizeAuthored = authoredWidth != null || authoredHeight != null
     val disabled = sizeAuthored && (width == null || height == null || width <= 0f || height <= 0f)
     val viewport =
         if (width != null && height != null && width > 0f && height > 0f) {
@@ -145,8 +144,8 @@ private fun buildNestedSvgWrapper(
 }
 
 /**
- * The [length], already measured with the font size, in user units; `null` for a percentage, which here is
- * always one without a viewport to measure it with.
+ * The [length], already measured with the font size, in user units; `null` for a percentage, which has no
+ * viewport to measure around the root.
  */
 private fun inUserUnits(length: Length?): Float? =
     if (length == null || length.unit == LengthUnit.PERCENT) {
@@ -270,14 +269,22 @@ internal fun parseSymbol(ctx: ParseContext): SvgSymbol {
     // style reader picks it up into common.style.overflow via the styleProp
     // registration, and ExpandUses reads style.overflow at viewport synthesis.
     // Only explicit `overflow:visible` suppresses the clip; auto/scroll/unset clip.
-    return ctx.parseContainer("symbol") { children, common ->
-        Build.symbol(
-            children = children,
-            viewBox = viewBox,
-            preserveAspectRatio = preserveAspectRatio,
-            style = common.style,
-            transform = common.transform,
-            id = common.id,
-        )
-    }
+    //
+    // Percentages in the content measure the viewBox. Without one they would measure
+    // the size that each `<use>` gives, which is not known here: they measure the viewport
+    // around the `<symbol>`.
+    viewBox?.let { ctx.pushViewport(Size(it.width, it.height)) }
+    val symbol =
+        ctx.parseContainer("symbol") { children, common ->
+            Build.symbol(
+                children = children,
+                viewBox = viewBox,
+                preserveAspectRatio = preserveAspectRatio,
+                style = common.style,
+                transform = common.transform,
+                id = common.id,
+            )
+        }
+    viewBox?.let { ctx.popViewport() }
+    return symbol
 }

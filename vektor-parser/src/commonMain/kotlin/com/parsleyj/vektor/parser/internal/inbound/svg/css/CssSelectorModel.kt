@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.style.Style
 
 // CSS selector model (split from CssStyleSheet.kt): the selector,
@@ -243,12 +244,15 @@ internal sealed interface CssSelector {
  * @property parent the element around this one; `null` for the root.
  * @property precedingSibling the element before this one under the same parent, whether it is drawn or not;
  *   `null` when this one is the first child.
+ * @property viewport what percentages of the element measure; `null` when the document gives no size, or the
+ *   element is still open.
  * @property fontSize the font size of the element in user units, once [fontSizeOf] found it.
  */
 internal class ElementContext(
     internal val key: ElementMatchKey,
     internal val parent: ElementContext?,
     internal val precedingSibling: ElementContext?,
+    internal val viewport: Size? = null,
 ) {
     internal var fontSize: Float? = null
 }

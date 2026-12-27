@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
+import com.parsleyj.vektor.core.geometry.Size
+
 /** The elements that are open at the cursor, with what selectors see of them. */
 internal class OpenElements {
     /** From the root to the element at the cursor. */
@@ -26,7 +28,9 @@ internal class OpenElements {
         lastChildren[lastChildren.lastIndex] = elements.removeAt(elements.lastIndex)
     }
 
-    /** The position of the element at the cursor, which is [key] with its own declarations. */
-    internal fun contextOf(key: ElementMatchKey): ElementContext =
-        ElementContext(key, elements.last().parent, elements.last().precedingSibling)
+    /** The position of the element at the cursor, which is [key] with its own declarations and measures the [viewport]. */
+    internal fun contextOf(
+        key: ElementMatchKey,
+        viewport: Size?,
+    ): ElementContext = ElementContext(key, elements.last().parent, elements.last().precedingSibling, viewport)
 }

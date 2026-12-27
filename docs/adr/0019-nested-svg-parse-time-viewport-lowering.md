@@ -115,3 +115,13 @@ removing the middle group.
 
 That limitation also names the symbol path, which never had it: the clip of a
 `<symbol>` is made when its `<use>` is expanded, after the rules have been applied.
+
+## Amendment — 2026-12-27
+
+The viewport stack also serves the lengths that CSS sets and the stroke lengths, and a
+`<symbol>` with a `viewBox` pushes that `viewBox` while its content is parsed. A `<symbol>`
+without one gets its size from each `<use>`, which parsing does not know: percentages in it
+measure the viewport around the `<symbol>`.
+
+A nested `<svg>` whose percentages have no viewport to measure counts them as unset, with a
+warning, so it is drawn. Before, a `width` or `height` in percent disabled it there.

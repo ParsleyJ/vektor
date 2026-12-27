@@ -8,6 +8,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.applyCssCascade
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.NONE_KEYWORD
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ViewportAxis
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseLengthInUserUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 
@@ -85,26 +86,32 @@ private fun parseCssTransform(raw: String): Affine? =
     }
 
 /**
- * The CSS property name → [GeometryUpdate] constructor table for the geometry
- * properties whose value is a plain number.
+ * The CSS property name → [NumericGeometry] table for the geometry properties
+ * whose value is a length.
  *
  * `rx`/`ry` are deliberately absent: they also accept the `auto` keyword and go
  * through [coerceRadius] instead.
  */
-private val NUMERIC_GEOMETRY_UPDATES: Map<String, (Float) -> GeometryUpdate> =
+private val NUMERIC_GEOMETRY_UPDATES: Map<String, NumericGeometry> =
     mapOf(
-        "x" to GeometryUpdate::X,
-        "y" to GeometryUpdate::Y,
-        "width" to GeometryUpdate::Width,
-        "height" to GeometryUpdate::Height,
-        "cx" to GeometryUpdate::Cx,
-        "cy" to GeometryUpdate::Cy,
-        "r" to GeometryUpdate::R,
-        "x1" to GeometryUpdate::X1,
-        "y1" to GeometryUpdate::Y1,
-        "x2" to GeometryUpdate::X2,
-        "y2" to GeometryUpdate::Y2,
+        "x" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::X),
+        "y" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Y),
+        "width" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::Width),
+        "height" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Height),
+        "cx" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::Cx),
+        "cy" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Cy),
+        "r" to NumericGeometry(ViewportAxis.DIAGONAL, GeometryUpdate::R),
+        "x1" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::X1),
+        "y1" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Y1),
+        "x2" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::X2),
+        "y2" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Y2),
     )
+
+/** A geometry property that is one length: what its percentages measure, and the [update] of its value. */
+private class NumericGeometry(
+    val axis: ViewportAxis,
+    val update: (Float) -> GeometryUpdate,
+)
 
 /** Coerce one geometry declaration into a [GeometryUpdate], or `null` when the value does not parse. */
 private fun coerceGeometryUpdate(
@@ -113,9 +120,9 @@ private fun coerceGeometryUpdate(
     sizes: FontSizes,
 ): GeometryUpdate? =
     when (property) {
-        "rx" -> coerceRadius(raw, sizes)?.let { GeometryUpdate.Rx(it.value) }
-        "ry" -> coerceRadius(raw, sizes)?.let { GeometryUpdate.Ry(it.value) }
-        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { build -> parseLengthInUserUnits(raw, sizes)?.let(build) }
+        "rx" -> coerceRadius(raw, sizes, ViewportAxis.HORIZONTAL)?.let { GeometryUpdate.Rx(it.value) }
+        "ry" -> coerceRadius(raw, sizes, ViewportAxis.VERTICAL)?.let { GeometryUpdate.Ry(it.value) }
+        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { parseLengthInUserUnits(raw, sizes, it.axis)?.let(it.update) }
     }
 
 /**
@@ -131,11 +138,12 @@ private class CoercedRadius(
 private fun coerceRadius(
     raw: String,
     sizes: FontSizes,
+    axis: ViewportAxis,
 ): CoercedRadius? =
     if (raw.trim() == AUTO_KEYWORD) {
         CoercedRadius(null)
     } else {
-        parseLengthInUserUnits(raw, sizes)?.let(::CoercedRadius)
+        parseLengthInUserUnits(raw, sizes, axis)?.let(::CoercedRadius)
     }
 
 /** The geometry properties that a declaration can set, by element name. */

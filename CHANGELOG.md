@@ -213,7 +213,12 @@ any artifact publishing happen separately.
   `<svg width="10em">` follows the font size of the `<svg>`. What `<use>` shows is measured where it is
   defined: a font size on the `<use>` changes its text, but no coordinate in `em`.
 - `font-size` reads `larger` and `smaller`.
-- A percentage in a document without a `viewBox` or a size still counts as unset, now with a warning.
+- Percentages now also work in the geometry that CSS sets, such as `rect { width: 50% }`, and in `stroke-width`,
+  `stroke-dasharray` and `stroke-dashoffset`, where they measure the diagonal of the viewport. Before, they were
+  dropped with a warning.
+- Percentages inside a `<symbol>` measure its `viewBox`, no longer the viewport around the `<symbol>`.
+- A percentage in a document without a `viewBox` or a size still counts as unset, now with a warning. A nested
+  `<svg width="100%">` in such a document is drawn; its content was missing.
 - Units may be written in upper case, such as `10MM`. A space before the unit, as in `10 mm`, now makes
   the length unreadable, and so does a unit after `stroke-miterlimit`, both as in browsers.
 

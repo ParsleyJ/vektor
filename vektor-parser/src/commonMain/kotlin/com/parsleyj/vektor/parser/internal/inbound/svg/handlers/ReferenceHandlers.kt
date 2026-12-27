@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ViewportAxis
 
 // Reference handlers (split from ElementHandlers.kt): the leaves that
 // point at something else — `<use>` (a document fragment) and `<image>` (an

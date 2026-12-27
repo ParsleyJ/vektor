@@ -274,7 +274,7 @@ private fun isParserDataRow(
 
         "css/CssNodeLevelProperties/NUMERIC_GEOMETRY_UPDATES" -> {
             table.calleeExpression?.text == "mapOf" &&
-                pair?.left == literal && pair.operationReference.text == "to" && pair.right?.text?.startsWith("GeometryUpdate::") == true
+                pair?.left == literal && pair.operationReference.text == "to" && pair.right?.text?.startsWith("NumericGeometry(") == true
         }
 
         "css/CssNodeLevelProperties/NODE_LEVEL_CSS_PROPERTIES" -> {

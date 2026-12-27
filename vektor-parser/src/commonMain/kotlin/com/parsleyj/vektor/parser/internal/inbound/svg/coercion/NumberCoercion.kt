@@ -13,7 +13,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.CharCursor
 // An attribute-level numeric value parses through exactly ONE of these, picked
 // by the grammar the attribute accepts — do not add another float parser:
 //   * parseSvgFloat   — bare `<number>`, no units (filter-primitive numerics).
-//   * parseLengthInUserUnits — `<length>` in user units, without `%`
+//   * parseLengthInUserUnits — `<length>` in user units
 //                       (stroke lengths, geometry in style sheets).
 //   * parseSvgLength  — full `<length>` with units (%/px/pt/pc/mm/cm/in/em/ex).
 //   * parseSvgOpacity — `<alpha-value>`: number or percentage, clamped [0, 1].
@@ -154,19 +154,21 @@ private const val ANGLE_UNIT_GRAD: String = "grad"
 private const val ANGLE_UNIT_TURN: String = "turn"
 
 /**
- * Parse a length that needs no viewport, in user units: a bare number, `px`,
- * a physical unit at 96 per inch, or `em`/`ex` of the element's font size.
+ * Parse a length in user units: a bare number, `px`, a physical unit at 96
+ * per inch, `em`/`ex` of the element's font size, or a percentage of the
+ * element's viewport on the [axis].
  *
- * `%` and anything unreadable → `null`; the caller warns and leaves the
- * attribute unset. See the tier map above.
+ * A percentage without a viewport and anything unreadable → `null`; the caller
+ * warns and leaves the attribute unset. See the tier map above.
  */
 internal fun parseLengthInUserUnits(
     raw: String,
     sizes: FontSizes = FontSizes(),
+    axis: ViewportAxis = ViewportAxis.DIAGONAL,
 ): Float? {
     val length = parseSvgLength(raw) ?: return null
     return if (length.unit == LengthUnit.PERCENT) {
-        null
+        sizes.viewport?.let { finiteOrNull(length.value / PERCENT_SCALE * it.along(axis)) }
     } else {
         length.toUserUnits { sizes.own }
     }

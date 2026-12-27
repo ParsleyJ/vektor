@@ -374,8 +374,8 @@
 "painting/stroke-width/negative.svg" = 98
 "painting/stroke-width/zero.svg" = 98
 
-# Score ≈ 71: percentage Length units not implemented.
-"painting/stroke-width/percentage.svg" = "fail"
+# Score 100; floor 98 (MARGIN 1).
+"painting/stroke-width/percentage.svg" = 98
 
 # ---------------------------------------------------------------------------
 # painting/stroke-linecap — graduated
@@ -463,9 +463,8 @@
 # Score 99.95; floor 98 (MARGIN 1).
 "painting/stroke-dasharray/mm-units.svg" = 98
 
-# Score ≈ 90-94: percentages are not supported → solid stroke, near-match.
-# Skip rather than "fail" so the 90-threshold sentinel does not fire.
-"painting/stroke-dasharray/percent-units.svg" = "skip"
+# Score 99.99; floor 98 (MARGIN 1).
+"painting/stroke-dasharray/percent-units.svg" = 98
 
 # ---------------------------------------------------------------------------
 # painting/stroke-dashoffset — graduated
@@ -476,14 +475,8 @@
 "painting/stroke-dashoffset/em-units.svg" = 98
 "painting/stroke-dashoffset/mm-units.svg" = 98
 "painting/stroke-dashoffset/negative-value.svg" = 98
+"painting/stroke-dashoffset/percent-units.svg" = 98
 "painting/stroke-dashoffset/px-units.svg" = 98
-
-# ---------------------------------------------------------------------------
-# painting/stroke-dashoffset — "fail" sentinels
-# ---------------------------------------------------------------------------
-
-# Score ≈ 88: percent units not implemented; low enough for "fail" sentinel.
-"painting/stroke-dashoffset/percent-units.svg" = "fail"
 
 # ---------------------------------------------------------------------------
 # painting/stroke-opacity — graduated

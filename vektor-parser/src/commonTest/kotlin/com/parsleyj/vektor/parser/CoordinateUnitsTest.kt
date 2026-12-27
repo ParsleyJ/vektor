@@ -4,6 +4,7 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.parser.ParseResult
 import kotlinx.coroutines.test.runTest
 import kotlin.math.roundToInt
@@ -214,14 +215,17 @@ internal suspend fun messages(
     value: String,
 ): List<String> = parsed(body, value).issues.map { it.message }
 
-/** What [body] draws, without node ids and with its numbers in hundredths. */
+/** What [body] draws, as [roundedDrawing]. */
 internal suspend fun drawing(
     body: String,
     value: String,
     css: CssPolicy = CssPolicy.Inline,
-): String =
+): String = parsed(body, value, css).doc.roundedDrawing()
+
+/** What this document draws, without node ids and with its numbers in hundredths. */
+internal fun SvgDocument.roundedDrawing(): String =
     VektorPipeline
-        .renderTree(parsed(body, value, css).doc)
+        .renderTree(this)
         .toString()
         .replace(Regex("""NodeId\([^)]*\)"""), "NodeId")
         .replace(Regex("""-?\d+(\.\d+)?([eE]-?\d+)?""")) { "${(it.value.toDouble() * 100).roundToInt()}" }
