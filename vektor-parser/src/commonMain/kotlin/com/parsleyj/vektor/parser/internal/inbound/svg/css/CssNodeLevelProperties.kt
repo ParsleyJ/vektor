@@ -79,10 +79,10 @@ private fun <T> nodeLevelValue(
 
 /** Parse the value of a CSS `transform`: `none`, or the transform list of the attribute, so without units. */
 private fun parseCssTransform(raw: String): Affine? =
-    if (raw.trim() == NONE_KEYWORD) {
+    if (raw.trim().equals(NONE_KEYWORD, ignoreCase = true)) {
         Affine.identity()
     } else {
-        parseSvgTransform(raw)
+        parseSvgTransform(raw.lowercase())
     }
 
 /**
@@ -140,7 +140,7 @@ private fun coerceRadius(
     sizes: FontSizes,
     axis: ViewportAxis,
 ): CoercedRadius? =
-    if (raw.trim() == AUTO_KEYWORD) {
+    if (raw.trim().equals(AUTO_KEYWORD, ignoreCase = true)) {
         CoercedRadius(null)
     } else {
         parseLengthInUserUnits(raw, sizes, axis)?.let(::CoercedRadius)

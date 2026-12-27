@@ -486,7 +486,7 @@ internal class ParseContext(
         declarations: List<StyleDeclaration>,
     ): Boolean {
         val keyword = declarations.lastOrNull { it.property == name && clearsProperty(it.value) }?.value ?: pull.attribute(name)
-        return keyword?.trim() == INHERIT_KEYWORD
+        return keyword?.trim().equals(INHERIT_KEYWORD, ignoreCase = true)
     }
 
     /** Read `color-interpolation`, as [readColor] does a colour. */

@@ -19,7 +19,7 @@ private const val BLINK_KEYWORD = "blink"
 
 /** Parse `text-anchor`: the three spec keywords, else null. */
 internal fun parseSvgTextAnchor(raw: String): TextAnchor? =
-    when (raw.trim()) {
+    when (raw.trim().lowercase()) {
         "start" -> TextAnchor.START
         "middle" -> TextAnchor.MIDDLE
         "end" -> TextAnchor.END
@@ -179,7 +179,7 @@ internal fun parseSvgBaselineShift(
  * alias `vertical-rl`). Unknown keywords return `null` (initial applies).
  */
 internal fun parseSvgWritingMode(raw: String): WritingMode? =
-    when (raw.trim()) {
+    when (raw.trim().lowercase()) {
         "horizontal-tb", "lr", "lr-tb", "rl", "rl-tb" -> WritingMode.HORIZONTAL_TB
         "vertical-rl", "tb", "tb-rl" -> WritingMode.VERTICAL_RL
         "vertical-lr" -> WritingMode.VERTICAL_LR
@@ -191,7 +191,7 @@ internal fun parseSvgWritingMode(raw: String): WritingMode? =
  * unknown keywords (the cascade/initial value applies).
  */
 internal fun parseSvgDominantBaseline(raw: String): DominantBaseline? =
-    when (raw.trim()) {
+    when (raw.trim().lowercase()) {
         "auto" -> DominantBaseline.AUTO
         "use-script" -> DominantBaseline.USE_SCRIPT
         "no-change" -> DominantBaseline.NO_CHANGE
@@ -212,7 +212,7 @@ internal fun parseSvgDominantBaseline(raw: String): DominantBaseline? =
  * unknown keywords (the initial value applies).
  */
 internal fun parseSvgAlignmentBaseline(raw: String): AlignmentBaseline? =
-    when (raw.trim()) {
+    when (raw.trim().lowercase()) {
         "baseline" -> AlignmentBaseline.BASELINE
         "before-edge" -> AlignmentBaseline.BEFORE_EDGE
         "text-before-edge", "text-top" -> AlignmentBaseline.TEXT_BEFORE_EDGE

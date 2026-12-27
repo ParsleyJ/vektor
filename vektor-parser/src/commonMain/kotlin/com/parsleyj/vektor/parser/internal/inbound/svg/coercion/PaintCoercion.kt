@@ -104,12 +104,11 @@ internal fun parseSvgPaint(raw: String): PaintParse {
         return PaintParse(Paint.None)
     }
     // SVG 2 context paints: sentinels resolved at the
-    // shadow-tree boundary (marker/use expansion). Keywords are
-    // case-sensitive per the SVG 2 <paint> grammar.
-    if (trimmed == CONTEXT_FILL_KEYWORD) {
+    // shadow-tree boundary (marker/use expansion).
+    if (trimmed.equals(CONTEXT_FILL_KEYWORD, ignoreCase = true)) {
         return PaintParse(Paint.ContextFill)
     }
-    if (trimmed == CONTEXT_STROKE_KEYWORD) {
+    if (trimmed.equals(CONTEXT_STROKE_KEYWORD, ignoreCase = true)) {
         return PaintParse(Paint.ContextStroke)
     }
     if (trimmed.startsWith(CSS_URL_PREFIX)) {

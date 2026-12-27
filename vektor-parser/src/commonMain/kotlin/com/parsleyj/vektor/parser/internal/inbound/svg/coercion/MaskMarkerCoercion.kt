@@ -41,7 +41,7 @@ internal fun parseSvgMaskContentUnits(raw: String): MaskContentUnits? =
  * ignores the value.
  */
 internal fun parseSvgMaskType(raw: String): MaskType? =
-    when (raw.trim()) {
+    when (raw.trim().lowercase()) {
         "luminance" -> MaskType.LUMINANCE
         "alpha" -> MaskType.ALPHA
         else -> null

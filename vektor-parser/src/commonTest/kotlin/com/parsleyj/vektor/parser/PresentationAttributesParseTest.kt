@@ -161,18 +161,11 @@ class PresentationAttributesParseTest {
     // =========================================================================
 
     @Test
-    fun `Inherit with capital I is not the inherit keyword and warns`() =
+    fun `Inherit with capital I is the inherit keyword`() =
         runTest {
-            // 'inherit' is case-sensitive; 'Inherit' is an unknown paint value.
             val result = VektorParser.parse("""<svg><circle r="1" fill="Inherit"/></svg>""")
-            assertTrue(
-                result.issues.any { it.severity == Severity.Warning },
-                "expected a warning for unrecognised value 'Inherit'; issues: ${result.issues}",
-            )
-            val circle = result.doc.root.children[0] as SvgCircle
-            // Not null because 'Inherit' is not the inherit keyword; instead it
-            // fails to parse as a paint, so fill stays unset (null via warning path).
-            assertNull(circle.style.fill)
+            assertEquals(emptyList(), result.issues)
+            assertNull(assertIs<SvgCircle>(result.doc.root.children[0]).style.fill)
         }
 
     @Test

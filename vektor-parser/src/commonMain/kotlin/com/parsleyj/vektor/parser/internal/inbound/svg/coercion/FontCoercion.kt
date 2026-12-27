@@ -49,7 +49,7 @@ internal fun parseSvgFontSize(
     sizes: FontSizes = FontSizes(),
 ): Float? {
     val keyword =
-        when (raw.trim()) {
+        when (raw.trim().lowercase()) {
             // CSS absolute-size keywords, scaled from medium = 16.
             "xx-small" -> XX_SMALL_FONT_SIZE
 
@@ -85,7 +85,7 @@ internal fun parseSvgFontSize(
 
 /** Parse `font-weight`: 1-1000 numeric, `normal`, or `bold`; else null. */
 internal fun parseSvgFontWeight(raw: String): Int? =
-    when (val t = raw.trim()) {
+    when (val t = raw.trim().lowercase()) {
         "normal" -> {
             NORMAL_FONT_WEIGHT
         }
@@ -116,7 +116,7 @@ internal fun parseSvgFontWeight(raw: String): Int? =
 
 /** Parse `font-style`: `oblique` lowers to italic; else null. */
 internal fun parseSvgFontStyle(raw: String): FontStyle? =
-    when (raw.trim().substringBefore(' ')) {
+    when (raw.trim().lowercase().substringBefore(' ')) {
         "normal" -> FontStyle.NORMAL
         "italic", "oblique" -> FontStyle.ITALIC
         else -> null

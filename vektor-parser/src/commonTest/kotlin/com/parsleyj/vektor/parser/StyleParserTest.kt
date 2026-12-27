@@ -298,16 +298,6 @@ class StyleParserTest {
     }
 
     @Test
-    fun `capitalized Round is rejected — linecap keywords are case-sensitive`() {
-        assertNull(parseSvgLineCap("Round"))
-    }
-
-    @Test
-    fun `all-uppercase BUTT is rejected`() {
-        assertNull(parseSvgLineCap("BUTT"))
-    }
-
-    @Test
     fun `garbage linecap string returns null`() {
         assertNull(parseSvgLineCap("flatcap"))
     }
@@ -333,16 +323,6 @@ class StyleParserTest {
     }
 
     @Test
-    fun `capitalized Miter is rejected — linejoin keywords are case-sensitive`() {
-        assertNull(parseSvgLineJoin("Miter"))
-    }
-
-    @Test
-    fun `all-uppercase BEVEL is rejected`() {
-        assertNull(parseSvgLineJoin("BEVEL"))
-    }
-
-    @Test
     fun `garbage linejoin string returns null`() {
         assertNull(parseSvgLineJoin("curve"))
     }
@@ -359,16 +339,6 @@ class StyleParserTest {
     @Test
     fun `evenodd is parsed to FillRule EvenOdd`() {
         assertEquals(FillRule.EvenOdd, parseSvgFillRule("evenodd"))
-    }
-
-    @Test
-    fun `capitalized NonZero is rejected — fill-rule keywords are case-sensitive`() {
-        assertNull(parseSvgFillRule("NonZero"))
-    }
-
-    @Test
-    fun `all-uppercase EVENODD is rejected`() {
-        assertNull(parseSvgFillRule("EVENODD"))
     }
 
     @Test

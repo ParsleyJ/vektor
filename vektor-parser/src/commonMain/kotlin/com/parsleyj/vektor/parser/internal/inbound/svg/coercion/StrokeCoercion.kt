@@ -53,12 +53,11 @@ internal fun parseSvgDashArray(
 /**
  * Parse a `stroke-linecap` keyword to [StrokeLineCap].
  *
- * Recognises `butt`, `round`, `square`, **case-sensitively** (SVG
- * presentation keywords are lowercase). Anything else → `null`; the caller
- * warns and leaves the attribute unset.
+ * Recognises `butt`, `round`, `square` in any case. Anything else → `null`; the
+ * caller warns and leaves the attribute unset.
  */
 internal fun parseSvgLineCap(raw: String): StrokeLineCap? =
-    when (raw.trim()) {
+    when (raw.trim().lowercase()) {
         "butt" -> StrokeLineCap.Butt
         "round" -> StrokeLineCap.Round
         "square" -> StrokeLineCap.Square
@@ -68,11 +67,11 @@ internal fun parseSvgLineCap(raw: String): StrokeLineCap? =
 /**
  * Parse a `stroke-linejoin` keyword to [StrokeLineJoin].
  *
- * Recognises `miter`, `round`, `bevel`, **case-sensitively**. Anything
+ * Recognises `miter`, `round`, `bevel`. Anything
  * else → `null`; the caller warns and leaves the attribute unset.
  */
 internal fun parseSvgLineJoin(raw: String): StrokeLineJoin? =
-    when (raw.trim()) {
+    when (raw.trim().lowercase()) {
         "miter" -> StrokeLineJoin.Miter
         "round" -> StrokeLineJoin.Round
         "bevel" -> StrokeLineJoin.Bevel
@@ -82,11 +81,11 @@ internal fun parseSvgLineJoin(raw: String): StrokeLineJoin? =
 /**
  * Parse a `fill-rule` keyword to [FillRule].
  *
- * Recognises `nonzero`, `evenodd`, **case-sensitively**. Anything else →
+ * Recognises `nonzero`, `evenodd`. Anything else →
  * `null`; the caller warns and leaves the attribute unset.
  */
 internal fun parseSvgFillRule(raw: String): FillRule? =
-    when (raw.trim()) {
+    when (raw.trim().lowercase()) {
         "nonzero" -> FillRule.NonZero
         "evenodd" -> FillRule.EvenOdd
         else -> null
@@ -95,14 +94,14 @@ internal fun parseSvgFillRule(raw: String): FillRule? =
 /**
  * Parse a `vector-effect` keyword to [VectorEffect].
  *
- * Recognises the AndroidSVG-supported subset, **case-sensitively**:
+ * Recognises the AndroidSVG-supported subset:
  * `non-scaling-stroke` → [VectorEffect.NonScalingStroke], `none` →
  * [VectorEffect.None]. Every other keyword (including SVG2's out-of-scope
  * `non-scaling-size`/`non-rotation`/`fixed-position`) → `null`; the caller
  * warns and leaves the attribute unset. Mirrors [parseSvgFillRule].
  */
 internal fun parseSvgVectorEffect(raw: String): VectorEffect? =
-    when (raw.trim()) {
+    when (raw.trim().lowercase()) {
         "non-scaling-stroke" -> VectorEffect.NonScalingStroke
         "none" -> VectorEffect.None
         else -> null

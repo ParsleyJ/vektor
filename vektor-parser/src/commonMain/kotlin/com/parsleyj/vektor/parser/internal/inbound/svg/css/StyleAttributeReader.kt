@@ -288,7 +288,7 @@ internal class StyleAttributeReader(
         cssOnly: Boolean = false,
         clearingKeyword: String? = null,
     ) = StyleDeclHandler(cssName, cssOnly) { value, _ ->
-        if (value.trim() == clearingKeyword) {
+        if (value.trim().equals(clearingKeyword, ignoreCase = true)) {
             changeWith(set, null)
         } else {
             readWith(parse, value, set)
@@ -519,7 +519,7 @@ internal class StyleAttributeReader(
                     DeclaredValue.Unreadable()
                 }
             }
-        } else if (value.trim() == NONE_KEYWORD) {
+        } else if (value.trim().equals(NONE_KEYWORD, ignoreCase = true)) {
             changeWith(set, null)
         } else {
             var detail: String? = null
@@ -544,13 +544,12 @@ private const val RESET_KEYWORD_NAMES = "initial unset revert revert-layer"
 private val RESET_KEYWORDS = RESET_KEYWORD_NAMES.split(' ')
 
 /**
- * Whether [raw] is a keyword that unsets any property: `inherit` (lowercase only, per SVG), or `initial`,
- * `unset`, `revert` or `revert-layer` in any case.
+ * Whether [raw] is a keyword that unsets any property: `inherit`, `initial`, `unset`, `revert` or `revert-layer`, in any case.
  *
  * What is unset takes the value of the parent if the property is inherited, else the initial value. So
  * `initial` on an inherited property takes the parent's value, where CSS asks for the initial one.
  */
 internal fun clearsProperty(raw: String): Boolean {
     val keyword = raw.trim()
-    return keyword == INHERIT_KEYWORD || RESET_KEYWORDS.any { keyword.equals(it, ignoreCase = true) }
+    return keyword.equals(INHERIT_KEYWORD, ignoreCase = true) || RESET_KEYWORDS.any { keyword.equals(it, ignoreCase = true) }
 }

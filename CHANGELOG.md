@@ -185,6 +185,8 @@ any artifact publishing happen separately.
   colour unreadable.
 - `color="currentColor"` is the inherited colour, and `drop-shadow()` without a colour takes the `color` of its
   element. Both were black.
+- CSS keywords are read in upper and lower case, in style sheets and in attributes: `fill="INHERIT"`,
+  `stroke-linecap: Round`, `font-weight: BOLD`. About half of the properties took lower case only.
 - Taps, hit testing and slots work in a drawing with very large units (scaled to less than about 1/3000, such as a
   map in metres). `Affine.inverse()` refused every small scale; now only a transform that flattens the plane has no inverse.
 - The place of `circle()` and `ellipse()` in `clip-path` can have keywords or one value: `circle(40% at top left)`,
