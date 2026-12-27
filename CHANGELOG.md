@@ -85,6 +85,9 @@ any artifact publishing happen separately.
 - `writeSvg` now writes the text layout properties (such as `letter-spacing`, `text-decoration` and
   `writing-mode`), `paint-order`, `vector-effect`, `mask-type`, `mix-blend-mode`, `isolation` and
   `viewport-fill`, which it left out with a warning.
+- A `<use>` of a `<symbol>` without `width` or `height` now fills the nearest `<svg>` or `<symbol>` around it,
+  as in browsers. Before, it always took the root's `viewBox`: inside a nested `<svg>` the symbol was too large
+  or too small, and in a document without a `viewBox` it was drawn at its own size.
 - `writeSvg` no longer drops `transform-origin`, which moved the element: it works the origin into the
   matrix, or writes the property when the point is not known. When the written file is read back, a new
   transform set on such an element turns it around the point 0,0.
