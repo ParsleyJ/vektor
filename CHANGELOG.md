@@ -609,6 +609,8 @@ any artifact publishing happen separately.
   `rememberSvgPainter` do not repeat a warning while a document is edited or animated.
 - An SVG picture with the same hash as the picture around it is drawn. An SVG file that contains
   itself is drawn four levels deep, as nested files are; its first repetition was left out.
+  A resolver is asked again at each level when the file names itself under several addresses: with six
+  of them about 9,300 times, instead of 42.
 - Cancelling the caller of `rasterize` also stops it between loading, projecting and drawing, not
   only while a picture loads.
 
