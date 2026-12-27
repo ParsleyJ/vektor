@@ -3,6 +3,7 @@ package com.parsleyj.vektor.render.internal.outbound
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.drawText
 import com.parsleyj.vektor.core.geometry.Affine
@@ -22,6 +23,9 @@ private const val DEGREES_PER_RADIAN: Float = HALF_TURN_DEGREES / PI.toFloat()
 
 /** Thickness of the lines of a `text-decoration`, as a fraction of the font size. */
 private const val DECORATION_THICKNESS: Float = 0.05f
+
+/** How far slanted letters and marks on top of each other may reach out of their line box, in font sizes. */
+private const val INK_REACH_EM: Float = 2f
 
 /** Distance from the baseline down to the middle of an underline, as a fraction of the font size. */
 private const val UNDERLINE_DEPTH: Float = 0.1f
@@ -48,13 +52,13 @@ private const val LINE_THROUGH_HEIGHT: Float = 0.3f
  *
  * Called from [ComposeCanvasRenderer]'s node dispatch — the only
  * text-drawing entry point of the render walk. [replaceInk] paints
- * over the whole text, where there is ink already.
+ * over an area of the text, where there is ink already.
  */
 internal fun drawTextNode(
     scope: DrawScope,
     node: TextLike,
     session: CanvasDrawSession,
-    replaceInk: DrawScope.(ResolvedPaint) -> Unit,
+    replaceInk: DrawScope.(ResolvedPaint, area: Rect) -> Unit,
 ) {
     val measurer = session.lineMeasurer ?: return
     // Vertical writing modes take a dedicated per-glyph
@@ -85,11 +89,10 @@ internal class PlacedLine(
     private val pivot: Offset = start,
 ) {
     /** The bounds of the line box in its place. */
-    internal val box: Rect
-        get() {
-            val flat = Rect(start.x, start.y - line.ascent, line.advance * stretch, line.ascent + line.descent)
-            return Affine.rotate(turn / DEGREES_PER_RADIAN, pivot.x, pivot.y).apply(flat)
-        }
+    internal val box: Rect get() = boxWith(reach = 0f)
+
+    /** A box around all that is drawn as [fillOrOutline]. */
+    internal fun inkBox(fillOrOutline: DrawStyle): Rect = boxWith(reach = INK_REACH_EM * style.fontSize + outlineReach(fillOrOutline))
 
     /** Draw the part of the line that [ink] is for. Plain lines cost no transform. */
     internal fun draw(
@@ -112,6 +115,17 @@ internal class PlacedLine(
                 drawInPlace(ink)
             }
         }
+    }
+
+    private fun boxWith(reach: Float): Rect {
+        val flat =
+            Rect(
+                x = start.x - reach * stretch,
+                y = start.y - line.ascent - reach,
+                width = (line.advance + 2 * reach) * stretch,
+                height = line.ascent + line.descent + 2 * reach,
+            )
+        return Affine.rotate(turn / DEGREES_PER_RADIAN, pivot.x, pivot.y).apply(flat)
     }
 
     private fun DrawScope.drawInPlace(ink: Ink) {

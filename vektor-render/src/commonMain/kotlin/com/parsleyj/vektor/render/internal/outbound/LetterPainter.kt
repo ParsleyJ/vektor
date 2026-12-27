@@ -31,13 +31,13 @@ internal class Ink(
 
 /**
  * Paints the [lines] of one [node]: colours directly, gradients and patterns by drawing the letters
- * into a layer whose ink [replaceInk] then replaces. So one brush spans all letters, whatever the
- * transform that each of them is drawn with.
+ * into a layer whose ink [replaceInk] then replaces, in the area it is given. So one brush spans all
+ * letters, whatever the transform that each of them is drawn with.
  */
 internal class LetterPainter(
     private val node: TextLike,
     private val lines: List<PlacedLine>,
-    private val replaceInk: DrawScope.(ResolvedPaint) -> Unit,
+    private val replaceInk: DrawScope.(ResolvedPaint, area: Rect) -> Unit,
 ) {
     /**
      * Whether the opacity of the text needs a layer. Letters of one colour hardly overlap, so
@@ -116,10 +116,12 @@ internal class LetterPainter(
             is ResolvedPaint.Gradient,
             is ResolvedPaint.Pattern,
             -> {
-                inLayer(node.localBounds, opacity = 1f) {
+                // Not the whole text: each change of style takes a layer.
+                val area = letters.map { it.inkBox(style) }.reduce { all, one -> all.union(one) }.intersect(node.localBounds) ?: return
+                inLayer(area, opacity = 1f) {
                     val ink = Ink(part, ComposeColor.Black, style)
                     letters.forEach { it.draw(this, ink) }
-                    replaceInk(onLetters(paint))
+                    replaceInk(onLetters(paint), area)
                 }
             }
         }

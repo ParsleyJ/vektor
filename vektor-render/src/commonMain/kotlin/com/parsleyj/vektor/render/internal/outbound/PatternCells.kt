@@ -21,13 +21,16 @@ import kotlin.math.max
 /** How far a square cap's corner is from the end of the line, in half stroke widths. */
 private const val SQUARE_CAP_REACH = 1.4142135f
 
-/** What [style] paints of this path at most, with the spikes of a stroke's corners. */
+/** How far [style] paints beyond a shape at most, with the spikes of a stroke's corners. */
+internal fun outlineReach(style: DrawStyle): Float =
+    when (style) {
+        Fill -> 0f
+        is Stroke -> style.width / 2 * max(style.miter, SQUARE_CAP_REACH)
+    }
+
+/** What [style] paints of this path at most. */
 internal fun Path.paintedBounds(style: DrawStyle): Rect {
-    val reach =
-        when (style) {
-            Fill -> 0f
-            is Stroke -> style.width / 2 * max(style.miter, SQUARE_CAP_REACH)
-        }
+    val reach = outlineReach(style)
     val bounds = getBounds()
     return Rect(bounds.left - reach, bounds.top - reach, bounds.width + 2 * reach, bounds.height + 2 * reach)
 }

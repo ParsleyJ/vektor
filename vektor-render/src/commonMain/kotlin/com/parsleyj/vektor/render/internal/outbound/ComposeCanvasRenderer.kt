@@ -123,9 +123,8 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             is TextLike -> {
                 val renderScale = ambientScale * node.ctm.scaleFactor()
                 synchronized(textLock) {
-                    drawTextNode(scope, node, session) { paint ->
-                        val area = Path().apply { addRect(node.localBounds.toComposeRect()) }
-                        paintPath(area, paint, Fill, renderScale, session, ComposeBlendMode.SrcIn)
+                    drawTextNode(scope, node, session) { paint, area ->
+                        paintPath(Path().apply { addRect(area.toComposeRect()) }, paint, Fill, renderScale, session, ComposeBlendMode.SrcIn)
                     }
                 }
             }

@@ -164,7 +164,8 @@ any artifact publishing happen separately.
 - Text is filled and outlined like a shape: with gradients, patterns and the colour after a
   missing reference, with every stroke property and in the order of `paint-order`. Before, it
   was drawn in one colour or not at all. Bounding-box units of a gradient measure the letters
-  of the whole `<text>`, also when only a `<tspan>` uses it.
+  of the whole `<text>`, also when only a `<tspan>` uses it. A text with many changes of style
+  costs little more than one in a single style.
 - Each line of `text-decoration` has the fill and stroke of the element that declares it, and runs
   along everything inside that element. Before, it had the paint of the letters, and a decoration
   on a `<tspan>`, also `none`, ended the lines of the text around it.
