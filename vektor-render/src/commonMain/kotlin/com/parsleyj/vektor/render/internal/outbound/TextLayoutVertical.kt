@@ -51,8 +51,8 @@ internal data class VerticalTextChunk(
  * element anchor: each glyph is measured individually; CJK-class glyphs
  * stack upright with a 1-em advance, everything else rotates 90°
  * clockwise and advances by its measured horizontal width. A run's
- * absolute `y` resets the pen (opening a new anchor chunk); `x` moves
- * the column; `dx`/`dy` shift. `text-anchor` shifts each chunk along the
+ * absolute `y` resets the pen and `x` moves the column, and each opens a
+ * new anchor chunk; `dx`/`dy` shift. `text-anchor` shifts each chunk along the
  * block axis (START/MIDDLE/END → 0/−h/2/−h) — vertical text has no RTL
  * inline flip.
  *
@@ -102,9 +102,9 @@ private class VerticalPenAccumulator(
     private var penY = start.y
     private val chunks = mutableListOf<MutableList<VerticalPlacedGlyph>>()
 
-    /** Apply [run]'s pen controls (x column move, y reset = new chunk, dx/dy shifts). */
+    /** Apply [run]'s pen controls (x column move, y reset, each of them a new chunk, dx/dy shifts). */
     fun startRun(run: ResolvedTextRun) {
-        val startsChunk = chunks.isEmpty() || run.y != null
+        val startsChunk = chunks.isEmpty() || run.x != null || run.y != null
         run.x?.let { penX = it }
         run.y?.let { penY = it }
         penX += run.dx

@@ -54,17 +54,18 @@ internal fun parseText(
             else -> LengthAdjust.SPACING
         }
     val common = ctx.readCommonStylable()
+    val spaces = WhitespaceCollapser()
     val runs =
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseTextRuns(ctx, name, WhitespaceCollapser())
+            parseTextRuns(ctx, name, spaces)
         }
     val node =
         Build.text(
             x = xs.firstOrNull() ?: 0f,
             y = ys.firstOrNull() ?: 0f,
-            runs = (withoutLastSpace(runs) ?: runs).toPersistentList(),
+            runs = spaces.withoutLastSpace(runs).toPersistentList(),
             style = common.style,
             transform = common.transform,
             id = common.id,
@@ -95,7 +96,7 @@ private fun parseTextRuns(
     while (ctx.pull.next() != XmlEvent.EOF) {
         when (ctx.pull.event) {
             XmlEvent.TEXT -> {
-                runs.addText(spaces.collapse(ctx.pull.text))
+                runs.addText(spaces.collapse(ctx.pull.text, ctx.openElements.keepsSpaces))
             }
 
             XmlEvent.START -> {

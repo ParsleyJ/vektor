@@ -588,6 +588,12 @@ any artifact publishing happen separately.
   lost: it is drawn, written, and counts as a character in lists of positions and rotations. White
   space collapses over the whole text, so no space is doubled where two pieces meet, also around one
   with `display: none`. Around a `<tref>` to a missing element both spaces stay.
+- `xml:space="preserve"` keeps the spaces, line breaks and tabs of a text, on the text, on a part of it or on an
+  element around it. `writeSvg` writes it on a text that would lose spaces otherwise. A `<tref>` still draws the
+  text it names with the spaces collapsed.
+- `textLength` on a `<tspan>` works in every text. Before, it was ignored unless another attribute placed the
+  letters one by one.
+- A part of a text with its own `y` starts a new line for `text-anchor`, as one with its own `x` does.
 - A line break in text now separates words like a space, as in browsers. Before, `Hello` and `world` on
   two lines without other blanks were joined.
 - The pieces of text in one `<textPath>` now follow one another along the path. Before, each `<tspan>`

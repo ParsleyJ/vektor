@@ -2,6 +2,9 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
 import com.parsleyj.vektor.core.geometry.Size
 
+private const val SPACE_ATTRIBUTE = "xml:space"
+private const val PRESERVE = "preserve"
+
 /** The elements that are open at the cursor, with what selectors see of them. */
 internal class OpenElements {
     /** From the root to the element at the cursor. */
@@ -15,6 +18,12 @@ internal class OpenElements {
 
     /** The position of the element at the cursor. */
     internal val currentContext: ElementContext get() = elements.last()
+
+    /** What the nearest `xml:space` says about the character data at the cursor. */
+    internal val keepsSpaces: Boolean
+        get() =
+            generateSequence(currentContext) { it.parent }
+                .firstNotNullOfOrNull { it.key.rawAttributes[SPACE_ATTRIBUTE] } == PRESERVE
 
     /** Open [element], a child of the one at the cursor. */
     internal fun open(element: ElementMatchKey) {

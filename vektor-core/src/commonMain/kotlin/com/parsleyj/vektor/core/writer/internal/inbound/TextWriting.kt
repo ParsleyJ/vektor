@@ -5,10 +5,16 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 
 private val ZERO_OFFSET = Length(0f, LengthUnit.USER)
+
+/** The first space of a text, the last one, a second one, and a line break or tab. */
+private const val DROPPED_SPACE = "^ | $|  |[\\t\\n\\r]"
+private const val PRESERVE = "preserve"
+private const val ANY_LETTER = "x"
 
 internal fun textElement(
     t: SvgText,
@@ -50,10 +56,40 @@ internal fun textElement(
             attr("rotate", listOrScalar(t.rotate, null))
             attr("textLength", t.textLength?.let(::length))
             attr("lengthAdjust", lengthAdjust(t.lengthAdjust))
+            attr("xml:space", spaces(t.runs))
         },
         t.style,
         runs(t.runs, scope),
     )
+
+/** What keeps the spaces of a text with these [runs] that a reader drops otherwise; `null` when there are none. */
+private fun spaces(runs: List<SvgTextRun>): String? =
+    if (Regex(DROPPED_SPACE).containsMatchIn(drawnText(runs))) {
+        PRESERVE
+    } else {
+        null
+    }
+
+/** The characters of [runs] in one string, in which a reader looks for spaces to drop. A `<tref>` counts as a letter. */
+private fun drawnText(runs: List<SvgTextRun>): String =
+    runs.joinToString("") { run ->
+        when (run) {
+            is SvgTextRun.Text -> run.content
+            is SvgTextRun.Tspan -> ifDrawn(run.style, drawnText(run.runs))
+            is SvgTextRun.TextPath -> ifDrawn(run.style, drawnText(run.runs))
+            is SvgTextRun.Tref -> ifDrawn(run.style, ANY_LETTER)
+        }
+    }
+
+private fun ifDrawn(
+    style: Style,
+    characters: String,
+): String =
+    if (style.display == Display.None) {
+        ""
+    } else {
+        characters
+    }
 
 /** The full authored list when there is one, else the scalar (null = omit). */
 private fun listOrScalar(

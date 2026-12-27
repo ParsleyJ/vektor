@@ -222,7 +222,7 @@ private fun resolveLengthAdjustments(
  * Running pen state for [layoutText]: contains the only mutation in the
  * layout pass. Holds the pen position and the open list of chunks; each
  * [place] appends one measured run, opening a fresh chunk on the first
- * run or any absolute `x` reset. [finish] folds each chunk's anchor
+ * run or any absolute `x` or `y`. [finish] folds each chunk's anchor
  * shift from its first run's `text-anchor`.
  *
  * Exists so the pen-walk mutation is confined to private members rather
@@ -240,7 +240,7 @@ private class PenAccumulator(
     /**
      * Position one [measured] run in the running pen state, appending a
      * [PlacedRun] to the current chunk (or opening a new chunk if the run carries
-     * an absolute `x` reset).
+     * an absolute `x` or `y`).
      *
      * The run is placed at `penY − run.baselineShift + baselineOffset`: SVG Y
      * grows downward, so the upward-positive shift subtracts from the pen's Y
@@ -262,7 +262,7 @@ private class PenAccumulator(
         adjustment: RunAdjustment,
     ) {
         val run = measured.run
-        val startsChunk = chunks.isEmpty() || run.x != null
+        val startsChunk = chunks.isEmpty() || run.x != null || run.y != null
         run.x?.let { penX = it }
         run.y?.let { penY = it }
         penX += run.dx

@@ -54,6 +54,16 @@ class TextBoxTest {
     }
 
     @Test
+    fun `a line that begins with a y alone has its own anchor`() {
+        val centred = TEN.copy(textAnchor = TextAnchor.MIDDLE)
+        val second = SvgTextRun.Tspan(runs = persistentListOf(plain("ef")), y = 70f)
+        val text = Build.text(x = 100f, y = 50f, runs = persistentListOf(plain("abcd"), second), style = centred)
+
+        // "abcd" from 80 to 120, and "ef" around the pen, which stands at 140.
+        assertRectCloseTo(Rect(80f, 40f, 70f, 33f), geometryOf(text))
+    }
+
+    @Test
     fun `the geometry box of vertical text goes down from the start and has the column in its middle`() {
         val vertical = TEN.copy(writingMode = WritingMode.VERTICAL_RL)
 
@@ -262,9 +272,8 @@ class TextBoxTest {
             lengthAdjust = lengthAdjust,
         )
 
-    /** A text of [runs], laid out letter by letter as `textLength` needs it. */
     private fun lines(vararg runs: SvgTextRun): SvgText =
-        Build.text(x = 100f, y = 50f, runs = runs.toList().toPersistentList(), style = TEN, rotate = persistentListOf(0f))
+        Build.text(x = 100f, y = 50f, runs = runs.toList().toPersistentList(), style = TEN)
 
     private fun plain(content: String): SvgTextRun = SvgTextRun.Text(content)
 

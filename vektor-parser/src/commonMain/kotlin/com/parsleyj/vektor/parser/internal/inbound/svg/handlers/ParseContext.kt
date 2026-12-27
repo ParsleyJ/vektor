@@ -161,7 +161,7 @@ internal class ParseContext(
 
     private val capturedCssRules: MutableList<CssRule> = mutableListOf()
     private val capturedContexts: MutableMap<NodeId, ElementContext> = mutableMapOf()
-    private val openElements = OpenElements()
+    internal val openElements: OpenElements = OpenElements()
 
     /** The font sizes of the element at the cursor, and its viewport. */
     private val fontSizes =

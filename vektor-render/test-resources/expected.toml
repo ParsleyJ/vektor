@@ -1356,7 +1356,7 @@
 "text/text/x-and-y-with-more-values-than-characters.svg" = 90
 "text/text/x-and-y-with-multiple-values-and-arabic-text.svg" = 90
 "text/text/x-and-y-with-multiple-values.svg" = 90
-"text/text/xml-space.svg" = 90
+"text/text/xml-space.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.99
 "text/text/zalgo.svg" = 90
 "text/tspan/mixed-font-size.svg" = 90
 "text/tspan/multiple-coordinates.svg" = 90
@@ -1374,8 +1374,8 @@
 "text/tspan/with-opacity.svg" = 90
 "text/tspan/with-x-and-y.svg" = 90
 "text/tspan/without-attributes.svg" = 90
-"text/tspan/xml-space-1.svg" = 90
-"text/tspan/xml-space-2.svg" = 90
+"text/tspan/xml-space-1.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.99
+"text/tspan/xml-space-2.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.99
 
 # Several runs in one line, with a space between them:
 "text/text-anchor/inheritance-2.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.16
@@ -1385,7 +1385,7 @@
 "text/tspan/style-override.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.20
 
 # 50-99: font divergence plus unimplemented details (per-glyph
-# coordinate/rotate lists, xml:space=preserve, emoji shaping,
+# coordinate/rotate lists, emoji shaping,
 # bidi). Too volatile to pin; revisit with bundled-font support.
 "text/font-size/mixed-values.svg" = "skip"  # 96.94
 "text/font-size/nested-percent-values-1.svg" = "skip"  # 96.78
@@ -1407,15 +1407,15 @@
 "text/text/x-and-y-with-multiple-values-and-tspan.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.62
 "text/text/xml-lang=ja.svg" = "skip"  # 98.97
 "text/tspan/bidi-reordering.svg" = "skip"  # 97.48 — letters are not reordered across runs
-"text/tspan/mixed-xml-space-1.svg" = "skip"  # 95.77
-"text/tspan/mixed-xml-space-2.svg" = "skip"  # 95.17
-"text/tspan/mixed-xml-space-3.svg" = "skip"  # 98.11
+"text/tspan/mixed-xml-space-1.svg" = "skip"  # 98.17 — the reference drops a space next to a preserved one, browsers keep it
+"text/tspan/mixed-xml-space-2.svg" = "skip"  # 97.34 — as mixed-xml-space-1
+"text/tspan/mixed-xml-space-3.svg" = "skip"  # 98.79 — as mixed-xml-space-1
 # Graduated by TXT-11 #201 (nested per-character rotate): live 90.58.
 "text/tspan/nested-rotate.svg" = { score = 88, text_heavy = true, per_target = { jvm = 88, android = 85, ios = 82, web = 78, desktop = 88 } }
 "text/tspan/text-shaping-across-multiple-tspan-1.svg" = "skip"  # 98.21
 "text/tspan/text-shaping-across-multiple-tspan-2.svg" = "skip"  # 94.80
 "text/tspan/tspan-bbox-1.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.60
-"text/tspan/tspan-bbox-2.svg" = "skip"  # 93.03 — the preserved spaces at its start are dropped; the line is black, as in Chrome
+"text/tspan/tspan-bbox-2.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.55; the line is black, as in Chrome
 
 # Per-glyph coordinate lists position every character; VeKTor keeps
 # the first value only and draws one run.
@@ -2950,11 +2950,11 @@
 "text/tref/link-to-a-non-text-element.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }  # live 92.88
 
 # xml-space.svg: xml:space="preserve" on tref; source text "Some   text" has multiple interior
-# spaces. resvg preserves them (reference PNG shows "Some   text" with gaps). VeKTor does not
-# model xml:space:preserve — the parser collapses whitespace runs before the tref sees them, so
-# VeKTor renders "Some text" (single space). Minor glyph-gap divergence; SSIM 98.21 stays high
+# spaces. resvg preserves them (reference PNG shows "Some   text" with gaps). In VeKTor
+# the spaces of the named text have collapsed by the rule of that text before the tref sees them, so it
+# draws "Some text" (single space). Minor glyph-gap divergence; the score stays high
 # because the glyphs largely overlap. Floor 96 reflects the whitespace collapse gap.
-"text/tref/xml-space.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.21
+"text/tref/xml-space.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.45
 
 # nested.svg: tref→tref→text chain; VeKTor resolves the chain and renders "Text" (more
 # spec-complete); resvg renders empty (reference PNG is crosshair-only, 1238 bytes). Structural

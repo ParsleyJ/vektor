@@ -1,0 +1,96 @@
+package com.parsleyj.vektor.render
+
+import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
+import com.parsleyj.vektor.render.internal.outbound.TextChunk
+import com.parsleyj.vektor.render.internal.outbound.TextLayout
+import com.parsleyj.vektor.render.internal.outbound.VerticalPlacedGlyph
+import com.parsleyj.vektor.render.internal.outbound.layoutText
+import com.parsleyj.vektor.render.internal.outbound.layoutVerticalText
+import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+
+private const val TOLERANCE = 0.01f
+
+/** Which letters `text-anchor` and `textLength` move together. */
+class TextLineStartTest {
+    @Test
+    fun aYAloneBeginsALineOfItsOwn() =
+        runTest {
+            val layout = layout("""<text x="200" y="20" text-anchor="middle">abcd<tspan y="40">efgh</tspan>ij</text>""")
+            assertEquals(2, layout.chunks.size)
+            val first = layout.chunks[0]
+            val second = layout.chunks[1]
+            assertEquals(200f, first.runs.first().penX, TOLERANCE)
+            assertEquals(200f + first.width(), second.runs.first().penX, TOLERANCE)
+            assertEquals(listOf(-first.width() / 2f, -second.width() / 2f), layout.chunks.map { it.anchorShift })
+        }
+
+    @Test
+    fun eachYOfAListBeginsALine() =
+        runTest {
+            val layout = layout("""<text x="200" y="20 20 40" text-anchor="end">abcd</text>""")
+            assertEquals(listOf("a", "b", "cd"), layout.chunks.map { chunk -> chunk.runs.joinToString("") { it.run.content } })
+        }
+
+    @Test
+    fun aRelativeMoveBeginsNone() =
+        runTest {
+            assertEquals(1, layout("""<text x="200" y="20" text-anchor="end">abcd<tspan dy="20">efgh</tspan></text>""").chunks.size)
+        }
+
+    @Test
+    fun anXAloneBeginsAVerticalLineOfItsOwn() =
+        runTest {
+            val node = text("""<text x="20" y="200" writing-mode="vertical-rl" text-anchor="middle">ab<tspan x="60">cd</tspan></text>""")
+            assertEquals(
+                listOf("ab", "cd"),
+                layoutVerticalText(node, measurer()).map { chunk ->
+                    chunk.glyphs.joinToString("") { it.text() }
+                },
+            )
+        }
+
+    /** @covers SVG11.10.5.05 */
+    @Test
+    fun aTextLengthInTheMiddleOfATextStretchesItsOwnLetters() =
+        runTest {
+            for (adjust in listOf("spacing", "spacingAndGlyphs")) {
+                val stretched = layout("""<text x="10">ab<tspan textLength="100" lengthAdjust="$adjust">cd</tspan>ef</text>""")
+                val plain = layout("""<text x="10">ab<tspan>cd</tspan>ef</text>""")
+                assertEquals(plain.startOf('c'), stretched.startOf('c'), 1f, "$adjust: the start")
+                assertEquals(stretched.startOf('c') + 100f, stretched.startOf('e'), TOLERANCE, "$adjust: what follows")
+            }
+        }
+}
+
+private fun TextChunk.width(): Float = runs.last().penX + runs.last().advance - runs.first().penX
+
+private fun VerticalPlacedGlyph.text(): String = line.layout.layoutInput.text.text
+
+private fun TextLayout.startOf(letter: Char): Float =
+    chunks
+        .flatMap { it.runs }
+        .first { it.run.content.startsWith(letter) }
+        .penX
+
+private suspend fun measurer(): LineMeasurer {
+    awaitSkiaRuntime()
+    return LineMeasurer(platformTextMeasurer().let(::assertNotNull))
+}
+
+private suspend fun layout(body: String): TextLayout = layoutText(text(body), measurer())
+
+private suspend fun text(body: String): TextLike {
+    val doc = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">$body</svg>""").doc
+    val root = assertIs<Container>(VektorRasterizer.prepareSvgUnloaded(doc).canvasTree(Affine.identity()).single())
+    return root.children.filterIsInstance<TextLike>().single()
+}

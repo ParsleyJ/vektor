@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.FontStyle
@@ -138,13 +139,21 @@ class TextParseTest {
         }
 
     @Test
+    fun `xml space preserve keeps each space of its own character data`() =
+        runTest {
+            for (case in PRESERVED) {
+                assertEquals(case.value, outline(textIn(case.key).runs), case.key)
+            }
+        }
+
+    @Test
     fun `a text reads back the same after writing`() =
         runTest {
-            for (body in COLLAPSED.keys) {
-                val first = VektorParser.parse(documentWith(body)).doc
+            for (document in COLLAPSED.keys.map(::documentWith) + PRESERVED.keys) {
+                val first = VektorParser.parse(document).doc
                 val again = VektorParser.parse(writeSvg(first).svg).doc
 
-                assertEquals(first.structure(), again.structure(), body)
+                assertEquals(first.structure(), again.structure(), document)
             }
         }
 
@@ -208,15 +217,30 @@ private val COLLAPSED: Map<String, String> =
         "First <tref href=\"#t\" display=\"none\"/>" to "First{t}",
     )
 
+/** A document, and the runs of its text as in [COLLAPSED]. */
+private val PRESERVED: Map<String, String> =
+    mapOf(
+        """<svg><text><tspan xml:space="preserve">  ab</tspan></text></svg>""" to "[  ab]",
+        """<svg><text>x<tspan xml:space="preserve">  ab  </tspan>y</text></svg>""" to "x[  ab  ]y",
+        """<svg><text>x <tspan xml:space="preserve">  ab  </tspan> y </text></svg>""" to "x [  ab  ] y",
+        """<svg><text xml:space="preserve"><tspan xml:space="default">  ab  </tspan>y</text></svg>""" to "[ab ]y",
+        """<svg><text xml:space="preserve">x  <tspan xml:space="default">  a  b  </tspan>  y</text></svg>""" to "x  [ a b ]  y",
+        "<svg><text xml:space=\"preserve\"> a\n\tb </text></svg>" to " a  b ",
+        """<svg xml:space="preserve"><g><text> <a href="#x"> a</a> </text></g></svg>""" to " < a> ",
+        """<svg xml:space="preserve"><g xml:space="default"><text> a  b </text></g></svg>""" to "a b",
+        """<svg><text>a<tspan xml:space="preserve"> </tspan></text></svg>""" to "a[ ]",
+        """<svg><text xml:space="other"> a  b </text></svg>""" to "a b",
+    )
+
 private fun documentWith(body: String): String =
     """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><text>$body</text></svg>"""
 
-private suspend fun textOf(body: String): SvgText {
-    val children =
-        VektorParser
-            .parse(documentWith(body))
-            .doc.root.children
-    return assertIs<SvgText>(children.single())
+private suspend fun textOf(body: String): SvgText = textIn(documentWith(body))
+
+private suspend fun textIn(document: String): SvgText {
+    val nodes = mutableListOf<SvgNode>()
+    VektorParser.parse(document).doc.walk { nodes += it }
+    return nodes.filterIsInstance<SvgText>().single()
 }
 
 private fun outline(runs: List<SvgTextRun>): String =

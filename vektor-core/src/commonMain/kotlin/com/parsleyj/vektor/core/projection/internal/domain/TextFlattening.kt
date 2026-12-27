@@ -110,7 +110,7 @@ internal object TextFlattening {
      * lists. Dispatches between two modes:
      *
      * - **Whole-run mode** (the scalar-only path): no element in the tree
-     *   carries a multi-value coordinate list or `rotate`, and the root has no `textLength`.
+     *   carries a multi-value coordinate list, `rotate` or `textLength`.
      *   Delegates to [flatten] without inspecting the text's characters.
      * - **Per-character mode:** each grapheme becomes a [ResolvedTextRun],
      *   with its `x`/`y`/`dx`/`dy`/`rotate` looked up at its first code point
@@ -226,12 +226,13 @@ internal object TextFlattening {
         var consumed: Int = 0
     }
 
-    /** True when [runs] contains an element whose lists demand per-character flattening. */
+    /** True when [runs] contains an element whose lists or length demand per-character flattening. */
     private fun anyRunEngagesPerCharacter(runs: List<SvgTextRun>): Boolean =
         runs.any { run ->
             when (run) {
                 is SvgTextRun.Tspan -> {
-                    run.xList.size > 1 ||
+                    run.textLength != null ||
+                        run.xList.size > 1 ||
                         run.yList.size > 1 ||
                         run.dxList.size > 1 ||
                         run.dyList.size > 1 ||

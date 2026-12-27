@@ -9,28 +9,41 @@ private const val COLLAPSED_SPACE = " "
 private const val XML_WHITESPACE = " \t\n\r"
 
 /**
- * The default white space of SVG for one `<text>`: the character data of all
+ * The white space of SVG for one `<text>`: the character data of all
  * its runs collapses as if it were one string, so a space belongs to the run
- * where it comes first and none stands at the start ([withoutLastSpace] takes
- * the one at the end). A line break is a space too, as in browsers, where
+ * where it comes first and none stands at the start or at the end
+ * ([withoutLastSpace]). A line break is a space too, as in browsers, where
  * SVG 1.1 §10.15 removes it and would join the words of two lines.
- * `xml:space="preserve"` is not modeled (documented best-effort).
+ *
+ * Under `xml:space="preserve"` each space stays. A space outside, next to one of those, stays as well, as in CSS.
  */
 internal class WhitespaceCollapser {
-    /** A space here would be the first of the text or follow another one. */
+    /** A space here would be the first of the text or follow another one that collapses. */
     private var isAfterSpace = true
 
-    internal fun collapse(raw: String): String =
+    /** The characters of [raw] that are drawn; all of them when it [keepsSpaces]. */
+    internal fun collapse(
+        raw: String,
+        keepsSpaces: Boolean,
+    ): String =
         buildString {
             for (char in raw) {
                 val isSpace = char in XML_WHITESPACE
                 if (!isSpace) {
                     append(char)
-                } else if (!isAfterSpace) {
+                } else if (keepsSpaces || !isAfterSpace) {
                     append(COLLAPSED_SPACE)
                 }
-                isAfterSpace = isSpace
+                isAfterSpace = isSpace && !keepsSpaces
             }
+        }
+
+    /** All [runs] of the text without a space at the end. */
+    internal fun withoutLastSpace(runs: List<SvgTextRun>): List<SvgTextRun> =
+        if (isAfterSpace) {
+            runsWithoutLastSpace(runs) ?: runs
+        } else {
+            runs
         }
 
     /** [reference] stands here. Its characters are known only when the text is drawn, but a hidden one has none. */
@@ -40,7 +53,7 @@ internal class WhitespaceCollapser {
 }
 
 /** The collapsed [runs] of a text without a space at the end, or `null` when they draw no character. */
-internal fun withoutLastSpace(runs: List<SvgTextRun>): List<SvgTextRun>? {
+private fun runsWithoutLastSpace(runs: List<SvgTextRun>): List<SvgTextRun>? {
     for (i in runs.indices.reversed()) {
         val ending = endingWithoutSpace(runs[i])
         if (ending != null) {
@@ -65,7 +78,7 @@ private fun endingWithoutSpace(run: SvgTextRun): List<SvgTextRun>? =
             if (run.style.display == Display.None) {
                 null
             } else {
-                withoutLastSpace(run.runs)?.let { listOf(run.copy(runs = it.toPersistentList())) }
+                runsWithoutLastSpace(run.runs)?.let { listOf(run.copy(runs = it.toPersistentList())) }
             }
         }
 
@@ -73,7 +86,7 @@ private fun endingWithoutSpace(run: SvgTextRun): List<SvgTextRun>? =
             if (run.style.display == Display.None) {
                 null
             } else {
-                withoutLastSpace(run.runs)?.let { listOf(run.copy(runs = it.toPersistentList())) }
+                runsWithoutLastSpace(run.runs)?.let { listOf(run.copy(runs = it.toPersistentList())) }
             }
         }
 

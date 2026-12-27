@@ -216,7 +216,7 @@ private fun ResolvedTextRun.letters(isVertical: Boolean): Letters {
 
 /**
  * Follows the pen from run to run. "Along" is the direction of writing, "across" the other axis. The runs from
- * one position along the line to the next are a chunk, which `text-anchor` moves as a whole.
+ * one position to the next, along or across the line, are a chunk, which `text-anchor` moves as a whole.
  */
 private class TextExtent(
     anchor: Point,
@@ -249,7 +249,7 @@ private class TextExtent(
         pen = position ?: pen
         val open = chunk
         val current =
-            if (open == null || position != null) {
+            if (open == null || run.x != null || run.y != null) {
                 finishChunk()
                 TextChunk(start = pen, first = pen + move, style = run.style)
             } else {
