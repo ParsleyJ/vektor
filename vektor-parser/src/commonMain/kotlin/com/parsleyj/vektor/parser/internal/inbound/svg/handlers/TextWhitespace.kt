@@ -33,9 +33,9 @@ internal class WhitespaceCollapser {
             }
         }
 
-    /** A `<tref>` stands here; its characters are known only when the text is drawn. */
-    internal fun addReferencedText() {
-        isAfterSpace = false
+    /** [reference] stands here. Its characters are known only when the text is drawn, but a hidden one has none. */
+    internal fun add(reference: SvgTextRun.Tref) {
+        isAfterSpace = isAfterSpace && reference.style.display == Display.None
     }
 }
 
@@ -70,10 +70,18 @@ private fun endingWithoutSpace(run: SvgTextRun): List<SvgTextRun>? =
         }
 
         is SvgTextRun.TextPath -> {
-            withoutLastSpace(run.runs)?.let { listOf(run.copy(runs = it.toPersistentList())) }
+            if (run.style.display == Display.None) {
+                null
+            } else {
+                withoutLastSpace(run.runs)?.let { listOf(run.copy(runs = it.toPersistentList())) }
+            }
         }
 
         is SvgTextRun.Tref -> {
-            listOf(run)
+            if (run.style.display == Display.None) {
+                null
+            } else {
+                listOf(run)
+            }
         }
     }
