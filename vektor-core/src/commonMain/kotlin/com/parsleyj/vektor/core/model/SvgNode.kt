@@ -494,6 +494,20 @@ public data class SvgUse internal constructor(
                 get = { it.y },
                 set = { node, value -> node.copy(y = value) },
             )
+
+        /** Viewport width of the referenced content (`width`); `null` = not given. */
+        public val Width: Attribute<SvgUse, Float?> =
+            attribute(
+                get = { it.width },
+                set = { node, value -> node.copy(width = value) },
+            )
+
+        /** Viewport height of the referenced content (`height`); `null` = not given. */
+        public val Height: Attribute<SvgUse, Float?> =
+            attribute(
+                get = { it.height },
+                set = { node, value -> node.copy(height = value) },
+            )
     }
 }
 
@@ -879,6 +893,20 @@ public data class SvgImage internal constructor(
             attribute(
                 get = { it.y },
                 set = { node, value -> node.copy(y = value) },
+            )
+
+        /** Viewport rect width (`width`); `null` = not given. */
+        public val Width: Attribute<SvgImage, Float?> =
+            attribute(
+                get = { it.width },
+                set = { node, value -> node.copy(width = value) },
+            )
+
+        /** Viewport rect height (`height`); `null` = not given. */
+        public val Height: Attribute<SvgImage, Float?> =
+            attribute(
+                get = { it.height },
+                set = { node, value -> node.copy(height = value) },
             )
     }
 }

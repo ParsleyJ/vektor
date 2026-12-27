@@ -22,6 +22,10 @@ private const val ELLIPSE_ELEMENT = "ellipse"
 private const val ELLIPSE_GEOMETRY = "cx cy rx ry"
 private const val LINE_ELEMENT = "line"
 private const val LINE_GEOMETRY = "x1 y1 x2 y2"
+private const val IMAGE_ELEMENT = "image"
+private const val IMAGE_GEOMETRY = "x y width height"
+private const val USE_ELEMENT = "use"
+private const val USE_GEOMETRY = "x y width height"
 
 // Node-level CSS write channel (split from CssStyleSheet.kt): the
 // cascade outcome plus the typed geometry updates it coerces once.
@@ -168,6 +172,8 @@ private val GEOMETRY_PROPERTIES_BY_TAG: Map<String, List<String>> =
         CIRCLE_ELEMENT to CIRCLE_GEOMETRY.split(' '),
         ELLIPSE_ELEMENT to ELLIPSE_GEOMETRY.split(' '),
         LINE_ELEMENT to LINE_GEOMETRY.split(' '),
+        IMAGE_ELEMENT to IMAGE_GEOMETRY.split(' '),
+        USE_ELEMENT to USE_GEOMETRY.split(' '),
     )
 
 /** Every property that a declaration can set on some element as a node-level attribute: `transform` and the geometry. */

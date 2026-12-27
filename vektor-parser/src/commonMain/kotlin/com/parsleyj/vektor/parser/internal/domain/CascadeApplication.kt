@@ -122,13 +122,19 @@ private fun applyGeometryCssToDoc(
             applyLineGeometryToDoc(doc, nodeId, geometry)
         }
 
+        is SvgImage -> {
+            applyImageGeometryToDoc(doc, nodeId, geometry)
+        }
+
+        is SvgUse -> {
+            applyUseGeometryToDoc(doc, nodeId, geometry)
+        }
+
         // Non-geometry shapes and containers — no geometry properties apply.
         is SvgPath,
         is SvgPolygon,
         is SvgPolyline,
         is SvgText,
-        is SvgImage,
-        is SvgUse,
         is SvgG,
         is SvgSvg,
         is SvgClipPath,
@@ -254,6 +260,60 @@ private fun applyLineGeometryToDoc(
         is GeometryUpdate.Cx,
         is GeometryUpdate.Cy,
         is GeometryUpdate.R,
+        -> doc
+    }
+
+/** Applies one `<image>` geometry declaration; `x`, `y`, `width` and `height` apply. */
+private fun applyImageGeometryToDoc(
+    doc: SvgDocument,
+    nodeId: NodeId,
+    geometry: GeometryUpdate,
+): SvgDocument =
+    when (geometry) {
+        is GeometryUpdate.X -> doc.set(nodeId, SvgImage.X, geometry.value)
+
+        is GeometryUpdate.Y -> doc.set(nodeId, SvgImage.Y, geometry.value)
+
+        is GeometryUpdate.Width -> doc.set(nodeId, SvgImage.Width, geometry.value)
+
+        is GeometryUpdate.Height -> doc.set(nodeId, SvgImage.Height, geometry.value)
+
+        is GeometryUpdate.Rx,
+        is GeometryUpdate.Ry,
+        is GeometryUpdate.Cx,
+        is GeometryUpdate.Cy,
+        is GeometryUpdate.R,
+        is GeometryUpdate.X1,
+        is GeometryUpdate.Y1,
+        is GeometryUpdate.X2,
+        is GeometryUpdate.Y2,
+        -> doc
+    }
+
+/** Applies one `<use>` geometry declaration; `x`, `y`, `width` and `height` apply. */
+private fun applyUseGeometryToDoc(
+    doc: SvgDocument,
+    nodeId: NodeId,
+    geometry: GeometryUpdate,
+): SvgDocument =
+    when (geometry) {
+        is GeometryUpdate.X -> doc.set(nodeId, SvgUse.X, geometry.value)
+
+        is GeometryUpdate.Y -> doc.set(nodeId, SvgUse.Y, geometry.value)
+
+        is GeometryUpdate.Width -> doc.set(nodeId, SvgUse.Width, geometry.value)
+
+        is GeometryUpdate.Height -> doc.set(nodeId, SvgUse.Height, geometry.value)
+
+        is GeometryUpdate.Rx,
+        is GeometryUpdate.Ry,
+        is GeometryUpdate.Cx,
+        is GeometryUpdate.Cy,
+        is GeometryUpdate.R,
+        is GeometryUpdate.X1,
+        is GeometryUpdate.Y1,
+        is GeometryUpdate.X2,
+        is GeometryUpdate.Y2,
         -> doc
     }
 

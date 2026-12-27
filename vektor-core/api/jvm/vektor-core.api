@@ -1472,7 +1472,9 @@ public final class com/parsleyj/vektor/core/model/SvgImage : com/parsleyj/vektor
 }
 
 public final class com/parsleyj/vektor/core/model/SvgImage$Companion {
+	public final fun getHeight ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getHref ()Lcom/parsleyj/vektor/core/model/Attribute;
+	public final fun getWidth ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getX ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getY ()Lcom/parsleyj/vektor/core/model/Attribute;
 }
@@ -2164,7 +2166,9 @@ public final class com/parsleyj/vektor/core/model/SvgUse : com/parsleyj/vektor/c
 }
 
 public final class com/parsleyj/vektor/core/model/SvgUse$Companion {
+	public final fun getHeight ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getHref ()Lcom/parsleyj/vektor/core/model/Attribute;
+	public final fun getWidth ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getX ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getY ()Lcom/parsleyj/vektor/core/model/Attribute;
 }
