@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.COLOR_INTERPOLATION_PROPERTY
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.CSS_URL_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ClipRefParse
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
@@ -21,6 +22,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgBasicSha
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgClip
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgClipRef
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColor
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColorInterpolation
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDashArray
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDirection
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDisplay
@@ -161,6 +163,7 @@ internal class StyleAttributeReader(
             urlRefProp("marker-start") { s, v -> s.copy(markerStart = v) },
             urlRefProp("marker-mid") { s, v -> s.copy(markerMid = v) },
             urlRefProp("marker-end") { s, v -> s.copy(markerEnd = v) },
+            styleProp(COLOR_INTERPOLATION_PROPERTY, { s, v -> s.copy(colorInterpolation = v) }, ::parseSvgColorInterpolation),
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
             styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
             styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),

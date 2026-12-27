@@ -20,18 +20,10 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
  * APPROXIMATES to the plain center radial. Skiko targets render focal
  * radials exactly.
  */
-internal actual fun gradientBrush(
-    gradient: ResolvedPaint.Gradient,
-    srgbInterpolation: Boolean,
-): Brush =
+internal actual fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush =
     object : ShaderBrush() {
         override fun createShader(size: Size): Shader {
-            val stops =
-                if (srgbInterpolation) {
-                    gradient.srgbUnpremulStops()
-                } else {
-                    gradient.linearLightStops()
-                }
+            val stops = gradient.premultipliedStops()
             val colors = IntArray(stops.size) { stops[it].color.toArgb() }
             val positions = FloatArray(stops.size) { stops[it].offset }
             val tile = gradient.spread.toAndroidTileMode()

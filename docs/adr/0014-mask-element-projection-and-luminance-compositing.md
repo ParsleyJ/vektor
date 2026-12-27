@@ -251,3 +251,10 @@ and the blend mode had no backdrop. The projection now makes one container, the 
 `<g>`. It carries filter, opacity, mask, blend mode and clip, and the renderer applies them in
 that order. The order of filter and mask from decision 3 stays. The blend mode of a masked
 container goes around the mask, whose layer has no backdrop either.
+
+## Amendment (2026-12-27) — no gradient path for masks
+
+[ADR-0036](0036-gradients-mix-encoded-srgb.md) makes every gradient mix encoded
+sRGB values. `linearLightStops`, `srgbUnpremulStops` and the `srgbGradients` flag
+that the known limitation and the addendum above describe are gone from the
+renderer, and mask content is drawn like everything else.

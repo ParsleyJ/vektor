@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.util.lerp
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStop
@@ -8,17 +9,9 @@ import com.parsleyj.vektor.render.internal.domain.ARGB_ALPHA_SHIFT
 import com.parsleyj.vektor.render.internal.domain.ARGB_GREEN_SHIFT
 import com.parsleyj.vektor.render.internal.domain.ARGB_RED_SHIFT
 import com.parsleyj.vektor.render.internal.domain.CHANNEL_MAX
-import com.parsleyj.vektor.render.internal.domain.SRGB_ENCODE_THRESHOLD
-import com.parsleyj.vektor.render.internal.domain.SRGB_GAMMA
-import com.parsleyj.vektor.render.internal.domain.SRGB_LINEAR_SLOPE
-import com.parsleyj.vektor.render.internal.domain.SRGB_LINEAR_THRESHOLD
-import com.parsleyj.vektor.render.internal.domain.SRGB_OFFSET
-import com.parsleyj.vektor.render.internal.domain.SRGB_SCALE
-import kotlin.math.pow
-
-/** Minimum stop-offset gap below which two adjacent gradient stops are
- *  considered identical and no interpolated spans are inserted between them. */
-private const val STOP_OFFSET_MERGE_EPSILON = 1e-4f
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.sqrt
 
 /**
  * Materialize a resolved gradient as a Compose [Brush].
@@ -35,10 +28,7 @@ private const val STOP_OFFSET_MERGE_EPSILON = 1e-4f
  *   Android API has no two-point conical shader). Documented
  *   divergence; the JVM oracle grades the exact path.
  */
-internal expect fun gradientBrush(
-    gradient: ResolvedPaint.Gradient,
-    srgbInterpolation: Boolean = false,
-): Brush
+internal expect fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush
 
 /** ARGB packing shared by the per-platform shader builders. */
 internal fun Color.Resolved.toArgb(): Int =
@@ -51,116 +41,38 @@ internal fun Color.Resolved.toArgb(): Int =
 private fun argbChannel(v: Float): Int = (v.coerceIn(0f, 1f) * CHANNEL_MAX + 0.5f).toInt()
 
 /**
- * Resample the stop ramp so a shader that lerps in *encoded* sRGB
- * traces the *linear-light* ramp the resvg oracle pins.
- *
- * Neither platform shader API exposes the interpolation colorspace
- * (Skia's `cs` parameter only declares the stop encoding; the stops
- * convert to the destination's sRGB before the lerp), so the bridge is
- * oversampling: between each authored stop pair insert intermediate
- * stops sampled from the linear-light curve and re-encoded to sRGB.
- * The encode curve's slope blows up near black, so the span count is
- * sized for the dark tail: 64 segments keeps the piecewise-encoded
- * lerp within a byte per channel of the exact curve (16 was off by
- * 0.06 near zero). Alpha is not gamma-encoded and lerps plainly.
+ * The stops for a shader that mixes PREMULTIPLIED colours, as those of the platforms do. SVG mixes colour and
+ * opacity each on its own, which differs between two stops that differ in both. Stops are added there, just
+ * enough to stay within an eighth of a level of 255: with `n` parts, the largest difference is Δopacity · Δchannel / 4n².
  */
-internal fun ResolvedPaint.Gradient.linearLightStops(): List<ResolvedStop> {
-    if (stops.size < 2) {
-        return stops
-    }
-    val out = ArrayList<ResolvedStop>(stops.size + (stops.size - 1) * (SEGMENTS_PER_SPAN - 1))
-    for (i in 0 until stops.size - 1) {
-        val a = stops[i]
-        val b = stops[i + 1]
-        out += a
-        if (a.color == b.color || b.offset - a.offset < STOP_OFFSET_MERGE_EPSILON) {
-            continue
-        }
-        for (k in 1 until SEGMENTS_PER_SPAN) {
-            val t = k / SEGMENTS_PER_SPAN.toFloat()
-            out +=
-                ResolvedStop(
-                    offset = a.offset + (b.offset - a.offset) * t,
-                    color = lerpLinearLight(a.color, b.color, t),
-                )
-        }
-    }
-    out += stops.last()
-    return out
+internal fun ResolvedPaint.Gradient.premultipliedStops(): List<ResolvedStop> =
+    stops.take(1) +
+        stops
+            .zipWithNext { from, to ->
+                val parts = partsOf(from.color, to.color)
+                (1..<parts).map { mixedStop(from, to, it / parts.toFloat()) } + to
+            }.flatten()
+
+private fun partsOf(
+    from: Color.Resolved,
+    to: Color.Resolved,
+): Int {
+    val channel = maxOf(abs(to.r - from.r), abs(to.g - from.g), abs(to.b - from.b))
+    return ceil(sqrt(abs(to.a - from.a) * channel * CHANNEL_MAX * 2f)).toInt()
 }
 
-/**
- * Oversampled UNPREMULTIPLIED plain-sRGB interpolation:
- * dense stops sampled from the unpremul sRGB lerp so Skia's native
- * PREMULTIPLIED lerp between adjacent dense stops tracks the resvg
- * oracle's mask-buffer curve. Used ONLY for luminance-mask content —
- * on-screen paint keeps [linearLightStops].
- */
-internal fun ResolvedPaint.Gradient.srgbUnpremulStops(): List<ResolvedStop> {
-    if (stops.size < 2) {
-        return stops
-    }
-    val out = ArrayList<ResolvedStop>(stops.size + (stops.size - 1) * (SEGMENTS_PER_SPAN - 1))
-    for (i in 0 until stops.size - 1) {
-        val a = stops[i]
-        val b = stops[i + 1]
-        out += a
-        if (a.color == b.color || b.offset - a.offset < STOP_OFFSET_MERGE_EPSILON) {
-            continue
-        }
-        for (k in 1 until SEGMENTS_PER_SPAN) {
-            val t = k / SEGMENTS_PER_SPAN.toFloat()
-            out +=
-                ResolvedStop(
-                    offset = a.offset + (b.offset - a.offset) * t,
-                    color =
-                        Color.Resolved(
-                            a.color.r + (b.color.r - a.color.r) * t,
-                            a.color.g + (b.color.g - a.color.g) * t,
-                            a.color.b + (b.color.b - a.color.b) * t,
-                            a.color.a + (b.color.a - a.color.a) * t,
-                        ),
-                )
-        }
-    }
-    out += stops.last()
-    return out
-}
-
-private const val SEGMENTS_PER_SPAN = 64
-
-private fun lerpLinearLight(
-    a: Color.Resolved,
-    b: Color.Resolved,
-    t: Float,
-): Color.Resolved =
-    Color.Resolved(
-        lerpChannelLinear(a.r, b.r, t),
-        lerpChannelLinear(a.g, b.g, t),
-        lerpChannelLinear(a.b, b.b, t),
-        a.a + (b.a - a.a) * t,
+private fun mixedStop(
+    from: ResolvedStop,
+    to: ResolvedStop,
+    fraction: Float,
+): ResolvedStop =
+    ResolvedStop(
+        offset = lerp(from.offset, to.offset, fraction),
+        color =
+            Color.Resolved(
+                r = lerp(from.color.r, to.color.r, fraction),
+                g = lerp(from.color.g, to.color.g, fraction),
+                b = lerp(from.color.b, to.color.b, fraction),
+                a = lerp(from.color.a, to.color.a, fraction),
+            ),
     )
-
-/** Interpolate one sRGB-encoded channel ([x]→[y]) in linear light at fraction [t]. */
-private fun lerpChannelLinear(
-    x: Float,
-    y: Float,
-    t: Float,
-): Float {
-    val xl = srgbToLinear(x)
-    return linearToSrgb(xl + (srgbToLinear(y) - xl) * t)
-}
-
-private fun srgbToLinear(c: Float): Float =
-    if (c <= SRGB_LINEAR_THRESHOLD) {
-        c / SRGB_LINEAR_SLOPE
-    } else {
-        ((c + SRGB_OFFSET) / SRGB_SCALE).pow(SRGB_GAMMA)
-    }
-
-private fun linearToSrgb(c: Float): Float =
-    if (c <= SRGB_ENCODE_THRESHOLD) {
-        c * SRGB_LINEAR_SLOPE
-    } else {
-        SRGB_SCALE * c.pow(1f / SRGB_GAMMA) - SRGB_OFFSET
-    }

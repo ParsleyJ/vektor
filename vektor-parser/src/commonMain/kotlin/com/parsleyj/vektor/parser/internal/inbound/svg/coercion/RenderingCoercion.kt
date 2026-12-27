@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.ImageRendering
@@ -85,6 +86,22 @@ internal fun parseSvgOverflow(raw: String): Overflow? {
         else -> null
     }
 }
+
+/** The property that says in which colour space a gradient mixes its colours. */
+internal const val COLOR_INTERPOLATION_PROPERTY: String = "color-interpolation"
+private const val SRGB_KEYWORD: String = "srgb"
+private const val LINEAR_RGB_KEYWORD: String = "linearrgb"
+
+/**
+ * Parse a `color-interpolation` keyword to [ColorInterpolation]. `auto` leaves the choice
+ * to the program, which is sRGB here. `null` when the keyword is unknown.
+ */
+internal fun parseSvgColorInterpolation(raw: String): ColorInterpolation? =
+    when (raw.trim().lowercase()) {
+        AUTO_KEYWORD, SRGB_KEYWORD -> ColorInterpolation.SRGB
+        LINEAR_RGB_KEYWORD -> ColorInterpolation.LINEAR_RGB
+        else -> null
+    }
 
 /**
  * Parse an `image-rendering` keyword to [ImageRendering].

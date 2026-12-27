@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.style
 
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.internal.domain.StyleAccumulator
 import com.parsleyj.vektor.core.style.internal.domain.StyleProp
@@ -673,6 +674,12 @@ public data class Style(
      * @see ResolvedStyle.viewportFillOpacity
      */
     val viewportFillOpacity: Float? = null,
+    /**
+     * The colour space that gradients inside this element mix their colours in (`color-interpolation`).
+     * **Inherited.** `null` → [ColorInterpolation.SRGB] via [ResolvedStyle]. A gradient takes it from the
+     * elements around its definition, not from the element it paints.
+     */
+    val colorInterpolation: ColorInterpolation? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     public companion object {

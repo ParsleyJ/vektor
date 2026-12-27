@@ -105,6 +105,7 @@ private val SAMPLES: Map<String, List<String>> =
         "marker-start" to listOf("url(#marker)"),
         "marker-mid" to listOf("url(#marker)"),
         "marker-end" to listOf("url(#marker)"),
+        "color-interpolation" to listOf("linearRGB", "sRGB"),
         "image-rendering" to listOf("pixelated"),
         "shape-rendering" to listOf("crispEdges"),
         "transform-origin" to listOf("10 20", "5mm -3px", "25% 33.3%", "right bottom", "1em 2ex"),
@@ -174,6 +175,7 @@ private fun document(styles: Map<String, String> = emptyMap()): String {
         </g>
         <use ${at["use"]} href="#named" x="2" transform="rotate(90)"/>
         <use href="#symbol" width="18" height="18"/>
+        <circle r="4" fill="url(#gradient)"/>
     </svg>"""
 }
 

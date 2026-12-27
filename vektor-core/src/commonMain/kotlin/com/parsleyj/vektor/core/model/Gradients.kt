@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.model
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -75,6 +76,8 @@ public data class SvgStop(
  * @property href id of another gradient to inherit unset attributes/stops from.
  * @property stops the color stops; empty means "inherit via [href]".
  * @property color the element's `color`, feeding `stop-color="currentColor"`.
+ * @property colorInterpolation the element's `color-interpolation`; unset takes it from the elements around
+ *   the gradient, not from [href].
  */
 public sealed interface SvgGradient : SvgNode {
     public val gradientUnits: GradientUnits?
@@ -83,6 +86,7 @@ public sealed interface SvgGradient : SvgNode {
     public val href: String?
     public val stops: ImmutableList<SvgStop>
     public val color: Color?
+    public val colorInterpolation: ColorInterpolation?
 }
 
 /**
@@ -98,10 +102,10 @@ public sealed interface SvgGradient : SvgNode {
  * from the [href] chain first; the spec defaults (`x1=0% y1=0% x2=100%
  * y2=0%`, objectBoundingBox, pad) apply only at resolution.
  *
- * [color] is the only style-ish surface a paint server carries: it
- * feeds `stop-color="currentColor"` resolution, which the cascade
- * performs at the DEFINITION site (this element's `color`, else the
- * color inherited from its ancestors).
+ * [color] and [colorInterpolation] are the only style-ish surface a paint
+ * server carries. [color] feeds `stop-color="currentColor"` resolution, which
+ * the cascade performs at the DEFINITION site (this element's `color`, else the
+ * color inherited from its ancestors); [colorInterpolation] is inherited there too.
  *
  * The primary constructor is `internal`; mint via
  * [Build.linearGradient] or the `linearGradient(id) { stop(...) }`
@@ -117,6 +121,8 @@ public sealed interface SvgGradient : SvgNode {
  * @property href id of another gradient to inherit unset attributes/stops from.
  * @property stops the color stops; empty means "inherit via [href]".
  * @property color the element's `color`, feeding `stop-color="currentColor"`.
+ * @property colorInterpolation the element's `color-interpolation`; unset takes it from the elements around
+ *   the gradient, not from [href].
  */
 @ConsistentCopyVisibility
 public data class SvgLinearGradient internal constructor(
@@ -134,6 +140,7 @@ public data class SvgLinearGradient internal constructor(
     override val color: Color? = null,
     override val transform: Affine = Affine.identity(),
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val colorInterpolation: ColorInterpolation? = null,
 ) : SvgGradient
 
 /**
@@ -159,6 +166,8 @@ public data class SvgLinearGradient internal constructor(
  * @property href id of another gradient to inherit unset attributes/stops from.
  * @property stops the color stops; empty means "inherit via [href]".
  * @property color the element's `color`, feeding `stop-color="currentColor"`.
+ * @property colorInterpolation the element's `color-interpolation`; unset takes it from the elements around
+ *   the gradient, not from [href].
  */
 @ConsistentCopyVisibility
 public data class SvgRadialGradient internal constructor(
@@ -178,4 +187,5 @@ public data class SvgRadialGradient internal constructor(
     override val color: Color? = null,
     override val transform: Affine = Affine.identity(),
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val colorInterpolation: ColorInterpolation? = null,
 ) : SvgGradient

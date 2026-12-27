@@ -40,10 +40,6 @@ private const val LUMA_BLUE_WEIGHT: Float = 0.0721f
  * **Gotcha (performance):** all pixel operations are CPU-side. This is
  * slower than the Skiko `saveLayer` path. Hardware-accelerated mask
  * rendering via a `RenderNode` is a future improvement.
- *
- * **Gotcha (gradient mask content):** same linearization caveat as the
- * Skiko path — gradient mask content rendered via `linearLightStops`
- * diverges from the resvg oracle at ~89–94 SSIM. See ADR-0014.
  */
 internal actual fun renderWithMask(
     scope: DrawScope,

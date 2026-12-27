@@ -333,15 +333,26 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // Paint servers are not stylable either, but their stops'
             // `currentColor` resolves against the cascaded `color` at the
             // DEFINITION site (resvg-pinned) — rewrite the sentinel here so
-            // resolution never needs the referencing element's color.
+            // resolution never needs the referencing element's color. Their
+            // `color-interpolation` is inherited there as well.
             is SvgLinearGradient -> {
-                rewriteCurrentColors(node.stops, node.color ?: inherited.color, SvgStop::withCurrentColor)
-                    ?.let { node.copy(stops = it) } ?: node
+                val interpolation = node.colorInterpolation ?: inherited.colorInterpolation
+                val stops = rewriteCurrentColors(node.stops, node.color ?: inherited.color, SvgStop::withCurrentColor)
+                if (stops == null && interpolation == node.colorInterpolation) {
+                    node
+                } else {
+                    node.copy(stops = stops ?: node.stops, colorInterpolation = interpolation)
+                }
             }
 
             is SvgRadialGradient -> {
-                rewriteCurrentColors(node.stops, node.color ?: inherited.color, SvgStop::withCurrentColor)
-                    ?.let { node.copy(stops = it) } ?: node
+                val interpolation = node.colorInterpolation ?: inherited.colorInterpolation
+                val stops = rewriteCurrentColors(node.stops, node.color ?: inherited.color, SvgStop::withCurrentColor)
+                if (stops == null && interpolation == node.colorInterpolation) {
+                    node
+                } else {
+                    node.copy(stops = stops ?: node.stops, colorInterpolation = interpolation)
+                }
             }
 
             // A pattern has no style of its own here. Its tile inherits from the

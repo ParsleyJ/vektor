@@ -30,6 +30,7 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStop
@@ -401,6 +402,9 @@ private fun nonScalingStrokeWidth(
  *   ([SvgDocument.root]'s viewBox): width for x-coordinates, height
  *   for y, and the normalized diagonal `√((w²+h²)/2)` for radii.
  *
+ * The gradient named by [refId] also says in which colour space its stops
+ * mix (`color-interpolation`); one it takes attributes from has no say in it.
+ *
  * Spec degeneracies (all reported through [onIssue] only when they
  * are author errors):
  * - zero stops → [ResolvedPaint.None];
@@ -440,11 +444,13 @@ private fun resolvePaintServer(
         )
         return ResolvedPaint.None
     }
+    var interpolation: ColorInterpolation? = null
     val template =
         when (val target = doc.nodeById(refId)) {
             // Branch on the SvgGradient marker: both gradient leaves
             // (linear, radial) take the same merge-chain path.
             is SvgGradient -> {
+                interpolation = target.colorInterpolation
                 mergeChain(doc, target)
             }
 
@@ -546,7 +552,11 @@ private fun resolvePaintServer(
     val refH = viewport?.height ?: 0f
     val ctx =
         GradientResolveContext(
-            resolvedStops = resolvedStops,
+            resolvedStops =
+                when (interpolation ?: SvgInitialValues.COLOR_INTERPOLATION) {
+                    ColorInterpolation.SRGB -> resolvedStops
+                    ColorInterpolation.LINEAR_RGB -> linearLightStops(resolvedStops)
+                },
             units = units,
             transform = transform,
             spread = template.spread ?: SpreadMethod.PAD,

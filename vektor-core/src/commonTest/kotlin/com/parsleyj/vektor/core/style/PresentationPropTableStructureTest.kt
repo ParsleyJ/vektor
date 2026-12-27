@@ -14,10 +14,10 @@ import kotlin.test.assertEquals
  */
 class PresentationPropTableStructureTest {
     @Test
-    fun `table has exactly 51 rows with unique css names`() {
-        assertEquals(51, presentationProps.size, "the table must carry exactly one row per Style field (51)")
+    fun `table has exactly 52 rows with unique css names`() {
+        assertEquals(52, presentationProps.size, "the table must carry exactly one row per Style field (52)")
         assertEquals(
-            51,
+            52,
             presentationProps.map { it.cssName }.distinct().size,
             "every row's css name must be unique — no property described twice",
         )
@@ -31,7 +31,7 @@ class PresentationPropTableStructureTest {
         assertEquals(
             expected.keys,
             presentationProps.map { it.cssName }.toSet(),
-            "the table's css names must match the full 51-field set exactly (no missing, no extra)",
+            "the table's css names must match the full 52-field set exactly (no missing, no extra)",
         )
 
         for (row in presentationProps) {
@@ -116,6 +116,7 @@ class PresentationPropTableStructureTest {
                 "vector-effect" to { it.vectorEffect },
                 "viewport-fill" to { it.viewportFill },
                 "viewport-fill-opacity" to { it.viewportFillOpacity },
+                "color-interpolation" to { it.colorInterpolation },
             )
     }
 }

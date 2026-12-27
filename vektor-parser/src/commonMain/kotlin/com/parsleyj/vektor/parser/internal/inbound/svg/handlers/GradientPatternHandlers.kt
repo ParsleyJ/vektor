@@ -13,6 +13,7 @@ import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgGradientUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
@@ -65,6 +66,7 @@ internal fun parseLinearGradient(ctx: ParseContext): SvgLinearGradient {
             href = common.href,
             stops = stops.toPersistentList(),
             color = common.color,
+            colorInterpolation = common.colorInterpolation,
         )
     // Commit the conditional-processing attrs captured in readGradientCommonAttrs
     // — gradients skip ParseContext.record, so record here.
@@ -101,6 +103,7 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
             href = common.href,
             stops = stops.toPersistentList(),
             color = common.color,
+            colorInterpolation = common.colorInterpolation,
         )
     // Commit the conditional-processing attrs captured in readGradientCommonAttrs
     // — gradients skip ParseContext.record, so record here.
@@ -161,6 +164,7 @@ private class GradientCommonAttrs(
     val color: Color?,
     /** Its colour and opacity are the gradient's own, which a stop takes by `inherit`. */
     val inheritedStop: SvgStop,
+    val colorInterpolation: ColorInterpolation?,
     val conditional: ConditionalProcessing?,
 )
 
@@ -190,6 +194,7 @@ private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs {
                 stopColor = readColorOrOwn(ctx, STOP_COLOR_PROPERTY, declarations) ?: OPAQUE_BLACK,
                 stopOpacity = ctx.readOpacity(STOP_OPACITY_PROPERTY, declarations) ?: 1f,
             ),
+        colorInterpolation = ctx.readColorInterpolation(declarations),
         conditional = ctx.readConditionalAttrs(),
     )
 }

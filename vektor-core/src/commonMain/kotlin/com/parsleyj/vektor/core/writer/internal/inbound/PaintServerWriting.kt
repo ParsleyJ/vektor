@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.style.internal.domain.colorInterpolationProp
 
 internal fun gradientElement(
     g: SvgGradient,
@@ -125,6 +126,7 @@ private fun gradientAttributes(g: SvgGradient): List<XmlAttribute> =
         attr("spreadMethod", g.spreadMethod?.let(::spreadMethod))
         attr(XLINK_HREF_ATTRIBUTE, g.href?.let { "$FRAGMENT_PREFIX$it" })
         attr("color", g.color?.let(::color))
+        attr(colorInterpolationProp.cssName, g.colorInterpolation?.let(::colorInterpolation))
     }
 
 private fun spreadMethod(s: SpreadMethod): String =

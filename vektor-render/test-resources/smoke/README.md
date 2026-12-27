@@ -10,7 +10,7 @@ harness independent of the real resvg-test-suite submodule. Used by
 |---|---|---|
 | `solid-red-32x32.svg` | `solid-red-32x32.png` (32×32 opaque red) | **pass at SSIM ≥ 90** — graduated when `<rect>` landed; exact flat-color match |
 | `solid-transparent-32x32.svg` | `solid-transparent-32x32.png` (32×32 transparent) | **pass at SSIM ≥ 90** — matches a transparent rasterize |
-| `gradient-16x16.svg` | `gradient-16x16.png` (16×16 red→blue horizontal gradient) | **fail** — needs `<linearGradient>` |
+| `gradient-16x16.svg` | `gradient-16x16.png` (16×16 red→blue horizontal gradient) | **pass at SSIM ≥ 98** — colours mixed as sRGB values |
 | `circle-green-64x64.svg` | `circle-green-64x64.png` (64×64 AA green circle, r=20 at centre) | **pass at SSIM ≥ 85** — first fixture to exercise the real renderer |
 | `circle-green-2x-scale.svg` | `circle-green-2x-scale.png` (128×128 AA green circle, r=40 at centre) | **pass at SSIM ≥ 85** — same `<svg>` content as `circle-green-64x64` but expected at 128×128, so the harness renders the 64×64 viewBox at 2× — non-1:1 fit pixel proof |
 | `ellipse-blue-64x64.svg` | `ellipse-blue-64x64.png` (64×64 AA blue ellipse, 24×12 at centre) | **pass at SSIM ≥ 85** — `<ellipse>` pixel proof |
@@ -100,6 +100,3 @@ for x in range(8, 56):
 cc.save('currentcolor-inherit-64x64.png')
 PY
 ```
-
-The gradient entry remains `"fail"` until `<linearGradient>`
-lands in the parser/renderer.

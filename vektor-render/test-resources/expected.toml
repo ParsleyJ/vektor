@@ -499,7 +499,7 @@
 "painting/stroke-opacity/nested.svg" = 98
 
 # Graduated: 96.67; Tier-1 floor 94 (MARGIN 2, [95,99) bucket).
-"painting/stroke-opacity/with-linearGradient.svg" = 94
+"painting/stroke-opacity/with-linearGradient.svg" = 98
 # Graduated: pattern brush lands; live score 100.0; Tier-1 floor 99 (MARGIN 1).
 "painting/stroke-opacity/with-pattern.svg" = 99
 
@@ -1024,14 +1024,11 @@
 # --- <linearGradient> + <radialGradient> + <stop> -----------------
 # Probe sweep 2026-06-13. Two suite-wide findings shape these pins:
 #
-# 1. INTERPOLATION SPACE: most reference PNGs interpolate gradient ramps
-#    in LINEAR LIGHT (pixel-exact match once VeKTor oversamples stops
-#    through the linear-light curve — see linearLightStops()), but a
-#    minority (many-stops, the stop-color keyword fixtures, parts of the
-#    stop dir) were rendered with an encoded-sRGB byte lerp. The two are
-#    irreconcilable; VeKTor follows the linear-light majority, and the
-#    byte-lerp-referenced fixtures cap at ~88-98 SSIM through no defect
-#    of ours ("skip" below 90-assertable, floor 90 when above).
+# 1. INTERPOLATION SPACE: the reference PNGs mix gradient colours as encoded
+#    sRGB values, and so does VeKTor (ADR-0036). A grey reference PNG must be
+#    read without a colour conversion (see loadPng in SuiteHarness.kt):
+#    ImageIO takes grey samples for linear light and returns 187 for a
+#    stored 127, which makes these references look like a linear-light ramp.
 #
 # 2. UB PLACEHOLDERS: fixtures whose <title> ends in "(UB)" ship a
 #    black-on-TRANSPARENT "UB" placeholder PNG instead of a render.
@@ -1076,8 +1073,7 @@
 "paint-servers/linearGradient/stops-via-xlink-href-from-rect.svg" = 98
 "paint-servers/linearGradient/stops-via-xlink-href.svg" = 98
 
-# Byte-lerp reference (finding 1): 92.18, passes 90 too thinly to pin.
-"paint-servers/linearGradient/many-stops.svg" = "skip"
+"paint-servers/linearGradient/many-stops.svg" = 98  # live 99.92
 # UB placeholder reference (finding 2).
 "paint-servers/linearGradient/invalid-gradientTransform.svg" = "skip"
 
@@ -1123,8 +1119,7 @@
 "paint-servers/radialGradient/zero-r-with-stop-opacity-2.svg" = 98
 "paint-servers/radialGradient/zero-r.svg" = 98
 
-# Byte-lerp reference (finding 1): 94.69.
-"paint-servers/radialGradient/many-stops.svg" = "skip"
+"paint-servers/radialGradient/many-stops.svg" = 98  # live 99.95
 # UB placeholder references (finding 2).
 "paint-servers/radialGradient/fr=-1.svg" = "skip"
 "paint-servers/radialGradient/fr=0.5.svg" = "skip"
@@ -1132,10 +1127,7 @@
 "paint-servers/radialGradient/invalid-gradientUnits.svg" = "skip"
 "paint-servers/radialGradient/negative-r.svg" = "skip"
 
-# stop / stop-color / stop-opacity. The ramp-heavy fixtures sit at
-# 97.5-99 against byte-lerp references (finding 1).
-# Tier-1 floor 98 for the ≥ 99 group, 95 for the byte-lerp group
-# (min live 97.46 − 2 = 95.46, floor 95; MARGIN 2, [95,99) bucket).
+# stop / stop-color / stop-opacity: all ≥ 99; Tier-1 floor 98 (MARGIN 1).
 "paint-servers/stop/equal-stop-color.svg" = 98
 "paint-servers/stop/missing-offset-6.svg" = 98
 "paint-servers/stop/missing-offset-7.svg" = 98
@@ -1145,41 +1137,35 @@
 "paint-servers/stop/stops-with-equal-offset-4.svg" = 98
 "paint-servers/stop/zero-offset-in-the-middle.svg" = 98
 
-# Byte-lerp references (finding 1): scores 97.46–98.98;
-# Tier-1 floor 95 (MARGIN 2, [95,99) bucket; min live 97.46).
-"paint-servers/stop/hsla-color.svg" = 95
-"paint-servers/stop/invalid-offset-1.svg" = 95
-"paint-servers/stop/invalid-offset-2.svg" = 95
-"paint-servers/stop/missing-offset-1.svg" = 95
-"paint-servers/stop/missing-offset-2.svg" = 95
-"paint-servers/stop/missing-offset-3.svg" = 95
-"paint-servers/stop/missing-offset-4.svg" = 95
-"paint-servers/stop/missing-offset-5.svg" = 95
-"paint-servers/stop/offset-clamping-with-percent.svg" = 95
-"paint-servers/stop/offset-clamping.svg" = 95
-"paint-servers/stop/stop-with-smaller-offset.svg" = 95
-"paint-servers/stop/stops-with-equal-offset-1.svg" = 95
-"paint-servers/stop/stops-with-equal-offset-2.svg" = 95
-"paint-servers/stop/stops-with-equal-offset-5.svg" = 95
-"paint-servers/stop/stops-with-equal-offset-6.svg" = 95
+"paint-servers/stop/hsla-color.svg" = 98
+"paint-servers/stop/invalid-offset-1.svg" = 98
+"paint-servers/stop/invalid-offset-2.svg" = 98
+"paint-servers/stop/missing-offset-1.svg" = 98
+"paint-servers/stop/missing-offset-2.svg" = 98
+"paint-servers/stop/missing-offset-3.svg" = 98
+"paint-servers/stop/missing-offset-4.svg" = 98
+"paint-servers/stop/missing-offset-5.svg" = 98
+"paint-servers/stop/offset-clamping-with-percent.svg" = 98
+"paint-servers/stop/offset-clamping.svg" = 98
+"paint-servers/stop/stop-with-smaller-offset.svg" = 98
+"paint-servers/stop/stops-with-equal-offset-1.svg" = 98
+"paint-servers/stop/stops-with-equal-offset-2.svg" = 98
+"paint-servers/stop/stops-with-equal-offset-5.svg" = 98
+"paint-servers/stop/stops-with-equal-offset-6.svg" = 98
 
 # stop-color="currentColor" resolves at the gradient's DEFINITION site
-# (cascade rewrite); 98.88 against byte-lerp references.
-# Tier-1 floor 95 (MARGIN 2, [95,99) bucket).
-"paint-servers/stop/stop-color-with-currentColor-1.svg" = 95
-"paint-servers/stop/stop-color-with-currentColor-2.svg" = 95
-"paint-servers/stop/stop-color-with-currentColor-3.svg" = 95
-# inherit-1: live 97.46; Tier-1 floor 95 (MARGIN 2).
-"paint-servers/stop/stop-color-with-inherit-1.svg" = 95
+# (cascade rewrite).
+"paint-servers/stop/stop-color-with-currentColor-1.svg" = 98
+"paint-servers/stop/stop-color-with-currentColor-2.svg" = 98
+"paint-servers/stop/stop-color-with-currentColor-3.svg" = 98
+# inherit: the stop takes the value of the gradient element, else black.
+"paint-servers/stop/stop-color-with-inherit-1.svg" = 98
 
-# 88.68 group: our colors match resvg's (verified pixel-wise — the
-# keyword resolves to initial black, same as our parse-fallback); the
-# score is purely the byte-lerp ramp (finding 1). Below 90 → skip.
-"paint-servers/stop/stop-color-with-currentColor-4.svg" = "skip"
-"paint-servers/stop/stop-color-with-inherit-2.svg" = "skip"
-"paint-servers/stop/stop-color-with-inherit-3.svg" = "skip"
-"paint-servers/stop/stop-color-with-inherit-4.svg" = "skip"
-"paint-servers/stop/stop-color-with-inherit-5.svg" = "skip"
+"paint-servers/stop/stop-color-with-currentColor-4.svg" = 98  # live 99.79
+"paint-servers/stop/stop-color-with-inherit-2.svg" = 98  # live 99.79
+"paint-servers/stop/stop-color-with-inherit-3.svg" = 98  # live 99.79
+"paint-servers/stop/stop-color-with-inherit-4.svg" = 98  # live 99.79
+"paint-servers/stop/stop-color-with-inherit-5.svg" = 98  # live 99.79
 
 # Scores 99.69 / 99.93 / 99.95; Tier-1 floor 98 (MARGIN 1).
 "paint-servers/stop-color/simple-case.svg" = 98
@@ -1700,7 +1686,7 @@
 # patternContentUnits=objectBoundingBox: 98.99517 → floor 96 (MARGIN 2, [95,99) bucket).
 "paint-servers/pattern/patternContentUnits=objectBoundingBox.svg" = 96
 # nested-objectBoundingBox: 93.55869 → floor 90 (MARGIN 3, < 95 bucket).
-"paint-servers/pattern/nested-objectBoundingBox.svg" = 90
+"paint-servers/pattern/nested-objectBoundingBox.svg" = 98
 # out-of-order-referencing: 93.14815 → floor 90 (MARGIN 3, < 95 bucket).
 "paint-servers/pattern/out-of-order-referencing.svg" = 90
 # pattern-on-child: 99.386406 → floor 98 (MARGIN 1, ≥ 99 bucket).
@@ -1822,11 +1808,11 @@
 # none-on-svg: live 100.00 → Tier-1 MARGIN 1 → floor 98.
 "painting/display/none-on-svg.svg" = 98
 
-# none-on-defs: live 98.54 → Tier-1 MARGIN 2 ([95,99) bucket) → floor 96.
-"painting/display/none-on-defs.svg" = 96
+# none-on-defs: live 99.95 → Tier-1 MARGIN 1 (≥ 99) → floor 98.
+"painting/display/none-on-defs.svg" = 98
 
-# none-on-linearGradient: live 98.54 → Tier-1 MARGIN 2 ([95,99) bucket) → floor 96.
-"painting/display/none-on-linearGradient.svg" = 96
+# none-on-linearGradient: live 99.95 → Tier-1 MARGIN 1 (≥ 99) → floor 98.
+"painting/display/none-on-linearGradient.svg" = 98
 
 # none-on-clipPath: live 100.00 → Tier-1 MARGIN 1 → floor 98.
 "painting/display/none-on-clipPath.svg" = 98
@@ -2027,84 +2013,62 @@
 #   live [95,99) → MARGIN 2  → floor = floor(live) − 2
 #   live [85,95) → floor = floor(live) − 2
 #
-# Known limitation: VeKTor computes filters in sRGB; SVG spec default for
-# color-interpolation-filters is linearRGB. All channel-mixing fixtures
-# carry a systematic SSIM offset from this gap.
-#
 # DEFERRED (implicit-skip — do not add entries):
 #   type=saturate-with-a-large-coefficient.svg (live 31.15)
 #     — resvg reference PNG renders "UB" (undefined-behavior diagnostic text),
 #       not a color-transformed gradient; structural mismatch is intentional.
 #   type=saturate-with-negative-coefficient.svg (live 30.97)
 #     — same UB-reference situation.
-#   type=matrix.svg (live 70.37)
-#     — channel-mixing (0.3-weighted average across R/G/B/A); below 85 floor.
-#       sRGB vs linearRGB luminance-coefficient difference is amplified on a
-#       desaturated-to-grey result. Possible amplified gap, not confirmed bug.
-#   type=matrix-with-non-normalized-values.svg (live 64.14)
-#     — channel-mixing with extreme clamp-inducing values (50, −100 diagonal);
-#       below 85 floor. sRGB vs linearRGB clamp-point divergence is large.
 # ---------------------------------------------------------------------------
 
 # --- filters/feColorMatrix ---
 
-# type=matrix-with-empty-values: live 95.21 — no values supplied → identity
-# matrix fallback; renders as original unfiltered gradient. [95,99) MARGIN 2
-# → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/type=matrix-with-empty-values.svg" = 93
+# type=matrix-with-empty-values: live 99.46 — no values supplied → identity
+# matrix fallback; renders as original unfiltered gradient. ≥ 99 MARGIN 1
+# → floor 98.
+"filters/feColorMatrix/type=matrix-with-empty-values.svg" = 98
 
-# type=matrix-with-not-enough-values: live 95.21 — insufficient values → identity
-# matrix fallback. [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/type=matrix-with-not-enough-values.svg" = 93
+# type=matrix-with-not-enough-values: live 99.46 — insufficient values → identity
+# matrix fallback. ≥ 99 MARGIN 1 → floor 98.
+"filters/feColorMatrix/type=matrix-with-not-enough-values.svg" = 98
 
-# type=matrix-with-too-many-values: live 95.21 — excess values → identity matrix
-# fallback (extra values ignored). [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/type=matrix-with-too-many-values.svg" = 93
+# type=matrix-with-too-many-values: live 99.46 — excess values → identity matrix
+# fallback (extra values ignored). ≥ 99 MARGIN 1 → floor 98.
+"filters/feColorMatrix/type=matrix-with-too-many-values.svg" = 98
 
-# type=matrix-without-values: live 95.21 — no values attribute → identity matrix
-# fallback. [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/type=matrix-without-values.svg" = 93
+# type=matrix-without-values: live 99.46 — no values attribute → identity matrix
+# fallback. ≥ 99 MARGIN 1 → floor 98.
+"filters/feColorMatrix/type=matrix-without-values.svg" = 98
 
-# type=saturate-without-a-coefficient: live 95.21 — missing coefficient → default
-# saturate=1.0 (identity saturation). [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/type=saturate-without-a-coefficient.svg" = 93
+# type=saturate-without-a-coefficient: live 99.46 — missing coefficient → default
+# saturate=1.0 (identity saturation). ≥ 99 MARGIN 1 → floor 98.
+"filters/feColorMatrix/type=saturate-without-a-coefficient.svg" = 98
 
-# without-attributes: live 95.21 — no type, no values → full identity fallback.
-# [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/without-attributes.svg" = 93
+# without-attributes: live 99.46 — no type, no values → full identity fallback.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feColorMatrix/without-attributes.svg" = 98
 
-# type=hueRotate-without-an-angle: live 95.21 — missing angle → hueRotate(0)
-# which is identity. [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/type=hueRotate-without-an-angle.svg" = 93
+# type=hueRotate-without-an-angle: live 99.46 — missing angle → hueRotate(0)
+# which is identity. ≥ 99 MARGIN 1 → floor 98.
+"filters/feColorMatrix/type=hueRotate-without-an-angle.svg" = 98
 
-# type=saturate: live 95.45 — saturate(0.5); channel-mixing. [95,99) MARGIN 2
-# → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/type=saturate.svg" = 93
+# type=saturate: live 98.97 — saturate(0.5); channel-mixing. [95,99) MARGIN 2
+# → floor 96.
+"filters/feColorMatrix/type=saturate.svg" = 96
 
-# type=hueRotate: live 94.43 — hueRotate(45deg); channel-mixing. [85,95) MARGIN 2
-# → floor 92.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/type=hueRotate.svg" = 92
+# type=hueRotate: live 99.44 — hueRotate(45deg); channel-mixing. ≥ 99 MARGIN 1
+# → floor 98.
+"filters/feColorMatrix/type=hueRotate.svg" = 98
 
-# without-a-type: live 90.04 — missing type defaults to matrix; applies an
-# inversion-like transform ("-1 0 0 0 1 ..."). Active channel-mixing. [85,95)
-# MARGIN 2 → floor 88.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/without-a-type.svg" = 88
+# without-a-type: live 99.95 — missing type defaults to matrix; applies an
+# inversion-like transform ("-1 0 0 0 1 ..."). Active channel-mixing. ≥ 99
+# MARGIN 1 → floor 98.
+"filters/feColorMatrix/without-a-type.svg" = 98
 
-# invalid-type: live 90.04 — type="qwe" (invalid keyword) now falls back to the
+# invalid-type: live 99.95 — type="qwe" (invalid keyword) now falls back to the
 # matrix lacuna (FLT-2 parser fix); SVG content and score are identical to
-# without-a-type.svg. [85,95) MARGIN 2 → floor 88.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feColorMatrix/invalid-type.svg" = 88
+# without-a-type.svg. ≥ 99 MARGIN 1 → floor 98.
+"filters/feColorMatrix/invalid-type.svg" = 98
 
 # type=luminanceToAlpha: live 100.00 — converts to greyscale-alpha; white
 # background dominates the composited output (high SSIM may be deceptive due
@@ -2319,9 +2283,9 @@
 # [95,99) MARGIN 2 → floor 95.
 "filters/feMorphology/radius=1-10.svg" = 95
 
-# radius=0.5: live 94.91 — sub-pixel erode (fractional radius, both axes).
-# [85,95) MARGIN 2 → floor 92.
-"filters/feMorphology/radius=0.5.svg" = 92
+# radius=0.5: live 95.16 — sub-pixel erode (fractional radius, both axes).
+# [95,99) MARGIN 2 → floor 93.
+"filters/feMorphology/radius=0.5.svg" = 93
 
 # huge-radius: live 100.00 — radius=9999 erodes/dilates everything; both VeKTor and
 # resvg saturate the result (saturated pixel grid matches). ≥ 99 MARGIN 1 → floor 99.
@@ -2551,8 +2515,7 @@
 # feImage rasters via makeImage (subregion placement, <image> fit) and
 # fragments by rasterizing the projected content over the filter region
 # (recursion-guarded, ADR-0020). Tier-1 margin policy (>=99 -> -1;
-# [85,99) -> -2). The dominant skip reason is the linearRGB
-# color-interpolation-filters default (evaluated in sRGB until F5).
+# [85,99) -> -2).
 #
 # feDiffuseLighting (#212):
 "filters/feDiffuseLighting/diffuseConstant=-1.svg" = 99
@@ -2563,22 +2526,21 @@
 "filters/feDiffuseLighting/lighting-color=hsla.svg" = 89
 "filters/feDiffuseLighting/lighting-color=seagreen.svg" = 87
 "filters/feDiffuseLighting/lighting-color=currentColor.svg" = 87
-"filters/feDiffuseLighting/surfaceScale=0.svg" = 88
-"filters/feDiffuseLighting/surfaceScale=1.33.svg" = 88
-"filters/feDiffuseLighting/surfaceScale=5.svg" = 84
-# linearRGB default (F5 lifts these; sRGB evaluation is ~20 SSIM shy):
-"filters/feDiffuseLighting/single-light-source.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
-"filters/feDiffuseLighting/single-light-source-with-comment.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
-"filters/feDiffuseLighting/single-light-source-with-desc.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
-"filters/feDiffuseLighting/single-light-source-with-invalid-child.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
-"filters/feDiffuseLighting/single-light-source-with-title.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
-"filters/feDiffuseLighting/single-light-source-with-title-and-desc.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
-"filters/feDiffuseLighting/multiple-light-sources.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
-"filters/feDiffuseLighting/surfaceScale=-10.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
-"filters/feDiffuseLighting/lighting-color=inherit.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
-# Graduated by F5 (the linearRGB flip): live 86.32 -> floor 84.
-"filters/feDiffuseLighting/linearRGB-color-interpolation.svg" = 84
-"filters/feDiffuseLighting/complex-transform.svg" = "skip"  # 22.69 - Skia lighting under a rotated CTM diverges
+"filters/feDiffuseLighting/surfaceScale=0.svg" = 98
+"filters/feDiffuseLighting/surfaceScale=1.33.svg" = 98
+"filters/feDiffuseLighting/surfaceScale=5.svg" = 96
+# The relief of the lighting is a little deeper than in the references:
+"filters/feDiffuseLighting/single-light-source.svg" = 93  # live 95.66
+"filters/feDiffuseLighting/single-light-source-with-comment.svg" = 93  # live 95.66
+"filters/feDiffuseLighting/single-light-source-with-desc.svg" = 93  # live 95.66
+"filters/feDiffuseLighting/single-light-source-with-invalid-child.svg" = 93  # live 95.66
+"filters/feDiffuseLighting/single-light-source-with-title.svg" = 93  # live 95.66
+"filters/feDiffuseLighting/single-light-source-with-title-and-desc.svg" = 93  # live 95.66
+"filters/feDiffuseLighting/multiple-light-sources.svg" = 93  # live 95.66
+"filters/feDiffuseLighting/surfaceScale=-10.svg" = 93  # live 95.66
+"filters/feDiffuseLighting/lighting-color=inherit.svg" = 93  # live 95.66
+"filters/feDiffuseLighting/linearRGB-color-interpolation.svg" = 95
+"filters/feDiffuseLighting/complex-transform.svg" = 94  # live 96.01
 #
 # feSpecularLighting (#212):
 "filters/feSpecularLighting/specularExponent=0.svg" = 99
@@ -2592,25 +2554,25 @@
 #
 # feDistantLight / fePointLight / feSpotLight (#212):
 "filters/feDistantLight/negative-azimuth-and-elevation.svg" = 99
-"filters/feDistantLight/only-elevation.svg" = 88
-"filters/feDistantLight/default-attributes.svg" = 87
-"filters/feDistantLight/only-azimuth.svg" = 87
-"filters/fePointLight/default-attributes.svg" = 90
-"filters/fePointLight/complex-transform.svg" = "skip"  # 22.56 - Skia lighting under a rotated CTM diverges
-"filters/fePointLight/custom-attributes.svg" = "skip"  # 50.20 - Skia point-light z/eye model diverges from the spec reference
-"filters/fePointLight/primitiveUnits=objectBoundingBox.svg" = "skip"  # 78.49 - Skia point-light shading diverges
+"filters/feDistantLight/only-elevation.svg" = 98
+"filters/feDistantLight/default-attributes.svg" = 92
+"filters/feDistantLight/only-azimuth.svg" = 92
+"filters/fePointLight/default-attributes.svg" = 94
+"filters/fePointLight/complex-transform.svg" = 96  # live 98.28
+"filters/fePointLight/custom-attributes.svg" = 95  # live 97.36
+"filters/fePointLight/primitiveUnits=objectBoundingBox.svg" = 98  # live 99.36
 "filters/feSpotLight/default-attributes.svg" = 99
 "filters/feSpotLight/limitingConeAngle=0.svg" = 99
-"filters/feSpotLight/limitingConeAngle=30.svg" = 90
-"filters/feSpotLight/limitingConeAngle=-30.svg" = 90
-"filters/feSpotLight/limitingConeAngle-anti-aliasing.svg" = 90
-"filters/feSpotLight/complex-transform.svg" = 83
+"filters/feSpotLight/limitingConeAngle=30.svg" = 98
+"filters/feSpotLight/limitingConeAngle=-30.svg" = 98
+"filters/feSpotLight/limitingConeAngle-anti-aliasing.svg" = 98
+"filters/feSpotLight/complex-transform.svg" = 98
 "filters/feSpotLight/custom-attributes.svg" = "skip"  # 64.52 - Skia spot falloff model diverges
-"filters/feSpotLight/primitiveUnits=objectBoundingBox.svg" = "skip"  # 68.91 - linearRGB + falloff
-"filters/feSpotLight/specularExponent=10.svg" = "skip"  # 74.83 - Skia spot falloff exponent diverges
+"filters/feSpotLight/primitiveUnits=objectBoundingBox.svg" = 98  # live 99.58
+"filters/feSpotLight/specularExponent=10.svg" = 98  # live 99.79
 "filters/feSpotLight/specularExponent=-10.svg" = "skip"  # 77.16 - negative falloff handling diverges
-"filters/feSpotLight/specularExponent=0.5.svg" = "skip"  # 78.76 - Skia spot falloff exponent diverges
-"filters/feSpotLight/with-all-pointsAt.svg" = "skip"  # 75.51 - Skia spot aim/falloff diverges
+"filters/feSpotLight/specularExponent=0.5.svg" = 98  # live 99.07
+"filters/feSpotLight/with-all-pointsAt.svg" = 98  # live 99.57
 #
 # feTurbulence (#213):
 "filters/feTurbulence/baseFrequency=-0.05.svg" = 99
@@ -2829,8 +2791,8 @@
 # multiply: live 99.95. ≥99 MARGIN 1 → floor 98.
 "painting/mix-blend-mode/multiply.svg" = 98
 
-# screen: live 97.20. [95,99) MARGIN 2 → floor 95.
-"painting/mix-blend-mode/screen.svg" = 95
+# screen: live 99.88. ≥ 99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/screen.svg" = 98
 
 # overlay: live 99.91. ≥99 MARGIN 1 → floor 98.
 "painting/mix-blend-mode/overlay.svg" = 98
@@ -2838,8 +2800,8 @@
 # darken: live 99.95. ≥99 MARGIN 1 → floor 98.
 "painting/mix-blend-mode/darken.svg" = 98
 
-# lighten: live 96.92. [95,99) MARGIN 2 → floor 94.
-"painting/mix-blend-mode/lighten.svg" = 94
+# lighten: live 99.89. ≥ 99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/lighten.svg" = 98
 
 # color-dodge: live 99.91. ≥99 MARGIN 1 → floor 98.
 "painting/mix-blend-mode/color-dodge.svg" = 98
@@ -3208,8 +3170,8 @@
 #   on-defs.svg         live  98.54 → Tier-1 [95,99) MARGIN 2 → floor 96
 #   on-linearGradient   live  98.54 → Tier-1 [95,99) MARGIN 2 → floor 96
 "structure/systemLanguage/on-clipPath.svg" = 99
-"structure/systemLanguage/on-defs.svg" = 96
-"structure/systemLanguage/on-linearGradient.svg" = 96
+"structure/systemLanguage/on-defs.svg" = 98
+"structure/systemLanguage/on-linearGradient.svg" = 98
 
 # ===========================================================================
 # masking/mask — <mask> element (MSK-1 #167, C9)
@@ -3257,25 +3219,22 @@
 "masking/mask/maskUnits=userSpaceOnUse-with-percent.svg" = 94
 
 # ---------------------------------------------------------------------------
-# SKIPPED — gradient-content luminance gap (#229)
-# luminance mask over gradient/partial-alpha content: too bright vs oracle
-# (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma
-# — see #229
+# Luminance masks over gradient content
 # ---------------------------------------------------------------------------
-"masking/mask/simple-case.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.97
-"masking/mask/mask-type=luminance.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.96
-"masking/mask/mask-type=invalid.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.96
-"masking/mask/recursive.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.96
-"masking/mask/recursive-on-self.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.98
-"masking/mask/self-recursive.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.97
-"masking/mask/transform-has-no-effect.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.97
-"masking/mask/maskUnits=userSpaceOnUse-without-rect.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.97
-"masking/mask/with-opacity-1.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.89
-"masking/mask/with-opacity-2.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.91
-"masking/mask/with-opacity-3.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.65
-"masking/mask/mask-on-child.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.99
-"masking/mask/transform-on-shape.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.98
-"masking/mask/nested-objectBoundingBox.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.97
+"masking/mask/simple-case.svg" = 98  # live 99.97
+"masking/mask/mask-type=luminance.svg" = 98  # live 99.96
+"masking/mask/mask-type=invalid.svg" = 98  # live 99.96
+"masking/mask/recursive.svg" = 98  # live 99.96
+"masking/mask/recursive-on-self.svg" = 98  # live 99.98
+"masking/mask/self-recursive.svg" = 98  # live 99.97
+"masking/mask/transform-has-no-effect.svg" = 98  # live 99.97
+"masking/mask/maskUnits=userSpaceOnUse-without-rect.svg" = 98  # live 99.97
+"masking/mask/with-opacity-1.svg" = 98  # live 99.89
+"masking/mask/with-opacity-2.svg" = 98  # live 99.91
+"masking/mask/with-opacity-3.svg" = 98  # live 99.65
+"masking/mask/mask-on-child.svg" = 98  # live 99.99
+"masking/mask/transform-on-shape.svg" = 98  # live 99.98
+"masking/mask/nested-objectBoundingBox.svg" = 98  # live 99.97
 "masking/mask/half-width-region-with-rotation.svg" = "skip"    # 80.60 - mask region under a rotated CTM clips differently (the #229 gradient-luminance gap itself is fixed)
 
 # ---------------------------------------------------------------------------
@@ -3677,9 +3636,9 @@
 "painting/context/in-nested-marker.svg" = 98               # live 99.95
 "painting/context/with-pattern-on-marker.svg" = 96         # live 98.25
 "painting/context/in-nested-use-and-marker.svg" = 95       # live 97.28
-"painting/context/with-gradient-on-marker.svg" = 93        # live 95.86
-"painting/context/with-gradient-in-use.svg" = 89           # live 91.30
-"painting/context/with-gradient-and-gradient-transform.svg" = 88  # live 90.13
+"painting/context/with-gradient-on-marker.svg" = 96        # live 98.91
+"painting/context/with-gradient-in-use.svg" = 90           # live 92.92
+"painting/context/with-gradient-and-gradient-transform.svg" = 89  # live 91.75
 
 # ===========================================================================
 # filters/feBlend + feComposite + feMerge + feDisplacementMap — the two/N-input
@@ -3804,8 +3763,8 @@
 # picking one up, follow the decision tree in docs/testing.md.
 
 # filters/feColorMatrix — untriaged backlog
-"filters/feColorMatrix/type=matrix-with-non-normalized-values.svg" = "skip"
-"filters/feColorMatrix/type=matrix.svg" = "skip"
+"filters/feColorMatrix/type=matrix-with-non-normalized-values.svg" = 98  # live 99.37
+"filters/feColorMatrix/type=matrix.svg" = 93  # live 95.38
 "filters/feColorMatrix/type=saturate-with-a-large-coefficient.svg" = "skip"
 "filters/feColorMatrix/type=saturate-with-negative-coefficient.svg" = "skip"
 
@@ -3823,7 +3782,7 @@
 # filters/filter-functions — untriaged backlog
 "filters/filter-functions/blur-function-two-values.svg" = "skip"
 "filters/filter-functions/drop-shadow-function-em-values.svg" = 98
-"filters/filter-functions/grayscale-and-opacity.svg" = "skip"
+"filters/filter-functions/grayscale-and-opacity.svg" = 98  # live 100.00
 "filters/filter-functions/nested-filters.svg" = "skip"
 "filters/filter-functions/one-invalid-url-in-list.svg" = "skip"
 "filters/filter-functions/two-drop-shadow-function.svg" = 98
@@ -3853,13 +3812,13 @@
 "filters/flood-color/inheritance-3.svg" = "skip"
 
 # paint-servers/linearGradient — untriaged backlog
-"paint-servers/linearGradient/unresolved-xlink-href.svg" = "skip"
+"paint-servers/linearGradient/unresolved-xlink-href.svg" = 98  # live 99.74
 
 # painting/context — untriaged backlog
 "painting/context/with-pattern-and-transform-in-use.svg" = "skip"
 "painting/context/with-pattern-in-use.svg" = "skip"
 "painting/context/with-pattern-objectBoundingBox-in-use.svg" = "skip"
-"painting/context/with-text.svg" = "skip"  # 91.93 — gradient colours
+"painting/context/with-text.svg" = 90  # live 98.94
 
 # painting/fill-opacity — untriaged backlog
 "painting/fill-opacity/on-text.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.84

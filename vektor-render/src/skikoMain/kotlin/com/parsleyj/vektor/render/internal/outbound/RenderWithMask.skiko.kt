@@ -31,11 +31,6 @@ import org.jetbrains.skia.Rect as SkiaRect
  * `feColorMatrix` A-out row operating on unpremultiplied color would lose
  * the alpha factor and diverge from the spec for partially-transparent
  * mask content.
- *
- * **Gotcha (gradient mask content):** mask content rendered via
- * `linearLightStops` (required by the paint-server tranche) is linearized
- * before luminance is evaluated; solid and image mask content matches the
- * resvg oracle exactly. See ADR-0014.
  */
 internal actual fun renderWithMask(
     scope: DrawScope,

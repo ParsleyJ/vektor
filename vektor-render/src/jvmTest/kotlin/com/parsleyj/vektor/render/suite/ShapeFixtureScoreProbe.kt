@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.render.suite
 
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -9,11 +8,9 @@ import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.render.ssim.ssim
 import kotlinx.coroutines.runBlocking
-import java.awt.image.BufferedImage
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import javax.imageio.ImageIO
 import kotlin.io.path.extension
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.nameWithoutExtension
@@ -84,8 +81,7 @@ class ShapeFixtureScoreProbe {
             return ScoreRow(rel, null, "no expected png")
         }
         return try {
-            val decoded: BufferedImage = ImageIO.read(png.toFile()) ?: throw IOException("No image reader for $png")
-            val expected = decoded.toComposeImageBitmap()
+            val expected = loadPng(png)
             val actual =
                 runBlocking {
                     VektorRasterizer

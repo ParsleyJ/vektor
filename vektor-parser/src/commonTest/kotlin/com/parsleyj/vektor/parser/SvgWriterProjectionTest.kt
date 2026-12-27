@@ -149,6 +149,7 @@ private val STYLES =
         "mix-blend-mode: soft-light",
         "isolation: isolate",
         "font-kerning: none",
+        "color-interpolation: linearRGB",
     )
 
 private val ORIGINS = listOf("1 2", "center", "33% -7px", "right", "2em 1ex", "3mm 110%")
@@ -163,7 +164,11 @@ private class RandomSvg(
     fun document(): String =
         """<svg viewBox="0 0 80 60" ${style()}>
             <defs ${style()}>
-                <linearGradient id="gradient" color="${color()}">
+                <linearGradient id="gradient" color="${color()}" color-interpolation="${listOf(
+            "sRGB",
+            "linearRGB",
+            "inherit",
+        ).random(random)}">
                     <stop offset="0" stop-color="${color()}" stop-opacity="${random.nextFloat()}"/>
                     <stop offset="1" stop-color="currentColor"/>
                 </linearGradient>

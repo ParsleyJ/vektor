@@ -227,6 +227,7 @@ private val STYLE_DECLARATIONS =
     marker-start:url(#m)
     marker-mid:url(#m)
     marker-end:url(#m)
+    color-interpolation:linearRGB
     image-rendering:pixelated
     shape-rendering:crispEdges
     transform-origin:1 2

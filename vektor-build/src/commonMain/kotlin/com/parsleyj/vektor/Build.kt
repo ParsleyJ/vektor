@@ -66,6 +66,7 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.LengthAdjust
@@ -487,6 +488,7 @@ public object Build {
         href: String? = null,
         stops: ImmutableList<SvgStop> = persistentListOf(),
         color: Color? = null,
+        colorInterpolation: ColorInterpolation? = null,
     ): SvgLinearGradient =
         SvgLinearGradient(
             nodeId = NodeId.mint(),
@@ -501,6 +503,7 @@ public object Build {
             href = href?.removePrefix(LOCAL_REF_PREFIX),
             stops = stops,
             color = color,
+            colorInterpolation = colorInterpolation,
         )
 
     /** Mint a fresh [SvgRadialGradient] — see [linearGradient] for the contract. */
@@ -519,6 +522,7 @@ public object Build {
         href: String? = null,
         stops: ImmutableList<SvgStop> = persistentListOf(),
         color: Color? = null,
+        colorInterpolation: ColorInterpolation? = null,
     ): SvgRadialGradient =
         SvgRadialGradient(
             nodeId = NodeId.mint(),
@@ -535,6 +539,7 @@ public object Build {
             href = href?.removePrefix(LOCAL_REF_PREFIX),
             stops = stops,
             color = color,
+            colorInterpolation = colorInterpolation,
         )
 
     /**

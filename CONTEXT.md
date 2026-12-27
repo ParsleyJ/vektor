@@ -158,10 +158,8 @@ systems (`maskUnits` / `maskContentUnits`); compositing order filter → opacity
 mask → blend mode → clip, for a `<g>` and for any other element; re-entrant
 mask refs resolve to "no mask". Full spec, platform compositing strategies, and
 the consequence table: **ADR-0014**.
-**Known fidelity gap:** luminance masks over gradient / partial-alpha
-content score ~89–94 SSIM (VeKTor renders gradients in linear light but
-evaluates mask luminance in sRGB); affected fixtures skip with reasons in
-`expected.toml`.
+**Known gap:** `color-interpolation="linearRGB"` on the `<mask>` itself, which
+asks for the luminance in linear light, is ignored.
 
 ### `<textPath>` (ADR-0015)
 

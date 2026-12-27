@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.render.suite
 
 import androidx.compose.ui.graphics.asSkiaBitmap
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -13,7 +12,6 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.nio.file.Files
 import java.nio.file.Path
-import javax.imageio.ImageIO
 import kotlin.io.path.readText
 import kotlin.test.Test
 
@@ -40,7 +38,7 @@ class FeImageDebugProbe {
         for (rel in fixtures) {
             val svg = suiteRoot.resolve(rel)
             val png = svg.resolveSibling(svg.fileName.toString().removeSuffix(".svg") + ".png")
-            val expected = ImageIO.read(png.toFile()).toComposeImageBitmap()
+            val expected = loadPng(png)
             val actual =
                 runBlocking {
                     VektorRasterizer

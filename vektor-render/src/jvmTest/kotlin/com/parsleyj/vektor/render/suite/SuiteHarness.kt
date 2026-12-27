@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.suite
 
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
@@ -12,9 +12,13 @@ import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.render.ssim.WINDOW_SIZE
 import com.parsleyj.vektor.render.ssim.ssim
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Codec
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.Data
+import org.jetbrains.skia.ImageInfo
 import java.nio.file.Files
 import java.nio.file.Path
-import javax.imageio.ImageIO
 import kotlin.io.path.exists
 import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
@@ -210,9 +214,22 @@ private fun FixtureOutcome.Asserted.checkPolicy(target: String): String? {
     }
 }
 
-private fun loadPng(path: Path): ImageBitmap {
-    val image =
-        ImageIO.read(path.toFile())
-            ?: error("ImageIO could not decode $path")
-    return image.toComposeImageBitmap()
+/**
+ * Decodes the PNG at [path] to the sample values stored in it.
+ *
+ * The target bitmap has no colour space, so Skia applies no `gAMA`, `sRGB` or
+ * `iCCP` chunk, and its alpha is unpremultiplied, so colours under partial
+ * alpha are not rounded. `ImageIO` does not do this: it reads grey samples as
+ * linear light and returns 187 for a stored 127.
+ */
+internal fun loadPng(path: Path): ImageBitmap {
+    val bitmap = Bitmap()
+    Data.makeFromBytes(Files.readAllBytes(path)).use { data ->
+        Codec.makeFromData(data).use { codec ->
+            val target = ImageInfo.makeN32(codec.width, codec.height, ColorAlphaType.UNPREMUL)
+            check(bitmap.allocPixels(target)) { "no memory for the pixels of $path" }
+            codec.readPixels(bitmap)
+        }
+    }
+    return bitmap.asComposeImageBitmap()
 }

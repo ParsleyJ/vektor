@@ -11,12 +11,14 @@ import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.MediaSituation
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.COLOR_INTERPOLATION_PROPERTY
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_LANGUAGE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
@@ -30,6 +32,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.along
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.finiteOrNull
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.measuredWith
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColor
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColorInterpolation
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPathData
@@ -485,6 +488,14 @@ internal class ParseContext(
         val keyword = declarations.lastOrNull { it.property == name && clearsProperty(it.value) }?.value ?: pull.attribute(name)
         return keyword?.trim() == INHERIT_KEYWORD
     }
+
+    /** Read `color-interpolation`, as [readColor] does a colour. */
+    internal fun readColorInterpolation(declarations: List<StyleDeclaration>): ColorInterpolation? =
+        readProperty(
+            readAttr(COLOR_INTERPOLATION_PROPERTY, ::parseSvgColorInterpolation),
+            COLOR_INTERPOLATION_PROPERTY,
+            declarations,
+        ) { declaration -> parseSvgColorInterpolation(declaration.value) }
 
     /**
      * Read a presentation attribute by [name], apply [parse], and warn on failure.

@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.style.internal.domain
 
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.AlignmentBaseline
 import com.parsleyj.vektor.core.style.BaselineShift
@@ -143,6 +144,9 @@ internal object SvgInitialValues {
     /** Initial `paint-order`: the canonical `FILL, STROKE, MARKERS` sequence. */
     internal val PAINT_ORDER: ImmutableList<PaintOrderSlot> =
         persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS)
+
+    /** Initial `color-interpolation`: [ColorInterpolation.SRGB]. */
+    public val COLOR_INTERPOLATION: ColorInterpolation = ColorInterpolation.SRGB
 
     /** Initial `image-rendering`: [ImageRendering.Smooth]. */
     internal val IMAGE_RENDERING: ImageRendering = ImageRendering.Smooth

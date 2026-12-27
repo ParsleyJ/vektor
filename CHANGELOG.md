@@ -11,6 +11,12 @@ any artifact publishing happen separately.
 
 ### Changed — breaking
 
+- **Gradients are darker in the middle** — they mix the colours of their stops as sRGB values, as browsers do and
+  SVG asks for: halfway between black and white is 128, no longer 188. `color-interpolation="linearRGB"` on the
+  gradient, or on an element around it, gives the old look. The property is new in the model
+  (`Style.colorInterpolation`, `ResolvedStyle.colorInterpolation`, `SvgGradient.colorInterpolation` and both
+  gradient builders) and is kept by `writeSvg`. Binaries that call the constructor or `copy` of these classes, or
+  the builders, must be recompiled. A gradient in linear light has more stops in the resolved tree than in the file.
 - `loadAssets`, `rasterize` and `Vektor` read and decode a picture that a document uses several times once. An
   `AssetResolver` gets one call for it instead of one for each use; a failure still gives a warning for each use.
 - **Slots are declared with `Vektor(...) { Slot(...) }`** — the `slotResolver`

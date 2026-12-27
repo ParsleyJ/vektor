@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * AC1 — `<use>` fold preserves every one of [Style]'s 51 presentation
+ * AC1 — `<use>` fold preserves every one of [Style]'s 52 presentation
  * properties.
  *
  * [Style.foldUseLayer] is the layer [com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses] folds a `<use>`
@@ -24,7 +24,7 @@ import kotlin.test.assertNotNull
  * that value silently discarded when folded onto an unset target.
  *
  * [use style folds onto a fully-unset target - every field survives] pins
- * the generic fold rule (`target.field ?: use.field`) across all 51 fields
+ * the generic fold rule (`target.field ?: use.field`) across all 52 fields
  * at once via [PresentationPropertyFixtures].
  *
  * The remaining tests pin the four fields with BESPOKE fold semantics
@@ -80,6 +80,7 @@ class FoldUseLayerAllPropertiesTest {
                 "markerMid" to (result.markerMid == use.markerMid),
                 "markerEnd" to (result.markerEnd == use.markerEnd),
                 "imageRendering" to (result.imageRendering == use.imageRendering),
+                "colorInterpolation" to (result.colorInterpolation == use.colorInterpolation),
                 "shapeRendering" to (result.shapeRendering == use.shapeRendering),
                 "transformOrigin" to (result.transformOrigin == use.transformOrigin),
                 "direction" to (result.direction == use.direction),
@@ -92,7 +93,7 @@ class FoldUseLayerAllPropertiesTest {
                 "viewportFillOpacity" to (result.viewportFillOpacity == use.viewportFillOpacity),
             )
 
-        assertEquals(51, checks.size, "sanity: this fixture must cover all 51 Style fields")
+        assertEquals(52, checks.size, "sanity: this fixture must cover all 52 Style fields")
         val lost = checks.filterNot { it.second }.map { it.first }
         assertEquals(
             emptyList(),

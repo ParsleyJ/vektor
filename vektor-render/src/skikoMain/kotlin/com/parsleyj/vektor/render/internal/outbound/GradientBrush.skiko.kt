@@ -19,27 +19,11 @@ import org.jetbrains.skia.Matrix33
  * radials via the two-point conical shader (focal circle of radius 0
  * inside the end circle — the SVG focal model). Skia shaders convert
  * to Compose's wrapper via the official `asComposeShader`.
- *
- * Stops go through [linearLightStops]: Skia interpolates in the
- * destination's encoded sRGB while the resvg oracle interpolates in
- * linear light (a raw encoded-space lerp scores SSIM ≈ 85-91 across
- * the whole paint-servers tranche), so the ramp is oversampled before
- * Skia sees it.
  */
-internal actual fun gradientBrush(
-    gradient: ResolvedPaint.Gradient,
-    srgbInterpolation: Boolean,
-): Brush =
+internal actual fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush =
     object : ShaderBrush() {
         override fun createShader(size: Size): Shader {
-            // srgbInterpolation: luminance-mask content uses the
-            // plain unpremul sRGB ramp the resvg mask oracle expects.
-            val stops =
-                if (srgbInterpolation) {
-                    gradient.srgbUnpremulStops()
-                } else {
-                    gradient.linearLightStops()
-                }
+            val stops = gradient.premultipliedStops()
             val skiaGradient =
                 skiaGradient(
                     colors = Array(stops.size) { stops[it].color.toColor4f() },

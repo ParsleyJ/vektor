@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.internal.domain.CURRENT_COLOR_KEYWORD
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ShapeRendering
@@ -8,6 +9,7 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.internal.domain.clipPathProp
 import com.parsleyj.vektor.core.style.internal.domain.clipProp
 import com.parsleyj.vektor.core.style.internal.domain.clipRuleProp
+import com.parsleyj.vektor.core.style.internal.domain.colorInterpolationProp
 import com.parsleyj.vektor.core.style.internal.domain.colorProp
 import com.parsleyj.vektor.core.style.internal.domain.displayProp
 import com.parsleyj.vektor.core.style.internal.domain.fillOpacityProp
@@ -67,6 +69,8 @@ internal fun styleAttributes(
 
 private const val CONTEXT_FILL_KEYWORD: String = "context-fill"
 private const val CONTEXT_STROKE_KEYWORD: String = "context-stroke"
+private const val SRGB_KEYWORD: String = "sRGB"
+private const val LINEAR_RGB_KEYWORD: String = "linearRGB"
 
 private fun MutableList<XmlAttribute>.strokeAndFill(
     style: Style,
@@ -106,6 +110,7 @@ private fun MutableList<XmlAttribute>.visibilityAndRendering(
     attr(markerStartProp.cssName, style.markerStart?.let { url(it, markerStartProp.cssName, report) })
     attr(markerMidProp.cssName, style.markerMid?.let { url(it, markerMidProp.cssName, report) })
     attr(markerEndProp.cssName, style.markerEnd?.let { url(it, markerEndProp.cssName, report) })
+    attr(colorInterpolationProp.cssName, style.colorInterpolation?.let(::colorInterpolation))
     attr(imageRenderingProp.cssName, style.imageRendering?.name?.lowercase())
     attr(shapeRenderingProp.cssName, style.shapeRendering?.let(::shapeRendering))
     attr(overflowProp.cssName, style.overflow?.name?.lowercase())
@@ -134,6 +139,12 @@ private fun paintOrder(
     }
     return slots.joinToString(" ") { keyword(it.name) }
 }
+
+internal fun colorInterpolation(c: ColorInterpolation): String =
+    when (c) {
+        ColorInterpolation.SRGB -> SRGB_KEYWORD
+        ColorInterpolation.LINEAR_RGB -> LINEAR_RGB_KEYWORD
+    }
 
 private fun shapeRendering(s: ShapeRendering): String =
     when (s) {

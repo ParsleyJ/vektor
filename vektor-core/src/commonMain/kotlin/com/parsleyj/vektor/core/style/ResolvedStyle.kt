@@ -2,12 +2,14 @@ package com.parsleyj.vektor.core.style
 
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.internal.domain.StyleProp
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import com.parsleyj.vektor.core.style.internal.domain.alignmentBaselineProp
 import com.parsleyj.vektor.core.style.internal.domain.baselineShiftProp
 import com.parsleyj.vektor.core.style.internal.domain.clipRuleProp
+import com.parsleyj.vektor.core.style.internal.domain.colorInterpolationProp
 import com.parsleyj.vektor.core.style.internal.domain.colorProp
 import com.parsleyj.vektor.core.style.internal.domain.directionProp
 import com.parsleyj.vektor.core.style.internal.domain.displayProp
@@ -158,6 +160,9 @@ public value class ResolvedStyle(
 
     /** Resolved `paint-order` (initial: canonical `FILL, STROKE, MARKERS`). */
     public val paintOrder: ImmutableList<PaintOrderSlot> get() = style.paintOrder ?: paintOrderProp.resolvedDefault
+
+    /** Resolved `color-interpolation` (initial: [ColorInterpolation.SRGB]). */
+    public val colorInterpolation: ColorInterpolation get() = style.colorInterpolation ?: colorInterpolationProp.resolvedDefault
 
     /** Resolved `image-rendering` (initial: Smooth). */
     public val imageRendering: ImageRendering get() = style.imageRendering ?: imageRenderingProp.resolvedDefault

@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.projection.internal.domain.DefsEpoch
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
@@ -144,6 +145,10 @@ private fun definitionEdits(): List<NamedEdit> =
         NamedEdit("radialGradient", document(Build.radialGradient(id = DEF_ID, stops = stops(red)), user = filledRect())) { doc ->
             doc.redefine(Build.radialGradient(id = DEF_ID, stops = stops(blue)))
         },
+        NamedEdit(
+            "color-interpolation of the elements around a gradient",
+            document(Build.linearGradient(id = DEF_ID, stops = stops(red)), user = filledRect()),
+        ) { doc -> doc.set(doc.root.nodeId, Attributes.Style, Style(colorInterpolation = ColorInterpolation.LINEAR_RGB)) },
         NamedEdit("pattern", document(patternOf(box()), user = filledRect())) { doc -> doc.redefine(patternOf(box(x = 5f))) },
         NamedEdit(
             "pattern on a text",

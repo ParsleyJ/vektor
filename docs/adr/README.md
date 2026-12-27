@@ -58,6 +58,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   and `isolation` compositing
 - [0014](0014-mask-element-projection-and-luminance-compositing.md) — `<mask>`:
   projection + luminance compositing
+- [0036](0036-gradients-mix-encoded-srgb.md) — Gradients mix encoded sRGB values;
+  linear light with `color-interpolation="linearRGB"`
 - [0015](0015-textpath-arc-length-glyph-placement.md) — `<textPath>` arc-length
   glyph placement
 - [0016](0016-marker-projection-time-expansion.md) — `<marker>` paint:
