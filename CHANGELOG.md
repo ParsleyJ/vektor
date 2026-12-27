@@ -68,6 +68,11 @@ any artifact publishing happen separately.
   code that builds, copies or destructures a `Tspan` compiles unchanged. Java and Swift callers of
   the constructor or of `copy` must pass the two values, and binaries that call either must be
   recompiled. Two runs that differ only in `id` or `data` are no longer equal.
+- **`ResolvedPaint.Pattern.tile` includes the scale of `patternTransform`** — the
+  matrices of the children now contain it, as they already contained the size of the
+  bounding box for `patternContentUnits="objectBoundingBox"`. An app with its own
+  renderer must no longer apply that scale to the children. The KDoc of `tile` defines
+  the coordinate system.
 
 ### Fixed
 
@@ -101,6 +106,12 @@ any artifact publishing happen separately.
   Text in a data URI that is not encoded (SVG or CSS source), or that follows a scheme
   written with CSS escapes, can still show in pieces of up to 60 characters. The names in
   `unsupportedFeatures()` and in the error for an unknown page are cut in the same way.
+- A few finite numbers no longer end the drawing with an exception: a turned or skewed
+  gradient on a line that is almost flat, gradient points, dash lengths, spot lights and
+  transfer function values so far apart that their distance does not fit in a `Float`, and
+  a negative or very large filter region with `feTile`. A gradient that cannot be drawn
+  paints nothing, with a warning; dashes that cannot be added up make a solid line; a
+  negative `width` or `height` of a filter or filter primitive counts as 0.
 - Transforms (also of gradients and patterns) and `points` now read packed numbers such
   as `10-20` and `.5.5`. Before, the whole transform was ignored and the shape stopped at
   the packed pair.
@@ -112,6 +123,15 @@ any artifact publishing happen separately.
   colours are now treated like any other unreadable value. One such coordinate used to make
   the whole group around it disappear without a warning, and one such number in a filter
   (`brightness(NaN)`, `<feFuncR slope="NaN">`) used to end drawing with an exception.
+- Nothing of a `<filter>` is drawn outside its region any more, as in browsers. A filter without
+  `x`, `y`, `width` and `height` has one too, 10% larger than the shape on each side: a wide
+  blur or a far shadow now needs a larger region. The CSS filter functions have no region.
+- Filters, masks and the clip path of a group measure the bounding box without strokes. For a
+  straight line that box has no area, so a filter or mask in bounding box units hides the line,
+  with a warning; `userSpaceOnUse` units show it.
+- Percentages of a filter region in `userSpaceOnUse` units measure the nearest `<svg>`.
+- With `primitiveUnits="objectBoundingBox"`, a point light or a spot light is measured from the
+  corner of the bounding box, no longer from the origin of the drawing.
 - Every number that a filter primitive reads now gives a warning when it is unreadable.
   Before, `feColorMatrix`, `feFuncR`, `feFuncG`, `feFuncB`, `feFuncA`, `feGaussianBlur`,
   `feMorphology`, `feTurbulence` and `feConvolveMatrix` used their defaults in silence. An
@@ -127,6 +147,34 @@ any artifact publishing happen separately.
   `x="3e38%"`, which used to make the group around it disappear without a warning.
 - A very large hue rotation, such as `hue-rotate(3e38deg)`, and a gamma transfer function
   with `amplitude="0"` and a negative `exponent` no longer end drawing with an exception.
+- Data URIs preserve unescaped emoji and other characters outside the Basic Multilingual Plane.
+- `viewport-fill` with a gradient or a pattern now paints the viewport. Before, it painted
+  nothing, and a gradient or pattern in bounding-box units also gave a misleading warning.
+- `mix-blend-mode` on a group that also has a `filter` is no longer ignored.
+- `mix-blend-mode` now works on `<image>` and `<text>`, and on any element that also has a
+  `filter` or a `mask`. Before, it was ignored there.
+- `clip-path` on a shape, text or image with a `filter` now cuts the filter's result. Before,
+  the element was clipped first, and a blur or a shadow reached beyond the clip. The `opacity`
+  of a filtered image or text now applies after the filter, too.
+- The content of a `<pattern>` tile is now drawn like the rest of the document. Text,
+  `clip-path`, `mask`, `filter`, markers, `paint-order`, `mix-blend-mode`, `display`,
+  `visibility` and `transform-origin` in a tile were silently ignored before.
+- Pattern content now inherits `fill`, `font-size`, `color` and the other inherited
+  properties from the groups around it, inside and outside the `<pattern>`. Before, it
+  started from the initial values, so a shape in `<g fill="red">` was black.
+- Pattern content now has the right size under a `patternTransform` that scales or skews.
+  Before, it was too small for its tile or cut off. The content of a tile larger than
+  8192 pixels per side is no longer cut off either.
+- On Skiko targets, pattern tiles that do not fall on whole pixels are now smoothed, so
+  lines along the edges of such tiles keep their thickness. The check uses the pattern's
+  own position and transform and the average scale of its ancestors. It does not see the
+  rotation or offset of an ancestor. Under an uneven scale, such as `scale(2,1)` or
+  `preserveAspectRatio="none"`, it can also smooth tiles that do fall on whole pixels.
+- `patternTransform` now acts in user space on a pattern with
+  `patternUnits="objectBoundingBox"`, the default, as in Chrome and resvg, although the
+  text of the standard puts it inside the bounding box. Before, it acted there:
+  `translate(5,0)` moved the tiles by five box widths, and a rotation skewed them in a box
+  that is not square. `ResolvedPaint.Pattern.transform` holds the new order.
 - Drawing SVG text on several threads at once no longer ends the process or hangs on
   Skiko targets. It happened when the texts differed only in colour, on the first use of
   fonts from a `FontResolver`, and with many different text styles. Texts are now laid
@@ -168,6 +216,13 @@ any artifact publishing happen separately.
   height. In a font with a line gap the letters also stood too high by half of that gap. On
   Android text already stood on its baseline, but line heights there are still whole units, so
   the named baselines, the overline and vertical text can be off by up to about half a unit.
+- On Android, a group with `opacity` keeps it when its filter changes nothing (a zero blur or
+  morphology radius) or uses a primitive that Android does not draw. It was fully opaque.
+- On Android below 12, and in headless rasterization on any version, the time a blur takes
+  depends on the size of its layer only. It also grew with `stdDeviation`, to seconds or
+  more for a value of a million.
+- On Android, a JPEG with an EXIF orientation is drawn turned, and its width and height are
+  those of the turned picture, as on the other platforms.
 
 - Percentages of a `<mask>` or `<pattern>` in `userSpaceOnUse` units measure the viewport the
   definition stands in: the nearest nested `<svg>`, else the root's `viewBox` or absolute size.
@@ -293,7 +348,7 @@ any artifact publishing happen separately.
 - Accessibility: `<title>`, `<desc>`, `<metadata>` parsed and retained (not drawn).
 - Masking: `<mask>` (luminance + alpha, `maskUnits`/`maskContentUnits`, `mask-type`).
 - Patterns: `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`,
-  `href` inheritance, `viewBox`).
+  `href` inheritance).
 - Markers: `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`,
   `refX`/`refY`, and `overflow` clip.
 - Filters: `<filter>` applying a single primitive — `feGaussianBlur`,

@@ -583,13 +583,14 @@ private fun quotedChain(ids: Set<String>): List<String> {
  * [withChildren], leaves are already complete once their own id is replaced.
  * [SvgPattern] tile children are NOT inside the container-tree (the type is not
  * an [SvgContainer]), so they must be re-identified explicitly in that arm.
+ * Copied definitions lose their SVG `id`, see [withoutDefinitionId].
  *
  * Package-internal so both [InliningExpandUses] and
  * [com.parsleyj.vektor.core.projection.internal.domain.MarkerProjection] can share this
  * logic without duplication.
  */
 internal fun reidentNode(node: SvgNode): SvgNode {
-    val fresh = node.withNodeId(NodeId.mint())
+    val fresh = withoutDefinitionId(node.withNodeId(NodeId.mint()))
     return when (fresh) {
         is SvgContainer -> fresh.withChildren(fresh.children.map(::reidentNode).toPersistentList())
 
@@ -611,6 +612,58 @@ internal fun reidentNode(node: SvgNode): SvgNode {
         is SvgPattern -> fresh.copy(tile = fresh.tile.map(::reidentNode).toPersistentList())
     }
 }
+
+/**
+ * [node] without its `id` when it is a definition whose content inherits. The copy sits in a `<use>` and
+ * inherits from it, and a reference must find the original, also when the copy comes first in the document.
+ * The clip that stands for the viewport of a nested `<use>` has no original outside the copy, so it keeps its id.
+ */
+private fun withoutDefinitionId(node: SvgNode): SvgNode =
+    when (node) {
+        is SvgClipPath -> {
+            if (node.id?.startsWith(USE_VIEWPORT_CLIP_PREFIX) == true) {
+                node
+            } else {
+                node.copy(id = null)
+            }
+        }
+
+        is SvgMask -> {
+            node.copy(id = null)
+        }
+
+        is SvgMarker -> {
+            node.copy(id = null)
+        }
+
+        is SvgPattern -> {
+            node.copy(id = null)
+        }
+
+        is SvgLinearGradient -> {
+            node.copy(id = null)
+        }
+
+        is SvgRadialGradient -> {
+            node.copy(id = null)
+        }
+
+        is SvgGraphic,
+        is SvgSvg,
+        is SvgG,
+        is SvgDefs,
+        is SvgSymbol,
+        is SvgUse,
+        is SvgFilter,
+        is SvgSolidColor,
+        is SvgView,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        -> {
+            node
+        }
+    }
 
 /**
  * Substitute the SVG 2 context-paint sentinels ([Paint.ContextFill] /

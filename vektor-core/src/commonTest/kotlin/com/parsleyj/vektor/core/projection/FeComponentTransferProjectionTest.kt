@@ -153,6 +153,12 @@ class FeComponentTransferProjectionTest {
         assertEquals(-1, outOfRange, "all LUT entries must be clamped to [0,255]")
     }
 
+    @Test
+    fun `a table of equal values gives one level`() {
+        val lut = resolveTableR(TransferFunction.Table(persistentListOf(0.1f, 0.1f)))
+        assertEquals(setOf(26), lut.toSet())
+    }
+
     // ---- T7: Empty table lowers to identity ramp (FORWARD LOCK) -------------
 
     /**
@@ -198,24 +204,25 @@ class FeComponentTransferProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "ct",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.ComponentTransfer(
-                                    r = TransferFunction.Identity,
-                                    g = TransferFunction.Identity,
-                                    b = TransferFunction.Identity,
-                                    a = TransferFunction.Identity,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = 20f,
                         height = 10f,
-                        style = Style(filter = FilterValue.Ref("ct")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.ComponentTransfer(
+                                                r = TransferFunction.Identity,
+                                                g = TransferFunction.Identity,
+                                                b = TransferFunction.Identity,
+                                                a = TransferFunction.Identity,
+                                            ),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }

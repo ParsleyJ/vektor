@@ -1,13 +1,13 @@
 # 0034 — Slots in the paint pass: recorded layers, canvas-tree splice, shared input
 
-- Status: Proposed (2026-12-11)
+- Status: Accepted (2026-12-12)
 - Deciders: ParsleyJ
 
 ## Context
 
 Slots were Compose boxes over (or under) the whole canvas, so template elements could not
 overlap slot content in paint order, clip it with template clip paths, or blend over it.
-Editors had to redraw decor to fake stacking. The slots requirements (R1-R35) ask for
+Editors had to redraw decor to fake stacking. The slots requirements ask for
 "screen equals print": slot content painted at its place in the template's paint order,
 clipped and composited like a raster image there, with runtime slots, host keys, geometry
 queries, and per-slot updates without template re-renders.
@@ -50,13 +50,13 @@ queries, and per-slot updates without template re-renders.
 - Fallthrough relies on content handlers honouring consumption.
 - Links now stack in paint order instead of above all slots.
 - Breaking: Vektor, TreeRenderer, PreparedSvg.drawCanvasTree, VektorRasterizer.draw,
-  SlotMarker.node (nullable), SlotUnderlyingKind.Runtime; pre-release, migration in the
-  slots guide.
+  SlotMarker.node (nullable), SlotUnderlyingKind.Runtime; pre-release, migration in
+  `CHANGELOG.md`.
 
 ## Alternatives rejected
 
 - **Overlay boxes with fake z-order** (the status quo): cannot interleave with template paint.
 - **Rasterising slot content into the document** (doc.set image per frame): reprojection per
-  change, no live Compose input, violates R26.
+  change, no live Compose input.
 - **Projection-time slot markers** (`isSlot`): every slot-set change invalidates the
   projection cache; markers dropped the element's own clip and effects.

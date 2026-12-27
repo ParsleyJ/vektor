@@ -115,41 +115,42 @@ class FeConvolveMatrixProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "conv3x3",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.ConvolveMatrix(
-                                    orderX = order,
-                                    orderY = order,
-                                    kernel =
-                                        persistentListOf(
-                                            0f,
-                                            0f,
-                                            0f,
-                                            0f,
-                                            1f,
-                                            0f,
-                                            0f,
-                                            0f,
-                                            0f,
-                                        ),
-                                    divisor = 1f,
-                                    bias = 0f,
-                                    targetX = 1,
-                                    targetY = 1,
-                                    edgeMode = ConvolveEdgeMode.Duplicate,
-                                    preserveAlpha = false,
-                                    inError = false,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = FilterValue.Ref("conv3x3")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.ConvolveMatrix(
+                                                orderX = order,
+                                                orderY = order,
+                                                kernel =
+                                                    persistentListOf(
+                                                        0f,
+                                                        0f,
+                                                        0f,
+                                                        0f,
+                                                        1f,
+                                                        0f,
+                                                        0f,
+                                                        0f,
+                                                        0f,
+                                                    ),
+                                                divisor = 1f,
+                                                bias = 0f,
+                                                targetX = 1,
+                                                targetY = 1,
+                                                edgeMode = ConvolveEdgeMode.Duplicate,
+                                                preserveAlpha = false,
+                                                inError = false,
+                                            ),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }
@@ -188,30 +189,31 @@ class FeConvolveMatrixProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "aniso",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.ConvolveMatrix(
-                                    orderX = orderX,
-                                    orderY = orderY,
-                                    kernel = persistentListOf(0f, 0f, 1f, 0f, 0f),
-                                    divisor = 1f,
-                                    bias = 0f,
-                                    targetX = 2,
-                                    targetY = 0,
-                                    edgeMode = ConvolveEdgeMode.Duplicate,
-                                    preserveAlpha = false,
-                                    inError = false,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = FilterValue.Ref("aniso")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.ConvolveMatrix(
+                                                orderX = orderX,
+                                                orderY = orderY,
+                                                kernel = persistentListOf(0f, 0f, 1f, 0f, 0f),
+                                                divisor = 1f,
+                                                bias = 0f,
+                                                targetX = 2,
+                                                targetY = 0,
+                                                edgeMode = ConvolveEdgeMode.Duplicate,
+                                                preserveAlpha = false,
+                                                inError = false,
+                                            ),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }
@@ -244,30 +246,31 @@ class FeConvolveMatrixProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "in-error-conv",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.ConvolveMatrix(
-                                    orderX = 3,
-                                    orderY = 3,
-                                    kernel = persistentListOf(), // empty → in-error
-                                    divisor = 1f,
-                                    bias = 0f,
-                                    targetX = 1,
-                                    targetY = 1,
-                                    edgeMode = ConvolveEdgeMode.Duplicate,
-                                    preserveAlpha = false,
-                                    inError = true,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = FilterValue.Ref("in-error-conv")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.ConvolveMatrix(
+                                                orderX = 3,
+                                                orderY = 3,
+                                                kernel = persistentListOf(), // empty → in-error
+                                                divisor = 1f,
+                                                bias = 0f,
+                                                targetX = 1,
+                                                targetY = 1,
+                                                edgeMode = ConvolveEdgeMode.Duplicate,
+                                                preserveAlpha = false,
+                                                inError = true,
+                                            ),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }

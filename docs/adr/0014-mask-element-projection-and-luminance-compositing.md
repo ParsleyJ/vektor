@@ -242,3 +242,12 @@ default region in user space, and adds what the box and the percentages are:
 the masked element. A mask defined outside a nested `<svg>` and used inside it
 measures the outer viewport, where the specification asks for the viewport in
 force at the masked element. Patterns have the same limit.
+
+## Amendment (2026-12-25) — one group for an element's effects
+
+Decision 3 nests two containers around a shape, `mask( filter( raw ) )`, with the clip and
+the blend mode inside the filter. A filter then blurred the clip's edge or painted beyond it,
+and the blend mode had no backdrop. The projection now makes one container, the same as for a
+`<g>`. It carries filter, opacity, mask, blend mode and clip, and the renderer applies them in
+that order. The order of filter and mask from decision 3 stays. The blend mode of a masked
+container goes around the mask, whose layer has no backdrop either.

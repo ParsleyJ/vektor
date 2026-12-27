@@ -183,7 +183,8 @@ private const val TALL_MARKER =
 private const val FULL_MASK =
     """<mask id="m" maskUnits="userSpaceOnUse"><rect x="-50" y="-50" width="300" height="300" fill="#fff"/></mask>"""
 
-private const val NO_SHIFT = """<filter id="f"><feOffset dx="0" dy="0"/></filter>"""
+private const val NO_SHIFT =
+    """<filter id="f" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1200" height="1200"><feOffset dx="0" dy="0"/></filter>"""
 
 private val PAINT_ORDERS =
     listOf(

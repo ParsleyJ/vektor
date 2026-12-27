@@ -41,7 +41,6 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.anyNode
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.PreparedSvg
@@ -55,6 +54,7 @@ import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
+import com.parsleyj.vektor.render.internal.domain.forEachDrawnNode
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
 import com.parsleyj.vektor.render.internal.outbound.encodeImage
@@ -505,10 +505,13 @@ public open class VektorRasterizer internal constructor(
 // decides whether to emit the "no headless TextMeasurer" warning BEFORE
 // drawing, in the very case (measurer == null) where drawTextNode returns
 // at its guard and so the draw pass cannot itself report that it saw text.
-private fun List<Renderable>.containsText(): Boolean =
-    anyNode { node ->
+private fun List<Renderable>.containsText(): Boolean {
+    var hasText = false
+    forEachDrawnNode { node ->
         when (node) {
-            is TextLike -> true
+            is TextLike -> {
+                hasText = true
+            }
 
             is Container,
             is PathLike,
@@ -516,9 +519,13 @@ private fun List<Renderable>.containsText(): Boolean =
             // Slots never carry text to the headless path — rasterize
             // ignores them and draws nothing in their place.
             is SlotMarker,
-            -> false
+            -> {
+                Unit
+            }
         }
     }
+    return hasText
+}
 
 /**
  * Physical layout of the output bitmap and content fit rect for a single

@@ -13,8 +13,8 @@ import com.parsleyj.vektor.core.style.VectorEffect
  * Per-invocation context threaded down the walk: the document (for
  * clip-path and paint-server id lookups), the
  * runtime-issue sink, and the per-walk cache-key constants
- * ([defsEpoch], [viewportBucket], [readsParentCtm]) computed ONCE in
- * [BasicShapesProjectGeometry.invoke] before the walk — never per node.
+ * ([defsEpoch], [viewportBucket], [readsParentCtm]) computed at most ONCE
+ * per walk — never per node.
  */
 internal class ProjectionContext(
     internal val doc: SvgDocument,
@@ -70,7 +70,8 @@ internal class WalkState(
      * reads the parent CTM and an ancestor transform edit still reuses
      * unchanged descendants.
      *
-     * One early-exit walk of the document per invocation, not per lookup.
+     * One early-exit walk of the document per invocation, on the first lookup: a walk
+     * that never consults the memo (a pattern tile) does not pay for it.
      */
     internal val readsParentCtm: Boolean by lazy(LazyThreadSafetyMode.NONE) {
         when (viewportBucket) {

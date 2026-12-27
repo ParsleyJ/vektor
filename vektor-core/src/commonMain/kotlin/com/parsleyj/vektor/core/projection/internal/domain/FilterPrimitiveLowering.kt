@@ -4,7 +4,9 @@ import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
 import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.internal.domain.issueValue
 import com.parsleyj.vektor.core.model.FilterPrimitive
@@ -67,6 +69,12 @@ internal fun primitiveToSpec(
         } else {
             1f
         }
+    val origin =
+        if (obb) {
+            Point(ctx.bbox.x, ctx.bbox.y)
+        } else {
+            Point(0f, 0f)
+        }
     val fDiag =
         if (obb) {
             kotlin.math.sqrt((ctx.bbox.width * ctx.bbox.width + ctx.bbox.height * ctx.bbox.height) / 2f)
@@ -75,7 +83,7 @@ internal fun primitiveToSpec(
         }
     return when (primitive) {
         is FilterPrimitive.GaussianBlur -> {
-            RenderEffectSpec.Blur(radius = primitive.stdDeviation * fDiag)
+            RenderEffectSpec.Blur(radius = (primitive.stdDeviation * fDiag).drawableCoordinate())
         }
 
         is FilterPrimitive.DropShadow -> {
@@ -83,9 +91,9 @@ internal fun primitiveToSpec(
             val c = primitive.floodColor
             val alpha = c.a * primitive.floodOpacity
             RenderEffectSpec.DropShadow(
-                dx = primitive.dx * fx,
-                dy = primitive.dy * fy,
-                radius = primitive.stdDeviation * fDiag,
+                dx = (primitive.dx * fx).drawableCoordinate(),
+                dy = (primitive.dy * fy).drawableCoordinate(),
+                radius = (primitive.stdDeviation * fDiag).drawableCoordinate(),
                 color = Color.Resolved(c.r, c.g, c.b, alpha),
             )
         }
@@ -114,7 +122,10 @@ internal fun primitiveToSpec(
         }
 
         is FilterPrimitive.Offset -> {
-            RenderEffectSpec.Offset(dx = primitive.dx * fx, dy = primitive.dy * fy)
+            RenderEffectSpec.Offset(
+                dx = (primitive.dx * fx).drawableCoordinate(),
+                dy = (primitive.dy * fy).drawableCoordinate(),
+            )
         }
 
         is FilterPrimitive.Morphology -> {
@@ -160,7 +171,7 @@ internal fun primitiveToSpec(
 
         is FilterPrimitive.DisplacementMap -> {
             RenderEffectSpec.DisplacementMap(
-                scale = primitive.scale * fDiag,
+                scale = (primitive.scale * fDiag).drawableCoordinate(),
                 xChannelSelector = primitive.xChannelSelector,
                 yChannelSelector = primitive.yChannelSelector,
             )
@@ -186,7 +197,7 @@ internal fun primitiveToSpec(
                     surfaceScale = primitive.surfaceScale,
                     diffuseConstant = primitive.diffuseConstant,
                     lightingColor = primitive.lightingColor,
-                    light = scaleLight(light, fx, fy, fDiag),
+                    light = scaleLight(light, origin, fx, fy, fDiag),
                 )
             }
         }
@@ -208,7 +219,7 @@ internal fun primitiveToSpec(
                     specularConstant = primitive.specularConstant,
                     specularExponent = primitive.specularExponent.coerceAtMost(MAX_SPECULAR_EXPONENT),
                     lightingColor = primitive.lightingColor,
-                    light = scaleLight(light, fx, fy, fDiag),
+                    light = scaleLight(light, origin, fx, fy, fDiag),
                 )
             }
         }
@@ -300,13 +311,14 @@ private fun imageToSpec(
 }
 
 /**
- * Scale a light source's user-space positions for
- * `primitiveUnits="objectBoundingBox"`: x by the bbox
- * width, y by its height, z by the spec diagonal. [LightSource.Distant]
- * is angles-only and passes through.
+ * The position of a light source in user space for
+ * `primitiveUnits="objectBoundingBox"`: x and y are fractions of the bounding
+ * box, from its corner; z is a length, scaled by the spec diagonal.
+ * [LightSource.Distant] is angles-only and passes through.
  */
 private fun scaleLight(
     light: LightSource,
+    origin: Point,
     fx: Float,
     fy: Float,
     fDiag: Float,
@@ -317,25 +329,21 @@ private fun scaleLight(
         }
 
         is LightSource.Point -> {
-            if (fx == 1f && fy == 1f && fDiag == 1f) {
-                light
-            } else {
-                LightSource.Point(light.x * fx, light.y * fy, light.z * fDiag)
-            }
+            LightSource.Point(
+                (origin.x + light.x * fx).drawableCoordinate(),
+                (origin.y + light.y * fy).drawableCoordinate(),
+                (light.z * fDiag).drawableCoordinate(),
+            )
         }
 
         is LightSource.Spot -> {
-            if (fx == 1f && fy == 1f && fDiag == 1f) {
-                light
-            } else {
-                light.copy(
-                    x = light.x * fx,
-                    y = light.y * fy,
-                    z = light.z * fDiag,
-                    pointsAtX = light.pointsAtX * fx,
-                    pointsAtY = light.pointsAtY * fy,
-                    pointsAtZ = light.pointsAtZ * fDiag,
-                )
-            }
+            light.copy(
+                x = (origin.x + light.x * fx).drawableCoordinate(),
+                y = (origin.y + light.y * fy).drawableCoordinate(),
+                z = (light.z * fDiag).drawableCoordinate(),
+                pointsAtX = (origin.x + light.pointsAtX * fx).drawableCoordinate(),
+                pointsAtY = (origin.y + light.pointsAtY * fy).drawableCoordinate(),
+                pointsAtZ = (light.pointsAtZ * fDiag).drawableCoordinate(),
+            )
         }
     }

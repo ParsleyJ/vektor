@@ -163,22 +163,23 @@ public class DataUriAssetResolver : AssetResolver {
         val out = ArrayList<Byte>(payload.length)
         var i = 0
         while (i < payload.length) {
-            val c = payload[i]
-            if (c == '%') {
-                if (i + PERCENT_ESCAPE_LENGTH > payload.length) {
+            if (payload[i] == '%') {
+                if (payload.length - i < PERCENT_ESCAPE_LENGTH) {
                     return null
                 }
-                val hex = payload.substring(i + 1, i + PERCENT_ESCAPE_LENGTH)
-                val value = hex.toIntOrNull(HEX_RADIX) ?: return null
-                out.add(value.toByte())
+                val high = payload[i + 1].digitToIntOrNull(HEX_RADIX) ?: return null
+                val low = payload[i + 2].digitToIntOrNull(HEX_RADIX) ?: return null
+                out.add((high * HEX_RADIX + low).toByte())
                 i += PERCENT_ESCAPE_LENGTH
             } else {
-                // Non-ASCII chars in a data URI body are author error;
-                // encode them as UTF-8 leniently.
-                for (b in c.toString().encodeToByteArray()) {
+                // Encode literal runs together so UTF-16 surrogate pairs stay intact.
+                val start = i
+                while (i < payload.length && payload[i] != '%') {
+                    i++
+                }
+                for (b in payload.encodeToByteArray(start, i)) {
                     out.add(b)
                 }
-                i++
             }
         }
         return out.toByteArray()

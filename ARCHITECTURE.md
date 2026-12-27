@@ -78,7 +78,8 @@ Entry: `suspend fun parse(...)` of class `VektorParser` (called as
 `ParseResult(doc, issues)`.
 
 Internals live in `com.parsleyj.vektor.parser.internal.inbound.svg` (one inbound
-adapter, ADR-0035) and its subpackages `xml`, `css`, `handlers` and `coercion`:
+adapter, ADR-0035) and its subpackages `xml`, `css`, `handlers` and `coercion`; the
+passes over the parsed model are in `com.parsleyj.vektor.parser.internal.domain`:
 
 - `SvgParser.kt` (root) — pull-parser loop and dispatch.
 - `handlers/ElementHandlers.kt` — the element-dispatch *table* only (`ElementHandler`,
@@ -98,7 +99,7 @@ adapter, ADR-0035) and its subpackages `xml`, `css`, `handlers` and `coercion`:
   time**: winning declarations merge into each node's `Style` / `transform` /
   geometry, and *no selectors survive into the model*.
 - Conditional processing (`<switch>`, `requiredFeatures`, `systemLanguage`) also
-  prunes at parse time (ADR-0012).
+  prunes at parse time (ADR-0012; `ConditionalProcessing.kt` in the domain package).
 - `handlers/ParseContext.kt` — the parser's mutable state (viewport stack, issue list,
   CSS rules, conditional attrs) threaded through every handler.
 
@@ -118,7 +119,8 @@ construction goes through `Build` (see the friend-path seam below). Each node
 type exposes typed attribute **lenses** (`SvgCircle.R`, `SvgRect.Width`, …) used
 by the pure edit API (`doc.set/get/append/remove/replace` in `vektor-build`'s
 `SvgEdits.kt`, plus `doc.move` and its reorder wrappers in `SvgReorder.kt`,
-backed by `internal` copy kernels in `SvgDocument.kt`).
+backed by the `internal` copy kernels in `model/internal/domain/`:
+`DocumentAttributeEdits.kt` and `DocumentEdits.kt`).
 
 ### 3. [Projection](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/)
 
@@ -283,7 +285,7 @@ Things that appear everywhere and must be learned once:
 | CSS cascade | [Parser CSS](vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg/css/): `CssStyleSheet.kt` (stylesheet + selector parsing), `CssSelectorModel.kt`, `CssCascade.kt` (specificity, matching, merge) (ADR-0011) |
 | Node types & lenses | [Model](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/model/) (`SvgNode.kt`, `Shapes.kt`, …) |
 | Style values & cascade semantics | [Style](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/style/) (`Style.kt`; the cascade is `internal/domain/CascadeStyle.kt`) |
-| Paint resolution (gradients, patterns, fallback) | [PaintProjection.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/domain/PaintProjection.kt) — entry point `PaintProjection.projectPaint(…)`. See also `GradientResolution.kt`, `PatternResolution.kt` and `PatternProjection.kt`. |
+| Paint resolution (gradients, patterns, fallback) | [PaintProjection.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/domain/PaintProjection.kt) — entry point `PaintProjection.projectPaint(…)`. See also `GradientResolution.kt` and `PatternResolution.kt`. |
 | Path math | [Path](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/path/) (`PathData.kt`, `ArcGeometry.kt`, `PathLength.kt`) |
 | Projection engine | [ProjectGeometry.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ProjectGeometry.kt) (the walk and `projectText`) + [projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/) (`ShapeProjection.kt`, `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`) |
 | Projection memo key & viewport cull | [ProjectionCache.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ProjectionCache.kt), `DefsEpoch.kt`, `ViewportCulling.kt` |

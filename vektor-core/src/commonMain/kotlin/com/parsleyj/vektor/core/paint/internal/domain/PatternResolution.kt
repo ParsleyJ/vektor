@@ -16,11 +16,18 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
+import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
 import com.parsleyj.vektor.core.projection.internal.domain.viewportAround
 import com.parsleyj.vektor.core.projection.internal.domain.withFoldedOrigins
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.hypot
+
+/** Projects tile content. It holds no state: a tile's walk never consults the memo. */
+private val tileProjector: BasicShapesProjectGeometry = BasicShapesProjectGeometry(ProjectionCache(maxEntries = 0))
 
 /**
  * Resolve a `<pattern>` paint reference into a renderer-ready
@@ -35,8 +42,8 @@ import kotlinx.collections.immutable.toPersistentList
  * Steps: href-chain merge (first-set-wins); empty/zero size guard;
  * tileRect from effective patternUnits (percentages are fractions of the box
  * in bounding-box units and measure the viewport around [target], see
- * [viewportAround], in user space units); transform = OBB-bbox-map(bounds) ∘
- * patternTransform with singular guard; tile projected via [projectTileChildren]
+ * [viewportAround], in user space units); transform = patternTransform ∘
+ * OBB-bbox-map(bounds) with singular guard; tile projected via [BasicShapesProjectGeometry.projectTile]
  * with [visited] forwarded for nested-pattern cycle detection;
  * alpha folded into [ResolvedPaint.Pattern.alpha].
  */
@@ -80,7 +87,9 @@ internal fun resolvePattern(
     // is folded into [transform] below, not into the rect itself.
     val tileRect = Rect(resolvedX, resolvedY, resolvedWidth, resolvedHeight)
 
-    // -- 4. transform = OBB-bbox-map(bounds) ∘ patternTransform --
+    // -- 4. transform = patternTransform ∘ OBB-bbox-map(bounds) --
+    // The SVG text puts patternTransform inside the box map, as for gradients. Chrome and
+    // resvg resolve the tile in user space first and transform it there, and so does this.
     val obbCtm =
         when (units) {
             PatternUnits.OBJECT_BOUNDING_BOX -> {
@@ -92,10 +101,10 @@ internal fun resolvePattern(
             }
         }
     val patTransform = merged.patternTransform ?: Affine.identity()
-    val transform = obbCtm * patTransform
+    val transform = patTransform * obbCtm
 
-    // Singular guard: if the 2×2 part has zero determinant, the pattern transform is non-invertible.
-    if (transform.a * transform.d - transform.c * transform.b == 0f) {
+    // Singular guard on each factor: rounding in their product can hide a zero determinant.
+    if (isSingular(patTransform) || isSingular(obbCtm)) {
         onIssue.report(
             SvgIssue(Severity.Warning, "pattern has a non-invertible transform; painting nothing", null),
         )
@@ -105,13 +114,10 @@ internal fun resolvePattern(
     // -- 5. Project tile children --
     val contentUnits = merged.patternContentUnits ?: PatternContentUnits.USER_SPACE_ON_USE
     val tile =
-        projectTileChildren(
+        tileProjector.projectTile(
             tile = merged.tile,
-            contentUnits = contentUnits,
-            hostBounds = bounds,
-            doc = doc,
-            onIssue = onIssue,
-            visited = visited,
+            contentCtm = tileContentCtm(contentUnits, bounds, patTransform),
+            references = ReferenceResolution(doc, visited, onIssue),
         )
 
     // -- 6. Build Pattern --
@@ -134,6 +140,28 @@ private fun percentBaseOf(
         PatternUnits.OBJECT_BOUNDING_BOX -> Size(1f, 1f)
         PatternUnits.USER_SPACE_ON_USE -> doc.viewportAround(pattern.nodeId) ?: Size(bounds.width, bounds.height)
     }
+
+/**
+ * The scale that lays tile content out along the two transformed edges of the
+ * tile. The shader supplies the origin, rotation, shear and reflection.
+ *
+ * Only fractional content grows with the box. User-space content takes the scale
+ * of [patternTransform] alone, whatever the units of the tile itself.
+ */
+private fun tileContentCtm(
+    contentUnits: PatternContentUnits,
+    bounds: Rect,
+    patternTransform: Affine,
+): Affine {
+    val sx = hypot(patternTransform.a, patternTransform.b)
+    val sy = hypot(patternTransform.c, patternTransform.d)
+    return when (contentUnits) {
+        PatternContentUnits.USER_SPACE_ON_USE -> Affine.scale(sx, sy)
+        PatternContentUnits.OBJECT_BOUNDING_BOX -> Affine.scale(sx * bounds.width, sy * bounds.height)
+    }
+}
+
+private fun isSingular(map: Affine): Boolean = map.a * map.d - map.c * map.b == 0f
 
 /**
  * First-set-wins merge of [start]'s attribute chain down its [SvgPattern.href]

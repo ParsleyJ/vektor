@@ -68,17 +68,6 @@ class FeMorphologyRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    filter(
-                        id = "dilate",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.Morphology(
-                                    operator = MorphologyOperator.Dilate,
-                                    radiusX = 8f,
-                                    radiusY = 8f,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 22f,
                         y = 22f,
@@ -87,7 +76,16 @@ class FeMorphologyRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.BLUE),
-                                filter = FilterValue.Ref("dilate"),
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.Morphology(
+                                                operator = MorphologyOperator.Dilate,
+                                                radiusX = 8f,
+                                                radiusY = 8f,
+                                            ),
+                                        ),
+                                    ),
                             ),
                     )
                 }

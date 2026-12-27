@@ -42,7 +42,11 @@ import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.abs
 import kotlin.math.sqrt
+
+/** (1/4096)³: up to this determinant Skia finds no inverse for a map that rotates or skews. */
+private const val MIN_ROTATED_DETERMINANT: Double = 1.0 / (1L shl 36)
 
 /**
  * **The one owner of paint resolution**: everything that turns an
@@ -60,7 +64,7 @@ import kotlin.math.sqrt
  * Beneath the owner sit the per-server-type lowerings it calls — the gradient
  * `href` chain merge plus linear/radial geometry (`GradientResolution.kt`)
  * and the pattern tile pipeline (`PatternResolution.kt` →
- * [projectTileChildren]). Those are steps of this pipeline, not entry points:
+ * `BasicShapesProjectGeometry.projectTile`). Those are steps of this pipeline, not entry points:
  * reach them through [projectPaint].
  *
  * A stateless collaborator of `BasicShapesProjectGeometry` (the projection-stage
@@ -106,7 +110,8 @@ internal object PaintProjection {
      * whose paint carries the composed stroke alpha ([resolvedStrokeAlpha])
      * premultiplied in, and whose [ResolvedStroke.dashArray] is normalized
      * per the [ResolvedStroke] contract (odd list doubled; any negative
-     * element or all-zero list → empty, meaning solid stroke).
+     * element, all-zero list or a list too long to add up → empty, meaning
+     * solid stroke).
      *
      * When [VectorEffect.NonScalingStroke] is active, the resolved
      * [ResolvedStroke.width] is divided by the accumulated CTM uniform
@@ -174,7 +179,12 @@ internal object PaintProjection {
         val normalizedDash =
             when {
                 evenDash.any { it < 0f } -> persistentListOf()
+
                 evenDash.isNotEmpty() && evenDash.all { it == 0f } -> persistentListOf()
+
+                // Not isFinite(): a Float is a double in JavaScript, where this sum does not overflow.
+                evenDash.sum() > Float.MAX_VALUE -> persistentListOf()
+
                 else -> evenDash
             }
         val effectiveWidth = nonScalingStrokeWidth(resolved.vectorEffect, width, parentCtm)
@@ -207,7 +217,7 @@ internal object PaintProjection {
      * site; style-driven callers derive it via [projectColorForCurrentColor],
      * while document-level paints with no element style (root `viewport-fill`)
      * pass [SvgInitialValues.COLOR]. [bounds] is the reference bbox for
-     * objectBoundingBox units (a zero-area rect where there is no element box),
+     * objectBoundingBox units (the viewport rectangle for `viewport-fill`),
      * and [ReferenceResolution.visited] is the paint-reference cycle guard threaded through nested
      * pattern tiles.
      */
@@ -357,7 +367,7 @@ private fun nonScalingStrokeWidth(
 
         VectorEffect.NonScalingStroke -> {
             val det = parentCtm.a * parentCtm.d - parentCtm.b * parentCtm.c
-            val scale = sqrt(kotlin.math.abs(det))
+            val scale = sqrt(abs(det))
             if (scale <= 0f) {
                 width
             } else {
@@ -398,8 +408,8 @@ private fun nonScalingStrokeWidth(
  * - zero-length linear vector, zero radius, or a focal circle equal
  *   to the end circle → Solid of the LAST stop;
  * - negative radius → None + Warning (author error);
- * - non-invertible gradient transform → None + Warning (no shader
- *   backend can consume a singular local matrix);
+ * - gradient transform without a usable inverse → None + Warning (no
+ *   shader backend can consume such a local matrix);
  * - missing id / non-gradient target → None + Warning (transparent
  *   fallback).
  *
@@ -524,11 +534,11 @@ private fun resolvePaintServer(
             }
         }
     val transform = unitsCtm * (template.gradientTransform ?: Affine.identity())
-    if (transform.a * transform.d - transform.c * transform.b == 0f) {
+    if (!isDrawable(transform)) {
         onIssue.report(
             SvgIssue(
                 Severity.Warning,
-                "url(#${refId.issueValue()}) has a non-invertible gradient transform; painting nothing",
+                "url(#${refId.issueValue()}) has a gradient transform without a usable inverse; painting nothing",
                 null,
             ),
         )
@@ -554,6 +564,31 @@ private fun resolvePaintServer(
         is GradientTemplate.Linear -> template.resolveLinear(ctx)
         is GradientTemplate.Radial -> template.resolveRadial(ctx)
     }
+}
+
+/** [entry] with the 32 bits that a graphics library gets; a Float on JS has more. */
+private fun asDrawn(entry: Float): Double = Float.fromBits(entry.toRawBits()).toDouble()
+
+/**
+ * Whether a gradient can be drawn through [map]: it has an inverse and both fit in Floats.
+ * With a rotation or a skew the determinant must also be above [MIN_ROTATED_DETERMINANT].
+ */
+private fun isDrawable(map: Affine): Boolean {
+    val a = asDrawn(map.a)
+    val b = asDrawn(map.b)
+    val c = asDrawn(map.c)
+    val d = asDrawn(map.d)
+    val e = asDrawn(map.e)
+    val f = asDrawn(map.f)
+    val determinant = a * d - b * c
+    val minimum =
+        if (b == 0.0 && c == 0.0) {
+            0.0
+        } else {
+            MIN_ROTATED_DETERMINANT
+        }
+    val inverse = listOf(d, b, c, a, c * f - d * e, b * e - a * f).map { it / determinant }
+    return abs(determinant) > minimum && (listOf(a, b, c, d, e, f) + inverse).all { abs(it) <= Float.MAX_VALUE }
 }
 
 /**

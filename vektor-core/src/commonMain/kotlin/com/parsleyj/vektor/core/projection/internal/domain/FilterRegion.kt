@@ -1,10 +1,14 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
+import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
+import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
@@ -22,36 +26,31 @@ internal const val DEFAULT_REGION_SIZE: Float = 1.2f
 // and 15.7.5 primitive-subregion resolution it feeds.
 
 /**
- * Everything length resolution inside one filter needs: the subject bbox, the
- * viewport for `%` in user space, the `primitiveUnits` mode, and the
- * resolved explicit filter region (or `null` when the filter authored
- * none — the heuristic outset then
- * approximates the default region).
+ * Everything length resolution inside one filter needs: the object bounding
+ * box of the filtered element, the viewport that a `%` in user space measures,
+ * the `primitiveUnits` mode, and the filter region: `null` for the CSS filter
+ * functions, which have none.
  */
 internal class UnitsContext(
     internal val bbox: Rect,
-    internal val viewport: Rect?,
+    internal val viewport: Rect,
     internal val primitiveUnits: FilterUnits,
     internal val region: Rect?,
 )
 
 /**
- * Resolve the explicit filter region of [filter] against [bbox] /
- * [viewport], or `null` when none of `x`/`y`/`width`/`height` are
- * authored. Unset components resolve to the −10%/120% spec defaults in
- * the declared `filterUnits` space (SVG §15.7.2).
+ * The region of [filter]: nothing it makes is drawn outside. An absent `x` or
+ * `y` is −10% and an absent `width` or `height` is 120%, of [bbox] or of
+ * [viewport] depending on `filterUnits` (SVG §15.7.2).
  */
 internal fun resolveFilterRegion(
     filter: SvgFilter,
     bbox: Rect,
-    viewport: Rect?,
-): Rect? {
-    if (filter.x == null && filter.y == null && filter.width == null && filter.height == null) {
-        return null
-    }
-    return when (filter.filterUnits) {
+    viewport: Rect,
+): Rect =
+    when (filter.filterUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
-            Rect(
+            drawableRegion(
                 x = bbox.x + obbFraction(filter.x, -DEFAULT_REGION_OUTSET) * bbox.width,
                 y = bbox.y + obbFraction(filter.y, -DEFAULT_REGION_OUTSET) * bbox.height,
                 width = obbFraction(filter.width, DEFAULT_REGION_SIZE) * bbox.width,
@@ -60,25 +59,61 @@ internal fun resolveFilterRegion(
         }
 
         FilterUnits.USER_SPACE_ON_USE -> {
-            val vpW = viewport?.width ?: bbox.width
-            val vpH = viewport?.height ?: bbox.height
-            Rect(
+            drawableRegion(
                 x =
-                    filter.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE))
-                        ?: (bbox.x - DEFAULT_REGION_OUTSET * bbox.width),
+                    filter.x?.resolve(LengthContext(viewportRefLength = viewport.width, fontSize = DEFAULT_FONT_SIZE))
+                        ?: (viewport.x - DEFAULT_REGION_OUTSET * viewport.width),
                 y =
-                    filter.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE))
-                        ?: (bbox.y - DEFAULT_REGION_OUTSET * bbox.height),
+                    filter.y?.resolve(LengthContext(viewportRefLength = viewport.height, fontSize = DEFAULT_FONT_SIZE))
+                        ?: (viewport.y - DEFAULT_REGION_OUTSET * viewport.height),
                 width =
-                    filter.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE))
-                        ?: (DEFAULT_REGION_SIZE * bbox.width),
+                    filter.width?.resolve(LengthContext(viewportRefLength = viewport.width, fontSize = DEFAULT_FONT_SIZE))
+                        ?: (DEFAULT_REGION_SIZE * viewport.width),
                 height =
-                    filter.height?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE))
-                        ?: (DEFAULT_REGION_SIZE * bbox.height),
+                    filter.height?.resolve(LengthContext(viewportRefLength = viewport.height, fontSize = DEFAULT_FONT_SIZE))
+                        ?: (DEFAULT_REGION_SIZE * viewport.height),
             )
         }
     }
+
+/**
+ * Warn when [region], of the filter or mask with the id [id], has no area although the element it is for has a
+ * size: the element disappears. That is what a region in bounding box units does to a straight line.
+ */
+internal fun reportEmptyRegion(
+    id: String,
+    region: Rect,
+    bbox: Rect,
+    onIssue: IssueSink,
+) {
+    if (region.isEmpty && (bbox.width > 0f || bbox.height > 0f)) {
+        onIssue.report(
+            SvgIssue(
+                Severity.Warning,
+                "the region of url(#$id) has no area, so the element is not drawn; " +
+                    "the element's bounding box is ${bbox.width} by ${bbox.height}",
+                source = null,
+            ),
+        )
+    }
 }
+
+/**
+ * The rect of a filter region or subregion with coordinates that can be drawn. A negative
+ * size is 0: both leave nothing of the filter's output (Filter Effects 1).
+ */
+private fun drawableRegion(
+    x: Float,
+    y: Float,
+    width: Float,
+    height: Float,
+): Rect =
+    Rect(
+        x = x.drawableCoordinate(),
+        y = y.drawableCoordinate(),
+        width = width.drawableCoordinate().coerceAtLeast(0f),
+        height = height.drawableCoordinate().coerceAtLeast(0f),
+    )
 
 /**
  * An objectBoundingBox length as a bbox fraction: a `%` divides by 100,
@@ -97,8 +132,8 @@ private fun obbFraction(
 /**
  * Resolve a primitive's authored [FilterSubregion] to a user-space rect
  * (SVG §15.7.5): components resolve in `primitiveUnits` space; unset
- * components fall back to the filter region (or the default-region
- * approximation of [UnitsContext.bbox] when no explicit region exists).
+ * components fall back to the filter region (or to the default region around
+ * [UnitsContext.bbox] when the filter has none).
  */
 internal fun resolveSubregion(
     sub: FilterSubregion?,
@@ -117,7 +152,7 @@ internal fun resolveSubregion(
             )
     return when (ctx.primitiveUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
-            Rect(
+            drawableRegion(
                 x = sub.x?.let { ctx.bbox.x + obbFraction(it, 0f) * ctx.bbox.width } ?: fallback.x,
                 y = sub.y?.let { ctx.bbox.y + obbFraction(it, 0f) * ctx.bbox.height } ?: fallback.y,
                 width = sub.width?.let { obbFraction(it, 1f) * ctx.bbox.width } ?: fallback.width,
@@ -126,9 +161,9 @@ internal fun resolveSubregion(
         }
 
         FilterUnits.USER_SPACE_ON_USE -> {
-            val vpW = ctx.viewport?.width ?: ctx.bbox.width
-            val vpH = ctx.viewport?.height ?: ctx.bbox.height
-            Rect(
+            val vpW = ctx.viewport.width
+            val vpH = ctx.viewport.height
+            drawableRegion(
                 x = sub.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.x,
                 y = sub.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.y,
                 width = sub.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.width,
@@ -169,11 +204,11 @@ internal fun subComponent(
         FilterUnits.USER_SPACE_ON_USE -> {
             val vp =
                 if (horizontal) {
-                    ctx.viewport?.width
+                    ctx.viewport.width
                 } else {
-                    ctx.viewport?.height
+                    ctx.viewport.height
                 }
-            length.resolve(LengthContext(viewportRefLength = vp ?: 0f, fontSize = DEFAULT_FONT_SIZE))
+            length.resolve(LengthContext(viewportRefLength = vp, fontSize = DEFAULT_FONT_SIZE))
         }
     }
 }

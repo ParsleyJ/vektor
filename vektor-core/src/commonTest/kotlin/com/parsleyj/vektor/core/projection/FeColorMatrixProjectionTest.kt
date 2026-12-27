@@ -290,19 +290,20 @@ class FeColorMatrixProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "cm",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(identityMatrix)),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = 20f,
                         height = 10f,
-                        style = Style(filter = FilterValue.Ref("cm")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(identityMatrix)),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }

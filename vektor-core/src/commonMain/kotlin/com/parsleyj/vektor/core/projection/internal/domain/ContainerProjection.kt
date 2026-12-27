@@ -12,6 +12,7 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
+import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
@@ -82,7 +83,7 @@ internal object ContainerProjection {
                 if (svgViewBox == null) {
                     null
                 } else {
-                    resolved.viewportFill?.let { fill -> resolveViewportFill(fill, resolved.viewportFillOpacity, scope) }
+                    resolved.viewportFill?.let { fill -> resolveViewportFill(fill, resolved.viewportFillOpacity, svgViewBox, scope) }
                 },
             viewportRect = svgViewBox,
             mask = layers.mask,
@@ -157,12 +158,7 @@ private fun resolveLayers(
     if (node.style.filter == null && node.style.clipPath == null && node.style.mask == null) {
         return ContainerLayers(bounds = childBounds, clip = null, effect = null, mask = null)
     }
-    val referenceBounds =
-        if (children.any { child -> child.holdsMarkers() }) {
-            unionMappedBounds(children.map { child -> child.withoutMarkers() })
-        } else {
-            childBounds
-        }
+    val referenceBounds = objectBoundingBoxOf(children) ?: childBounds
     val effect =
         FilterProjection.project(
             scope,
@@ -258,49 +254,37 @@ internal val Container.geometryChildren: List<Renderable>
 internal val Container.isMarkedShape: Boolean
     get() = children.size > 1 && children.any { child -> child.nodeId == nodeId }
 
-/** Whether a shape in this subtree draws markers. */
-private fun Renderable.holdsMarkers(): Boolean =
-    when (this) {
-        is Container -> isMarkedShape || children.any { child -> child.holdsMarkers() }
-
-        is PathLike,
-        is ImageLike,
-        is TextLike,
-        is SlotMarker,
-        -> false
-    }
-
-/** This subtree without the markers of its shapes, and with the bounds that leaves; the same instance when there are none. */
-private fun Renderable.withoutMarkers(): Renderable =
-    when (this) {
-        is Container -> {
-            val remaining = geometryChildren.map { child -> child.withoutMarkers() }
-            if (remaining == children) {
-                this
-            } else {
-                val bounds = unionMappedBounds(remaining)
-                copy(
-                    children = remaining.toPersistentList(),
-                    bounds = effect?.let { graph -> FilterProjection.outsetBounds(bounds, graph) } ?: bounds,
-                )
-            }
+/**
+ * The object bounding box of [children] together, in the space of their parent, or `null` when they have no
+ * geometry. A line counts, although its own box has no area.
+ */
+internal fun objectBoundingBoxOf(children: List<Renderable>): Rect? =
+    children
+        .mapNotNull { child -> child.objectBoundingBox()?.let { box -> child.ctm.apply(box) } }
+        .reduceOrNull { all, box ->
+            val left = minOf(all.x, box.x)
+            val top = minOf(all.y, box.y)
+            Rect(left, top, maxOf(all.right, box.right) - left, maxOf(all.bottom, box.bottom) - top)
         }
 
-        is PathLike,
-        is ImageLike,
-        is TextLike,
-        is SlotMarker,
-        -> {
-            this
-        }
+/**
+ * The object bounding box of this node in its own space: its geometry, without stroke, markers, clip path,
+ * mask and filter; `null` when it has no geometry. Bounding-box units measure it.
+ */
+internal fun Renderable.objectBoundingBox(): Rect? =
+    when (this) {
+        is Container -> objectBoundingBoxOf(geometryChildren)
+        is PathLike -> pathTightBounds(path)
+        is ImageLike -> dst
+        is TextLike -> localBounds
+        is SlotMarker -> null
     }
 
 /**
  * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`
  * container through the paint owner, [PaintProjection.projectPaint].
  *
- * `viewport-fill` is a document-level paint with no element style and no element
- * bbox, so the three arguments the style-driven façades ([PaintProjection.projectFill])
+ * `viewport-fill` is a document-level paint with no element style, so the three arguments the style-driven façades ([PaintProjection.projectFill])
  * would derive are supplied directly here:
  *
  * - `currentColor` = [SvgInitialValues.COLOR] (black). Defensive: the cascade
@@ -308,7 +292,8 @@ private fun Renderable.withoutMarkers(): Renderable =
  *   to [Paint.Solid] of the element's own cascaded `color` before this function is
  *   called, so the sentinel only survives when the cascade was bypassed (e.g.
  *   `IdentityCascadeStyle`).
- * - `bounds` = a zero-area rect (objectBoundingBox units have no box to map).
+ * - `bounds` = [viewport], the rectangle the paint covers (the box that
+ *   objectBoundingBox units map onto).
  * - `visited` = empty (this is the head of a paint-reference chain).
  *
  * [viewportFillOpacity] rides in as the composed alpha. Returns `null` — no
@@ -320,6 +305,7 @@ private fun Renderable.withoutMarkers(): Renderable =
 private fun resolveViewportFill(
     fill: Paint,
     viewportFillOpacity: Float,
+    viewport: Rect,
     scope: ProjectionScope,
 ): ResolvedPaint? {
     val resolved =
@@ -327,7 +313,7 @@ private fun resolveViewportFill(
             paint = fill,
             currentColor = SvgInitialValues.COLOR,
             alpha = viewportFillOpacity,
-            bounds = Rect(0f, 0f, 0f, 0f),
+            bounds = viewport,
             references = ReferenceResolution(scope.doc, emptySet(), scope.onIssue),
         )
     return if (resolved == ResolvedPaint.None) {

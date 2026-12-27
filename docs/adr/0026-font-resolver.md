@@ -710,3 +710,10 @@ sealed types, no local functions.
       the `### Font resolution (ADR-0026, Proposed)` heading in `CONTEXT.md`.
     - Add a CHANGELOG entry.
     - Do not touch any git stash.
+
+## Amendment — 2026-12-24
+
+`<text>` in a `<pattern>` tile is now drawn. `patternBrush` takes the measurer and the
+resolver of the draw pass and hands them to the tile's own draw, so text in a tile finds
+its fonts like the rest of the document. Where the decision above says that pattern tiles
+draw with `null` and hold no text, this replaces it.
