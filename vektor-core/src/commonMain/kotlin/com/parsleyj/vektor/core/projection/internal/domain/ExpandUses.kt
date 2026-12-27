@@ -69,8 +69,24 @@ private const val ELLIPSIS: String = "…"
 /** The level of the root's children. */
 private const val TOP_LEVEL: Int = 2
 
-/** A reference's content lies under its wrapper group and the copy of its target. */
-private const val LEVELS_TO_CONTENT: Int = 2
+/**
+ * Where an expansion stands.
+ *
+ * @property enclosing the ids that would make a reference circular: the targets currently being
+ *   expanded PLUS the ids of enclosing containers (a use referencing its own ancestor is the
+ *   indirect recursion the spec calls out — pinned by the resvg
+ *   structure/use/indirect-recursive fixtures).
+ * @property viewport the size of the viewport around, or `null` when the document states none.
+ * @property level how deep it lies in the expanded tree.
+ */
+private data class UsePlace(
+    val enclosing: Set<String>,
+    val viewport: Size?,
+    val level: Int,
+) {
+    /** The place of the children of [node], which stands here. */
+    fun inside(node: SvgNode): UsePlace = UsePlace(node.id?.let { enclosing + it } ?: enclosing, viewportInside(node, viewport), level + 1)
+}
 
 /**
  * Pipeline stage 1: rewrite the document so every `<use>` reference
@@ -117,8 +133,8 @@ internal fun interface ExpandUses {
  *   target keeps its own transform/style inside.
  * - `<symbol>` target → the same wrapper, holding an inner [SvgG]
  *   whose transform appends the [viewBoxFit] of the symbol's viewBox
- *   into the use's `width`/`height` box (falling back to the root
- *   viewport's size, then to no fit).
+ *   into the use's `width`/`height` box (falling back to the size of the
+ *   viewport around the use, then to no fit).
  * - `<use>` target → expanded recursively; a chain bottoming out in a
  *   shape stays the copy of a shape (transforms and style layers fold).
  *
@@ -141,7 +157,7 @@ internal class InliningExpandUses : ExpandUses {
     override fun expand(expansion: Expansion): SvgDocument {
         val doc = expansion.doc
         val newChildren =
-            expandChildren(doc.root.children, expansion, emptySet(), TOP_LEVEL)
+            expandChildren(doc.root.children, expansion, UsePlace(emptySet(), rootViewportOf(doc.root), TOP_LEVEL))
                 ?: return doc
         return SvgDocument.fromRoot(doc.root.copy(children = newChildren))
     }
@@ -150,25 +166,16 @@ internal class InliningExpandUses : ExpandUses {
      * Expand every `<use>` under [children]. Returns `null` when
      * nothing changed, so untouched subtrees keep reference identity
      * (the structural-sharing contract).
-     *
-     * [stack] holds the ids that would make a reference circular: the
-     * targets currently being expanded PLUS the ids of enclosing
-     * containers (a use referencing its own ancestor is the indirect
-     * recursion the spec calls out — pinned by the resvg
-     * structure/use/indirect-recursive fixtures).
-     *
-     * [level] is how deep the [children] will lie in the expanded tree.
      */
     private fun expandChildren(
         children: ImmutableList<SvgNode>,
         expansion: Expansion,
-        stack: Set<String>,
-        level: Int,
+        place: UsePlace,
     ): PersistentList<SvgNode>? {
         var changed = false
         val out =
             children.mapNotNull { child ->
-                val expanded = expandNode(child, expansion, stack, level)
+                val expanded = expandNode(child, expansion, place)
                 if (expanded !== child) {
                     changed = true
                 }
@@ -185,16 +192,15 @@ internal class InliningExpandUses : ExpandUses {
     private fun expandNode(
         node: SvgNode,
         expansion: Expansion,
-        stack: Set<String>,
-        level: Int,
+        place: UsePlace,
     ): SvgNode? =
         when (node) {
             is SvgUse -> {
-                expandUse(node, expansion, stack, level)
+                expandUse(node, expansion, place)
             }
 
             is SvgContainer -> {
-                expandInto(node, expansion, stack, level) { node.withChildren(it) }
+                expandInto(node, expansion, place) { node.withChildren(it) }
             }
 
             is SvgGraphic,
@@ -212,14 +218,13 @@ internal class InliningExpandUses : ExpandUses {
 
             is SvgPattern -> {
                 // Tile <use> nodes expand through the same machinery as the main
-                // tree: expandChildren recurses over node.tile with a cycle-guard
-                // stack that includes the pattern's own id, so a tile <use> that
+                // tree: expandChildren recurses over node.tile with a place that
+                // includes the pattern's own id, so a tile <use> that
                 // references the pattern itself (direct cycle) is caught and
                 // dropped. Returns the same pattern reference when nothing in the
                 // tile changed (structural-sharing contract).
-                val tileStack = node.id?.let { stack + it } ?: stack
                 val expandedTile =
-                    expandChildren(node.tile, expansion, tileStack, level + 1)
+                    expandChildren(node.tile, expansion, place.inside(node))
                         ?: return node
                 node.copy(tile = expandedTile)
             }
@@ -229,40 +234,37 @@ internal class InliningExpandUses : ExpandUses {
     private inline fun expandInto(
         node: SvgContainer,
         expansion: Expansion,
-        stack: Set<String>,
-        level: Int,
+        place: UsePlace,
         rebuild: (PersistentList<SvgNode>) -> SvgContainer,
-    ): SvgContainer {
-        val childStack = node.id?.let { stack + it } ?: stack
-        return expandChildren(node.children, expansion, childStack, level + 1)?.let(rebuild) ?: node
-    }
+    ): SvgContainer = expandChildren(node.children, expansion, place.inside(node))?.let(rebuild) ?: node
 
     /** Resolve and inline one `<use>`; `null` means "drop the node". */
     private fun expandUse(
         use: SvgUse,
         expansion: Expansion,
-        stack: Set<String>,
-        level: Int,
+        place: UsePlace,
     ): SvgNode? {
         if (expansion.isExhausted) {
             return null
         }
         val refId = use.href
         val target =
-            if (refId in stack) {
+            if (refId in place.enclosing) {
                 null
             } else {
                 expansion.doc.nodeById(refId)
             }
-        val box = viewportBox(use, expansion.doc)
-        if (!expansion.admits(replacementExtent(target, box), level)) {
+        val box = viewportBox(use, place.viewport)
+        if (!expansion.admits(replacementExtent(target, box), place.level)) {
             return null
         }
-        if (refId in stack) {
+        if (refId in place.enclosing) {
             expansion.onIssue.report(
                 SvgIssue(
                     Severity.Error,
-                    "use cycle: ${quotedChain(stack).joinToString(" -> ")} -> ${refId.issueValue()}; dropping the repeating <use>",
+                    "use cycle: ${quotedChain(
+                        place.enclosing,
+                    ).joinToString(" -> ")} -> ${refId.issueValue()}; dropping the repeating <use>",
                     source = null,
                 ),
             )
@@ -274,7 +276,7 @@ internal class InliningExpandUses : ExpandUses {
             )
             return null
         }
-        val nextStack = stack + refId
+        val targetPlace = place.copy(enclosing = place.enclosing + refId, level = place.level + 1)
         // The x/y translate is APPENDED to the use's own transform
         // (SVG2: rendered as a <g> with translate(x,y) added to the
         // END of the transform list).
@@ -286,7 +288,7 @@ internal class InliningExpandUses : ExpandUses {
 
             is SvgG -> {
                 val expanded =
-                    expandChildren(target.children, expansion, nextStack, level + LEVELS_TO_CONTENT)
+                    expandChildren(target.children, expansion, targetPlace.inside(target))
                         ?.let { target.copy(children = it) } ?: target
                 // Context paints in the shadow tree defer to the use element's
                 // paints; an unset use paint lowers the sentinel to
@@ -299,8 +301,9 @@ internal class InliningExpandUses : ExpandUses {
             }
 
             is SvgSymbol -> {
+                val contentPlace = targetPlace.inside(target).copy(viewport = target.viewBox?.let { Size(it.width, it.height) } ?: box)
                 val expandedChildren =
-                    expandChildren(target.children, expansion, nextStack, level + LEVELS_TO_CONTENT) ?: target.children
+                    expandChildren(target.children, expansion, contentPlace) ?: target.children
                 // The symbol's own `transform` is IGNORED (SVG 1.1
                 // semantics; resvg structure/symbol/with-transform).
                 val fit = box?.let { viewBoxFor(target, it) } ?: Affine.identity()
@@ -327,7 +330,8 @@ internal class InliningExpandUses : ExpandUses {
                 // definition's own style.
                 val clipBox = viewportClip(target, box)
                 if (clipBox != null) {
-                    val clipId = "$USE_VIEWPORT_CLIP_PREFIX${use.nodeId}"
+                    // One use stands at several places when its parent is used again, each with a viewport of its own.
+                    val clipId = "$USE_VIEWPORT_CLIP_PREFIX${use.nodeId}$clipBox"
                     val clipRect =
                         SvgRect(
                             nodeId = NodeId.mint(),
@@ -357,7 +361,7 @@ internal class InliningExpandUses : ExpandUses {
             }
 
             is SvgUse -> {
-                when (val expanded = expandUse(target, expansion, nextStack, level + 1)) {
+                when (val expanded = expandUse(target, expansion, targetPlace)) {
                     // The inner use was dropped (cycle / unresolved): this
                     // use's content is empty — drop it too.
                     null -> {
@@ -567,16 +571,15 @@ internal class InliningExpandUses : ExpandUses {
 
     /**
      * The symbol's viewport box: the use's declared `width`/`height`,
-     * each dimension falling back to the root viewport's (the spec's
-     * `100%` default). `null` when no size is derivable at all.
+     * each dimension falling back to that of the viewport [around] the use
+     * (the spec's `100%` default). `null` when no size is derivable at all.
      */
     private fun viewportBox(
         use: SvgUse,
-        doc: SvgDocument,
+        around: Size?,
     ): Size? {
-        val rootBox = doc.root.viewBox
-        val width = use.width ?: rootBox?.width ?: return null
-        val height = use.height ?: rootBox?.height ?: return null
+        val width = use.width ?: around?.width ?: return null
+        val height = use.height ?: around?.height ?: return null
         return Size(width, height)
     }
 

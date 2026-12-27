@@ -217,6 +217,9 @@ any artifact publishing happen separately.
   `clip`. Before, it left them out with a warning. Only `<metadata>` is still left out.
 - `clip-path="inset(… round 5px / 3px)"` and `clip-path="circle(40%)"` are read. Before, the slash
   between the two radii, and a radius without a position, made the whole value unreadable, with a warning.
+- A `<use>` of a `<symbol>` without `width` or `height` now fills the nearest `<svg>` or `<symbol>` around it,
+  as in browsers. Before, it always took the root's `viewBox`: inside a nested `<svg>` the symbol was too large
+  or too small, and in a document without a `viewBox` it was drawn at its own size.
 - `writeSvg` no longer drops `transform-origin`, which moved the element: it works the origin into the
   matrix, or writes the property when the point is not known. When the written file is read back, a new
   transform set on such an element turns it around the point 0,0.
