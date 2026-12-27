@@ -93,9 +93,15 @@ class PatternCellsTest {
         for (bounds in listOf(Rect(Float.NaN, 0f, 10f, 10f), Rect(-3e38f, 0f, Float.POSITIVE_INFINITY, 10f))) {
             assertNull(largePatternCells(pattern(), renderScale = 3f, bounds = bounds), "$bounds")
         }
-        // Too small in user units for an inverse.
+        assertNull(largePatternCells(pattern(transform = Affine.scale(1f, 0f)), renderScale = 3f, bounds = TILE))
+    }
+
+    @Test
+    fun aLargeTileInTinyUserUnitsHasCellsToo() {
         val tiny = ResolvedPaint.Pattern(persistentListOf(), Rect(0f, 0f, 1e-4f, 1e-4f), Affine.identity(), alpha = 1f)
-        assertNull(largePatternCells(tiny, renderScale = 1e8f, bounds = Rect(0f, 0f, 1e-4f, 1e-4f)))
+        val cells = largePatternCells(tiny, renderScale = 1e8f, bounds = Rect(0f, 0f, 1e-4f, 1e-4f)).let(::assertNotNull)
+        assertEquals(0..0, cells.columns)
+        assertEquals(0..0, cells.rows)
     }
 }
 
