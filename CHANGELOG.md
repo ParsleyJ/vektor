@@ -613,7 +613,7 @@ any artifact publishing happen separately.
   kept the same document again each time. All `DataUriAssetResolver` instances are now equal.
 - `rasterize` and `VektorPipeline.renderTree` report the warnings of a drawing on every call. A call
   that took the drawing or parts of it from a cache reported only the other warnings. `Vektor` and
-  `rememberSvgPainter` do not repeat a warning while a document is edited or animated.
+  `rememberSvgPainter` do not repeat a warning while a document is edited or animated, also one about a picture.
 - An SVG picture with the same hash as the picture around it is drawn. An SVG file that contains
   itself is drawn four levels deep, as nested files are; its first repetition was left out.
   A resolver is asked again at each level when the file names itself under several addresses: with six

@@ -16,8 +16,8 @@ import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 
@@ -87,25 +87,43 @@ private class LoadStamp(
 }
 
 /**
- * Whether this document comes from [other] by editing: an edit keeps the instance of every node it
- * does not touch, and moving a picture keeps its reference. Ids prove nothing, because they restart
- * in every parsed document.
+ * Whether this document comes from [other] by editing: an edit keeps the [NodeId] of every node that
+ * stays, and no two documents get the same id otherwise.
  */
 internal fun SvgDocument.isEditOf(other: SvgDocument): Boolean {
     var isEdit = false
-    walk { node ->
-        val before = other.findById(node.nodeId)
-        isEdit = isEdit || before === node || (before != null && isSamePicture(before, node))
-    }
+    walk { node -> isEdit = isEdit || other.findById(node.nodeId) != null }
     return isEdit
 }
 
-private fun isSamePicture(
-    before: SvgNode,
-    after: SvgNode,
-): Boolean {
-    val picture = pictureOf(after)
-    return picture != null && picture === pictureOf(before)
+/** The issues that the loads of a document and of its edits gave. Not observed. */
+private class LoadIssues {
+    private var document: SvgDocument? = null
+    private var before: MutableList<SvgIssue> = mutableListOf()
+    private var given: MutableList<SvgIssue> = mutableListOf()
+
+    /** A load of [next] starts. What a cancelled load did not come to give still counts as given. */
+    fun start(next: SvgDocument) {
+        before =
+            if (document?.let(next::isEditOf) == true) {
+                (before + given).toMutableList()
+            } else {
+                mutableListOf()
+            }
+        given = mutableListOf()
+        document = next
+    }
+
+    /** Remember [issue]; false when the load before gave it too. */
+    fun isNew(issue: SvgIssue): Boolean {
+        given += issue
+        return !before.remove(issue)
+    }
+
+    /** The load ended, so what it did not give is mended. */
+    fun end() {
+        before.clear()
+    }
 }
 
 /**
@@ -123,9 +141,9 @@ private fun isSamePicture(
  * draw time, so for any other document the resolver only repaints.
  *
  * [onIssue] gets the issues of a projection when it is made and those of a load as it runs, each
- * once. A picture that is still loading gives none. After an edit the projection gives only the
- * issues that the one before it did not have, so an animated document does not repeat them on
- * every frame.
+ * once. A picture that is still loading gives none. After an edit the projection and the load give
+ * only the issues that the ones before did not have, so an animated document does not repeat them
+ * on every frame. A new [assetResolver] gives those of its loads again.
  *
  * The first projection has all of [maxCreatedElements] for the document, the one after a load what
  * the pictures leave of it. So a document that goes over the limit only together with its pictures
@@ -150,6 +168,7 @@ internal fun producePreparedSvg(
             null
         }
     val shown = remember { ShownDocument() }
+    val loadIssues = remember(assetResolver) { LoadIssues() }
     val state: MutableState<PreparedDocument> =
         remember(document, maxCreatedElements) {
             // Not observed: the caller would be composed again when the load ends.
@@ -172,9 +191,16 @@ internal fun producePreparedSvg(
         }
         // The pictures come first and the document gets what they leave, as in a single headless call.
         val budget = CreationBudget(maxCreatedElements)
-        val pictures = PictureLoad(assetResolver, fontResolver, budget, onIssue)
-        val loaded = loadAssets(document, pictures, pictures, onIssue)
-        val result = finishLoad(state.value, loaded, budget, onIssue, instrumentation)
+        loadIssues.start(document)
+        val giveNew: (SvgIssue) -> Unit = { issue ->
+            if (loadIssues.isNew(issue)) {
+                onIssue(issue)
+            }
+        }
+        val pictures = PictureLoad(assetResolver, fontResolver, budget, giveNew)
+        val loaded = loadAssets(document, pictures, pictures, giveNew)
+        val result = finishLoad(state.value, loaded, budget, giveNew, instrumentation)
+        loadIssues.end()
         state.value = result
         lastLoad.value = LoadStamp(document, assetResolver, fontResolver, maxCreatedElements, pictures, result)
     }

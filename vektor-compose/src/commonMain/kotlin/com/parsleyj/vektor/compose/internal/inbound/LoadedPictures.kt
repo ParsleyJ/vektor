@@ -9,27 +9,7 @@ import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.loadAssets
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgDesc
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgEllipse
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgGradient
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.model.SvgLine
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPath
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgPolygon
-import com.parsleyj.vektor.core.model.SvgPolyline
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.render.imageDecoder
 import com.parsleyj.vektor.render.warningImageDecoder
 import kotlin.coroutines.Continuation
@@ -126,25 +106,3 @@ private class KnownPictures(
 
     override suspend fun decode(bytes: ByteArray): DecodedImage = last
 }
-
-/** The reference of an `<image>`, null for any other [node]. */
-internal fun pictureOf(node: SvgNode): ImageRef? =
-    when (node) {
-        is SvgImage -> {
-            node.href
-        }
-
-        is SvgContainer,
-        is SvgGradient,
-        is SvgSolidColor,
-        is SvgPattern,
-        is SvgFilter,
-        is SvgView,
-        is SvgUse,
-        is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
-        is SvgPolyline, is SvgPath, is SvgText, is SvgTitle, is SvgDesc,
-        is SvgMetadata,
-        -> {
-            null
-        }
-    }

@@ -353,7 +353,6 @@ internal class DocumentChangeTest {
             pixels(CANVAS).assertColorAt(10f, 20f, Color.Red, TOLERANCE, "picture after the edit")
         }
 
-    /** Node ids restart in every parsed document, so the id of the new element names another one in the old drawing. */
     @Test
     fun `a slot stays on its element while a new document loads and gives no false warning`() =
         runComposeUiTest {
