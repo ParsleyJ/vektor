@@ -846,17 +846,24 @@ internal class ParseContext(
         return node
     }
 
-    /** Recurse the current container's children, dispatching each START. */
-    internal fun parseContainerChildren(): List<SvgNode> {
+    /**
+     * Recurse the current container's children, dispatching each START.
+     * [finishChildren] receives the built nodes and whether any child element was authored.
+     */
+    internal fun parseContainerChildren(
+        finishChildren: (children: List<SvgNode>, hasChildElements: Boolean) -> List<SvgNode> = { children, _ -> children },
+    ): List<SvgNode> {
         val out = mutableListOf<SvgNode>()
+        var hasChildElements = false
         while (pull.next() != XmlEvent.EOF) {
             when (pull.event) {
                 XmlEvent.START -> {
+                    hasChildElements = true
                     out.addAll(readChildElement(::parseStartTag))
                 }
 
                 XmlEvent.END -> {
-                    return out
+                    return finishChildren(out, hasChildElements)
                 }
 
                 XmlEvent.TEXT -> { /* ignore whitespace and text between elements */ }
@@ -866,7 +873,7 @@ internal class ParseContext(
                 }
             }
         }
-        return out
+        return finishChildren(out, hasChildElements)
     }
 
     /**
