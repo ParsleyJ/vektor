@@ -32,7 +32,7 @@ class TextPathRenderTest {
         assertEquals(0, RenderTestSupport.differingPixels(straight, onPath))
     }
 
-    /** @covers SVG11.10.5.03, SVG11.10.5.04 */
+    /** @covers SVG11.10.5.03 */
     @Test
     fun `rotation lists repeat and nested spans override inherited values`() {
         for (content in listOf("ABCD", """AB<tspan rotate="90">CD</tspan>EF""")) {
