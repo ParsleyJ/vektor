@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -11,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.compose.SlotClipping
@@ -154,6 +157,32 @@ class SlotCollapsedGroupTest {
                     "slot 'photo' names element id 'photo', but inside element id 'tiny' the transform has no inverse; it places nothing",
                 ),
                 messagesFor("""<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PHOTO</g>""", SlotClipping.Template),
+            )
+        }
+
+    @Test
+    fun an_overflowing_inverse_is_reported_under_a_non_unit_fit() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(3f)) {
+                    Box(Modifier.size(100.dp)) {
+                        Vektor(
+                            svg = document("""<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PHOTO</g>"""),
+                            modifier = Modifier.fillMaxSize(),
+                            onIssue = { issues += it },
+                        ) {
+                            Slot("photo", SlotPlacement.Element("photo")) { Fill(SlotBlue) }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            assertEquals(
+                listOf(
+                    "slot 'photo' names element id 'photo', but inside element id 'tiny' the transform has no inverse; it places nothing",
+                ),
+                issues.map { it.message },
             )
         }
 

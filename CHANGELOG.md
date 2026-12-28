@@ -151,6 +151,7 @@ any artifact publishing happen separately.
 ### Fixed
 
 - On Android, a drop shadow without a blur keeps a hard edge on a hardware canvas too.
+- While pictures load, slot warnings keep their declaration order on every platform: the slots after one whose element may be a loading picture wait for the pictures too. A warning about a transform without an inverse names the right element when the canvas is scaled, as on a high-density screen.
 - On JS, a transform whose inverse is too large for a Float now has no inverse, as on the other platforms.
 - Text inside a `clipPath`, including a direct `use` of text, now clips its target.
 - Pattern tiles inherit their pattern's style, including CSS and `currentColor`. Breaking: `SvgPattern` now implements `SvgStylable`, and it and `Build.pattern` expose `style`; exhaustive `SvgStylable` matches need a pattern branch, and binaries using the changed APIs must be recompiled.

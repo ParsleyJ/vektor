@@ -22,8 +22,10 @@ import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -159,6 +161,38 @@ class SlotOnElementTest {
                 ),
                 issues.map { issue -> issue.message },
             )
+        }
+
+    @Test
+    fun warnings_wait_in_declaration_order_for_pictures() =
+        runComposeUiTest {
+            val gate = CompletableDeferred<Unit>()
+            val issues = mutableListOf<SvgIssue>()
+            val ids = listOf("off", "zulu", "alpha", "november", "bravo", "mike", "charlie", "defined")
+            val svg = UNPAINTED.replace("</svg>", """<image href="waiting" width="1" height="1"/></svg>""")
+            setContent {
+                Box(Modifier.size(100.dp)) {
+                    Vektor(
+                        svg,
+                        Modifier.fillMaxSize(),
+                        assetResolver =
+                            AssetResolver {
+                                gate.await()
+                                null
+                            },
+                        onIssue = { issues += it },
+                    ) {
+                        for (id in ids) {
+                            Slot(id, SlotPlacement.TopOfGroup(id), geometry = { SLOT_BOX }) { Fill(SlotBlue) }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            assertEquals(emptyList(), issues)
+            gate.complete(Unit)
+            waitForIdle()
+            assertEquals(ids, issues.mapNotNull { issue -> ids.firstOrNull { id -> issue.message.startsWith("slot '$id' ") } })
         }
 }
 
