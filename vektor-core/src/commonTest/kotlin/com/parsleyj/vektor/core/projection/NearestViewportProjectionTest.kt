@@ -20,6 +20,7 @@ import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.GeometryBox
+import com.parsleyj.vektor.core.style.InsetRadii
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.replace
 import com.parsleyj.vektor.set
@@ -85,7 +86,7 @@ private fun percent(value: Float): Length = Length(value, LengthUnit.PERCENT)
 private val content: List<SvgNode>
     get() {
         val quarter = percent(25f)
-        val inset = BasicShape.Inset(quarter, quarter, quarter, quarter, com.parsleyj.vektor.core.style.InsetRadii.SHARP)
+        val inset = BasicShape.Inset(quarter, quarter, quarter, quarter, InsetRadii.SHARP)
         return listOf(
             Build.marker(
                 persistentListOf(Build.rect(0f, 0f, 500f, 500f)),

@@ -13,18 +13,29 @@ private const val SIDE = 100
 class ClipShapePlaceTest {
     @Test
     fun `four elliptical corners clip their own regions`() =
-        runTest {
-            awaitSkiaRuntime()
-            val rows = pixels("inset(0 round 16px 12px 8px 4px / 8px 16px 12px 4px) fill-box", "").lines()
-            assertEquals('.', rows[30][30])
-            assertEquals('.', rows[30][69])
-            assertEquals('.', rows[69][69])
-            assertEquals('.', rows[69][30])
-            assertEquals('f', rows[35][45])
-            assertEquals('f', rows[45][65])
-            assertEquals('f', rows[65][60])
-            assertEquals('f', rows[65][35])
-        }
+        compare(
+            "inset(0 round 16px 12px 8px 4px / 8px 16px 12px 4px) fill-box" to
+                """<path d="M46 30 H58 A12 16 0 0 1 70 46 V58 A8 12 0 0 1 62 70 H34 A4 4 0 0 1 30 66 V38 A16 8 0 0 1 46 30 Z"/>""",
+        )
+
+    @Test
+    fun `right side limits corner radii`() =
+        compare(
+            "inset(0 round 0 20px 60px 0) fill-box" to """<path d="M30 30 H60 A10 10 0 0 1 70 40 A30 30 0 0 1 40 70 H30 Z"/>""",
+        )
+
+    @Test
+    fun `left side limits corner radii`() =
+        compare(
+            "inset(0 round 20px 0 0 60px) fill-box" to """<path d="M40 30 H70 V70 H60 A30 30 0 0 1 30 40 A10 10 0 0 1 40 30 Z"/>""",
+        )
+
+    @Test
+    fun `bottom side limits corner radii`() =
+        compare(
+            "inset(0 round 0 0 60px 20px / 0 0 10px 10px) fill-box" to
+                """<path d="M30 30 H70 V65 A30 5 0 0 1 40 70 A10 5 0 0 1 30 65 Z"/>""",
+        )
 
     @Test
     fun `lengths begin at the corner of the box with the stroke`() =

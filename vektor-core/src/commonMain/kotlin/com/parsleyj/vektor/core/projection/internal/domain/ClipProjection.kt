@@ -72,8 +72,6 @@ internal val GLYPH_CLIP_REGION: Rect =
 
 internal val SILHOUETTE_FILL: ResolvedPaint.Solid = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
 
-private const val CORNER_KAPPA = 0.55228475f
-
 private data class ResolvedInsetCorner(
     val x: Float,
     val y: Float,
@@ -516,37 +514,63 @@ internal object ClipProjection {
             return ShapeGeometry.sharpRectPath(x, y, w, h)
         }
         val fit = minOf(1f, insetFit(w, tl.x + tr.x), insetFit(w, bl.x + br.x), insetFit(h, tl.y + bl.y), insetFit(h, tr.y + br.y))
-        val a = scaledInsetCorner(tl, fit)
-        val b = scaledInsetCorner(tr, fit)
-        val c = scaledInsetCorner(br, fit)
-        val d = scaledInsetCorner(bl, fit)
-        val rightEdge = x + w
-        val bottomEdge = y + h
+        val topLeft = scaledInsetCorner(tl, fit)
+        val topRight = scaledInsetCorner(tr, fit)
+        val bottomRight = scaledInsetCorner(br, fit)
+        val bottomLeft = scaledInsetCorner(bl, fit)
+        return insetPath(Rect(x, y, w, h), topLeft, topRight, bottomRight, bottomLeft)
+    }
+
+    private fun insetPath(
+        rect: Rect,
+        topLeft: ResolvedInsetCorner,
+        topRight: ResolvedInsetCorner,
+        bottomRight: ResolvedInsetCorner,
+        bottomLeft: ResolvedInsetCorner,
+    ): PathData {
+        val x = rect.x
+        val y = rect.y
+        val rightEdge = rect.right
+        val bottomEdge = rect.bottom
         return PathData(
             persistentListOf(
-                PathCommand.MoveTo(x + a.x, y),
-                PathCommand.LineTo(rightEdge - b.x, y),
-                PathCommand.CubicTo(rightEdge - b.x + b.x * CORNER_KAPPA, y, rightEdge, y + b.y - b.y * CORNER_KAPPA, rightEdge, y + b.y),
-                PathCommand.LineTo(rightEdge, bottomEdge - c.y),
+                PathCommand.MoveTo(x + topLeft.x, y),
+                PathCommand.LineTo(rightEdge - topRight.x, y),
+                PathCommand.CubicTo(
+                    rightEdge - topRight.x + topRight.x * ShapeGeometry.KAPPA,
+                    y,
+                    rightEdge,
+                    y + topRight.y - topRight.y * ShapeGeometry.KAPPA,
+                    rightEdge,
+                    y + topRight.y,
+                ),
+                PathCommand.LineTo(rightEdge, bottomEdge - bottomRight.y),
                 PathCommand.CubicTo(
                     rightEdge,
-                    bottomEdge - c.y + c.y * CORNER_KAPPA,
-                    rightEdge - c.x + c.x * CORNER_KAPPA,
+                    bottomEdge - bottomRight.y + bottomRight.y * ShapeGeometry.KAPPA,
+                    rightEdge - bottomRight.x + bottomRight.x * ShapeGeometry.KAPPA,
                     bottomEdge,
-                    rightEdge - c.x,
+                    rightEdge - bottomRight.x,
                     bottomEdge,
                 ),
-                PathCommand.LineTo(x + d.x, bottomEdge),
+                PathCommand.LineTo(x + bottomLeft.x, bottomEdge),
                 PathCommand.CubicTo(
-                    x + d.x - d.x * CORNER_KAPPA,
+                    x + bottomLeft.x - bottomLeft.x * ShapeGeometry.KAPPA,
                     bottomEdge,
                     x,
-                    bottomEdge - d.y + d.y * CORNER_KAPPA,
+                    bottomEdge - bottomLeft.y + bottomLeft.y * ShapeGeometry.KAPPA,
                     x,
-                    bottomEdge - d.y,
+                    bottomEdge - bottomLeft.y,
                 ),
-                PathCommand.LineTo(x, y + a.y),
-                PathCommand.CubicTo(x, y + a.y - a.y * CORNER_KAPPA, x + a.x - a.x * CORNER_KAPPA, y, x + a.x, y),
+                PathCommand.LineTo(x, y + topLeft.y),
+                PathCommand.CubicTo(
+                    x,
+                    y + topLeft.y - topLeft.y * ShapeGeometry.KAPPA,
+                    x + topLeft.x - topLeft.x * ShapeGeometry.KAPPA,
+                    y,
+                    x + topLeft.x,
+                    y,
+                ),
                 PathCommand.Close,
             ),
         )

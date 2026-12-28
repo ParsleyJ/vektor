@@ -105,10 +105,10 @@ private fun corners(s: BasicShape.Inset): String {
 private fun shorthand(values: List<Length>): String {
     val count =
         when {
-            values.all { it == values[0] } -> 1
-            values[0] == values[THIRD_CORNER] && values[1] == values[FOURTH_CORNER] -> 2
-            values[1] == values[FOURTH_CORNER] -> THREE_CORNERS
-            else -> FOUR_CORNERS
+            values[FOURTH_CORNER] != values[1] -> FOUR_CORNERS
+            values[THIRD_CORNER] != values[0] -> THREE_CORNERS
+            values[1] != values[0] -> 2
+            else -> 1
         }
     return values.take(count).joinToString(" ", transform = ::length)
 }

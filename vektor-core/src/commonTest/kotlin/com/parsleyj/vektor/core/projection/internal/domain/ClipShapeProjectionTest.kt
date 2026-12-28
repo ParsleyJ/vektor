@@ -225,9 +225,8 @@ class ClipShapeProjectionTest {
                         bottom = Length(10f, LengthUnit.PERCENT),
                         left = Length(10f, LengthUnit.PERCENT),
                         radii =
-                            com.parsleyj.vektor.core.style.InsetCorner(Length(5f, LengthUnit.PX), Length(5f, LengthUnit.PX)).let {
-                                com.parsleyj.vektor.core.style
-                                    .InsetRadii(it, it, it, it)
+                            InsetCorner(Length(5f, LengthUnit.PX), Length(5f, LengthUnit.PX)).let {
+                                InsetRadii(it, it, it, it)
                             },
                     ),
                 referenceBox = GeometryBox.BorderBox,

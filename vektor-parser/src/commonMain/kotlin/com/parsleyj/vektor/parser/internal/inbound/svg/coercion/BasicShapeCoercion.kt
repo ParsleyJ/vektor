@@ -17,6 +17,8 @@ private const val EVEN_ODD_FILL_KEYWORD = "evenodd"
 private const val NON_ZERO_FILL_KEYWORD = "nonzero"
 private const val MAX_INSET_EDGES = 4
 private const val LEFT_INSET_INDEX = 3
+private const val MAX_INSET_CORNERS = 4
+private const val BOTTOM_LEFT_CORNER_INDEX = 3
 private const val COMMA_SEPARATOR = ","
 private const val BORDER_BOX_KEYWORD = "border-box"
 private const val FILL_BOX_KEYWORD = "fill-box"
@@ -189,11 +191,11 @@ private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
             parseInsetRadii(roundTokens.subList(slash + 1, roundTokens.size)) ?: return null
         }
     val corners = horizontal.indices.map { InsetCorner(horizontal[it], vertical[it]) }
-    return BasicShape.Inset(top, right, bottom, left, InsetRadii(corners[0], corners[1], corners[2], corners[LEFT_INSET_INDEX]))
+    return BasicShape.Inset(top, right, bottom, left, InsetRadii(corners[0], corners[1], corners[2], corners[BOTTOM_LEFT_CORNER_INDEX]))
 }
 
 private fun parseInsetRadii(tokens: List<String>): List<Length>? {
-    if (tokens.isEmpty() || tokens.size > MAX_INSET_EDGES) {
+    if (tokens.isEmpty() || tokens.size > MAX_INSET_CORNERS) {
         return null
     }
     val values = tokens.map { parseSvgLength(it) ?: return null }
@@ -202,7 +204,7 @@ private fun parseInsetRadii(tokens: List<String>): List<Length>? {
     }
     val first = values[0]
     val second = values.getOrElse(1) { first }
-    return listOf(first, second, values.getOrElse(2) { first }, values.getOrElse(LEFT_INSET_INDEX) { second })
+    return listOf(first, second, values.getOrElse(2) { first }, values.getOrElse(BOTTOM_LEFT_CORNER_INDEX) { second })
 }
 
 /**
