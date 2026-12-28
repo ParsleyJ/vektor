@@ -37,6 +37,11 @@ class FontShorthandParseTest {
                     "12px/1.5 x" to plain,
                     "12px / 14px x" to plain,
                     "12px/normal x" to plain,
+                    "20px/1.5 serif" to plain.copy(fontFamily = "serif", fontSize = 20f),
+                    "20px/normal serif" to plain.copy(fontFamily = "serif", fontSize = 20f),
+                    "20px/150% serif" to plain.copy(fontFamily = "serif", fontSize = 20f),
+                    "20px / 24px serif" to plain.copy(fontFamily = "serif", fontSize = 20f),
+                    "20px/0 serif" to plain.copy(fontFamily = "serif", fontSize = 20f),
                     "bold 12px x" to plain.copy(fontWeight = 700),
                     "BOLD 12px x" to plain.copy(fontWeight = 700),
                     "300 12px x" to plain.copy(fontWeight = 300),
@@ -83,6 +88,26 @@ class FontShorthandParseTest {
                 assertEquals(Style(fontWeight = 200), reading.style, value)
                 assertEquals(1, reading.messages.size, "$value: ${reading.messages}")
                 assertTrue(reading.messages.single().startsWith("could not parse font: ${value.trim()};"), reading.messages.single())
+            }
+        }
+
+    @Test
+    fun `an invalid line height leaves the prior font unchanged and gives one warning`() =
+        runTest {
+            val invalidLineHeights =
+                listOf(
+                    "20px/garbage serif",
+                    "20px/-2 serif",
+                    "20px/-10% serif",
+                )
+            for (value in invalidLineHeights) {
+                val reading = readingOf("font-size: 12px; font: $value")
+                assertEquals(Style(fontSize = 12f), reading.style, value)
+                assertEquals(1, reading.messages.size, "$value: ${reading.messages}")
+                assertTrue(
+                    reading.messages.single().startsWith("could not parse font: ${value.trim()};"),
+                    reading.messages.single(),
+                )
             }
         }
 

@@ -591,6 +591,10 @@ any artifact publishing happen separately.
   itself is drawn four levels deep, as nested files are; its first repetition was left out.
 - Cancelling the caller of `rasterize` also stops it between loading, projecting and drawing, not
   only while a picture loads.
+- A `font` shorthand whose line height after the `/` is unreadable or negative, such as
+  `20px/garbage serif` or `20px/-2 serif`, is rejected as a whole, as browsers reject it: the
+  previous font stays and the parser reports one warning. Before, the line height was dropped
+  unchecked and the shorthand applied its size and family.
 
 ### Added — core capabilities
 
