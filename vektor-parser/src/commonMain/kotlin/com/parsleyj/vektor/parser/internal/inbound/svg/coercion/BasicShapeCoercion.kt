@@ -6,16 +6,19 @@ import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.GeometryBox
+import com.parsleyj.vektor.core.style.InsetCorner
+import com.parsleyj.vektor.core.style.InsetRadii
 import com.parsleyj.vektor.core.style.ShapeRadius
 import kotlinx.collections.immutable.toPersistentList
 
 private const val INSET_ROUND_KEYWORD = "round"
 private const val RADII_SEPARATOR = "/"
-private const val SEPARATED_RADII_SIZE = 3
 private const val EVEN_ODD_FILL_KEYWORD = "evenodd"
 private const val NON_ZERO_FILL_KEYWORD = "nonzero"
 private const val MAX_INSET_EDGES = 4
 private const val LEFT_INSET_INDEX = 3
+private const val MAX_INSET_CORNERS = 4
+private const val BOTTOM_LEFT_CORNER_INDEX = 3
 private const val COMMA_SEPARATOR = ","
 private const val BORDER_BOX_KEYWORD = "border-box"
 private const val FILL_BOX_KEYWORD = "fill-box"
@@ -143,8 +146,7 @@ private fun parseGeometryBox(
 }
 
 /**
- * Parse `inset( <t> <r>? <b>? <l>? (round <rx> (/? <ry>)?)? )`.
- * 1-4 edge shorthand expansion; optional `round <rx> [/ <ry>]`, also without the slash.
+ * Parse inset edges and the optional border-radius shorthand.
  * Negative edges stay allowed; a negative corner radius makes the value unreadable.
  */
 private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
@@ -171,19 +173,38 @@ private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
     val right = lengths.getOrElse(1) { top }
     val bottom = lengths.getOrElse(2) { top }
     val left = lengths.getOrElse(LEFT_INSET_INDEX) { right }
-    if (roundTokens.isEmpty()) {
-        return BasicShape.Inset(top, right, bottom, left, Length(0f, LengthUnit.USER), Length(0f, LengthUnit.USER))
+    if (roundIdx < 0) {
+        return BasicShape.Inset(top, right, bottom, left, InsetRadii.SHARP)
     }
-    val isSeparated = roundTokens.size == SEPARATED_RADII_SIZE && roundTokens[1] == RADII_SEPARATOR
-    if (roundTokens.size > 2 && !isSeparated) {
+    val slash = roundTokens.indexOf(RADII_SEPARATOR)
+    val horizontalTokens =
+        if (slash < 0) {
+            roundTokens
+        } else {
+            roundTokens.subList(0, slash)
+        }
+    val horizontal = parseInsetRadii(horizontalTokens) ?: return null
+    val vertical =
+        if (slash < 0) {
+            horizontal
+        } else {
+            parseInsetRadii(roundTokens.subList(slash + 1, roundTokens.size)) ?: return null
+        }
+    val corners = horizontal.indices.map { InsetCorner(horizontal[it], vertical[it]) }
+    return BasicShape.Inset(top, right, bottom, left, InsetRadii(corners[0], corners[1], corners[2], corners[BOTTOM_LEFT_CORNER_INDEX]))
+}
+
+private fun parseInsetRadii(tokens: List<String>): List<Length>? {
+    if (tokens.isEmpty() || tokens.size > MAX_INSET_CORNERS) {
         return null
     }
-    val rx = parseSvgLength(roundTokens.first()) ?: return null
-    val ry = parseSvgLength(roundTokens.last()) ?: return null
-    if (rx.value < 0f || ry.value < 0f) {
+    val values = tokens.map { parseSvgLength(it) ?: return null }
+    if (values.any { it.value < 0f }) {
         return null
     }
-    return BasicShape.Inset(top, right, bottom, left, rx, ry)
+    val first = values[0]
+    val second = values.getOrElse(1) { first }
+    return listOf(first, second, values.getOrElse(2) { first }, values.getOrElse(BOTTOM_LEFT_CORNER_INDEX) { second })
 }
 
 /**

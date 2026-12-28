@@ -349,9 +349,10 @@ the alpha in their colours, as the elements around a `<use>` do.
 `solid-opacity`.
 
 **The basic shapes of `clip-path`, and `clip`,** are written as CSS functions, with every
-position and edge. Different horizontal and vertical radii of an `inset()` get the slash that
-CSS asks for, and the parser reads it. The form without it, two radii side by side, is still
-read as before.
+position and edge. `inset()` radii use CSS border-radius shorthand: one to four corners,
+optionally followed by a slash and one to four vertical radii. Without a slash the vertical
+radii match the horizontal radii. The writer collapses repeated radii and omits the slash
+when both axes match.
 
 **`<metadata>`** stays the only element that is dropped, with a warning. The model holds its
 content as text, and the prefixes in it can be declared on an element around it, so the written

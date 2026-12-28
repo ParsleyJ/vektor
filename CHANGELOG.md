@@ -11,6 +11,8 @@ any artifact publishing happen separately.
 
 ### Changed — breaking
 
+- `BasicShape.Inset` replaces `rx` and `ry` with `radii`, an `InsetRadii` of four `InsetCorner` values.
+  Code that builds `Inset` or reads `rx` or `ry` must be edited.
 - Nested `<svg>` parses to one group with direct children; `SvgG.Viewport` edits its frame and `childFrame()` is removed.
 - **Gradients are darker in the middle** — they mix the colours of their stops as sRGB values, as browsers do and
   SVG asks for: halfway between black and white is 128, no longer 188. `color-interpolation="linearRGB"` on the
@@ -152,6 +154,8 @@ any artifact publishing happen separately.
 
 - Right-to-left text with letter spacing keeps its intended position on Android.
 - Named text baselines and vertical text stay aligned when font sizes change on Android.
+- `inset()` with two radii now assigns them to alternating pairs of corners: `round 5px 10px` draws differently.
+  Three or four radii, or several after the slash, no longer drop the clip.
 - Huge blur values draw like the largest supported blur.
 - Morphology radii that overflow in bounding-box units draw like the largest finite radius.
 - A malformed Gaussian blur deviation list now reports a parsing issue and draws unblurred.

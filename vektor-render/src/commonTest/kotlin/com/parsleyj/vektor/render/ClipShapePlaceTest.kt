@@ -12,6 +12,32 @@ private const val SIDE = 100
 /** A square from 30 to 70 with a stroke of 8, clipped by a CSS shape and by a `<clipPath>` that says the same in user space. */
 class ClipShapePlaceTest {
     @Test
+    fun `four elliptical corners clip their own regions`() =
+        compare(
+            "inset(0 round 16px 12px 8px 4px / 8px 16px 12px 4px) fill-box" to
+                """<path d="M46 30 H58 A12 16 0 0 1 70 46 V58 A8 12 0 0 1 62 70 H34 A4 4 0 0 1 30 66 V38 A16 8 0 0 1 46 30 Z"/>""",
+        )
+
+    @Test
+    fun `right side limits corner radii`() =
+        compare(
+            "inset(0 round 0 20px 60px 0) fill-box" to """<path d="M30 30 H60 A10 10 0 0 1 70 40 A30 30 0 0 1 40 70 H30 Z"/>""",
+        )
+
+    @Test
+    fun `left side limits corner radii`() =
+        compare(
+            "inset(0 round 20px 0 0 60px) fill-box" to """<path d="M40 30 H70 V70 H60 A30 30 0 0 1 30 40 A10 10 0 0 1 40 30 Z"/>""",
+        )
+
+    @Test
+    fun `bottom side limits corner radii`() =
+        compare(
+            "inset(0 round 0 0 60px 20px / 0 0 10px 10px) fill-box" to
+                """<path d="M30 30 H70 V65 A30 5 0 0 1 40 70 A10 5 0 0 1 30 65 Z"/>""",
+        )
+
+    @Test
     fun `lengths begin at the corner of the box with the stroke`() =
         compare(
             "circle(10px at 10px 10px)" to """<circle cx="36" cy="36" r="10"/>""",

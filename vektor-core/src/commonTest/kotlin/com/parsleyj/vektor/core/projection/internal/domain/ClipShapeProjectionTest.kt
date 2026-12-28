@@ -14,6 +14,8 @@ import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.GeometryBox
+import com.parsleyj.vektor.core.style.InsetCorner
+import com.parsleyj.vektor.core.style.InsetRadii
 import com.parsleyj.vektor.core.style.ShapeRadius
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -38,6 +40,67 @@ class ClipShapeProjectionTest {
      * Centre = (100,100), half-width = half-height = 80.
      */
     private val targetBounds = Rect(20f, 20f, 160f, 160f)
+
+    @Test
+    fun `inset percentages use reference box width and height independently`() {
+        val zero = Length(0f, LengthUnit.USER)
+        val corner = InsetCorner(Length(10f, LengthUnit.PERCENT), Length(10f, LengthUnit.PERCENT))
+        val inset =
+            ClipPathValue.Shape(
+                BasicShape.Inset(zero, zero, zero, zero, InsetRadii(corner, corner, corner, corner)),
+                GeometryBox.BorderBox,
+            )
+        val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
+        val result =
+            ClipProjection.project(
+                projectionTestScope(doc),
+                clipPath = inset,
+                targetBounds = Rect(0f, 0f, 200f, 100f),
+            )
+        val commands =
+            result
+                .requireClipped()
+                .children
+                .single()
+                .path.commands
+        assertEquals(PathCommand.MoveTo(20f, 0f), commands[0])
+        val topRight = assertIs<PathCommand.CubicTo>(commands[2])
+        assertEquals(200f, topRight.x)
+        assertEquals(10f, topRight.y)
+    }
+
+    @Test
+    fun `inset scales distinct elliptical corners together and keeps a zero axis sharp`() {
+        val zero = Length(0f, LengthUnit.USER)
+        val radii =
+            InsetRadii(
+                InsetCorner(Length(100f, LengthUnit.PX), Length(20f, LengthUnit.PX)),
+                InsetCorner(Length(100f, LengthUnit.PX), Length(40f, LengthUnit.PX)),
+                InsetCorner(Length(20f, LengthUnit.PX), zero),
+                InsetCorner(Length(40f, LengthUnit.PX), Length(80f, LengthUnit.PX)),
+            )
+        val inset = ClipPathValue.Shape(BasicShape.Inset(zero, zero, zero, zero, radii), GeometryBox.BorderBox)
+        val commands =
+            resolveShape(inset)
+                .requireClipped()
+                .children
+                .single()
+                .path.commands
+        assertEquals(PathCommand.MoveTo(100f, 20f), commands[0])
+        assertEquals(PathCommand.LineTo(100f, 20f), commands[1])
+        val topRight = assertIs<PathCommand.CubicTo>(commands[2])
+        assertEquals(180f, topRight.x)
+        assertEquals(52f, topRight.y)
+        assertEquals(PathCommand.LineTo(180f, 180f), commands[3])
+        val bottomRight = assertIs<PathCommand.CubicTo>(commands[4])
+        assertEquals(180f, bottomRight.x)
+        assertEquals(180f, bottomRight.y)
+        assertEquals(PathCommand.LineTo(52f, 180f), commands[5])
+        val bottomLeft = assertIs<PathCommand.CubicTo>(commands[6])
+        assertEquals(20f, bottomLeft.x)
+        assertEquals(116f, bottomLeft.y)
+        assertEquals(PathCommand.LineTo(20f, 36f), commands[7])
+    }
 
     @Test
     fun `a shape clip produces a single-child ClipDefinition with identity ctm`() {
@@ -161,8 +224,10 @@ class ClipShapeProjectionTest {
                         right = Length(10f, LengthUnit.PERCENT),
                         bottom = Length(10f, LengthUnit.PERCENT),
                         left = Length(10f, LengthUnit.PERCENT),
-                        rx = Length(5f, LengthUnit.PX),
-                        ry = Length(5f, LengthUnit.PX),
+                        radii =
+                            InsetCorner(Length(5f, LengthUnit.PX), Length(5f, LengthUnit.PX)).let {
+                                InsetRadii(it, it, it, it)
+                            },
                     ),
                 referenceBox = GeometryBox.BorderBox,
             )
@@ -190,8 +255,7 @@ class ClipShapeProjectionTest {
                         right = Length(0f, LengthUnit.USER),
                         bottom = Length(0f, LengthUnit.USER),
                         left = Length(0f, LengthUnit.USER),
-                        rx = Length(0f, LengthUnit.USER),
-                        ry = Length(0f, LengthUnit.USER),
+                        radii = InsetRadii.SHARP,
                     ),
                 referenceBox = GeometryBox.BorderBox,
             )

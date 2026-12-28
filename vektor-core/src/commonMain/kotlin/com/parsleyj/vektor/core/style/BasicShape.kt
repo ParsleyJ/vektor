@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.style
 
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.path.PathData
 import kotlinx.collections.immutable.ImmutableList
 
@@ -37,7 +38,7 @@ public sealed interface BasicShape {
     ) : BasicShape
 
     /**
-     * `inset(<top> <right> <bottom> <left> round <rx> <ry>)`: an
+     * `inset(<top> <right> <bottom> <left> round <radii>)`: an
      * axis-aligned rectangle inset from the reference box edges with
      * optional corner radii.
      */
@@ -50,10 +51,8 @@ public sealed interface BasicShape {
         val bottom: Length,
         /** Inset offset from the left edge of the reference box. */
         val left: Length,
-        /** Horizontal corner radius; `0` means sharp (no rounding). */
-        val rx: Length,
-        /** Vertical corner radius; `0` means sharp (no rounding). */
-        val ry: Length,
+        /** Corner radii in clockwise order. */
+        val radii: InsetRadii,
     ) : BasicShape
 
     /**
@@ -75,6 +74,34 @@ public sealed interface BasicShape {
         /** The authored path data defining the clip region. */
         val data: PathData,
     ) : BasicShape
+}
+
+/** Horizontal and vertical radii of one inset corner. */
+public data class InsetCorner(
+    /** Radius along the horizontal axis. */
+    val horizontal: Length,
+    /** Radius along the vertical axis. */
+    val vertical: Length,
+)
+
+private val ZERO_INSET_CORNER = InsetCorner(Length(0f, LengthUnit.USER), Length(0f, LengthUnit.USER))
+
+/** Inset corner radii, starting at the top left and proceeding clockwise. */
+public data class InsetRadii(
+    /** Top-left corner. */
+    val topLeft: InsetCorner,
+    /** Top-right corner. */
+    val topRight: InsetCorner,
+    /** Bottom-right corner. */
+    val bottomRight: InsetCorner,
+    /** Bottom-left corner. */
+    val bottomLeft: InsetCorner,
+) {
+    /** Common inset radius values. */
+    public companion object {
+        /** Four sharp corners. */
+        public val SHARP: InsetRadii = InsetRadii(ZERO_INSET_CORNER, ZERO_INSET_CORNER, ZERO_INSET_CORNER, ZERO_INSET_CORNER)
+    }
 }
 
 /**
