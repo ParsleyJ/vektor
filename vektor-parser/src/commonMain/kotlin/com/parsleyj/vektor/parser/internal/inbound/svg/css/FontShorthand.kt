@@ -6,6 +6,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontStre
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontStyle
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontVariant
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontWeight
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 
 internal const val FONT_PROPERTY: String = "font"
 private const val FONT_FAMILY_PROPERTY: String = "font-family"
@@ -37,8 +38,8 @@ internal fun StyleDeclaration.longhands(): List<StyleDeclaration> =
 
 /**
  * The font properties that [font] sets: `[style || variant || weight || stretch]? size [/ line-height]? family`.
- * What it leaves out gets its initial value. The line height is not used. `null` when it cannot be read; the
- * names of system fonts, such as `caption`, cannot.
+ * What it leaves out gets its initial value. The line height is checked and then dropped. `null` when it cannot be
+ * read; the names of system fonts, such as `caption`, cannot.
  */
 private fun fontLonghands(font: String): Map<String, String>? {
     if (clearsProperty(font)) {
@@ -66,7 +67,7 @@ private fun fontLonghands(font: String): Map<String, String>? {
     }
     val size = word.substringBefore(SIZE_END)
     val family = withoutLineHeight(rest.drop(size.length).trimStart())
-    if (parseSvgFontSize(size) == null || parseSvgFontFamily(family) == null || family.first().isDigit()) {
+    if (parseSvgFontSize(size) == null || family == null || parseSvgFontFamily(family) == null || family.first().isDigit()) {
         return null
     }
     longhands[FONT_SIZE_PROPERTY] = size
@@ -76,16 +77,32 @@ private fun fontLonghands(font: String): Map<String, String>? {
 
 private fun firstWord(text: String): String = text.takeWhile { !it.isWhitespace() }.lowercase()
 
-private fun withoutLineHeight(text: String): String =
-    if (text.startsWith(SIZE_END)) {
-        text
-            .drop(1)
-            .trimStart()
-            .dropWhile { !it.isWhitespace() }
-            .trimStart()
-    } else {
-        text
+/**
+ * The family that follows the size, without the `/ line-height` part when there is one.
+ * `null` when the line height is neither `normal` nor a non-negative number, length or percentage.
+ */
+private fun withoutLineHeight(text: String): String? {
+    if (!text.startsWith(SIZE_END)) {
+        return text
     }
+    val afterSlash = text.drop(1).trimStart()
+    val lineHeight = afterSlash.takeWhile { !it.isWhitespace() }
+    val family = afterSlash.drop(lineHeight.length).trimStart()
+    return if (isValidLineHeight(lineHeight)) {
+        family
+    } else {
+        null
+    }
+}
+
+/** A line height is valid as `normal` or a non-negative number, length or percentage. */
+private fun isValidLineHeight(word: String): Boolean {
+    if (word.lowercase() == NORMAL) {
+        return true
+    }
+    val length = parseSvgLength(word) ?: return false
+    return length.value >= 0f
+}
 
 /** A percentage stands for the size here. */
 private fun parseFontStretchKeyword(word: String): Any? =
