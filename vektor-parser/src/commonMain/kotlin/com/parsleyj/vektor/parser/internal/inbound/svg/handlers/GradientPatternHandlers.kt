@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
 import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.GradientUnits
@@ -20,6 +19,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgGradient
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPatternContentUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPatternUnits
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPreserveAspectRatio
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgSpreadMethod
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
@@ -134,9 +134,8 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
     val patternUnits = ctx.readAttr("patternUnits", ::parseSvgPatternUnits)
     val patternContentUnits = ctx.readAttr("patternContentUnits", ::parseSvgPatternContentUnits)
     val patternTransform = ctx.readAttr("patternTransform", ::parseSvgTransform)
-    if (ctx.pull.attribute("viewBox") != null) {
-        ctx.recordIssue(Severity.Warning, "viewBox of <pattern> is not supported; its content keeps its own size", ctx.currentLoc())
-    }
+    val viewBox = readPatternViewBox(ctx)
+    val preserveAspectRatio = ctx.readAttr("preserveAspectRatio", ::parseSvgPreserveAspectRatio)
     val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX)
     val common = ctx.readCommonStylable()
     val tile: List<SvgNode> =
@@ -161,6 +160,8 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
             href = href,
             transform = common.transform,
             style = common.style,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
         )
     ctx.record(pattern.nodeId, PATTERN_ELEMENT, common)
     return pattern

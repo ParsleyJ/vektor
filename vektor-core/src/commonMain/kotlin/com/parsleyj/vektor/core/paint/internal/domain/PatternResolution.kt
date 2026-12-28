@@ -6,9 +6,11 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.PatternContentUnits
 import com.parsleyj.vektor.core.model.PatternUnits
@@ -45,9 +47,12 @@ private val tileProjector: BasicShapesProjectGeometry = BasicShapesProjectGeomet
  * tileRect from effective patternUnits (percentages are fractions of the box
  * in bounding-box units and measure the viewport around [target], see
  * [viewportAround], in user space units); transform = patternTransform ∘
- * OBB-bbox-map(bounds) with singular guard; tile projected via [BasicShapesProjectGeometry.projectTile]
- * with [visited] forwarded for nested-pattern cycle detection;
- * alpha folded into [ResolvedPaint.Pattern.alpha].
+ * OBB-bbox-map(bounds) with singular guard; empty-viewBox guard (paints
+ * nothing); tile projected via [BasicShapesProjectGeometry.projectTile] with
+ * the pattern's `viewBox` fitted into the tile and the tile's percentages and
+ * `transform-origin` measuring the viewport around the pattern, [visited]
+ * forwarded for nested-pattern cycle detection; alpha folded into
+ * [ResolvedPaint.Pattern.alpha].
  */
 internal fun resolvePattern(
     doc: SvgDocument,
@@ -62,33 +67,18 @@ internal fun resolvePattern(
     val merged = mergePatternChain(doc, target, viewportMemo)
 
     // -- 2. Size guard: null or zero width/height → empty pattern --
-    val rawWidth = merged.width
-    val rawHeight = merged.height
-    if (rawWidth == null || rawHeight == null) {
-        onIssue.report(
-            SvgIssue(Severity.Warning, "pattern has unresolved width or height; painting nothing", null),
-        )
-        return ResolvedPaint.None
-    }
     val units = merged.patternUnits ?: PatternUnits.OBJECT_BOUNDING_BOX
     val percentBase = percentBaseOf(viewportMemo, target, units, bounds)
     val horizontal = LengthContext(viewportRefLength = percentBase.width, fontSize = DEFAULT_FONT_SIZE)
     val vertical = LengthContext(viewportRefLength = percentBase.height, fontSize = DEFAULT_FONT_SIZE)
-    val resolvedWidth = rawWidth.resolve(horizontal)
-    val resolvedHeight = rawHeight.resolve(vertical)
-    if (resolvedWidth <= 0f || resolvedHeight <= 0f) {
-        onIssue.report(
-            SvgIssue(Severity.Warning, "pattern has zero or negative tile size; painting nothing", null),
-        )
-        return ResolvedPaint.None
-    }
+    val size = patternSize(merged, horizontal, vertical, onIssue) ?: return ResolvedPaint.None
 
     // -- 3. tileRect from patternUnits --
     val resolvedX = merged.x?.resolve(horizontal) ?: 0f
     val resolvedY = merged.y?.resolve(vertical) ?: 0f
     // tileRect is always in the units' own coordinate frame; the OBB mapping
     // is folded into [transform] below, not into the rect itself.
-    val tileRect = Rect(resolvedX, resolvedY, resolvedWidth, resolvedHeight)
+    val tileRect = Rect(resolvedX, resolvedY, size.width, size.height)
 
     // -- 4. transform = patternTransform ∘ OBB-bbox-map(bounds) --
     // The SVG text puts patternTransform inside the box map, as for gradients. Chrome and
@@ -115,11 +105,15 @@ internal fun resolvePattern(
     }
 
     // -- 5. Project tile children --
-    val contentUnits = merged.patternContentUnits ?: PatternContentUnits.USER_SPACE_ON_USE
+    val viewBox = merged.viewBox
+    if (viewBox != null && viewBox.isEmpty) {
+        onIssue.report(SvgIssue(Severity.Warning, "pattern has zero or negative viewBox size; painting nothing", null))
+        return ResolvedPaint.None
+    }
     val tile =
         tileProjector.projectTile(
             tile = merged.tile,
-            contentCtm = tileContentCtm(contentUnits, bounds, patTransform),
+            contentCtm = patternContentCtm(merged, units, tileRect, bounds, patTransform),
             viewport = viewportMemo.around(merged.nodeId),
             references = ReferenceResolution(doc, visited, onIssue, viewportMemo),
         )
@@ -131,6 +125,47 @@ internal fun resolvePattern(
         transform = transform,
         alpha = alpha,
     )
+}
+
+private fun patternSize(
+    pattern: SvgPattern,
+    horizontal: LengthContext,
+    vertical: LengthContext,
+    onIssue: IssueSink,
+): Size? {
+    val width = pattern.width
+    val height = pattern.height
+    if (width == null || height == null) {
+        onIssue.report(SvgIssue(Severity.Warning, "pattern has unresolved width or height; painting nothing", null))
+        return null
+    }
+    val size = Size(width.resolve(horizontal), height.resolve(vertical))
+    if (size.width <= 0f || size.height <= 0f) {
+        onIssue.report(SvgIssue(Severity.Warning, "pattern has zero or negative tile size; painting nothing", null))
+        return null
+    }
+    return size
+}
+
+private fun patternContentCtm(
+    pattern: SvgPattern,
+    units: PatternUnits,
+    tileRect: Rect,
+    bounds: Rect,
+    transform: Affine,
+): Affine {
+    val viewBox = pattern.viewBox
+    if (viewBox == null) {
+        return tileContentCtm(pattern.patternContentUnits ?: PatternContentUnits.USER_SPACE_ON_USE, bounds, transform)
+    }
+    val box =
+        when (units) {
+            PatternUnits.OBJECT_BOUNDING_BOX -> Size(bounds.width, bounds.height)
+            PatternUnits.USER_SPACE_ON_USE -> Size(1f, 1f)
+        }
+    val viewport = Size(tileRect.width * box.width, tileRect.height * box.height)
+    return tileContentCtm(PatternContentUnits.USER_SPACE_ON_USE, bounds, transform) *
+        viewBoxFit(viewBox, viewport, pattern.preserveAspectRatio ?: PreserveAspectRatio.DEFAULT)
 }
 
 /** What 100% of the tile lengths of [pattern] is in [units], for an element with the box [bounds]. */
@@ -202,6 +237,8 @@ private class PatternChainAccumulator {
     private var patternUnits: PatternUnits? = null
     private var patternContentUnits: PatternContentUnits? = null
     private var patternTransform: Affine? = null
+    private var viewBox: Rect? = null
+    private var preserveAspectRatio: PreserveAspectRatio? = null
 
     fun merge(
         node: SvgPattern,
@@ -219,6 +256,8 @@ private class PatternChainAccumulator {
         patternUnits = patternUnits ?: node.patternUnits
         patternContentUnits = patternContentUnits ?: node.patternContentUnits
         patternTransform = patternTransform ?: node.patternTransform
+        viewBox = viewBox ?: node.viewBox
+        preserveAspectRatio = preserveAspectRatio ?: node.preserveAspectRatio
     }
 
     fun toMerged(): SvgPattern =
@@ -233,5 +272,7 @@ private class PatternChainAccumulator {
             patternUnits = patternUnits,
             patternContentUnits = patternContentUnits,
             patternTransform = patternTransform,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
         )
 }
