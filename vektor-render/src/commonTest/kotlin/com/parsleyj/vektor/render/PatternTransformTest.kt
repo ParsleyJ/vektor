@@ -26,6 +26,26 @@ import kotlin.test.assertTrue
 
 class PatternTransformTest {
     @Test
+    fun cancellingRotationsPreserveFractionalPatternPlacement() =
+        runTest {
+            awaitSkiaRuntime()
+            val content = """<rect width="20" height="20" fill="red"/><rect width="10" height="20" fill="blue"/>"""
+            val turned =
+                """
+                <pattern id="p" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">$content</pattern>
+                """
+            val translated =
+                """
+                <pattern id="p" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="translate(.1,.1)">$content</pattern>
+                """
+            val host = """<rect x="-500" y="-500" width="1000" height="1000" fill="url(#p)"/>"""
+            val expected = render(translated, host, size = 500, viewBox = 200)
+            val actual = render(turned, """<g transform="translate(.1,.1) rotate(-30)">$host</g>""", size = 500, viewBox = 200)
+            val different = expected.indices.count { expected[it] != actual[it] }
+            assertTrue(different < 1000, "$different pixels differ")
+        }
+
+    @Test
     fun longThinRepeatingTileKeepsItsStripeOnWholePixels() =
         runTest {
             awaitSkiaRuntime()
