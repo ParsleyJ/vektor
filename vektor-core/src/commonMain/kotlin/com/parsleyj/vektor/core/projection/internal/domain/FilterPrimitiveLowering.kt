@@ -48,10 +48,10 @@ private const val MAX_KERNEL_SIZE: Int = 256
  * - [FilterPrimitive.ComponentTransfer] → [RenderEffectSpec.ComponentTransfer]:
  *   each channel's [TransferFunction] is lowered to a 256-entry 0..255 LUT
  *   (see [lutFor]).
- * - [FilterPrimitive.Offset] → [RenderEffectSpec.Offset]: dx/dy passed
- *   through unchanged; [spreadPadding] accounts for the geometric outset.
+ * - [FilterPrimitive.Offset] → [RenderEffectSpec.Offset]: dx/dy scaled and bounded;
+ *   [spreadPadding] accounts for the geometric outset.
  * - [FilterPrimitive.Morphology] → [RenderEffectSpec.Morphology]: operator
- *   and radii passed through unchanged; [spreadPadding] accounts for the
+ *   preserved and radii scaled and bounded; [spreadPadding] accounts for the
  *   dilate outset.
  * - [FilterPrimitive.ConvolveMatrix] → [RenderEffectSpec.ConvolveMatrix]: all
  *   kernel fields passed through unchanged; the model's `inError` flag and numbers
@@ -143,8 +143,8 @@ internal fun primitiveToSpec(
         is FilterPrimitive.Morphology -> {
             RenderEffectSpec.Morphology(
                 operator = primitive.operator,
-                rx = primitive.radiusX * fx,
-                ry = primitive.radiusY * fy,
+                rx = (primitive.radiusX * fx).drawableCoordinate(),
+                ry = (primitive.radiusY * fy).drawableCoordinate(),
             )
         }
 

@@ -35,6 +35,14 @@ import kotlin.test.assertTrue
  * then project via [BasicShapesProjectGeometry] and inspect the wrapper [Container].
  */
 class FeMorphologyProjectionTest {
+    @Test
+    fun `huge finite morphology radii are bounded before device scaling`() {
+        val wrapper = resolveWrapper(docWithMorphology(operator = MorphologyOperator.Erode, rx = 3e38f, ry = 3e38f))
+        val effect = assertIs<RenderEffectSpec.Morphology>(assertNotNull(wrapper.effect).singleOp)
+        assertTrue(effect.rx <= 1e18f)
+        assertTrue(effect.ry <= 1e18f)
+    }
+
     // ---- T1: primitive → RenderEffectSpec pass-through (forward lock) -------
 
     /**

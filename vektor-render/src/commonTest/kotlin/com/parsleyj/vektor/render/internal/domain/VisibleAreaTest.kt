@@ -82,5 +82,7 @@ class VisibleAreaTest {
 
         val whole = effectLayerGeometry(Rect(0f, 0f, 100f, 100f), scaleX = 2f, scaleY = 3f)
         assertEquals(listOf(20f, 30f), listOf(whole.blurX(10f), whole.blurY(10f)))
+        assertEquals(whole.blurX(1000f), whole.blurX(1e38f))
+        assertEquals(whole.blurY(1000f), whole.blurY(1e38f))
     }
 }
