@@ -2,14 +2,16 @@ package com.parsleyj.vektor.core.paint.internal.domain
 
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ResolvedStop
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.pow
 
 /**
  * [stops] with stops added between them, so that a renderer that mixes encoded sRGB colours follows the ramp
  * of `color-interpolation="linearRGB"`. No shader API of the platforms lets a gradient choose this ramp.
  *
- * The encoding is steepest near black: with [SEGMENTS_PER_SPAN] parts every channel stays within one level
- * of 255. Opacity has no encoding and grows evenly.
+ * The [SEGMENTS_PER_SPAN] parts are denser near both endpoints, where a channel may be darkest.
+ * For channels in 0..1, midpoint errors stay within one 8-bit level. Opacity remains linear in offset.
  */
 internal fun linearLightStops(stops: List<ResolvedStop>): List<ResolvedStop> =
     stops.take(1) +
@@ -18,7 +20,10 @@ internal fun linearLightStops(stops: List<ResolvedStop>): List<ResolvedStop> =
                 if (from.color == to.color || from.offset == to.offset) {
                     listOf(to)
                 } else {
-                    (1..<SEGMENTS_PER_SPAN).map { mixedStop(from, to, it / SEGMENTS_PER_SPAN.toFloat()) } + to
+                    (1..<SEGMENTS_PER_SPAN).map {
+                        val fraction = (1.0 - cos(PI * it / SEGMENTS_PER_SPAN)) / 2.0
+                        mixedStop(from, to, fraction.toFloat())
+                    } + to
                 }
             }.flatten()
 
