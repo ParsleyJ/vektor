@@ -165,11 +165,12 @@ private fun TextLayoutResult.toMeasuredLine(halfLineGap: Float): MeasuredLine {
         lead += cutAtStart
     }
     // The selection's own left end is no help: with letter spacing Skia moves some letters, and
-    // their box, to the middle of their advance.
+    // their box, to the middle of their advance. RTL layouts align the uncorrected selection
+    // to the right edge, so their origin uses its width rather than the corrected advance.
     val left =
         when (layoutInput.layoutDirection) {
             LayoutDirection.Ltr -> -lead
-            LayoutDirection.Rtl -> size.width - advance + lead
+            LayoutDirection.Rtl -> size.width - selection.width - lead
         }
     return MeasuredLine(
         layout = this,

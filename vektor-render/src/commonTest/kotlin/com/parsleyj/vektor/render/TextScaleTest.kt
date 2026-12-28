@@ -79,6 +79,29 @@ class TextScaleTest {
         }
 
     @Test
+    fun rightToLeftSpacingKeepsPositionAcrossRunsAndAnchors() =
+        runTest {
+            awaitSkiaRuntime()
+            for (anchor in listOf("start", "middle", "end")) {
+                for (wordSpacing in listOf(0, 1)) {
+                    val start =
+                        """<text x="12" y="8" font-size="3" direction="rtl" text-anchor="$anchor" """ +
+                            """letter-spacing="1" word-spacing="$wordSpacing">"""
+                    val whole = draw(1, "${start}II</text>")
+                    val split = draw(1, "$start<tspan>I</tspan><tspan>I</tspan></text>")
+                    assertSameExtent(whole, split, vertical = false, label = "$anchor word spacing $wordSpacing")
+                    for (content in listOf("I I", "II ")) {
+                        assertScaled { s ->
+                            """<text xml:space="preserve" x="${12 * s}" y="${8 * s}" font-size="${3 * s}" """ +
+                                """direction="rtl" text-anchor="$anchor" """ +
+                                """letter-spacing="$s" word-spacing="${wordSpacing * s}">$content</text>"""
+                        }
+                    }
+                }
+            }
+        }
+
+    @Test
     fun wordSpacingAddsToLetterSpacing() =
         runTest {
             awaitSkiaRuntime()
