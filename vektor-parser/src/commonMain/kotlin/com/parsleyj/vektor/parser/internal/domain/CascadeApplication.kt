@@ -78,7 +78,6 @@ private fun applyGeometryCascadeUpdate(
 
             is SvgFilter,
             is SvgGradient,
-            is SvgPattern,
             is SvgSolidColor,
             is SvgView,
             is SvgTitle,
@@ -140,6 +139,7 @@ private fun applyGeometryCssToDoc(
         is SvgClipPath,
         is SvgMask,
         is SvgMarker,
+        is SvgPattern,
         is SvgDefs,
         is SvgSymbol,
         -> {

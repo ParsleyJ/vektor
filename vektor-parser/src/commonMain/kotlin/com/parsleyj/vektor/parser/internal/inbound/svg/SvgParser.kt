@@ -295,12 +295,15 @@ private fun collectCascadeUpdates(
             collectStylableUpdates(ctx, node, rules, out)
         }
 
-        // Non-stylable nodes (a11y, filter, gradients, pattern, solidColor, view)
+        is SvgPattern -> {
+            collectStylableUpdates(ctx, node, rules, out)
+        }
+
+        // Non-stylable nodes (a11y, filter, gradients, solidColor, view)
         // have no Style for rules to change. Gradients, solidColor and filter
         // primitives took theirs while they were read, as did pattern content.
         is SvgFilter,
         is SvgGradient,
-        is SvgPattern,
         is SvgSolidColor,
         is SvgView,
         is SvgTitle,

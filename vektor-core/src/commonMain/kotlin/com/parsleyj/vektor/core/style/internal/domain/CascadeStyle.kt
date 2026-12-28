@@ -365,14 +365,13 @@ internal class InheritingCascadeStyle : CascadeStyle {
                 }
             }
 
-            // A pattern has no style of its own here. Its tile inherits from the
-            // elements around the pattern, not from the one it paints.
             is SvgPattern -> {
-                val tile = node.tile.map { child -> cascadeNode(child, inherited) }
-                if (tile.indices.all { tile[it] === node.tile[it] }) {
+                val resolved = resolveStyle(node.style, inherited)
+                val tile = node.tile.map { child -> cascadeNode(child, resolved) }
+                if (resolved == node.style && tile.indices.all { tile[it] === node.tile[it] }) {
                     node
                 } else {
-                    node.copy(tile = tile.toPersistentList())
+                    node.copy(style = resolved, tile = tile.toPersistentList())
                 }
             }
 

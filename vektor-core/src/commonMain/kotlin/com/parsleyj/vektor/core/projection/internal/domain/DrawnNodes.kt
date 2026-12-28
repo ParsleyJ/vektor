@@ -103,6 +103,7 @@ private fun hasNoExtent(node: SvgStylable): Boolean =
         is SvgText,
         is SvgUse,
         is SvgContainer,
+        is SvgPattern,
         -> {
             false
         }

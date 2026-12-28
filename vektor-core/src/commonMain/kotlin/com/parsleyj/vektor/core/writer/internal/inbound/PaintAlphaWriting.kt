@@ -85,7 +85,7 @@ private fun hasTranslucentPaint(node: SvgNode): Boolean =
         }
 
         is SvgPattern -> {
-            node.tile.any(::hasTranslucentPaint)
+            hasTranslucentPaint(node.style) || node.tile.any(::hasTranslucentPaint)
         }
 
         is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView,
@@ -143,7 +143,8 @@ private class AlphaToOpacity(
             }
 
             is SvgPattern -> {
-                node.copy(tile = children(node.tile, inherited))
+                val written = write(node, inherited)
+                node.copy(style = written.style, tile = children(node.tile, written.inEffect))
             }
 
             is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView,
