@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.projection.internal.domain
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.NestedSvgViewport
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
@@ -35,9 +36,12 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.core.model.internal.domain.asGroupOrNull
+import com.parsleyj.vektor.core.model.internal.domain.pathFromRoot
 import com.parsleyj.vektor.core.model.internal.domain.withData
 import com.parsleyj.vektor.core.model.sizeInBytes
 import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.core.style.Overflow
 import kotlinx.collections.immutable.persistentMapOf
 import kotlin.concurrent.Volatile
 
@@ -54,6 +58,13 @@ import kotlin.concurrent.Volatile
 internal data class ReadNode(
     val node: SvgNode,
     val viewport: Size? = null,
+    val frames: List<ReadFrame> = emptyList(),
+)
+
+/** A nested viewport around a node read by another projection. */
+internal data class ReadFrame(
+    val viewport: NestedSvgViewport,
+    val overflow: Overflow?,
 )
 
 /**
@@ -341,6 +352,11 @@ private class DefsEpochAccumulator(
             } else {
                 node.withData(persistentMapOf())
             }
-        nodes += ReadNode(read, viewport)
+        val frames =
+            doc.pathFromRoot(node.nodeId).orEmpty().drop(1).mapNotNull { id ->
+                val ancestor = doc.findById(id)?.asGroupOrNull()
+                ancestor?.viewport?.let { frame -> ReadFrame(frame, ancestor.style.overflow) }
+            }
+        nodes += ReadNode(read, viewport, frames)
     }
 }

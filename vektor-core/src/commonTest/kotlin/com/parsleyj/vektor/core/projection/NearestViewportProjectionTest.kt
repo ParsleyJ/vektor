@@ -146,7 +146,8 @@ private fun measured(tree: List<Renderable>): Percentages {
             }
         }
     }
-    return Percentages(clips.map { it.children.single().path }, lengths)
+    val viewportClip = ShapeGeometry.sharpRectPath(0f, 0f, 50f, 40f)
+    return Percentages(clips.map { it.children.single().path }.filter { it != viewportClip }, lengths)
 }
 
 /** [after] measures [expected], through the cache of [before] as well as without a cache. */

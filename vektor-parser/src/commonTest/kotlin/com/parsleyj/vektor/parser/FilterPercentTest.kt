@@ -26,7 +26,7 @@ class FilterPercentTest {
                     """$FILTER<symbol id="s" viewBox="0 0 80 40">$SHAPE</symbol><use href="#s" width="100" height="100"/>""" to INNER_SIZE,
                     """$FILTER<symbol id="s" viewBox="0 0 80 40">$PLAIN</symbol><use href="#s" width="9" height="9" filter="url(#f)"/>""" to
                         ROOT_SIZE,
-                    """$FILTER$NESTED filter="url(#f)">$PLAIN</svg>""" to ROOT_SIZE,
+                    """$FILTER$NESTED filter="url(#f)">$PLAIN</svg>""" to INNER_SIZE,
                     "$NESTED>$FILTER</svg>$SHAPE" to ROOT_SIZE,
                     """$FILTER$NESTED><mask id="m">$SHAPE</mask></svg><rect width="9" height="9" mask="url(#m)"/>""" to INNER_SIZE,
                 )

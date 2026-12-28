@@ -11,48 +11,32 @@ Templates are multi-page SVGs: each page is a nested `<svg>` carrying
 `data-page` (ADR-0025). The app has to list the pages and render one page on
 its own, with that nested `<svg>`'s viewport and `viewBox` as the canvas.
 
-ADR-0019 lowers every nested `<svg>` at parse time to an outer `SvgG`
-(authored style/id, `transform · translate(x, y)`) over an optional viewport
-clip and an inner `viewBoxFit` group. The outer group keeps the element's
-`data-*` map, so `data["page"]` is already visible. What the lowering lost is
-the resolved viewport size: when the clip is absent (no authored size, or
-`overflow: visible`) nothing in the tree records `width × height`.
+Each nested `<svg>` is an `SvgG` with its authored style, id, children and
+`transform · translate(x, y)`. Its `data-*` map makes `data["page"]` visible;
+its viewport records the resolved size even when no clip is applied.
 
 ## Decision
 
 ### 1 — `SvgG.viewport: NestedSvgViewport?`
 
 `SvgG` gains `viewport: NestedSvgViewport? = null` (last parameter, part of
-`equals`). `NestedSvgViewport` holds what the lowering would otherwise bake
-away: the resolved `size`, the authored `viewBox` and
+`equals`). `NestedSvgViewport` holds the resolved `size`, the authored `viewBox` and
 `preserveAspectRatio`, and `sizeAuthored` (whether `width`/`height` was
 authored, which decides the viewport clip). The `x`/`y` origin is not kept;
 it is already folded into the outer group's transform. Overflow stays in the
 outer group's style.
 
-The parser sets it on the outer group of every nested `<svg>` with a
+The parser sets it on the group of every nested `<svg>` with a
 resolvable size, through `Build.viewportG(...)` (a public extension in
 `vektor-build`, the only module with access to the model constructors; the
-parser has none). Ordinary groups and `<a>` keep `null`. Projection and
-rendering ignore it, so goldens and parity floors are unchanged.
-
-The synthetic viewport clip ids keep embedding the clip rect's `NodeId`
-(`__vektor-nested-svg-viewport-NodeId(raw=…)`), unique per process, so
-nodes moved between documents never collide. The writer never writes them
-back (see below), and a re-parse mints fresh ones.
+parser has none). Ordinary groups and `<a>` keep `null`. Projection applies
+the frame's fit and clip when drawing.
 
 **Write-back.** The writer (ADR-0027) writes a viewport-bearing `SvgG` as
 `<svg transform=T width height viewBox preserveAspectRatio …>` with
 `x = y = 0` (the parser rebuilds the outer transform as `T · translate(0,0)`),
-`width`/`height` only when authored, skips the synthetic clip group, and
-writes the inner fit group's children directly. `overflow` is now a written
-property. Pages therefore survive a write/parse round trip. If the subtree
-no longer has the shape the parser builds, the writer emits a Warning and
-writes a plain `<g>`. The shape is: one child group; when the size is
-authored and overflow clips, that group holds exactly the synthetic
-`<clipPath>` (default units, style and transform) with one default-styled
-`rect(0, 0, w, h)` matching the viewport, then the inner group; the inner
-group's transform equals the `viewBoxFit` and it has no style, id or data.
+`width`/`height` only when authored, and writes the group's children directly.
+`overflow` is a written property. Pages survive a write/parse round trip.
 
 ### 2 — What a page is
 
@@ -103,9 +87,8 @@ root <svg viewBox="0 0 w h" width=w height=h>   (root style, inherited props onl
 └─ <defs>              (every other root child, the page removed)
 ```
 
-- The canvas is the page viewport `w × h`; the page's inner `viewBoxFit`
-  group maps its `viewBox` into it, and its viewport clip (when present)
-  still applies.
+- The canvas is the page viewport `w × h`; projection maps its `viewBox`
+  into it and applies the viewport clip when required.
 - The page's own position (`x`, `y`, its `transform`) and every ancestor
   transform are dropped: the page *is* the canvas.
 - Inherited styling still applies. Each ancestor between the root and the

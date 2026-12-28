@@ -3291,6 +3291,8 @@ final class com.parsleyj.vektor.core.model/SvgG : com.parsleyj.vektor.core.model
     final object Companion { // com.parsleyj.vektor.core.model/SvgG.Companion|null[0]
         final val Href // com.parsleyj.vektor.core.model/SvgG.Companion.Href|{}Href[0]
             final fun <get-Href>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgG, kotlin/String?> // com.parsleyj.vektor.core.model/SvgG.Companion.Href.<get-Href>|<get-Href>(){}[0]
+        final val Viewport // com.parsleyj.vektor.core.model/SvgG.Companion.Viewport|{}Viewport[0]
+            final fun <get-Viewport>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgG, com.parsleyj.vektor.core.model/NestedSvgViewport?> // com.parsleyj.vektor.core.model/SvgG.Companion.Viewport.<get-Viewport>|<get-Viewport>(){}[0]
     }
 }
 

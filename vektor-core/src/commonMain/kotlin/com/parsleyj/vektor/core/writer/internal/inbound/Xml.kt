@@ -27,6 +27,7 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.core.model.internal.domain.asGroupOrNull
 import com.parsleyj.vektor.core.projection.internal.domain.nestedViewportOf
 import com.parsleyj.vektor.core.projection.internal.domain.rootViewportOf
 import com.parsleyj.vektor.core.projection.internal.domain.viewportInside
@@ -81,7 +82,14 @@ internal class WriteScope private constructor(
         }
 
     /** The scope for the children of [node]. */
-    internal fun inside(node: SvgNode): WriteScope = around(viewportInside(node, viewport))
+    internal fun inside(node: SvgNode): WriteScope {
+        val group = node.asGroupOrNull()
+        return if (group != null && group.nodeId in useTargets && group.viewport != null && group.viewport.viewBox == null) {
+            around(null)
+        } else {
+            around(viewportInside(node, viewport))
+        }
+    }
 
     internal fun issuesSnapshot(): List<SvgIssue> = issues.toList()
 

@@ -937,34 +937,26 @@
 # Live SSIM 100.00; Tier-1 floor 99 (margin 1).
 "structure/use/display-inheritance.svg" = 99
 
-# Graduated by S2 #179: <use> referencing a nested <svg> works via the
-# parse-time viewport-group lowering (the wrapper is a plain <g> target).
-# Margin policy: live 99.98 / 99.97 → 98; live 95.14 → 93.
+# The nested <svg> frame lives on its group and is applied when drawing.
+# A <use> can override the frame size. Live SSIM 99.98 or higher: floor 98.
 "structure/use/xlink-to-svg-element.svg" = 98
 "structure/use/xlink-to-svg-element-with-x-y-on-use.svg" = 98
-"structure/use/xlink-to-svg-element-with-rect-only-width.svg" = 93
-"structure/use/nested-xlink-to-svg-element-with-rect-and-size.svg" = 93
-#
+"structure/use/xlink-to-svg-element-with-rect-only-width.svg" = 98
+"structure/use/nested-xlink-to-svg-element-with-rect-and-size.svg" = 98
+"structure/use/xlink-to-svg-element-with-rect.svg" = 98
+"structure/use/xlink-to-svg-element-with-viewBox.svg" = 98
+"structure/use/xlink-to-svg-element-with-width-height-on-use.svg" = 98
+
 # Out-of-scope "fail" sentinels:
-# - xlink-to-svg-element-with-{rect,viewBox,width-height-on-use}
-#   (live 75.87 / 53.55 / 68.66): SVG lets width/height on the <use>
-#   override the referenced <svg>'s size; the parse-time lowering bakes
-#   the nested viewport before the <use> is resolved, so the override
-#   (and the re-fit it implies) does not apply.
 # - xlink-to-a-child-of-a-non-SVG-element: the target id sits inside
 #   an unknown element whose subtree the parser drops.
 # - xlink-to-an-external-file: external document references.
 "structure/use/xlink-to-a-child-of-a-non-SVG-element.svg" = "fail"
 "structure/use/xlink-to-an-external-file.svg" = "fail"
-"structure/use/xlink-to-svg-element-with-rect.svg" = "fail"
-"structure/use/xlink-to-svg-element-with-viewBox.svg" = "fail"
-"structure/use/xlink-to-svg-element-with-width-height-on-use.svg" = "fail"
 
-# --- nested <svg> viewports (S2: STR-4 #179) ----------------------
-# Probe sweep 2026-07-02. Nested <svg> lowers at parse time to the
-# symbol-expansion shape: outer <g> (translate(x,y)) -> viewport <g>
-# (synthetic clipPath) -> inner <g> (viewBoxFit); percentages resolve
-# against the parse-time parent viewport (ParseContext viewport stack).
+# --- nested <svg> viewports ----------------------------------------
+# The group holds its frame; drawing applies the fit and clip. Percentages
+# resolve against the parent viewport during parsing.
 # Margin policy: live >= 99 -> floor -1; [85, 99) -> floor -2.
 "structure/svg/nested-svg.svg" = 98
 "structure/svg/nested-svg-with-viewBox.svg" = 98

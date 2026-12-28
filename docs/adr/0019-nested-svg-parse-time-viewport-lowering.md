@@ -125,3 +125,12 @@ measure the viewport around the `<symbol>`.
 
 A nested `<svg>` whose percentages have no viewport to measure counts them as unset, with a
 warning, so it is drawn. Before, a `width` or `height` in percent disabled it there.
+
+## Amendment — 2026-12-28
+
+The viewport stack remains a parse-time decision, but the tree shape above is replaced.
+Each nested `<svg>` is one `SvgG`, carrying its resolved frame and the authored children
+directly. Projection computes the `viewBox` fit and viewport clip from that frame and
+the current `overflow`. The element's effects wrap the clipped content; its filter
+uses the `viewBox` coordinate space. A `<use>` can override the nested viewport's size.
+No synthetic viewport clip definition is stored in the document.

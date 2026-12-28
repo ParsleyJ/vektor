@@ -13,7 +13,6 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.parser.internal.domain.NodeCascadeUpdate
 import com.parsleyj.vektor.parser.internal.domain.applyCascadeUpdates
-import com.parsleyj.vektor.parser.internal.domain.clippedToViewport
 import com.parsleyj.vektor.viewportG
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -23,7 +22,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -132,15 +130,14 @@ private fun walksOverRoot(nestedCount: Int): Int {
     val visible = nested.map { node -> NodeCascadeUpdate.StyleChange(node.nodeId, Style(overflow = Overflow.VISIBLE)) }
     val changed = Build.document(applyCascadeUpdates(root, visible))
     for (node in nested) {
-        assertNull(assertIs<SvgG>(assertIs<SvgG>(changed.findById(node.nodeId)).children.single()).style.clipPath)
+        assertEquals(Overflow.VISIBLE, assertIs<SvgG>(changed.findById(node.nodeId)).style.overflow)
     }
     return walks
 }
 
 private fun clippedNestedSvg(): SvgG {
     val viewport = NestedSvgViewport(Size(20f, 20f), viewBox = null, PreserveAspectRatio(), sizeAuthored = true)
-    val content = Build.g(persistentListOf(Build.rect(0f, 0f, 60f, 60f)))
-    return Build.viewportG(persistentListOf(clippedToViewport(content, viewport, overflow = null)), viewport)
+    return Build.viewportG(persistentListOf(Build.rect(0f, 0f, 60f, 60f)), viewport)
 }
 
 /** [items], also after a child is replaced, calling [onWalk] each time somebody walks over all of them. */
@@ -164,6 +161,7 @@ private fun isClipped(
     doc: SvgDocument,
     id: String = "n",
 ): Boolean {
-    val content = assertIs<SvgG>(assertIs<SvgG>(doc.getElementById(id)).children.single())
-    return content.style.clipPath != null
+    val node = assertIs<SvgG>(doc.getElementById(id))
+    val frame = node.viewport ?: return false
+    return frame.sizeAuthored && node.style.overflow != Overflow.VISIBLE && node.style.overflow != Overflow.AUTO
 }

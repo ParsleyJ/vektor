@@ -33,7 +33,6 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.childFrame
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SpliceAnchor
@@ -541,7 +540,7 @@ private fun SlotEntry.anchor(document: SvgDocument): SpliceAnchor? {
         is SlotPlacement.Element -> node?.let { SpliceAnchor.Replace(it.nodeId) }
         is SlotPlacement.Below -> node?.let { SpliceAnchor.Below(it.nodeId) }
         is SlotPlacement.Above -> node?.let { SpliceAnchor.Above(it.nodeId) }
-        is SlotPlacement.TopOfGroup -> node?.let { SpliceAnchor.TopOf(it.childFrame().nodeId) }
+        is SlotPlacement.TopOfGroup -> node?.let { SpliceAnchor.TopOf(it.nodeId) }
         SlotPlacement.Top -> SpliceAnchor.Top
     }
 }
