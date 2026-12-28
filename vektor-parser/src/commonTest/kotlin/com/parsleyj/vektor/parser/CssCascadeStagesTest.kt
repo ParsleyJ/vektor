@@ -317,14 +317,11 @@ class CssCascadeStagesTest {
         }
 
     // --------------------------------------------------------------------------
-    // S2-T11c: `rx: auto` is an <ellipse> keyword (SVG2 §10.4 — mirror the
-    //   other axis), so it must survive coercion as a NULL radius rather than as
-    //   an unparseable value; on a <rect>, which has no auto radius, it is
-    //   ignored and the attribute-parsed radius stands.
+    // `rx:auto` mirrors the other radius on both ellipses and rectangles.
     // --------------------------------------------------------------------------
 
     @Test
-    fun `CSS auto radius clears the ellipse radius but not the rect radius`() =
+    fun `CSS auto radius clears ellipse and rect radii`() =
         runTest {
             val result =
                 VektorParser.parse(
@@ -339,7 +336,7 @@ class CssCascadeStagesTest {
             assertEquals(7f, ellipse.ry)
 
             val rect = firstRect(result)
-            assertEquals(3f, rect.rx, "rect has no auto radius; rx:auto must be ignored")
+            assertNull(rect.rx, "rect rx:auto must clear the radius")
         }
 
     // --------------------------------------------------------------------------

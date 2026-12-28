@@ -585,6 +585,8 @@ private val RESET_KEYWORDS = RESET_KEYWORD_NAMES.split(' ')
  *
  * What is unset takes the value of the parent if the property is inherited, else the initial value. So
  * `initial` on an inherited property takes the parent's value, where CSS asks for the initial one.
+ * Node-level `inherit` uses the initial value rather than a parent's computed geometry or transform.
+ * Node-level `revert-layer` clears the current declaration rather than restoring the previous cascade layer.
  */
 internal fun clearsProperty(raw: String): Boolean {
     val keyword = raw.trim()

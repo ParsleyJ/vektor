@@ -28,6 +28,10 @@ private const val USE_ELEMENT = "use"
 private const val USE_GEOMETRY = "x y"
 private const val WIDTH_PROPERTY = "width"
 private const val HEIGHT_PROPERTY = "height"
+private const val RX_PROPERTY = "rx"
+private const val RY_PROPERTY = "ry"
+private const val REVERT_LAYER_KEYWORD = "revert-layer"
+private const val ZERO_LENGTH = "0"
 
 // Node-level CSS write channel (split from CssStyleSheet.kt): the
 // cascade outcome plus the typed geometry updates it coerces once.
@@ -60,17 +64,28 @@ internal data class CascadeResult(
     val geometry: List<GeometryUpdate> = emptyList(),
 )
 
-/** Read the value of a node-level [property]; one that [clearsProperty] takes back what a weaker declaration set. */
+/** Read a node-level [property], resolving reset keywords to its initial value. */
 internal fun readNodeLevelValue(
     property: String,
     raw: String,
     sizes: FontSizes,
-): DeclaredValue =
-    if (property == TRANSFORM_PROPERTY) {
-        nodeLevelValue(raw, parseCssTransform(raw), DeclaredValue::Transform)
+): DeclaredValue {
+    val value =
+        if (clearsProperty(raw) && !raw.trim().equals(REVERT_LAYER_KEYWORD, ignoreCase = true)) {
+            when (property) {
+                TRANSFORM_PROPERTY -> NONE_KEYWORD
+                WIDTH_PROPERTY, HEIGHT_PROPERTY, RX_PROPERTY, RY_PROPERTY -> AUTO_KEYWORD
+                else -> ZERO_LENGTH
+            }
+        } else {
+            raw
+        }
+    return if (property == TRANSFORM_PROPERTY) {
+        nodeLevelValue(value, parseCssTransform(value), DeclaredValue::Transform)
     } else {
-        nodeLevelValue(raw, coerceGeometryUpdate(property, raw, sizes), DeclaredValue::Geometry)
+        nodeLevelValue(value, coerceGeometryUpdate(property, value, sizes), DeclaredValue::Geometry)
     }
+}
 
 private fun <T> nodeLevelValue(
     raw: String,

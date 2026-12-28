@@ -593,6 +593,8 @@ any artifact publishing happen separately.
   and from `style=""`, as it already did for the shapes. CSS sizes on `<use>` leave its size attributes in effect.
   `SvgImage` and `SvgUse` gain `Width` and `Height` attributes next to their `X` and `Y`.
 - CSS `width:auto` and `height:auto` now override size attributes on images and rectangles.
+- CSS reset keywords now override geometry and transform attributes with their initial values.
+- CSS `rx:auto` and `ry:auto` now clear the corner radius attributes of a rectangle, as they already did on ellipses.
 - Percentages inside a `<symbol>` measure its `viewBox`, no longer the viewport around the `<symbol>`.
 - A percentage in a document without a `viewBox` or a size still counts as unset, now with a warning. A nested
   `<svg width="100%">` in such a document is drawn, and so is one with only a `width` or a `height`; their content
