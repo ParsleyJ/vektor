@@ -516,19 +516,16 @@ public data class Style(
     val paintOrder: ImmutableList<PaintOrderSlot>? = null,
     /**
      * Start-vertex marker reference (`marker-start`): the bare
-     * fragment id of a `<marker>` (the `url(#id)` form, `#`-stripped), or `null`
-     * for none/unset. **Inherited** (replacement) — a marker reference propagates
+     * fragment id of a `<marker>` (the `url(#id)` form, `#`-stripped),
+     * an empty string for explicit `none`, or `null` for unset. **Inherited** (replacement) — a marker reference propagates
      * to descendants through the cascade like [paintOrder].
      *
      * `null` means unset — the value propagates from the parent. **NOT seeded in
      * [INITIAL]** (see [markerStartProp]; rationale on [StyleProp.seededInInitial]): the
-     * SVG initial is `none`, which has no non-null encoding, so unset nodes
-     * preserve copy-on-write identity. The resolved boundary
+     * SVG initial is `none`, so unset nodes preserve copy-on-write identity. The resolved boundary
      * ([ResolvedStyle.markerStart]) passes it through nullable, like [clipPath].
      *
-     * **Gotcha:** stored as a bare fragment id (`String?`), NOT a sum type like
-     * [clipPath]/[filter]/[mask]. The `none` keyword and a missing attribute both
-     * map to `null`; there is no explicit-none vs unset distinction at this scope.
+     * An empty string overrides an inherited marker and is inherited by descendants.
      *
      * @see markerMid
      * @see markerEnd
@@ -536,7 +533,7 @@ public data class Style(
     val markerStart: String? = null,
     /**
      * Mid-vertex marker reference (`marker-mid`): the bare fragment id
-     * of a `<marker>` painted at every interior vertex, or `null` for none/unset.
+     * of a `<marker>` painted at every interior vertex, `""` for none, or `null` for unset.
      * **Inherited** (replacement), **NOT seeded in [INITIAL]** — see [markerStart]
      * for the full contract and gotchas.
      *
@@ -546,7 +543,7 @@ public data class Style(
     val markerMid: String? = null,
     /**
      * End-vertex marker reference (`marker-end`): the bare fragment id
-     * of a `<marker>` painted at the final vertex, or `null` for none/unset.
+     * of a `<marker>` painted at the final vertex, `""` for none, or `null` for unset.
      * **Inherited** (replacement), **NOT seeded in [INITIAL]** — see [markerStart]
      * for the full contract and gotchas.
      *

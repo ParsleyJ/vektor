@@ -86,7 +86,8 @@ internal fun markedVertices(
         }
     }
 
-private fun hasMarkers(style: Style): Boolean = style.markerStart != null || style.markerMid != null || style.markerEnd != null
+private fun hasMarkers(style: Style): Boolean =
+    !style.markerStart.isNullOrEmpty() || !style.markerMid.isNullOrEmpty() || !style.markerEnd.isNullOrEmpty()
 
 /**
  * What a drawn element refers to through its cascaded style, in the order it is
@@ -102,11 +103,23 @@ internal fun Style.references(vertices: Int): List<Reference> =
             serverId(viewportFill)?.let { add(Reference(ReferenceKind.VIEWPORT_FILL, it)) }
         } else {
             addAll(paintReferences())
-            markerStart?.let { add(Reference(ReferenceKind.MARKER_START, it)) }
-            markerEnd?.let { add(Reference(ReferenceKind.MARKER_END, it)) }
+            markerStart?.let {
+                if (it.isNotEmpty()) {
+                    add(Reference(ReferenceKind.MARKER_START, it))
+                }
+            }
+            markerEnd?.let {
+                if (it.isNotEmpty()) {
+                    add(Reference(ReferenceKind.MARKER_END, it))
+                }
+            }
         }
         if (vertices > END_VERTICES) {
-            markerMid?.let { add(Reference(ReferenceKind.MARKER_MID, it, vertices - END_VERTICES)) }
+            markerMid?.let {
+                if (it.isNotEmpty()) {
+                    add(Reference(ReferenceKind.MARKER_MID, it, vertices - END_VERTICES))
+                }
+            }
         }
     }
 

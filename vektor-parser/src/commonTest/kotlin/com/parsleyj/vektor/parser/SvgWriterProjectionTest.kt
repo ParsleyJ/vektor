@@ -24,6 +24,8 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 /** What [this] document draws, with absolute transforms, without fresh ids, signs of zero or groups that only place content. */
 internal fun SvgDocument.drawing(): String =
@@ -100,6 +102,30 @@ private const val ID_COUNT: Int = 12
 
 /** A document must draw the same after writing and parsing, and give the same text when written again (ADR-0027 §5). */
 class SvgWriterProjectionTest {
+    @Test
+    fun `explicit none on a child survives writing and suppresses inherited marker`() =
+        runTest {
+            val xml =
+                """
+                <svg viewBox="0 0 100 100">
+                  <defs><marker id="arrow" markerWidth="10" markerHeight="10">
+                    <rect width="10" height="10" fill="red"/>
+                  </marker></defs>
+                  <g marker-end="url(#arrow)">
+                    <path id="child" d="M10 10 L50 50" stroke="black" marker-end="none"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val result = roundTrip(xml)
+            val childTag = Regex("""<path\b[^>]*id="child"[^>]*>""").find(result.written)?.value
+            assertTrue(childTag != null && """marker-end="none"""" in childTag, result.written)
+
+            val unmarked = VektorParser.parse(xml.replace("""marker-end="url(#arrow)"""", "")).doc
+            val marked = VektorParser.parse(xml.replace("""marker-end="none"""", "")).doc
+            assertEquals(unmarked.drawing(), result.reparsed.drawing())
+            assertNotEquals(marked.drawing(), result.reparsed.drawing(), "the marker fixture must draw when inherited")
+        }
+
     @Test
     fun `random documents draw the same and write the same text again`() =
         runTest {

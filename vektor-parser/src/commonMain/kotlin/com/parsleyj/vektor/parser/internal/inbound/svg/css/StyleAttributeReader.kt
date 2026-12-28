@@ -372,7 +372,7 @@ internal class StyleAttributeReader(
 
     /**
      * Shared handler for generic `url(#ref)` properties: `url(#id)` keeps
-     * the bare id, `none` and what [clearsProperty] unset, anything else is unreadable.
+     * the bare id, `none` an empty string, and what [clearsProperty] unset.
      *
      * NOTE: neither `clip-path` nor `filter` uses this handler anymore.
      * `clip-path` widened to [com.parsleyj.vektor.core.style.ClipPathValue]
@@ -393,7 +393,7 @@ internal class StyleAttributeReader(
                 }
 
                 ClipRefParse.None -> {
-                    changeWith(set, null)
+                    changeWith(set, "")
                 }
 
                 ClipRefParse.Invalid -> {
@@ -408,7 +408,7 @@ internal class StyleAttributeReader(
      * value fanned out to all three of `marker-start`, `marker-mid`, and
      * `marker-end`. Reuses the shared `url(#ref)` grammar via [parseSvgClipRef]
      * (like [urlRefProp]): `url(#id)` sets all three to the bare id;
-     * `none` and what [clearsProperty] unset all three; anything else is unreadable.
+     * `none` sets all three to empty strings; what [clearsProperty] unsets them.
      *
      * The CSS marker shorthand has no per-vertex form — it always writes the
      * same value to the three longhands. A subsequent `marker-start`/`-mid`/
@@ -426,7 +426,7 @@ internal class StyleAttributeReader(
                     }
 
                     ClipRefParse.None -> {
-                        DeclaredValue.StyleChange { it.copy(markerStart = null, markerMid = null, markerEnd = null) }
+                        DeclaredValue.StyleChange { it.copy(markerStart = "", markerMid = "", markerEnd = "") }
                     }
 
                     ClipRefParse.Invalid -> {
