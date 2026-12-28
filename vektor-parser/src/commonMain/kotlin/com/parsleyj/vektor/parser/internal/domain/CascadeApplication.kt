@@ -147,10 +147,7 @@ private fun applyGeometryCssToDoc(
         }
     }
 
-/**
- * Applies one `<rect>` geometry declaration. `<rect>` has no `auto` radius
- * (that is an `<ellipse>` feature), so an `auto` `rx`/`ry` is ignored.
- */
+/** Applies one `<rect>` geometry declaration, including auto corner radii. */
 private fun applyRectGeometryToDoc(
     doc: SvgDocument,
     nodeId: NodeId,
@@ -165,9 +162,9 @@ private fun applyRectGeometryToDoc(
 
         is GeometryUpdate.Height -> doc.set(nodeId, SvgRect.Height, geometry.value ?: 0f)
 
-        is GeometryUpdate.Rx -> geometry.value?.let { doc.set(nodeId, SvgRect.Rx, it) } ?: doc
+        is GeometryUpdate.Rx -> doc.set(nodeId, SvgRect.Rx, geometry.value)
 
-        is GeometryUpdate.Ry -> geometry.value?.let { doc.set(nodeId, SvgRect.Ry, it) } ?: doc
+        is GeometryUpdate.Ry -> doc.set(nodeId, SvgRect.Ry, geometry.value)
 
         is GeometryUpdate.Cx,
         is GeometryUpdate.Cy,
