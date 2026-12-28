@@ -149,6 +149,18 @@ class TextFlatteningTest {
     }
 
     @Test
+    fun `path bounds include spacing reach for rotated and unrotated glyphs`() {
+        val path = PathData(persistentListOf(PathCommand.MoveTo(200f, 100f), PathCommand.LineTo(210f, 100f)))
+        val placement = TextPathPlacement(path, Affine.identity(), Length(0f, LengthUnit.USER))
+        for (rotation in listOf(null, 90f)) {
+            val style = textStyle(fontSize = 20f).copy(letterSpacing = 200f, wordSpacing = 80f)
+            val run = ResolvedTextRun(content = "F", style = style, textPath = placement, rotate = rotation)
+            val bounds = estimatedTextBounds(Point(0f, 0f), listOf(run))
+            assertTrue(bounds.geometry.let(::assertNotNull).x <= -80f, "${bounds.geometry}")
+        }
+    }
+
+    @Test
     fun `rotated path text bounds cover an em box turned about its start`() {
         val path = PathData(persistentListOf(PathCommand.MoveTo(100f, 50f), PathCommand.LineTo(200f, 50f)))
         val placement = TextPathPlacement(path, Affine.identity(), Length(0f, LengthUnit.USER))

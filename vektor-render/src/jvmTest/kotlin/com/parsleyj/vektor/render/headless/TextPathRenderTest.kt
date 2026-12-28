@@ -9,6 +9,20 @@ import kotlin.test.assertEquals
  * the text. The font is monospaced: it has no kerning, which text on a path leaves out.
  */
 class TextPathRenderTest {
+    @Test
+    fun `bounding box clip contains rotated spaced glyph`() {
+        val defs =
+            """<defs><path id="p" d="M200 100H210"/>""" +
+                """<clipPath id="c" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath></defs>"""
+        val text =
+            """<text font-family="monospace" font-size="20" letter-spacing="200" rotate="90">""" +
+                """<textPath href="#p" startOffset="-100">F</textPath></text>"""
+        val pixels = RenderTestSupport.pixelsOf(defs + text)
+        assertEquals(0, pixels.inkIn(0, 0, pixels.width, pixels.height))
+        val visible = text.replace("""startOffset="-100"""", """startOffset="0"""")
+        assertEquals(0, RenderTestSupport.differingPixels(defs + visible, defs + """<g clip-path="url(#c)">$visible</g>"""))
+    }
+
     /** @covers SVG11.10.4.04 */
     @Test
     fun `rotation on a path turns around the glyph start`() {

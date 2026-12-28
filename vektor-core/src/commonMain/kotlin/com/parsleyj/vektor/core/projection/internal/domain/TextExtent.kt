@@ -67,7 +67,7 @@ internal data class TextBounds(
  * reference boxes of clip paths, masks and filters use, for the text itself and for a group around it, as do
  * the boxes of slots and hit tests.
  *
- * Text on a path takes the box of the whole path, moved out by the size of the letters and their `dy`. Letters
+ * Text on a path takes the box of the whole path, moved out by the size of the letters, their spacing and `dy`. Letters
  * wider than one font size can be larger than either box, also a single one as wide as `﷽` or `⸻`, and so can letters
  * that `textLength` stretches after negative spacing or a new `x` has made their own length small.
  */
@@ -335,6 +335,7 @@ private class TextExtent(
         val box = current.box ?: return
         val fontSize = run.style.fontSize
         val away = abs(current.away)
+        val spacing = abs(run.style.letterSpacing) + abs(run.style.wordSpacing)
         val rotated = run.rotate != null && run.rotate != 0f
         val geometryReach =
             if (rotated) {
@@ -348,8 +349,8 @@ private class TextExtent(
             } else {
                 LAYER_REACH_EM
             }
-        geometry = geometry.union(ShapeGeometry.outset(box, geometryReach * fontSize + away))
-        layer = layer.union(ShapeGeometry.outset(box, layerReach * fontSize + abs(run.style.letterSpacing) + away))
+        geometry = geometry.union(ShapeGeometry.outset(box, geometryReach * fontSize + spacing + away))
+        layer = layer.union(ShapeGeometry.outset(box, layerReach * fontSize + spacing + away))
     }
 
     private fun finishChunk() {

@@ -208,7 +208,7 @@ private fun lineOnPath(
 ): PlacedLine {
     val middle = Offset(glyph.point.x, glyph.point.y)
     if (rotate != 0f) {
-        val halfAdvance = glyph.line.advance / 2f
+        val halfAdvance = glyph.glyphAdvance / 2f
         val start = middle - Offset(cos(glyph.angleRad) * halfAdvance, sin(glyph.angleRad) * halfAdvance)
         return PlacedLine(
             style = style,
@@ -220,7 +220,7 @@ private fun lineOnPath(
     return PlacedLine(
         style = style,
         line = glyph.line,
-        start = middle - Offset(glyph.line.advance / 2f, 0f),
+        start = middle - Offset(glyph.glyphAdvance / 2f, 0f),
         turn = glyph.angleRad * DEGREES_PER_RADIAN,
         pivot = middle,
     )

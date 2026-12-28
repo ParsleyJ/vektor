@@ -201,6 +201,6 @@ outside the AndroidSVG scope and need not be modeled.
 - **Vertical writing mode on a path** is deferred
   to TXT-11/12. `baseline-shift` and `textLength` are not applied on a path
   either.
-- 2026-12-28: Per-glyph `rotate` on a path turns each glyph about its start point, as SVG 1.1 §10.4 says; vertical writing on a path stays deferred. Core bounds remain font-independent estimates of the whole path, with wider margins for rotated glyphs; unusually wide glyphs can exceed these estimates.
+- Per-glyph `rotate` on a path turns each glyph about its start point, as SVG 1.1 §10.4 says. Placement uses the midpoint of the glyph's own advance, excluding spacing after it. Core bounds remain font-independent estimates of the whole path, with margins for spacing, `dy` and rotation; unusually wide glyphs and extreme font overhangs can exceed these estimates. Vertical writing on a path stays deferred.
 - **Straight text after a `<textPath>`** goes on at the pen of the straight
   line, as if the text on the path had stood there, not at the end of the path.

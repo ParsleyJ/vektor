@@ -46,6 +46,21 @@ class TextPathPlacementTest {
         )
 
     @Test
+    fun `spacing follows glyph rather than moving its midpoint`() {
+        val spaced = style(20f).copy(letterSpacing = 200f)
+        val normal = placeGlyphsOnPath(listOf(run("F", style(20f))), placement(Length(0f, LengthUnit.USER)), measurer()).single().single()
+        val glyphs = placeGlyphsOnPath(listOf(run("F", spaced)), placement(Length(0f, LengthUnit.USER)), measurer()).single()
+        assertTrue(glyphs.size == 1, "spacing must not move the first glyph off the path")
+        assertClose(normal.point.x, glyphs.single().point.x, epsilon = 0.1f)
+        val spacedPair = style(20f).copy(letterSpacing = 30f)
+        val pair = placeGlyphsOnPath(listOf(run("FF", spacedPair)), placement(Length(0f, LengthUnit.USER)), measurer()).single()
+        assertTrue(pair.size == 2)
+        assertClose(pair[0].line.advance, pair[1].point.x - pair[0].point.x, epsilon = 0.1f)
+        val before = placeGlyphsOnPath(listOf(run("F", spaced)), placement(Length(-100f, LengthUnit.USER)), measurer()).single()
+        assertTrue(before.isEmpty(), "a glyph whose own midpoint is before the path is dropped")
+    }
+
+    @Test
     fun `startOffset in MM resolves to physical pixels not raw user units`() {
         // 5mm × (96 dpi / 25.4 mm per inch) ≈ 18.898 user units
         val expectedOffset = 5f * (96f / 25.4f)
