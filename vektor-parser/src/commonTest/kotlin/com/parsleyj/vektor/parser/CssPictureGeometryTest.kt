@@ -2,6 +2,7 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgUse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -42,8 +43,7 @@ private suspend fun drawOf(svg: String): String = VektorParser.parse(svg).doc.ro
 private suspend fun issuesOf(svg: String): List<String> = VektorParser.parse(svg).issues.map { it.message }
 
 /**
- * Assert that [declarations], from a style sheet and from `style=""`, give both picture elements —
- * neither of which carries the attributes — the geometry that [attributes] give them.
+ * CSS geometry matches [attributes] on images; on uses, only position is applied.
  */
 private suspend fun assertCssMatchesAttributes(
     declarations: String,
@@ -59,20 +59,102 @@ private suspend fun assertCssMatchesAttributes(
         imageGeometry(imageDoc("style=\"$declarations\"")),
         "image, style attribute",
     )
+    val use = useGeometry(useDoc(attributes))
+    val usePosition = listOf(use[0], use[1], null, null)
     assertEquals(
-        useGeometry(useDoc(attributes)),
+        usePosition,
         useGeometry(useDoc("", "<style>use { $declarations }</style>")),
         "use, style sheet",
     )
     assertEquals(
-        useGeometry(useDoc(attributes)),
+        usePosition,
         useGeometry(useDoc("style=\"$declarations\"")),
         "use, style attribute",
     )
 }
 
-/** CSS sets the `x`, `y`, `width` and `height` of `<image>` and `<use>`, as it already does for the shapes. */
+/** CSS sets position and size on images, and position on uses. */
 class CssPictureGeometryTest {
+    @Test
+    fun `numeric css sizes do not change use attributes or defaults`() =
+        runTest {
+            val attributes = """width="10" height="20""""
+            val sheet = "<style>use { width:30px !important; height:40px !important }</style>"
+            assertEquals(useGeometry(useDoc(attributes)), useGeometry(useDoc(attributes, sheet)))
+            assertEquals(useGeometry(useDoc(attributes)), useGeometry(useDoc("""$attributes style="width:30px; height:40px"""")))
+            assertEquals(useGeometry(useDoc("")), useGeometry(useDoc("""style="width:30px; height:40px"""")))
+        }
+
+    @Test
+    fun `auto width leaves use width attribute in effect`() =
+        runTest {
+            assertEquals(useGeometry(useDoc("""width="10"""")), useGeometry(useDoc("""width="10" style="width:auto"""")))
+        }
+
+    @Test
+    fun `auto height leaves use height attribute in effect`() =
+        runTest {
+            assertEquals(useGeometry(useDoc("""height="10"""")), useGeometry(useDoc("""height="10" style="height:auto"""")))
+        }
+
+    @Test
+    fun `auto sizes leave nested svg attributes in effect`() =
+        runTest {
+            val plain =
+                """<svg viewBox="0 0 100 100"><svg width="40" height="30" viewBox="0 0 10 10">""" +
+                    """<rect width="10" height="10"/></svg></svg>"""
+            val inline = plain.replace("""height="30"""", """height="30" style="width:auto; height:auto"""")
+            val sheet =
+                plain.replace(
+                    """<svg width="40"""",
+                    """<style>svg { width:auto; height:auto }</style><svg width="40"""",
+                )
+            assertEquals(drawOf(plain), drawOf(inline))
+            assertEquals(drawOf(plain), drawOf(sheet))
+        }
+
+    @Test
+    fun `auto image sizes override attributes in a stylesheet`() =
+        runTest {
+            val sheet = "<style>image { width:auto; height:auto }</style>"
+            assertEquals(imageGeometry(imageDoc("")), imageGeometry(imageDoc("""width="10" height="20"""", sheet)))
+        }
+
+    @Test
+    fun `auto image width overrides attribute inline`() =
+        runTest {
+            assertEquals(imageGeometry(imageDoc("")), imageGeometry(imageDoc("""width="10" style="width:auto"""")))
+        }
+
+    @Test
+    fun `auto image height overrides attribute inline`() =
+        runTest {
+            assertEquals(imageGeometry(imageDoc("")), imageGeometry(imageDoc("""height="10" style="height:auto"""")))
+        }
+
+    @Test
+    fun `important auto image sizes override inline lengths`() =
+        runTest {
+            val sheet = "<style>image { width:auto !important; height:auto !important }</style>"
+            assertEquals(imageGeometry(imageDoc("")), imageGeometry(imageDoc("""style="width:10px; height:20px"""", sheet)))
+        }
+
+    @Test
+    fun `important auto and inline lengths leave use size unset`() =
+        runTest {
+            val sheet = "<style>use { width:auto !important; height:auto !important }</style>"
+            assertEquals(useGeometry(useDoc("")), useGeometry(useDoc("""style="width:10px; height:20px"""", sheet)))
+        }
+
+    @Test
+    fun `auto rectangle sizes become zero`() =
+        runTest {
+            val svg = """<svg><rect id="a" width="10" height="20" style="width:auto; height:auto"/></svg>"""
+            val rect = assertIs<SvgRect>(VektorParser.parse(svg).doc.getElementById("a"))
+            assertEquals(0f, rect.width)
+            assertEquals(0f, rect.height)
+        }
+
     @Test
     fun `px geometry from CSS matches the attributes`() =
         runTest {
@@ -89,7 +171,7 @@ class CssPictureGeometryTest {
                 imageGeometry(imageDoc("", "<style>image { x:50%; y:25%; width:75%; height:50% }</style>")),
             )
             assertEquals(
-                listOf(100f, 25f, 150f, 50f),
+                listOf(100f, 25f, null, null),
                 useGeometry(useDoc("", "<style>use { x:50%; y:25%; width:75%; height:50% }</style>")),
             )
         }
@@ -104,7 +186,7 @@ class CssPictureGeometryTest {
                 imageGeometry(imageDoc("", "<style>image { x:1em; y:1em; width:1em; height:1em }</style>")),
             )
             assertEquals(
-                listOf(16f, 16f, 16f, 16f),
+                listOf(16f, 16f, null, null),
                 useGeometry(useDoc("", "<style>use { x:1em; y:1em; width:1em; height:1em }</style>")),
             )
         }
@@ -126,12 +208,12 @@ class CssPictureGeometryTest {
                 "image, style attribute",
             )
             assertEquals(
-                useGeometry(useDoc(strong)),
+                useGeometry(useDoc("""x="10" y="20" width="3" height="4"""")),
                 useGeometry(useDoc(weak, "<style>use { $declarations }</style>")),
                 "use, style sheet",
             )
             assertEquals(
-                useGeometry(useDoc(strong)),
+                useGeometry(useDoc("""x="10" y="20" width="3" height="4"""")),
                 useGeometry(useDoc("$weak style=\"$declarations\"")),
                 "use, style attribute",
             )
@@ -149,7 +231,7 @@ class CssPictureGeometryTest {
                 "image",
             )
             assertEquals(
-                useGeometry(useDoc(strong)),
+                useGeometry(useDoc("""x="10" y="20"""")),
                 useGeometry(useDoc("style=\"$inline\"", "<style>use { $important }</style>")),
                 "use",
             )

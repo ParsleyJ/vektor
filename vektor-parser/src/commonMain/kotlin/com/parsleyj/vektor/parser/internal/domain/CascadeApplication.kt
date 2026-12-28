@@ -161,9 +161,9 @@ private fun applyRectGeometryToDoc(
 
         is GeometryUpdate.Y -> doc.set(nodeId, SvgRect.Y, geometry.value)
 
-        is GeometryUpdate.Width -> doc.set(nodeId, SvgRect.Width, geometry.value)
+        is GeometryUpdate.Width -> doc.set(nodeId, SvgRect.Width, geometry.value ?: 0f)
 
-        is GeometryUpdate.Height -> doc.set(nodeId, SvgRect.Height, geometry.value)
+        is GeometryUpdate.Height -> doc.set(nodeId, SvgRect.Height, geometry.value ?: 0f)
 
         is GeometryUpdate.Rx -> geometry.value?.let { doc.set(nodeId, SvgRect.Rx, it) } ?: doc
 
@@ -290,7 +290,7 @@ private fun applyImageGeometryToDoc(
         -> doc
     }
 
-/** Applies one `<use>` geometry declaration; `x`, `y`, `width` and `height` apply. */
+/** Applies one `<use>` geometry declaration; `x` and `y` apply. */
 private fun applyUseGeometryToDoc(
     doc: SvgDocument,
     nodeId: NodeId,
@@ -301,10 +301,8 @@ private fun applyUseGeometryToDoc(
 
         is GeometryUpdate.Y -> doc.set(nodeId, SvgUse.Y, geometry.value)
 
-        is GeometryUpdate.Width -> doc.set(nodeId, SvgUse.Width, geometry.value)
-
-        is GeometryUpdate.Height -> doc.set(nodeId, SvgUse.Height, geometry.value)
-
+        is GeometryUpdate.Width,
+        is GeometryUpdate.Height,
         is GeometryUpdate.Rx,
         is GeometryUpdate.Ry,
         is GeometryUpdate.Cx,
@@ -352,7 +350,7 @@ internal sealed interface NodeCascadeUpdate {
  * [GeometryUpdate] at all and is therefore silently dropped — the same
  * observable outcome as the earlier per-shape parse-and-skip.
  *
- * Gotcha: [Rx]/[Ry] carry a nullable value because `rx`/`ry` additionally
+ * [Width]/[Height] carry null for `auto`. [Rx]/[Ry] carry a nullable value because `rx`/`ry` additionally
  * accept the keyword `auto` (`value == null`), which is meaningful only on
  * `<ellipse>` (SVG2 §10.4: mirror the other axis). Shapes with no `auto`
  * radius ignore that case.
@@ -368,14 +366,14 @@ internal sealed interface GeometryUpdate {
         val value: Float,
     ) : GeometryUpdate
 
-    /** `width: <number>`. */
+    /** `width: <number> | auto` — `null` is the `auto` keyword. */
     public data class Width(
-        val value: Float,
+        val value: Float?,
     ) : GeometryUpdate
 
-    /** `height: <number>`. */
+    /** `height: <number> | auto` — `null` is the `auto` keyword. */
     public data class Height(
-        val value: Float,
+        val value: Float?,
     ) : GeometryUpdate
 
     /** `rx: <number> | auto` — `null` is the `auto` keyword. */
