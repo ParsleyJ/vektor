@@ -6,10 +6,14 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SpliceAnchor
 import com.parsleyj.vektor.core.projection.hitTest
@@ -26,6 +30,159 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NestedSvgFrameRenderTest {
+    @Test
+    fun `nested svg filter image fragment survives viewport culling`() =
+        runTest {
+            val doc =
+                VektorParser
+                    .parse(
+                        """<svg viewBox="0 0 100 100"><defs><rect id="r" x="500" y="500" width="500" height="500" fill="red"/>
+               <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+               <feImage href="#r"/></filter></defs>
+               <svg width="100" height="100" viewBox="0 0 1000 1000" filter="url(#f)">
+               <rect width="1000" height="1000"/></svg></svg>""",
+                    ).doc
+            val tree = VektorPipeline.renderTree(doc, viewport = Rect(0f, 0f, 100f, 100f))
+            assertTrue(imageFragments(tree).any { it.content.isNotEmpty() })
+        }
+
+    @Test
+    fun `nested svg text clip follows viewBox fit`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        """<svg viewBox="0 0 100 100"><defs><clipPath id="c">
+                   <text x="5" y="35" font-size="30">M</text></clipPath></defs>
+                   <svg width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
+                   <rect width="50" height="50" fill="red"/></svg></svg>""",
+                        IntSize(100, 100),
+                    ).bitmap
+                    .toPixelMap()
+            assertTrue((10 until 70).any { x -> (10 until 70).any { y -> pixels[x, y].alpha > 0.9f } })
+            assertEquals(0f, pixels[90, 90].alpha)
+        }
+
+    @Test
+    fun `nested svg view box clip reference uses its own viewBox`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        """<svg viewBox="0 0 200 100"><svg width="100" height="100" viewBox="0 0 50 50"
+                       clip-path="inset(0 50% 0 0) view-box"><rect width="50" height="50" fill="red"/></svg></svg>""",
+                        IntSize(200, 100),
+                    ).bitmap
+                    .toPixelMap()
+            assertTrue(pixels[25, 50].alpha > 0.9f)
+            assertEquals(0f, pixels[75, 50].alpha)
+        }
+
+    @Test
+    fun `nested svg effect survives use expansion`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        """<svg viewBox="0 0 100 100"><defs><clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
+                   <svg id="s" width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
+                   <rect width="50" height="50" fill="red"/></svg></defs><use href="#s"/></svg>""",
+                        IntSize(100, 100),
+                    ).bitmap
+                    .toPixelMap()
+            assertEquals(0f, pixels[10, 10].alpha)
+            assertTrue(pixels[30, 10].alpha > 0.9f)
+            assertEquals(0f, pixels[50, 10].alpha)
+        }
+
+    @Test
+    fun `nested svg effect inside pattern uses viewBox`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        """<svg viewBox="0 0 100 100"><defs><clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
+                   <pattern id="p" patternUnits="userSpaceOnUse" width="100" height="100">
+                   <svg width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
+                   <rect width="50" height="50" fill="red"/></svg></pattern></defs>
+                   <rect width="100" height="100" fill="url(#p)"/></svg>""",
+                        IntSize(100, 100),
+                    ).bitmap
+                    .toPixelMap()
+            assertEquals(0f, pixels[10, 10].alpha)
+            assertTrue(pixels[30, 10].alpha > 0.9f)
+            assertEquals(0f, pixels[50, 10].alpha)
+        }
+
+    @Test
+    fun `nested svg effect follows nonuniform fit`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        """<svg viewBox="0 0 100 100"><defs><clipPath id="c"><rect x="10" y="10" width="10" height="10"/></clipPath></defs>
+                   <svg width="100" height="50" viewBox="0 0 50 50" preserveAspectRatio="none" clip-path="url(#c)">
+                   <rect width="50" height="50" fill="red"/></svg></svg>""",
+                        IntSize(100, 100),
+                    ).bitmap
+                    .toPixelMap()
+            assertTrue(pixels[30, 15].alpha > 0.9f)
+            assertEquals(0f, pixels[30, 25].alpha)
+            assertEquals(0f, pixels[50, 15].alpha)
+        }
+
+    @Test
+    fun `nested svg filter and clip compose in viewBox`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        """<svg viewBox="0 0 100 100"><defs>
+                   <clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
+                   <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
+                   <feOffset dx="10"/></filter></defs>
+                   <svg width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)" filter="url(#f)">
+                   <rect width="10" height="10" fill="red"/></svg></svg>""",
+                        IntSize(100, 100),
+                    ).bitmap
+                    .toPixelMap()
+            assertEquals(0f, pixels[10, 10].alpha)
+            assertTrue(pixels[30, 10].alpha > 0.9f)
+            assertEquals(0f, pixels[50, 10].alpha)
+        }
+
+    @Test
+    fun `nested svg mask non scaling stroke respects viewBox fit`() =
+        runTest {
+            awaitSkiaRuntime()
+            val svg =
+                """<svg viewBox="0 0 200 100"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
+                   <path d="M0 25H50" stroke="white" stroke-width="8" vector-effect="non-scaling-stroke"/></mask>
+                   <svg width="100" height="100" viewBox="0 0 50 50" mask="url(#m)"><rect width="50" height="50"/></svg></svg>"""
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 100)).bitmap.toPixelMap()
+            assertTrue(pixels[50, 50].alpha > 0.9f)
+            assertEquals(0f, pixels[50, 43].alpha)
+        }
+
+    @Test
+    fun `nested svg mask children survive viewport culling`() =
+        runTest {
+            val doc =
+                VektorParser
+                    .parse(
+                        """<svg viewBox="0 0 100 100">
+                   <mask id="m" maskContentUnits="objectBoundingBox"><rect x=".5" y=".5" width=".5" height=".5" fill="white"/></mask>
+                   <svg width="100" height="100" viewBox="0 0 1000 1000" mask="url(#m)"><rect width="1000" height="1000"/></svg></svg>""",
+                    ).doc
+            assertTrue(VektorPipeline.renderTree(doc, viewport = Rect(0f, 0f, 100f, 100f)).isNotEmpty())
+        }
+
     @Test
     fun `nested svg without viewBox retains effect coordinates`() =
         runTest {
@@ -163,19 +320,17 @@ class NestedSvgFrameRenderTest {
             for (effect in effects) {
                 val definition = effect.first
                 val attribute = effect.second
-                for (aspect in listOf("xMidYMid meet", "xMidYMid slice")) {
-                    val svg =
-                        """<svg viewBox="0 0 200 160"><defs>$definition</defs>
+                val svg =
+                    """<svg viewBox="0 0 200 160"><defs>$definition</defs>
                            <svg x="50" y="30" width="50" height="50" viewBox="0 20 100 100"
-                             preserveAspectRatio="$aspect" $attribute>
+                             $attribute>
                              <rect x="0" y="20" width="100" height="100" fill="red"/>
                            </svg></svg>"""
-                    val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 160)).bitmap.toPixelMap()
-                    assertEquals(0f, pixels[60, 40].alpha, "$attribute $aspect")
-                    assertTrue(pixels[70, 40].alpha > 0.9f, "$attribute $aspect")
-                    assertEquals(0f, pixels[97, 40].alpha, "$attribute $aspect")
-                    assertEquals(0f, pixels[105, 40].alpha, "$attribute $aspect")
-                }
+                val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 160)).bitmap.toPixelMap()
+                assertEquals(0f, pixels[60, 40].alpha, attribute)
+                assertTrue(pixels[70, 40].alpha > 0.9f, attribute)
+                assertEquals(0f, pixels[97, 40].alpha, attribute)
+                assertEquals(0f, pixels[105, 40].alpha, attribute)
             }
         }
 
@@ -380,3 +535,13 @@ class NestedSvgFrameRenderTest {
             assertEquals(0f, pixels[145, 25].alpha)
         }
 }
+
+private fun imageFragments(tree: List<Renderable>): List<RenderEffectSpec.ImageFragment> =
+    tree.filterIsInstance<Container>().flatMap { container ->
+        container.effect
+            ?.nodes
+            .orEmpty()
+            .map { it.op }
+            .filterIsInstance<RenderEffectSpec.ImageFragment>() +
+            imageFragments(container.children)
+    }

@@ -75,8 +75,11 @@ internal class ProjectionScope(
      */
     internal val viewport: Size? get() = ctx.viewport
 
-    /** This scope for content that stands in [viewport], such as that of a definition. */
-    internal fun inside(viewport: Size?): ProjectionScope = ProjectionScope(ctx.inside(viewport), parentCtm, visited, lowering, mode)
+    /** This scope for content in [viewport], placed by [placement]. */
+    internal fun inside(
+        viewport: Size?,
+        placement: Affine = Affine.identity(),
+    ): ProjectionScope = ProjectionScope(ctx.inside(viewport), parentCtm * placement, visited, lowering, mode)
 
     /**
      * The single recursion back-edge into the projection walk (target shape):

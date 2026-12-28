@@ -136,7 +136,7 @@ internal fun nestedSvgWithEffects(
                 ),
         )
     val viewport = nestedViewportOf(node)
-    val effected = ContainerProjection.container(effectNode, clippedChildren, scope.inside(viewport)) ?: return null
+    val effected = ContainerProjection.container(effectNode, clippedChildren, scope.inside(viewport, frame.fit)) ?: return null
     return ContainerProjection.container(
         node.copy(style = node.style.copy(filter = null, clipPath = null, mask = null)),
         listOf(effected),

@@ -141,3 +141,4 @@ user coordinate system for its other attributes and its descendants, and CSS Mas
 `userSpaceOnUse` in the user coordinate system of the referencing element. Neither names the
 nested `<svg>` case; this reading matches the filter handling and Chrome. The viewport clip
 itself stays in the parent's space.
+On the nested element, a `view-box` clip reference box is its own `viewBox`.
