@@ -300,9 +300,10 @@ internal class InliningExpandUses : ExpandUses {
             }
 
             is SvgG -> {
+                val sizedTarget = viewportSizedForUse(target, use)
                 val expanded =
-                    expandChildren(target.children, expansion, targetPlace.inside(target))
-                        ?.let { target.copy(children = it) } ?: target
+                    expandChildren(sizedTarget.children, expansion, targetPlace.inside(sizedTarget))
+                        ?.let { sizedTarget.copy(children = it) } ?: sizedTarget
                 // Context paints in the shadow tree defer to the use element's
                 // paints; an unset use paint lowers the sentinel to
                 // plain inheritance through the wrapper.

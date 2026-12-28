@@ -327,8 +327,7 @@ private class MarkerInsertion(
         when (node) {
             is Container -> {
                 val children = rewriteList(node.children, Affine.identity())
-                val appended = topOfSlots.map { slot -> runtimeMarker(slot, Affine.identity()) }
-                node.copy(children = (children + appended).toPersistentList())
+                appendTop(node.copy(children = children.toPersistentList()), topOfSlots)
             }
 
             is PathLike,
@@ -339,6 +338,21 @@ private class MarkerInsertion(
                 node
             }
         }
+
+    private fun appendTop(
+        node: Container,
+        slots: List<SlotSplice>,
+    ): Container {
+        if (slots.isEmpty()) {
+            return node
+        }
+        val child = node.children.singleOrNull()
+        if (child is Container && child.nodeId == node.nodeId && child.isGroup) {
+            return node.copy(children = persistentListOf(appendTop(child, slots)))
+        }
+        val markers = slots.map { slot -> runtimeMarker(slot, Affine.identity()) }
+        return node.copy(children = (node.children + markers).toPersistentList())
+    }
 
     private fun runtimeMarker(
         slot: SlotSplice,

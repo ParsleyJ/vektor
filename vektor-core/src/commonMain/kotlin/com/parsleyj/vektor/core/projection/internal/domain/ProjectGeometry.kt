@@ -37,6 +37,7 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.model.internal.domain.asGroupOrNull
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
@@ -356,10 +357,12 @@ internal class BasicShapesProjectGeometry(
                 // (Affine.times applies the right operand first). The stored
                 // Renderable.ctm stays node-local — this product is never stored.
                 val inside = ctx.inside(viewportInside(node, ctx.viewport))
+                val group = node.asGroupOrNull()
+                val frame = group?.let(::nestedSvgFrame)
                 val projectedChildren =
                     node.children.mapNotNull { child ->
                         val drawn = child.withoutCopyGroup(inside.viewport)
-                        project(drawn, inside, parentCtm * ctmOf(drawn, inside.viewport), visited)
+                        project(drawn, inside, parentCtm * (frame?.fit ?: Affine.identity()) * ctmOf(drawn, inside.viewport), visited)
                     }
                 // Prune empty containers under an active viewport: all children
                 // culled → the subtree has nothing to render. On the no-cull
@@ -371,7 +374,17 @@ internal class BasicShapesProjectGeometry(
                         is ViewportBucket.Cell -> return null
                     }
                 }
-                ContainerProjection.container(node, projectedChildren, scope)
+                if (group != null && frame != null && group.style.filter != null) {
+                    nestedSvgWithFilter(group, frame, projectedChildren, scope)
+                } else {
+                    val content =
+                        if (group != null && frame != null) {
+                            nestedSvgContent(group, frame, projectedChildren)
+                        } else {
+                            projectedChildren
+                        }
+                    ContainerProjection.container(node, content, scope)
+                }
             }
 
             // The seven shape leaves differ ONLY in which ShapeProjection

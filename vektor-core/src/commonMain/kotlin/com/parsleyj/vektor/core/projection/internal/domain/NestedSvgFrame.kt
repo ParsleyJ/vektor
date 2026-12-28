@@ -1,0 +1,134 @@
+package com.parsleyj.vektor.core.projection.internal.domain
+
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.core.geometry.internal.domain.inverseOrNull
+import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
+import com.parsleyj.vektor.core.projection.ClipChild
+import com.parsleyj.vektor.core.projection.ClipDefinition
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.Overflow
+import com.parsleyj.vektor.core.style.Style
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+
+/** The content transform and optional viewport clip of a nested SVG. */
+internal class NestedSvgFrame(
+    internal val fit: Affine,
+    internal val clip: Rect?,
+)
+
+/** The frame to apply to [node]'s children, or null when it establishes no viewport. */
+internal fun nestedSvgFrame(node: SvgG): NestedSvgFrame? {
+    val viewport = node.viewport ?: return null
+    val fit = viewport.viewBox?.let { viewBoxFit(it, viewport.size, viewport.preserveAspectRatio) } ?: Affine.identity()
+    val clips = viewport.sizeAuthored && node.style.overflow != Overflow.VISIBLE && node.style.overflow != Overflow.AUTO
+    val clip =
+        if (clips) {
+            Rect(0f, 0f, viewport.size.width, viewport.size.height)
+        } else {
+            null
+        }
+    return NestedSvgFrame(fit, clip)
+}
+
+/** A nested viewport with the positive dimensions authored on the use. */
+internal fun viewportSizedForUse(
+    target: SvgG,
+    use: SvgUse,
+): SvgG {
+    val viewport = target.viewport ?: return target
+    val width = positiveDimension(use.width) ?: viewport.size.width
+    val height = positiveDimension(use.height) ?: viewport.size.height
+    val sizeAuthored = viewport.sizeAuthored || positiveDimension(use.width) != null || positiveDimension(use.height) != null
+    return target.copy(viewport = viewport.copy(size = Size(width, height), sizeAuthored = sizeAuthored))
+}
+
+private fun positiveDimension(value: Float?): Float? =
+    if (value != null && value > 0f) {
+        value
+    } else {
+        null
+    }
+
+/** Place [children] in [frame], preserving the viewport clip outside the fit. */
+internal fun nestedSvgContent(
+    node: SvgG,
+    frame: NestedSvgFrame,
+    children: List<Renderable>,
+): List<Renderable> {
+    val fitted =
+        Container(
+            nodeId = node.nodeId,
+            ctm = frame.fit,
+            children = children.toPersistentList(),
+            bounds = unionMappedBounds(children),
+        )
+    val clip = frame.clip ?: return listOf(fitted)
+    val clipped =
+        Container(
+            nodeId = node.nodeId,
+            ctm = Affine.identity(),
+            children = persistentListOf(fitted),
+            bounds = frame.fit.apply(fitted.bounds),
+            clip =
+                ClipDefinition(
+                    persistentListOf(
+                        ClipChild(
+                            ShapeGeometry.sharpRectPath(clip.x, clip.y, clip.width, clip.height),
+                            Affine.identity(),
+                            FillRule.NonZero,
+                        ),
+                    ),
+                ),
+        )
+    return listOf(clipped)
+}
+
+/**
+ * Filters measure in content space; clip-path and mask remain in group space.
+ * The viewport clip is applied before the filter so its shadow can extend beyond it.
+ */
+internal fun nestedSvgWithFilter(
+    node: SvgG,
+    frame: NestedSvgFrame,
+    children: List<Renderable>,
+    scope: ProjectionScope,
+): Container? {
+    val inverse = frame.fit.inverseOrNull() ?: return null
+    val clippedChildren =
+        frame.clip?.let { clip ->
+            val clipped =
+                Container(
+                    nodeId = node.nodeId,
+                    ctm = Affine.identity(),
+                    children = children.toPersistentList(),
+                    bounds = unionMappedBounds(children),
+                    clip =
+                        ClipDefinition(
+                            persistentListOf(
+                                ClipChild(
+                                    ShapeGeometry.sharpRectPath(clip.x, clip.y, clip.width, clip.height),
+                                    inverse,
+                                    FillRule.NonZero,
+                                ),
+                            ),
+                        ),
+                )
+            listOf(clipped)
+        } ?: children
+    val filterNode =
+        node.copy(
+            transform = frame.fit,
+            style = Style(filter = node.style.filter, color = node.style.color, fontSize = node.style.fontSize),
+        )
+    val viewport = nestedViewportOf(node)
+    val filtered = ContainerProjection.container(filterNode, clippedChildren, scope.inside(viewport)) ?: return null
+    return ContainerProjection.container(node.copy(style = node.style.copy(filter = null)), listOf(filtered), scope)
+}

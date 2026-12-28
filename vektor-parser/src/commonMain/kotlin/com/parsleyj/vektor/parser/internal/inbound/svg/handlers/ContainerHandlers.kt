@@ -6,7 +6,6 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.NestedSvgViewport
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgG
@@ -14,7 +13,6 @@ import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
-import com.parsleyj.vektor.parser.internal.domain.clippedToViewport
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.SVG_ELEMENT
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ViewportAxis
@@ -23,10 +21,9 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.toUserUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.withSizeOf
 import com.parsleyj.vektor.viewportG
 import kotlinx.collections.immutable.PersistentList
-import kotlinx.collections.immutable.persistentListOf
 
-/** The most groups [buildNestedSvgWrapper] puts between a nested `<svg>` and its children. */
-private const val NESTED_SVG_INNER_LEVELS = 2
+/** Reserve the drawing levels used by the viewport fit and clip. */
+private const val NESTED_SVG_DRAW_LEVELS = 2
 
 // Container handlers (split from ElementHandlers.kt): the grouping and
 // viewport-establishing elements — root/nested `<svg>`, `<g>`, `<a>`,
@@ -38,12 +35,8 @@ private const val NESTED_SVG_INNER_LEVELS = 2
  * its `viewBox` mapped in via `preserveAspectRatio`, contents clipped to
  * the viewport unless `overflow:visible`.
  *
- * Lowered AT PARSE TIME to the same shape `ExpandUses` synthesizes for
- * `<symbol>` viewports (the design decision the issue left open — reuse
- * the symbol synthesis SHAPE rather than add a viewport node type): an
- * outer [SvgG] carrying `transform · translate(x,y)` plus a synthetic
- * `<clipPath>` reference, holding an inner [SvgG] whose transform is the
- * [viewBoxFit]. Projection needs no new cases.
+ * The [SvgG] carries `transform · translate(x,y)`, the frame and the
+ * authored children. Projection applies the fit and clip.
  *
  * `%` on `x`/`width` resolve against the PARENT viewport width, `y`/
  * `height` against its height ([ParseContext.currentViewport], SVG §7.10);
@@ -81,19 +74,13 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
     val childViewport = viewBox?.let { Size(it.width, it.height) } ?: viewport
     childViewport?.let(ctx::pushViewport)
     val wrapper =
-        ctx.descend(NESTED_SVG_INNER_LEVELS) {
+        ctx.descend(NESTED_SVG_DRAW_LEVELS) {
             ctx.parseContainer(SVG_ELEMENT) { children, common ->
                 buildNestedSvgWrapper(
                     children = children,
                     common = common,
                     originX = originX,
                     originY = originY,
-                    fit =
-                        if (viewBox != null && viewport != null) {
-                            viewBoxFit(viewBox, viewport, par)
-                        } else {
-                            Affine.identity()
-                        },
                     viewport = viewport?.let { NestedSvgViewport(it, viewBox, par, sizeAuthored) },
                 )
             }
@@ -107,42 +94,22 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
 }
 
 /**
- * Assemble the parse-time lowering of one nested `<svg>` (see
- * [parseNestedSvg]): `outer G(authored style, transform·translate(x,y))
- * → viewport G(synthetic clip-path ref) → [clipPath def, inner
- * G(viewBoxFit) → children]`. The clip is synthesized as a regular
- * `<clipPath>` node + `clip-path` reference — the symbol-viewport shape
- * from `ExpandUses` — so projection needs no new cases; an authored
- * `clip-path` on the `<svg>` stays on the OUTER wrapper and composes
- * naturally around the viewport clip.
- *
- * The synthetic clip ref deliberately lives on its own match-key-less
- * middle group, NOT on the outer wrapper: the outer carries the
- * element's captured match info, and the author-CSS cascade REBUILDS a
- * match-keyed node's style from its captured attributes — a synthetic
- * `clip-path` on it would be wiped. The middle group is invisible to
- * the cascade.
- *
- * [clippedToViewport] decides on the clip from the element's own attributes;
- * the cascade decides again when a rule changes the style.
+ * Assemble one group carrying the nested `<svg>` frame and its children.
  */
 private fun buildNestedSvgWrapper(
     children: PersistentList<SvgNode>,
     common: StylableAttrs,
     originX: Float,
     originY: Float,
-    fit: Affine,
     viewport: NestedSvgViewport?,
-): SvgG {
-    val inner = Build.g(children, transform = fit)
-    return Build.viewportG(
-        persistentListOf(clippedToViewport(inner, viewport, common.style.overflow)),
+): SvgG =
+    Build.viewportG(
+        children,
         style = common.style,
         transform = common.transform * Affine.translate(originX, originY),
         id = common.id,
         viewport = viewport,
     )
-}
 
 /**
  * The [length], already measured with the font size, in user units; `null` for a percentage, which has no

@@ -1426,6 +1426,7 @@ public final class com/parsleyj/vektor/core/model/SvgG : com/parsleyj/vektor/cor
 
 public final class com/parsleyj/vektor/core/model/SvgG$Companion {
 	public final fun getHref ()Lcom/parsleyj/vektor/core/model/Attribute;
+	public final fun getViewport ()Lcom/parsleyj/vektor/core/model/Attribute;
 }
 
 public abstract interface class com/parsleyj/vektor/core/model/SvgGradient : com/parsleyj/vektor/core/model/SvgNode {

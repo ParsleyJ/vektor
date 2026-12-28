@@ -198,9 +198,8 @@ public data class SvgG internal constructor(
     val href: String? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
     /**
-     * The nested-`<svg>` geometry when this group is the outer group of a
-     * lowered nested `<svg>` with a resolvable size (ADR-0019, ADR-0028),
-     * else `null`.
+     * The frame of a nested `<svg>` with a resolvable size, else `null`.
+     * Its children are the element's authored children.
      */
     val viewport: NestedSvgViewport? = null,
 ) : SvgContainer {
@@ -211,6 +210,13 @@ public data class SvgG internal constructor(
             attribute(
                 get = { it.href },
                 set = { node, value -> node.copy(href = value) },
+            )
+
+        /** The frame of a nested `<svg>`, or `null` for an ordinary group. */
+        public val Viewport: Attribute<SvgG, NestedSvgViewport?> =
+            attribute(
+                get = { it.viewport },
+                set = { node, value -> node.copy(viewport = value) },
             )
     }
 }

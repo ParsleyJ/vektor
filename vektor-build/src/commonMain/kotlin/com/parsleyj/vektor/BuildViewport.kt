@@ -9,8 +9,8 @@ import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * Mint the outer [SvgG] of a lowered nested `<svg>` (ADR-0019) carrying its
- * [viewport] geometry (ADR-0028). For ordinary groups, use [Build.g].
+ * Mint the [SvgG] of a nested `<svg>`, carrying its [viewport] and direct
+ * children. For ordinary groups, use [Build.g].
  */
 public fun Build.viewportG(
     children: ImmutableList<SvgNode>,

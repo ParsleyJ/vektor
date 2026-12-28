@@ -46,7 +46,7 @@ internal fun applyCascadeUpdates(
     for (update in updates) {
         when (update) {
             is NodeCascadeUpdate.StyleChange -> {
-                current = current.set(update.nodeId, Attributes.Style, update.style).withViewportClipUpdated(update.nodeId)
+                current = current.set(update.nodeId, Attributes.Style, update.style)
             }
 
             is NodeCascadeUpdate.TransformChange -> {

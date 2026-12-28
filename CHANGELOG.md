@@ -11,6 +11,7 @@ any artifact publishing happen separately.
 
 ### Changed — breaking
 
+- Nested `<svg>` parses to one group with direct children; `SvgG.Viewport` edits its frame and `childFrame()` is removed.
 - **Gradients are darker in the middle** — they mix the colours of their stops as sRGB values, as browsers do and
   SVG asks for: halfway between black and white is 128, no longer 188. `color-interpolation="linearRGB"` on the
   gradient, or on an element around it, gives the old look. The property is new in the model
@@ -157,6 +158,9 @@ any artifact publishing happen separately.
   `context-fill` or `context-stroke` in marker content likewise carries the keyword and resolves
   where the marker content stands. `stop-color`, `flood-color` and `lighting-color` still resolve
   where their definition stands, which is what Chrome does too.
+- `<use>` width and height override the frame of a referenced nested `<svg>`.
+- Nested `<svg>` filters measure user-space lengths in the `viewBox` coordinate system.
+- Nested `<svg>` elements inside pattern tiles clip to their viewport without internal-id warnings.
 - `x`, `y`, `dx`, `dy` and `rotate` lists on text give one entry to each character. An emoji took two and was
   torn apart. Emoji sequences and letters with accents of their own are placed and drawn whole, also in vertical
   text and on a path.
