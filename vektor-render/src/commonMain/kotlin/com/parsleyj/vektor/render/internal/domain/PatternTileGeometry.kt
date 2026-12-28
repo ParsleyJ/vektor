@@ -23,10 +23,8 @@ private const val PIXEL_NOISE = 0.01f
  * @property localMatrix bitmap pixels to the painted shape's user space.
  * @property isOnWholePixels whether each bitmap pixel covers exactly one device
  *   pixel. Smoothing such a tile would only move its colour edges by Float noise.
- *   The answer rests on the average scale of the ancestors. Their rotation, offset
- *   and uneven scale are not known here.
- * @property isReduced whether the tile needs more than [EFFECT_LAYER_MAX_PIXELS], so that
- *   its bitmap has fewer pixels than the canvas shows.
+ *   The device transform includes ancestor scale and orientation, but not placement.
+ * @property isReduced whether a side or area limit leaves the bitmap with fewer pixels than the canvas shows.
  */
 internal data class PatternTileGeometry(
     val bitmapWidth: Int,
@@ -48,16 +46,20 @@ internal data class PatternTileGeometry(
 internal fun patternTileGeometry(
     tileRect: Rect,
     transform: Affine,
-    renderScale: Float,
+    deviceTransform: Affine,
 ): PatternTileGeometry {
     val width = tileRect.width * hypot(transform.a, transform.b)
     val height = tileRect.height * hypot(transform.c, transform.d)
+    val deviceTile = deviceTransform * transform
+    val deviceWidth = tileRect.width * hypot(deviceTile.a, deviceTile.b)
+    val deviceHeight = tileRect.height * hypot(deviceTile.c, deviceTile.d)
     // One more pixel for Float noise would blur a tile that needs no smoothing.
-    var bitmapWidth = ceil(width * renderScale - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
-    var bitmapHeight = ceil(height * renderScale - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
-    val isReduced = bitmapWidth * bitmapHeight > EFFECT_LAYER_MAX_PIXELS
-    if (isReduced) {
-        val evenWidth = sqrt(EFFECT_LAYER_MAX_PIXELS.toDouble() * width / height).toInt()
+    var bitmapWidth = ceil(deviceWidth - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
+    var bitmapHeight = ceil(deviceHeight - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
+    val exceedsArea = bitmapWidth * bitmapHeight > EFFECT_LAYER_MAX_PIXELS
+    val isReduced = deviceWidth > MAX_TILE_PX || deviceHeight > MAX_TILE_PX || exceedsArea
+    if (exceedsArea) {
+        val evenWidth = sqrt(EFFECT_LAYER_MAX_PIXELS.toDouble() * deviceWidth / deviceHeight).toInt()
         bitmapWidth = evenWidth.coerceIn(MIN_REDUCED_TILE_PX, MAX_TILE_PX)
         bitmapHeight = EFFECT_LAYER_MAX_PIXELS / bitmapWidth
     }
@@ -72,7 +74,7 @@ internal fun patternTileGeometry(
         contentScaleY = bitmapHeight / height,
         localMatrix = localMatrix,
         isOnWholePixels =
-            (Affine.scale(renderScale, renderScale) * localMatrix).isWholePixelMap(bitmapWidth, bitmapHeight),
+            (deviceTransform * localMatrix).isWholePixelMap(bitmapWidth, bitmapHeight),
         isReduced = isReduced,
     )
 }

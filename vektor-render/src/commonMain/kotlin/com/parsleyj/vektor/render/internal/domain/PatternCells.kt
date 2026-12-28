@@ -31,8 +31,11 @@ private const val TEXT_COST = 5L
 /** Part of a tile that a shape may reach into the next cell by Float noise: 0.01 pixels of 1,000. */
 private const val CELL_NOISE = 1e-5f
 
+/** Small repeated cells are visibly distorted by the one-pixel overlap. */
+private const val MIN_OVERLAPPED_CELL_PX = 64
+
 /**
- * The repeats of a tile over the area limit that a shape has, to be drawn one by one at full
+ * The repeats of a tile over a bitmap limit that a shape has, to be drawn one by one at full
  * sharpness, because the canvas leaves out what isn't visible.
  *
  * @property bounds what the shape paints, in its user space.
@@ -52,16 +55,16 @@ internal data class PatternCells(
 )
 
 /**
- * The cells of [pattern] under [bounds], which is what the shape paints in its user space, at
- * [renderScale] device pixels per user unit. `null` when a bitmap is the better way: for a tile
- * within the area limit, and for a content that takes long to draw once for every cell.
+ * The cells of [pattern] under [bounds], which is what the shape paints in its user space.
+ * [deviceTransform] maps that space to device pixels. `null` when a bitmap is better: for a tile
+ * within the bitmap limits, and for content that takes long to draw once for every cell.
  */
 internal fun largePatternCells(
     pattern: ResolvedPaint.Pattern,
-    renderScale: Float,
     bounds: Rect,
+    deviceTransform: Affine,
 ): PatternCells? {
-    val tile = patternTileGeometry(pattern.tileRect, pattern.transform, renderScale)
+    val tile = patternTileGeometry(pattern.tileRect, pattern.transform, deviceTransform)
     if (!tile.isReduced) {
         return null
     }
@@ -76,6 +79,11 @@ internal fun largePatternCells(
     val top = floor(shown.y + CELL_NOISE)
     val right = max(left, ceil(shown.right - CELL_NOISE) - 1f)
     val bottom = max(top, ceil(shown.bottom - CELL_NOISE) - 1f)
+    if ((right > left && tile.bitmapWidth < MIN_OVERLAPPED_CELL_PX) ||
+        (bottom > top && tile.bitmapHeight < MIN_OVERLAPPED_CELL_PX)
+    ) {
+        return null
+    }
     val count = (right - left + 1f) * (bottom - top + 1f)
     val isQuick = count <= 1f || (count <= MAX_PATTERN_CELLS && count * pattern.tile.drawingCost() <= MAX_CELL_NODES)
     return if (isQuick) {

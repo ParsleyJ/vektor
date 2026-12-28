@@ -9,6 +9,30 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class FeImageLargeRegionTest {
+    @Test
+    fun patternInFragmentKeepsStripesUnderUnevenScale() {
+        val svg =
+            """
+            <svg viewBox="0 0 96 96">
+              <defs>
+                <pattern id="p" width="2" height=".5" patternUnits="userSpaceOnUse">
+                  <rect width="2" height=".5" fill="red"/>
+                  <rect y=".25" width="2" height=".25" fill="blue"/>
+                </pattern>
+                <rect id="fragment" width="96" height="24" fill="url(#p)"/>
+                <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="96" height="24">
+                  <feImage href="#fragment"/>
+                </filter>
+              </defs>
+              <g transform="scale(1,4)"><rect width="96" height="24" filter="url(#f)"/></g>
+            </svg>
+            """
+        val pixels = RenderTestSupport.rasterizeToPixels(runBlocking { VektorParser.parse(svg) }.doc, IntSize(96, 96))
+        for (row in 0 until 96) {
+            assertEquals(listOf(Color.Red, Color.Blue)[row % 2], pixels[48, row], "row $row")
+        }
+    }
+
     /** @covers SVG11.15.18.01 */
     @Test
     fun `an element drawn by feImage keeps its place in a region above the bitmap limit`() {

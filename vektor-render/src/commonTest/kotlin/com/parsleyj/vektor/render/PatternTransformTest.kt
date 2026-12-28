@@ -1,6 +1,13 @@
 package com.parsleyj.vektor.render
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.geometry.Affine
@@ -18,6 +25,220 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PatternTransformTest {
+    @Test
+    fun longThinRepeatingTileKeepsItsStripeOnWholePixels() =
+        runTest {
+            awaitSkiaRuntime()
+            val tile =
+                """
+                <pattern id="p" width="10000" height="4" patternUnits="userSpaceOnUse">
+                  <rect width="10000" height="4" fill="red"/>
+                  <rect y="1" width="10000" height="1" fill="blue"/>
+                </pattern>
+                """
+            val pixels = render(tile, """<rect width="96" height="16" fill="url(#p)"/>""")
+            for (row in 0 until 16) {
+                assertEquals(listOf(RED, BLUE, RED, RED)[row % 4], pixels[row * 96 + 48], "row $row")
+            }
+        }
+
+    @Test
+    fun rotatedOuterTilePreservesNestedStripesUnderUnevenScale() =
+        runTest {
+            awaitSkiaRuntime()
+            val patterns =
+                """
+                <pattern id="inner" width=".05" height=".05" patternUnits="userSpaceOnUse">
+                  <rect width=".05" height=".05" fill="red"/>
+                  <rect x=".025" width=".025" height=".05" fill="blue"/>
+                </pattern>
+                <pattern id="p" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="2" height="2" fill="url(#inner)"/>
+                </pattern>
+                """
+            val pixels =
+                render(patterns, """<g transform="scale(1,100)"><rect x="-100" width="200" height="1" fill="url(#p)"/></g>""")
+            val vivid =
+                (0 until 96).count { row ->
+                    val pixel = pixels[row * 96 + 48]
+                    val red = pixel shr 16 and 255
+                    val blue = pixel and 255
+                    kotlin.math.abs(red - blue) > 160
+                }
+            assertTrue(vivid >= 20, "only $vivid high-contrast pixels")
+        }
+
+    @Test
+    fun rotatingCanvasSmoothsPatternStripeEdges() =
+        runTest {
+            awaitSkiaRuntime()
+            val tile =
+                """
+                <pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse">
+                  <rect width="4" height="4" fill="red"/>
+                  <rect y="2" width="4" height="2" fill="blue"/>
+                </pattern>
+                """
+            val pixels =
+                render(tile, """<g transform="rotate(30)"><rect x="-100" y="-100" width="300" height="300" fill="url(#p)"/></g>""")
+            assertTrue(pixels.count { it != RED && it != BLUE && it ushr 24 == 255 } > 100)
+        }
+
+    @Test
+    fun cappedStretchedTileDrawsStripesAtDeviceResolution() =
+        runTest {
+            awaitSkiaRuntime()
+            val tile =
+                """
+                <pattern id="p" width="500" height="100" patternUnits="userSpaceOnUse">
+                  <rect width="500" height="100" fill="red"/>
+                  <rect x=".025" width=".025" height="100" fill="blue"/>
+                </pattern>
+                """
+            val pixels = render(tile, """<g transform="scale(40,8)"><rect width="2.4" height="12" fill="url(#p)"/></g>""")
+            assertEquals(RED, pixels[48 * 96], "first column")
+            assertEquals(BLUE, pixels[48 * 96 + 1], "second column")
+        }
+
+    @Test
+    fun nestedPatternInSubpixelTileKeepsStripeDetail() =
+        runTest {
+            awaitSkiaRuntime()
+            val patterns =
+                """
+                <pattern id="inner" width="4" height="2" patternUnits="userSpaceOnUse">
+                  <rect width="4" height="2" fill="red"/>
+                  <rect y="1" width="4" height="1" fill="blue"/>
+                </pattern>
+                <pattern id="p" width=".05" height="40" patternUnits="userSpaceOnUse">
+                  <rect width=".05" height="40" fill="url(#inner)"/>
+                </pattern>
+                """
+            val pixels = render(patterns)
+            for (row in 0 until 96) {
+                assertEquals(listOf(RED, BLUE)[row % 2], pixels[row * 96 + 48], "row $row")
+            }
+        }
+
+    @Test
+    fun stretchedThreeQuarterUnitStripesKeepDevicePixelEdges() =
+        runTest {
+            awaitSkiaRuntime()
+            val tile =
+                """
+                <pattern id="p" width="2" height="1.5" patternUnits="userSpaceOnUse">
+                  <rect width="2" height="1.5" fill="red"/>
+                  <rect y=".75" width="2" height=".75" fill="blue"/>
+                </pattern>
+                """
+            val pixels = render(tile, """<g transform="scale(1,4)"><rect width="96" height="24" fill="url(#p)"/></g>""")
+            for (row in 0 until 96) {
+                assertEquals(listOf(RED, BLUE)[row % 6 / 3], pixels[row * 96 + 48], "row $row")
+            }
+        }
+
+    @Test
+    fun unevenScalesAndQuarterTurnKeepStripesSharp() =
+        runTest {
+            awaitSkiaRuntime()
+            val vertical =
+                """
+                <pattern id="p" width=".5" height="2" patternUnits="userSpaceOnUse">
+                  <rect width=".5" height="2" fill="red"/>
+                  <rect x=".25" width=".25" height="2" fill="blue"/>
+                </pattern>
+                """
+            val stretchedX = render(vertical, """<g transform="scale(4,1)"><rect width="24" height="96" fill="url(#p)"/></g>""")
+            for (column in 0 until 96) {
+                assertEquals(listOf(RED, BLUE)[column % 2], stretchedX[48 * 96 + column], "column $column")
+            }
+            val rotated =
+                """
+                <pattern id="p" width="2" height=".5" patternUnits="userSpaceOnUse">
+                  <rect width="2" height=".5" fill="red"/>
+                  <rect y=".25" width="2" height=".25" fill="blue"/>
+                </pattern>
+                """
+            val turned =
+                render(rotated, """<g transform="matrix(0 1 -1 0 96 0) scale(1,4)"><rect width="96" height="24" fill="url(#p)"/></g>""")
+            for (column in 0 until 96) {
+                assertEquals(listOf(BLUE, RED)[column % 2], turned[48 * 96 + column], "turned column $column")
+            }
+            val thirds =
+                """
+                <pattern id="p" width="2" height="4" patternUnits="userSpaceOnUse">
+                  <rect width="2" height="4" fill="red"/>
+                  <rect x="1" width="1" height="4" fill="blue"/>
+                </pattern>
+                """
+            val mixed = render(thirds, """<g transform="scale(3,.5)"><rect width="32" height="192" fill="url(#p)"/></g>""")
+            for (column in 0 until 96) {
+                assertEquals(listOf(RED, BLUE)[column % 6 / 3], mixed[48 * 96 + column], "mixed column $column")
+            }
+        }
+
+    @Test
+    fun unevenAncestorScaleKeepsStripeEdgesSharp() =
+        runTest {
+            awaitSkiaRuntime()
+            val tile =
+                """
+                <pattern id="p" width="2" height=".5" patternUnits="userSpaceOnUse">
+                  <rect width="2" height=".5" fill="red"/>
+                  <rect y=".25" width="2" height=".25" fill="blue"/>
+                </pattern>
+                """
+            val pixels = render(tile, """<g transform="scale(1,4)"><rect width="96" height="24" fill="url(#p)"/></g>""")
+            for (row in 0 until 96) {
+                assertEquals(listOf(RED, BLUE)[row % 2], pixels[row * 96 + 48], "row $row")
+            }
+        }
+
+    @Test
+    fun callerUnevenScaleDoesNotBlurTheShortAxis() =
+        runTest {
+            awaitSkiaRuntime()
+            val svg =
+                """
+                <svg viewBox="0 0 96 24">
+                  <pattern id="p" width="2" height="2" patternUnits="userSpaceOnUse">
+                    <rect width="2" height="2" fill="red"/>
+                    <rect x="1" width="1" height="2" fill="blue"/>
+                  </pattern>
+                  <rect width="96" height="24" fill="url(#p)"/>
+                </svg>
+                """
+            val tree = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(svg).doc).canvasTree(Affine.identity())
+            val bitmap = ImageBitmap(96, 96)
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(96f, 96f)) {
+                scale(1f, 4f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+                    VektorRasterizer.draw(this, tree, textMeasurer = null)
+                }
+            }
+            val pixels = IntArray(96 * 96)
+            bitmap.readPixels(pixels)
+            for (column in 0 until 96) {
+                assertEquals(listOf(RED, BLUE)[column % 2], pixels[48 * 96 + column], "column $column")
+            }
+        }
+
+    @Test
+    fun stretchedArbitraryRotationKeepsSubpixelStripesVisible() =
+        runTest {
+            awaitSkiaRuntime()
+            val host = """<g transform="rotate(30) scale(1,4)"><rect x="-200" y="-200" width="400" height="400" fill="url(#p)"/></g>"""
+            val tile =
+                """
+                <pattern id="p" width="2" height=".5" patternUnits="userSpaceOnUse">
+                  <rect width="2" height=".5" fill="red"/>
+                  <rect y=".25" width="2" height=".25" fill="blue"/>
+                </pattern>
+                """
+            val pixels = render(tile, host)
+            val vivid = pixels.count { pixel -> abs((pixel shr 16 and 255) - (pixel and 255)) > 128 }
+            assertTrue(vivid > 2000, "only $vivid high-contrast pixels")
+        }
+
     /** @covers SVG11.13.3.02, SVG11.13.3.03 */
     @Test
     fun transformsMoveTheWholeTileInBothUnitSystems() =
