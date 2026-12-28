@@ -1,5 +1,9 @@
 package com.parsleyj.vektor.render
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
@@ -16,6 +20,7 @@ import com.parsleyj.vektor.render.headless.RenderTestSupport
 import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
 import com.parsleyj.vektor.render.internal.outbound.placeGlyphsOnPath
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
+import com.parsleyj.vektor.render.internal.outbound.toComposeTextStyle
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.PI
 import kotlin.math.abs
@@ -23,6 +28,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -46,6 +52,28 @@ class TextPathPlacementTest {
         )
 
     @Test
+    fun `spaced glyph reuses its unspaced layout`() {
+        val resolver =
+            platformTextMeasurer()
+                .let(::assertNotNull)
+                .measure("resolver")
+                .layoutInput.fontFamilyResolver
+        val textMeasurer = TextMeasurer(resolver, Density(1f), LayoutDirection.Ltr, cacheSize = 1)
+        val lines = LineMeasurer(textMeasurer)
+        val plain = style(20f)
+        val composeStyle = plain.toComposeTextStyle()
+        lines.measure(AnnotatedString("prime"), composeStyle, plain.direction)
+        val before = lines.measure(AnnotatedString("F"), composeStyle, plain.direction)
+        val glyph =
+            placeGlyphsOnPath(
+                listOf(run("F", plain.copy(letterSpacing = 3f))),
+                placement(Length(0f, LengthUnit.USER)),
+                lines,
+            ).single().single()
+        assertSame(before.layout.multiParagraph, glyph.line.layout.multiParagraph)
+    }
+
+    @Test
     fun `spacing follows glyph rather than moving its midpoint`() {
         val spaced = style(20f).copy(letterSpacing = 200f)
         val normal = placeGlyphsOnPath(listOf(run("F", style(20f))), placement(Length(0f, LengthUnit.USER)), measurer()).single().single()
@@ -55,7 +83,7 @@ class TextPathPlacementTest {
         val spacedPair = style(20f).copy(letterSpacing = 30f)
         val pair = placeGlyphsOnPath(listOf(run("FF", spacedPair)), placement(Length(0f, LengthUnit.USER)), measurer()).single()
         assertTrue(pair.size == 2)
-        assertClose(pair[0].line.advance, pair[1].point.x - pair[0].point.x, epsilon = 0.1f)
+        assertClose(pair[0].line.advance + 30f, pair[1].point.x - pair[0].point.x, epsilon = 0.1f)
         val before = placeGlyphsOnPath(listOf(run("F", spaced)), placement(Length(-100f, LengthUnit.USER)), measurer()).single()
         assertTrue(before.isEmpty(), "a glyph whose own midpoint is before the path is dropped")
     }

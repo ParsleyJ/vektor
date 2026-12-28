@@ -35,8 +35,8 @@ private const val PERCENT_SCALE: Float = 100f
  * Produced by [placeGlyphsOnPath] for a run carrying a
  * [ResolvedTextRun.textPath], distinct from the straight-baseline position of
  * a [PlacedRun]: a path-laid run breaks into per-glyph placements because each
- * glyph rides a different point and tangent along the curve. The draw step
- * rotates the glyph by [angleRad] about [point] and puts its baseline there.
+ * glyph rides a different point and tangent along the curve. The draw step aligns
+ * its baseline with the tangent, then applies any extra rotation about its start.
  *
  * Carrying [line] here avoids a redundant re-measure in the draw step:
  * [placeGlyphsOnPath] already measured every glyph to determine its advance
@@ -48,8 +48,9 @@ private const val PERCENT_SCALE: Float = 100f
  * @property angleRad the path tangent angle at the glyph, radians, for the
  *   per-glyph rotation that keeps the baseline tangent to the curve.
  * @property glyph the single glyph (grapheme) to draw at [point].
- * @property line the measured text of [glyph], including its trailing spacing.
+ * @property line the measured text of [glyph], without trailing spacing.
  * @property glyphAdvance advance of the glyph without the spacing after it.
+ * @property advance advance including trailing spacing, for the pen and decorations.
  */
 internal data class PathPlacedGlyph(
     val point: Point,
@@ -57,6 +58,7 @@ internal data class PathPlacedGlyph(
     val glyph: String,
     val line: MeasuredLine,
     val glyphAdvance: Float,
+    val advance: Float,
 )
 
 /**
@@ -123,22 +125,13 @@ internal fun placeGlyphsOnPath(
     val origin = placement.startOffset.alongPath(total, fontSize = runs.first().style.fontSize)
     val pen = PathPen(origin, startX)
     for (run in runs) {
-        val style = run.style.toComposeTextStyle(fontResolver)
+        val plain = run.style.copy(letterSpacing = 0f, wordSpacing = 0f)
+        val style = plain.toComposeTextStyle(fontResolver)
         val lines =
             graphemes(run.content).map { grapheme ->
-                measurer.measure(run.style.toComposeAnnotatedString(grapheme), style, run.style.direction)
+                measurer.measure(plain.toComposeAnnotatedString(grapheme), style, plain.direction)
             }
-        val advances =
-            if (run.style.letterSpacing == 0f && run.style.wordSpacing == 0f) {
-                null
-            } else {
-                val plain = run.style.copy(letterSpacing = 0f, wordSpacing = 0f)
-                val plainStyle = plain.toComposeTextStyle(fontResolver)
-                graphemes(run.content).map { grapheme ->
-                    measurer.measure(plain.toComposeAnnotatedString(grapheme), plainStyle, plain.direction).advance
-                }
-            }
-        pen.place(run, lines, advances)
+        pen.place(run, lines)
     }
     return pen.finish().map { it.glyphsOn(path, total) }
 }
@@ -160,11 +153,20 @@ private fun Length.alongPath(
 private data class PathRun(
     val run: ResolvedTextRun,
     val lines: List<MeasuredLine>,
-    val advances: List<Float>?,
     val start: Float,
     val away: Float,
 ) {
-    private val starts: List<Float> = lines.runningFold(start) { along, line -> along + line.advance }
+    private val advances: List<Float> =
+        lines.map { line ->
+            val wordSpacing =
+                if (' ' in line.layout.layoutInput.text.text) {
+                    run.style.wordSpacing
+                } else {
+                    0f
+                }
+            (line.advance + run.style.letterSpacing + wordSpacing).coerceAtLeast(0f)
+        }
+    private val starts: List<Float> = advances.runningFold(start) { along, advance -> along + advance }
     val end: Float = starts.last()
 
     fun glyphsOn(
@@ -172,7 +174,7 @@ private data class PathRun(
         total: Float,
     ): List<PathPlacedGlyph> =
         lines.mapIndexedNotNull { i, line ->
-            val glyphAdvance = advances?.get(i) ?: line.advance
+            val glyphAdvance = line.advance
             val middle = starts[i] + glyphAdvance / 2f
             if (middle in 0f..total) {
                 val frame = path.frameAtLength(middle / total)
@@ -182,6 +184,7 @@ private data class PathRun(
                     glyph = line.layout.layoutInput.text.text,
                     line = line,
                     glyphAdvance = glyphAdvance,
+                    advance = advances[i],
                 )
             } else {
                 null
@@ -205,7 +208,6 @@ private class PathPen(
     fun place(
         run: ResolvedTextRun,
         lines: List<MeasuredLine>,
-        advances: List<Float>?,
     ) {
         if (chunks.isEmpty() || run.x != null) {
             chunks += mutableListOf<PathRun>()
@@ -213,7 +215,7 @@ private class PathPen(
         run.x?.let { along = origin + it }
         along += run.dx
         away += run.dy
-        val placed = PathRun(run, lines, advances, along, away)
+        val placed = PathRun(run, lines, along, away)
         chunks.last() += placed
         along = placed.end
     }

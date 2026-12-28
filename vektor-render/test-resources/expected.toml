@@ -2962,7 +2962,7 @@
 # glyph along the referenced <path> arc using arc-length parameterisation; startOffset
 # (length/percent/unit), text-anchor, x/dx/dy on enclosing <text>/<tspan>, letter-spacing and
 # word-spacing, underline decoration, transforms on the referenced path — all supported.
-# baseline-shift and rotate are not applied on a path, and straight text after a <textPath>
+# baseline-shift is not applied on a path, and straight text after a <textPath>
 # goes on at its own pen instead of at the end of the path.
 # Tier-2 text_heavy form; jvm/desktop = margin-policy floor (≥99 → live−1; [95,99) → live−2;
 # [90,95) → live−3); android/ios/web at conventional text-heavy leeway (88/85/80).

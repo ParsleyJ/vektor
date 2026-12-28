@@ -136,14 +136,15 @@ The cursor walk:
 3. For each run: an `x` sets `cursor = startOffset + x` and opens an anchor chunk,
    `dx` adds to `cursor`, and `dy` adds to `away`, the distance from the path,
    which lasts to the end of the `<textPath>`. A `y` is ignored.
-4. For each grapheme, measure its advance `adv`, word spacing included, and
-   advance `cursor += adv`.
+4. For each grapheme, measure its advance `adv` without spacing. Add letter
+   spacing and, for a space, word spacing to `adv`, clamp to zero, and advance
+   the cursor by that amount.
 5. Shift each anchor chunk by the `text-anchor` of its first run, with `width`
    from the start of its first glyph to the end of its last:
    - `text-anchor: start` → `0`
    - `text-anchor: middle` → `−width/2`
    - `text-anchor: end` → `−width`
-6. Compute `cursorMid`, the mid-advance arc-length of each glyph. If
+6. Compute `cursorMid`, the midpoint of each glyph's own advance without spacing. If
    `cursorMid < 0` or `cursorMid > total`: **DROP** the glyph (not clamped).
 7. Otherwise: sample `frameAtLength(cursorMid / total)` for point and tangent,
    move the point by `away` to the right of the tangent, record the
@@ -201,6 +202,6 @@ outside the AndroidSVG scope and need not be modeled.
 - **Vertical writing mode on a path** is deferred
   to TXT-11/12. `baseline-shift` and `textLength` are not applied on a path
   either.
-- Per-glyph `rotate` on a path turns each glyph about its start point, as SVG 1.1 §10.4 says. Placement uses the midpoint of the glyph's own advance, excluding spacing after it. Core bounds remain font-independent estimates of the whole path, with margins for spacing, `dy` and rotation; unusually wide glyphs and extreme font overhangs can exceed these estimates. Vertical writing on a path stays deferred.
+- **Amendment (2026-12-28):** Per-glyph `rotate` on a path turns each glyph about its start point, as SVG 1.1 §10.4 says. Placement uses the midpoint of the glyph's own advance, excluding spacing after it. Core bounds remain font-independent estimates of the whole path, with margins for `dy` and rotation; unusually wide glyphs and extreme font overhangs can exceed these estimates.
 - **Straight text after a `<textPath>`** goes on at the pen of the straight
   line, as if the text on the path had stood there, not at the end of the path.

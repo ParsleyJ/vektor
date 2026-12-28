@@ -89,6 +89,7 @@ internal class PlacedLine(
     private val stretch: Float = 1f,
     private val turn: Float = 0f,
     private val pivot: Offset = start,
+    private val decorationWidth: Float = line.advance,
 ) {
     /** The bounds of the line box in its place. */
     internal val box: Rect get() = boxWith(reach = 0f)
@@ -170,7 +171,7 @@ internal class PlacedLine(
         drawRect(
             color = ink.color,
             topLeft = Offset(start.x, middle - thickness / 2f),
-            size = Size(line.advance, thickness),
+            size = Size(decorationWidth, thickness),
             style = ink.style,
         )
     }
@@ -198,8 +199,9 @@ private fun horizontalLines(layout: TextLayout): List<PlacedLine> =
     }
 
 /**
- * A glyph of a `<textPath>` run: its baseline is tangent to the curve and the middle of its advance
- * sits on the path arc, or beside it by its `dy`. Glyphs outside the path are absent from the layout.
+ * A glyph of a `<textPath>` run is positioned at its unrotated midpoint on the path, or beside it
+ * by its `dy`. [rotate] adds a turn about the glyph's start to the tangent angle. Glyphs whose
+ * midpoint is outside the path are absent from the layout.
  */
 private fun lineOnPath(
     style: ResolvedTextStyle,
@@ -215,6 +217,7 @@ private fun lineOnPath(
             line = glyph.line,
             start = start,
             turn = glyph.angleRad * DEGREES_PER_RADIAN + rotate,
+            decorationWidth = glyph.advance,
         )
     }
     return PlacedLine(
@@ -223,6 +226,7 @@ private fun lineOnPath(
         start = middle - Offset(glyph.glyphAdvance / 2f, 0f),
         turn = glyph.angleRad * DEGREES_PER_RADIAN,
         pivot = middle,
+        decorationWidth = glyph.advance,
     )
 }
 

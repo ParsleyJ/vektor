@@ -134,6 +134,16 @@ class TextFlatteningTest {
     // ---- estimatedTextBounds -------------------------------------------------------
 
     @Test
+    fun `word spacing does not enlarge path geometry`() {
+        val path = PathData(persistentListOf(PathCommand.MoveTo(100f, 100f), PathCommand.LineTo(300f, 100f)))
+        val placement = TextPathPlacement(path, Affine.identity(), Length(0f, LengthUnit.USER))
+        val run = ResolvedTextRun(content = "Ab cd", style = textStyle(fontSize = 20f), textPath = placement)
+        val plain = estimatedTextBounds(Point(0f, 0f), listOf(run))
+        val spaced = estimatedTextBounds(Point(0f, 0f), listOf(run.copy(style = run.style.copy(wordSpacing = 60f))))
+        assertEquals(plain.geometry, spaced.geometry)
+    }
+
+    @Test
     fun `estimatedTextBounds gives a layer box to both sides of the anchor and a box of the letters`() {
         // Two runs: the largest font is 20, the length is "ab"(2)*10 + "c"(1)*20 + |dx|(4) = 44.
         val anchor = Point(100f, 50f)
@@ -146,18 +156,6 @@ class TextFlatteningTest {
         // The length and two of the largest font to each side, and as much above and below the baseline.
         assertRectCloseTo(Rect(100f - 44f - 40f, 50f - 40f, 2f * (44f + 40f), 2f * 40f), bounds.layer)
         assertRectCloseTo(Rect(100f, 50f - 20f, 44f, 20f + 6f), bounds.geometry.let(::assertNotNull))
-    }
-
-    @Test
-    fun `path bounds include spacing reach for rotated and unrotated glyphs`() {
-        val path = PathData(persistentListOf(PathCommand.MoveTo(200f, 100f), PathCommand.LineTo(210f, 100f)))
-        val placement = TextPathPlacement(path, Affine.identity(), Length(0f, LengthUnit.USER))
-        for (rotation in listOf(null, 90f)) {
-            val style = textStyle(fontSize = 20f).copy(letterSpacing = 200f, wordSpacing = 80f)
-            val run = ResolvedTextRun(content = "F", style = style, textPath = placement, rotate = rotation)
-            val bounds = estimatedTextBounds(Point(0f, 0f), listOf(run))
-            assertTrue(bounds.geometry.let(::assertNotNull).x <= -80f, "${bounds.geometry}")
-        }
     }
 
     @Test
