@@ -114,6 +114,7 @@ class ClipResolutionUnitTest {
             when (r) {
                 ClipResolution.None -> fail("expected Clipped, got None")
                 ClipResolution.Hidden -> fail("expected Clipped, got Hidden")
+                is ClipResolution.Masked -> fail("expected Clipped, got Masked")
                 is ClipResolution.Clipped -> r.definition
             }
         val child = def.children.single()
@@ -130,12 +131,23 @@ class ClipResolutionUnitTest {
             docWithClip(id = "c") {
                 circle(cx = 5f, cy = 5f, r = 5f, style = Style(clipRule = FillRule.EvenOdd))
             }
-        val scope = projectionTestScope(doc, lower = clipSilhouetteLowering { _, _ -> stubPathLike(square(2f)) })
+        val scope =
+            projectionTestScope(
+                doc,
+                lower =
+                    clipSilhouetteLowering {
+                        _,
+                        _,
+                        ->
+                        stubPathLike(square(2f)).copy(fillRule = FillRule.EvenOdd)
+                    },
+            )
         val r = ClipProjection.project(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
         val def =
             when (r) {
                 ClipResolution.None -> fail("expected Clipped, got None")
                 ClipResolution.Hidden -> fail("expected Clipped, got Hidden")
+                is ClipResolution.Masked -> fail("expected Clipped, got Masked")
                 is ClipResolution.Clipped -> r.definition
             }
         assertEquals(FillRule.EvenOdd, def.children.single().fillRule)

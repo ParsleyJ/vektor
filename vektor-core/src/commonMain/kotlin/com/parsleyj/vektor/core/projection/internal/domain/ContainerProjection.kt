@@ -69,26 +69,28 @@ internal object ContainerProjection {
         val resolved = node.style.resolved()
         val layers = resolveLayers(node, children, resolved.fontSize, scope) ?: return null
         val svgViewBox = viewportRectOf(node)
-        return Container(
-            nodeId = node.nodeId,
-            ctm = ctmOf(node, scope.viewport),
-            children = children.toPersistentList(),
-            bounds = layers.bounds,
-            opacity = resolved.opacity,
-            clip = layers.clip,
-            effect = layers.effect,
-            blendMode = resolved.mixBlendMode,
-            isolated = resolved.isolation == Isolation.ISOLATE,
-            viewportFill =
-                if (svgViewBox == null) {
-                    null
-                } else {
-                    resolved.viewportFill?.let { fill -> resolveViewportFill(fill, resolved.viewportFillOpacity, svgViewBox, scope) }
-                },
-            viewportRect = svgViewBox,
-            mask = layers.mask,
-            href = node.href,
-        )
+        val group =
+            Container(
+                nodeId = node.nodeId,
+                ctm = ctmOf(node, scope.viewport),
+                children = children.toPersistentList(),
+                bounds = layers.bounds,
+                opacity = resolved.opacity,
+                clip = layers.clip,
+                effect = layers.effect,
+                blendMode = resolved.mixBlendMode,
+                isolated = resolved.isolation == Isolation.ISOLATE,
+                viewportFill =
+                    if (svgViewBox == null) {
+                        null
+                    } else {
+                        resolved.viewportFill?.let { fill -> resolveViewportFill(fill, resolved.viewportFillOpacity, svgViewBox, scope) }
+                    },
+                viewportRect = svgViewBox,
+                mask = layers.mask,
+                href = node.href,
+            )
+        return EffectWrapping.withGlyphClip(group, layers.clipMask)
     }
 }
 
@@ -130,6 +132,7 @@ private class ContainerLayers(
     val clip: ClipDefinition?,
     val effect: FilterGraphSpec?,
     val mask: MaskSpec?,
+    val clipMask: MaskSpec? = null,
 )
 
 /**
@@ -166,20 +169,10 @@ private fun resolveLayers(
             subjectBounds = referenceBounds,
             currentColor = PaintProjection.projectColorForCurrentColor(node.style.resolved()),
         )
-    val clipDefinition =
-        when (
-            val clip =
-                ClipProjection.project(
-                    scope,
-                    node.style.clipPath,
-                    referenceBounds,
-                    fontSize = fontSize,
-                )
-        ) {
-            ClipProjection.ClipResolution.Hidden -> return null
-            ClipProjection.ClipResolution.None -> null
-            is ClipProjection.ClipResolution.Clipped -> clip.definition
-        }
+    val clip = ClipProjection.project(scope, node.style.clipPath, referenceBounds, fontSize = fontSize)
+    if (clip == ClipProjection.ClipResolution.Hidden) {
+        return null
+    }
     val maskSpec =
         when (
             val mask =
@@ -201,9 +194,10 @@ private fun resolveLayers(
             } else {
                 childBounds
             },
-        clip = clipDefinition,
+        clip = clip.definition,
         effect = effect,
         mask = maskSpec,
+        clipMask = clip.mask,
     )
 }
 

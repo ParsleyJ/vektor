@@ -18,7 +18,9 @@ import kotlinx.collections.immutable.ImmutableList
  * [content] is the mask's children already projected to [Renderable]s
  * (the renderer draws them into an offscreen layer to obtain coverage).
  * [region] is the mask clipping rectangle in the MASKED element's local
- * coordinate space (content outside it contributes no coverage).
+ * coordinate space (content outside it contributes no coverage). A glyph clip
+ * has an unbounded region: its x and y are negative infinity, and its width and
+ * height are positive infinity; render it within the current canvas clip.
  * [maskType] selects luminance (the default) vs alpha as the channel that
  * becomes coverage.
  *

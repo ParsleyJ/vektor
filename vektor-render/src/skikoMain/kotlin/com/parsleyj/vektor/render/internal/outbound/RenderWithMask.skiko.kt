@@ -34,19 +34,14 @@ import org.jetbrains.skia.Rect as SkiaRect
  */
 internal actual fun renderWithMask(
     scope: DrawScope,
-    region: Rect,
+    region: Rect?,
     maskType: MaskType,
     drawMaskContent: DrawScope.() -> Unit,
     drawMaskedContent: DrawScope.() -> Unit,
 ) {
     val skCanvas = scope.drawContext.canvas.skiaCanvas
     val skiaRegion =
-        SkiaRect.makeLTRB(
-            l = region.x,
-            t = region.y,
-            r = region.x + region.width,
-            b = region.y + region.height,
-        )
+        region?.let { SkiaRect.makeLTRB(l = it.x, t = it.y, r = it.right, b = it.bottom) }
 
     // Outer layer: captures the masked content bounded to [region].
     val hostPaint = SkiaPaint()

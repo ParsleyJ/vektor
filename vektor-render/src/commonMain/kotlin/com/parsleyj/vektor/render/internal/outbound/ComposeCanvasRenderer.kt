@@ -65,6 +65,12 @@ private const val FAR: Float = 1e9f
 /** Bounds of a layer that only the current clip limits. */
 private val UNBOUNDED: Rect = Rect(-FAR, -FAR, 2 * FAR, 2 * FAR)
 
+/** An unbounded alpha clip uses the canvas clip rather than an estimate of its glyphs. */
+private val MaskSpec.isGlyphClip: Boolean
+    get() =
+        region.x == Float.NEGATIVE_INFINITY && region.y == Float.NEGATIVE_INFINITY &&
+            region.width == Float.POSITIVE_INFINITY && region.height == Float.POSITIVE_INFINITY
+
 /**
  * The default [TreeRenderer]: walks a projected [Renderable] tree and
  * emits fill-then-stroke Compose draw calls on a [DrawScope].
@@ -262,14 +268,18 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         val childScale = ambientScale * container.ctm.scaleFactor()
         scope.applyCtm(container.ctm) {
             withClip(container.clip, session.paths) {
+                val isGlyphClip = container.mask?.isGlyphClip == true
                 withMask(
-                    mask = container.mask,
-                    blendMode = container.blendMode,
+                    container = container,
                     session = session,
                     ambientScale = childScale,
                     drawMasked = {
                         withGroupLayer(
-                            container.opacity,
+                            if (isGlyphClip) {
+                                1f
+                            } else {
+                                container.opacity
+                            },
                             layerBounds(container),
                             container.effect,
                             if (container.mask == null) {
@@ -313,13 +323,13 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         }
 
     /**
-     * Route [drawMasked] through [renderWithMask] when [mask] is non-null,
-     * using [mask.content] as the mask draw and [mask.region] as the clip rect.
+     * Route [drawMasked] through [renderWithMask] when [Container.mask] is non-null,
+     * using its content as the mask draw and its region as the clip rect.
      * The mask content is drawn by walking [MaskSpec.content] through the same
      * [drawNode] dispatch used for container children. The masked result is
-     * composited with [blendMode].
+     * composited with the container's blend mode.
      *
-     * `null` [mask] short-circuits to a plain [drawMasked] call (the fast path
+     * A `null` mask short-circuits to a plain [drawMasked] call (the fast path
      * for the overwhelming majority of elements).
      *
      * Not inline: [drawMasked] would be copied to both calls, and the frame of
@@ -327,24 +337,36 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * more than double.
      */
     private fun DrawScope.withMask(
-        mask: MaskSpec?,
-        blendMode: BlendMode,
+        container: Container,
         session: CanvasDrawSession,
         ambientScale: Float,
         drawMasked: DrawScope.() -> Unit,
     ) {
+        val mask = container.mask
         if (mask == null) {
             drawMasked()
             return
         }
-        val maskContent = mask.content
-        withCompositingLayer(opacity = 1f, mask.region, blendMode, isolated = false) {
+        val isGlyphClip = mask.isGlyphClip
+        val region =
+            if (isGlyphClip) {
+                null
+            } else {
+                mask.region
+            }
+        val opacity =
+            if (isGlyphClip) {
+                container.opacity
+            } else {
+                1f
+            }
+        withCompositingLayer(opacity, region ?: UNBOUNDED, container.blendMode, isolated = false) {
             renderWithMask(
                 scope = this,
-                region = mask.region,
+                region = region,
                 maskType = mask.maskType,
                 drawMaskContent = {
-                    for (maskChild in maskContent) {
+                    for (maskChild in mask.content) {
                         drawNode(this, maskChild, session, ambientScale)
                     }
                 },

@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.hitTest
 
 // Per-variant hit predicates for hit testing (ADR-0032). Each takes the point already
 // mapped into the node's local space; the traversal in HitTest.kt does the mapping.
@@ -79,4 +80,6 @@ internal fun slotHits(
 internal fun containerAccepts(
     node: Container,
     local: Point,
-): Boolean = clipAccepts(node.clip, local)
+): Boolean =
+    clipAccepts(node.clip, local) &&
+        (node.mask?.region != GLYPH_CLIP_REGION || node.mask.content.hitTest(local) != null)

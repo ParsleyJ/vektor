@@ -305,7 +305,7 @@ internal class BasicShapesProjectGeometry(
         if (node is SvgStylable && node.style.resolved().display == Display.None) {
             return null
         }
-        val scope = ProjectionScope(ctx, parentCtm, visited, lowering)
+        val scope = ProjectionScope(ctx, parentCtm, visited, lowering, mode)
         return when (node) {
             // Definitional nodes: their content is reached only through
             // reference resolution (clip-path, filter, href) and never
@@ -418,11 +418,11 @@ internal class BasicShapesProjectGeometry(
             // <image> and <text> take the same post-effects wrap but carry no
             // path geometry, so no marker expansion applies to them.
             is SvgImage -> {
-                EffectWrapping.wrap(node.style, ImageProjection.image(node, scope), scope, mode)
+                projectLeaf(node.style, ImageProjection.image(node, scope), scope, mode)
             }
 
             is SvgText -> {
-                EffectWrapping.wrap(node.style, projectText(node, scope), scope, mode)
+                projectLeaf(node.style, projectText(node, scope), scope, mode)
             }
 
             // A11y nodes never render — parse-only, reachable via walk().
@@ -467,16 +467,34 @@ internal class BasicShapesProjectGeometry(
  */
 private fun projectShapeLeaf(
     style: Style,
-    geometry: PathLike?,
+    geometry: ProjectedLeaf<PathLike>?,
     scope: ProjectionScope,
     mode: ProjectionMode,
-): Renderable? =
-    EffectWrapping.wrap(
-        style = style,
-        raw = EffectWrapping.withMarkers(geometry, style, scope, mode),
-        scope = scope,
-        mode = mode,
-    )
+): Renderable? {
+    if (geometry == null) {
+        return null
+    }
+    val rendered =
+        EffectWrapping.wrap(
+            style = style,
+            raw = EffectWrapping.withMarkers(geometry.node, style, scope, mode),
+            scope = scope,
+            mode = mode,
+        )
+    return EffectWrapping.withGlyphClip(rendered, geometry.clipMask, style)
+}
+
+private fun projectLeaf(
+    style: Style,
+    geometry: ProjectedLeaf<out Renderable>?,
+    scope: ProjectionScope,
+    mode: ProjectionMode,
+): Renderable? {
+    if (geometry == null) {
+        return null
+    }
+    return EffectWrapping.withGlyphClip(EffectWrapping.wrap(style, geometry.node, scope, mode), geometry.clipMask, style)
+}
 
 /**
  * Geometry lowering for `<text>` into a [TextLike] (folded from the
@@ -507,9 +525,9 @@ private fun projectShapeLeaf(
 private fun projectText(
     node: SvgText,
     scope: ProjectionScope,
-): TextLike? {
+): ProjectedLeaf<TextLike>? {
     val paints =
-        TextPaints(scope.doc, scope.onIssue, scope.visited, scope.parentCtm) {
+        TextPaints(scope.doc, scope.onIssue, scope.visited, scope.parentCtm, scope.mode) {
             val unpainted = TextFlattening.flatten(node, scope.doc, NoopIssueSink, viewport = scope.viewport)
             boundsOf(node, unpainted).reference
         }
@@ -520,33 +538,36 @@ private fun projectText(
     }
     val resolved = node.style.resolved()
     val bounds = boundsOf(node, flattened)
-    val clipDefinition =
-        when (
-            val clip =
-                ClipProjection.project(
-                    scope,
-                    node.style.clipPath,
-                    bounds.reference,
-                    strokeWidth = effectiveStrokeWidth(node.style),
-                    fontSize = resolved.fontSize,
-                )
-        ) {
-            ClipProjection.ClipResolution.Hidden -> return null
-            ClipProjection.ClipResolution.None -> null
-            is ClipProjection.ClipResolution.Clipped -> clip.definition
-        }
-    return TextLike(
-        nodeId = node.nodeId,
-        ctm = pivotedCtm(node.style, node.transform, scope.viewport),
-        anchor = Point(node.x, node.y),
-        runs = runs.toPersistentList(),
-        textAnchor = resolved.textAnchor,
-        writingMode = resolved.writingMode,
-        localBounds = ShapeGeometry.outset(bounds.layer, runs.maxOf(::outlineReach)),
-        opacity = resolved.opacity,
-        clip = clipDefinition,
-        lengthGroups = flattened.lengthGroups.toPersistentList(),
-    )
+    val clip =
+        ClipProjection.project(
+            scope,
+            node.style.clipPath,
+            bounds.reference,
+            strokeWidth = effectiveStrokeWidth(node.style),
+            fontSize = resolved.fontSize,
+        )
+    if (clip == ClipProjection.ClipResolution.Hidden) {
+        return null
+    }
+    val text =
+        TextLike(
+            nodeId = node.nodeId,
+            ctm = pivotedCtm(node.style, node.transform, scope.viewport),
+            anchor = Point(node.x, node.y),
+            runs = runs.toPersistentList(),
+            textAnchor = resolved.textAnchor,
+            writingMode = resolved.writingMode,
+            localBounds = ShapeGeometry.outset(bounds.layer, runs.maxOf(::outlineReach)),
+            opacity =
+                if (scope.mode == ProjectionMode.ClipSilhouette) {
+                    1f
+                } else {
+                    resolved.opacity
+                },
+            clip = clip.definition,
+            lengthGroups = flattened.lengthGroups.toPersistentList(),
+        )
+    return ProjectedLeaf(text, clip.mask)
 }
 
 private fun boundsOf(

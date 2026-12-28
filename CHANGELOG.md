@@ -149,6 +149,8 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Text inside a `clipPath`, including a direct `use` of text, now clips its target.
+
 - `x`, `y`, `dx`, `dy` and `rotate` lists on text give one entry to each character. An emoji took two and was
   torn apart. Emoji sequences and letters with accents of their own are placed and drawn whole, also in vertical
   text and on a path.
@@ -544,7 +546,7 @@ any artifact publishing happen separately.
 - Bounding-box units of a mask on a filtered element measure the element without the
   spread of its filter.
 - `overflow` from a `<style>` rule decides whether a nested `<svg>` clips its content.
-- Text, images and groups in a `<clipPath>` are still skipped, now with one warning for each
+- Images and groups in a `<clipPath>` are skipped, with one warning for each
   of them that names the element and the clip.
 - A `clip-path`, `mask` or marker that is not in the document gives a warning, as a missing paint or
   filter did already.

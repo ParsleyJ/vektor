@@ -30,6 +30,8 @@ import com.parsleyj.vektor.core.style.Style
 
 /** A definition's content lies under the element that refers to it and the definition. */
 internal const val LEVELS_TO_DEFINED_CONTENT: Int = 2
+private const val GLYPH_CLIP_WRAPPERS: Long = 3
+private const val INTERSECTING_CLIP_WRAPPERS: Long = 2
 
 /**
  * Where the count of a reference is: the [level] in the tree, the ids of the
@@ -235,6 +237,8 @@ internal class ReferenceCount(
         count(clipPath.children, place, isSilhouette = true)
         clipPath.style.references(vertices = 0).forEach { reference ->
             if (reference.kind == ReferenceKind.CLIP_PATH) {
+                // A chained glyph clip can wrap the intersected content.
+                tally.add(moreElements = INTERSECTING_CLIP_WRAPPERS, moreParts = 0)
                 follow(reference, clipPath.style, place)
             }
         }
@@ -341,6 +345,10 @@ internal class ReferenceCount(
                 }
 
                 is SvgText -> {
+                    if (isSilhouette) {
+                        // The subject, glyph clip and authored mask can each need a wrapper.
+                        tally.add(moreElements = GLYPH_CLIP_WRAPPERS, moreParts = 0)
+                    }
                     countText(node, place)
                     countDrawn(node, NO_ELEMENT, emptyList(), place, isSilhouette)
                     forEachPaintReference(node, place::resolve) { reference, style -> follow(reference, style, place) }
@@ -386,6 +394,9 @@ internal class ReferenceCount(
         val style = place.resolve(node.style)
         for (reference in style.references(verticesOf(node))) {
             if (!isSilhouette || reference.kind.isPartOfSilhouette) {
+                if (isSilhouette && reference.kind == ReferenceKind.CLIP_PATH) {
+                    tally.add(moreElements = INTERSECTING_CLIP_WRAPPERS, moreParts = 0)
+                }
                 follow(reference, style, place)
             }
         }

@@ -10,12 +10,17 @@ import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
+import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
@@ -23,6 +28,11 @@ import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.abs
+
+internal class ProjectedLeaf<T : Renderable>(
+    internal val node: T,
+    internal val clipMask: MaskSpec?,
+)
 
 /**
  * Geometry lowering for the six path-shaped basic shapes — `circle`, `rect`,
@@ -53,7 +63,7 @@ internal object ShapeProjection {
     internal fun circle(
         node: SvgCircle,
         scope: ProjectionScope,
-    ): PathLike? {
+    ): ProjectedLeaf<PathLike>? {
         if (node.r <= 0f) {
             return null
         }
@@ -76,7 +86,7 @@ internal object ShapeProjection {
     internal fun rect(
         node: SvgRect,
         scope: ProjectionScope,
-    ): PathLike? {
+    ): ProjectedLeaf<PathLike>? {
         if (node.width <= 0f || node.height <= 0f) {
             return null
         }
@@ -125,7 +135,7 @@ internal object ShapeProjection {
     internal fun ellipse(
         node: SvgEllipse,
         scope: ProjectionScope,
-    ): PathLike? {
+    ): ProjectedLeaf<PathLike>? {
         val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry) ?: return null
         val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx) ?: return null
         if (rx <= 0f || ry <= 0f) {
@@ -148,7 +158,7 @@ internal object ShapeProjection {
     internal fun line(
         node: SvgLine,
         scope: ProjectionScope,
-    ): PathLike? =
+    ): ProjectedLeaf<PathLike>? =
         pathLike(
             node = node,
             style = node.style,
@@ -178,7 +188,7 @@ internal object ShapeProjection {
     internal fun path(
         node: SvgPath,
         scope: ProjectionScope,
-    ): PathLike? {
+    ): ProjectedLeaf<PathLike>? {
         val bounds = pathTightBounds(node.d) ?: return null
         return pathLike(
             node = node,
@@ -199,7 +209,7 @@ internal object ShapeProjection {
         style: Style,
         closed: Boolean,
         scope: ProjectionScope,
-    ): PathLike? {
+    ): ProjectedLeaf<PathLike>? {
         if (points.size < 2) {
             return null
         }
@@ -256,66 +266,64 @@ internal object ShapeProjection {
         path: PathData,
         bounds: Rect,
         scope: ProjectionScope,
-    ): PathLike? {
+    ): ProjectedLeaf<PathLike>? {
         // Clip resolves against the GEOMETRY bounds (pre-stroke-outset):
         // the object bounding box per spec excludes stroke width.
         // Pass the element's effective stroke width so StrokeBox can outset
         // the reference box by half-stroke.
         val resolved = style.resolved()
-        val clipDefinition =
-            when (
-                val clip =
-                    ClipProjection.project(
-                        scope,
-                        style.clipPath,
-                        bounds,
-                        strokeWidth = effectiveStrokeWidth(style),
-                        fontSize = resolved.fontSize,
-                    )
-            ) {
-                ClipProjection.ClipResolution.Hidden -> return null
-                ClipProjection.ClipResolution.None -> null
-                is ClipProjection.ClipResolution.Clipped -> clip.definition
-            }
-        val elementOpacity = resolved.opacity
-        val fill = PaintProjection.projectFill(style, scope.doc, bounds, scope.onIssue, scope.visited)
-        val stroke = PaintProjection.projectStroke(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.parentCtm)
+        val clip =
+            ClipProjection.project(
+                scope,
+                style.clipPath,
+                bounds,
+                strokeWidth = effectiveStrokeWidth(style),
+                fontSize = resolved.fontSize,
+            )
+        if (clip == ClipProjection.ClipResolution.Hidden) {
+            return null
+        }
+        val elementOpacity = shapeOpacity(resolved.opacity, scope.mode)
+        val fill = shapeFill(style, bounds, scope)
+        val stroke = shapeStroke(style, bounds, scope)
         val fillPaints = hasFillPaint(fill)
         val composite = elementOpacity < 1f && (style.filter != null || style.hasMarkers || (fillPaints && stroke != null))
-        return PathLike(
-            nodeId = node.nodeId,
-            ctm = pivotedCtm(style, node.transform, scope.viewport),
-            path = path,
-            fill =
-                if (composite) {
-                    fill
-                } else {
-                    PaintProjection.scaleAlpha(fill, elementOpacity)
-                },
-            fillRule = resolved.fillRule,
-            stroke =
-                if (composite) {
-                    stroke
-                } else {
-                    stroke?.let { PaintProjection.scaleAlpha(it, elementOpacity) }
-                },
-            bounds =
-                if (stroke != null) {
-                    ShapeGeometry.strokeBounds(path, bounds, stroke.width, stroke.lineJoin, stroke.miterLimit)
-                } else {
-                    bounds
-                },
-            opacity =
-                if (composite) {
-                    elementOpacity
-                } else {
-                    1f
-                },
-            clip = clipDefinition,
-            visible = resolved.visibility == Visibility.Visible,
-            paintOrder = resolved.paintOrder,
-            blendMode = resolved.mixBlendMode,
-        )
+        val shape =
+            PathLike(
+                nodeId = node.nodeId,
+                ctm = pivotedCtm(style, node.transform, scope.viewport),
+                path = path,
+                fill =
+                    if (composite) {
+                        fill
+                    } else {
+                        PaintProjection.scaleAlpha(fill, elementOpacity)
+                    },
+                fillRule = shapeFillRule(resolved, scope.mode),
+                stroke =
+                    if (composite) {
+                        stroke
+                    } else {
+                        stroke?.let { PaintProjection.scaleAlpha(it, elementOpacity) }
+                    },
+                bounds =
+                    if (stroke != null) {
+                        ShapeGeometry.strokeBounds(path, bounds, stroke.width, stroke.lineJoin, stroke.miterLimit)
+                    } else {
+                        bounds
+                    },
+                opacity =
+                    if (composite) {
+                        elementOpacity
+                    } else {
+                        1f
+                    },
+                clip = clip.definition,
+                visible = resolved.visibility == Visibility.Visible,
+                paintOrder = resolved.paintOrder,
+                blendMode = resolved.mixBlendMode,
+            )
+        return ProjectedLeaf(shape, clip.mask)
     }
 
     private fun hasFillPaint(fill: ResolvedPaint): Boolean =
@@ -329,6 +337,48 @@ internal object ShapeProjection {
             -> true
         }
 }
+
+private fun shapeOpacity(
+    opacity: Float,
+    mode: ProjectionMode,
+): Float =
+    if (mode == ProjectionMode.ClipSilhouette) {
+        1f
+    } else {
+        opacity
+    }
+
+private fun shapeFillRule(
+    style: ResolvedStyle,
+    mode: ProjectionMode,
+): FillRule =
+    if (mode == ProjectionMode.ClipSilhouette) {
+        style.clipRule
+    } else {
+        style.fillRule
+    }
+
+private fun shapeFill(
+    style: Style,
+    bounds: Rect,
+    scope: ProjectionScope,
+): ResolvedPaint =
+    if (scope.mode == ProjectionMode.ClipSilhouette) {
+        SILHOUETTE_FILL
+    } else {
+        PaintProjection.projectFill(style, scope.doc, bounds, scope.onIssue, scope.visited)
+    }
+
+private fun shapeStroke(
+    style: Style,
+    bounds: Rect,
+    scope: ProjectionScope,
+): ResolvedStroke? =
+    if (scope.mode == ProjectionMode.ClipSilhouette) {
+        null
+    } else {
+        PaintProjection.projectStroke(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.parentCtm)
+    }
 
 /**
  * The effective stroke width of [style] — the width that actually paints.
