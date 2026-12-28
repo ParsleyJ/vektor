@@ -1,10 +1,16 @@
 package com.parsleyj.vektor.render
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.core.geometry.Affine
 import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -16,8 +22,11 @@ class GradientColorSpaceRenderTest {
     @Test
     fun `a gradient mixes the encoded colours unless the document asks for light`() =
         runTest {
+            awaitSkiaRuntime()
+            val hasTextMeasurer = testTextMeasurer() != null
             val wrong =
-                PLACES.mapNotNull { place ->
+                // Text cannot be drawn without a platform measurer.
+                PLACES.filter { it.name != "text" || hasTextMeasurer }.mapNotNull { place ->
                     val gray = grayInTheMiddle(place.svg)
                     if (abs(gray - place.gray) <= TOLERANCE) {
                         null
@@ -46,7 +55,12 @@ class GradientColorSpaceRenderTest {
     private suspend fun pixels(content: String): PixelMap {
         awaitSkiaRuntime()
         val xml = """<svg viewBox="0 0 $SIDE $SIDE"><rect width="$SIDE" height="$SIDE" fill="black"/>$content</svg>"""
-        return VektorRasterizer.rasterize(VektorParser.parse(xml).doc, IntSize(SIDE, SIDE)).bitmap.toPixelMap()
+        val tree = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(xml).doc).canvasTree(Affine.identity())
+        val bitmap = ImageBitmap(SIDE, SIDE)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(SIDE.toFloat(), SIDE.toFloat())) {
+            VektorRasterizer.draw(this, tree, textMeasurer = testTextMeasurer())
+        }
+        return bitmap.toPixelMap()
     }
 }
 

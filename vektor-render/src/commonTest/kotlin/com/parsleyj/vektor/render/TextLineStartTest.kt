@@ -11,7 +11,6 @@ import com.parsleyj.vektor.render.internal.outbound.TextLayout
 import com.parsleyj.vektor.render.internal.outbound.VerticalPlacedGlyph
 import com.parsleyj.vektor.render.internal.outbound.layoutText
 import com.parsleyj.vektor.render.internal.outbound.layoutVerticalText
-import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -84,7 +83,7 @@ private fun TextLayout.startOf(letter: Char): Float =
 
 private suspend fun measurer(): LineMeasurer {
     awaitSkiaRuntime()
-    return LineMeasurer(platformTextMeasurer().let(::assertNotNull))
+    return LineMeasurer(testTextMeasurer().let(::assertNotNull))
 }
 
 private suspend fun layout(body: String): TextLayout = layoutText(text(body), measurer())

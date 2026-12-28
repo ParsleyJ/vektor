@@ -16,7 +16,6 @@ import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
 import com.parsleyj.vektor.render.internal.outbound.layoutText
 import com.parsleyj.vektor.render.internal.outbound.layoutVerticalText
 import com.parsleyj.vektor.render.internal.outbound.placeRunsOnPaths
-import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -99,7 +98,7 @@ class UnicodeTextPositioningTest {
     fun pathLayoutShapesWholeGraphemesWithAndWithoutLists() =
         runTest {
             awaitSkiaRuntime()
-            val measurer = LineMeasurer(platformTextMeasurer().let(::assertNotNull))
+            val measurer = LineMeasurer(testTextMeasurer().let(::assertNotNull))
             val positions = (1..9).map { it * 40f }
             val observed =
                 GRAPHEMES.map { fixture ->
@@ -121,7 +120,7 @@ class UnicodeTextPositioningTest {
     fun verticalLayoutShapesWholeGraphemesWithAndWithoutLists() =
         runTest {
             awaitSkiaRuntime()
-            val measurer = LineMeasurer(platformTextMeasurer().let(::assertNotNull))
+            val measurer = LineMeasurer(testTextMeasurer().let(::assertNotNull))
             val positions = (1..9).map { it * 40f }
             val observed =
                 GRAPHEMES.map { fixture ->
@@ -144,7 +143,7 @@ class UnicodeTextPositioningTest {
     fun textLengthAdjustsTheGapBetweenGraphemesAndKeepsTheWrittenLists() =
         runTest {
             awaitSkiaRuntime()
-            val measurer = LineMeasurer(platformTextMeasurer().let(::assertNotNull))
+            val measurer = LineMeasurer(testTextMeasurer().let(::assertNotNull))
             val node =
                 text(
                     """<text textLength="250" letter-spacing="3" text-decoration="underline">""" +

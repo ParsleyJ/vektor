@@ -487,7 +487,12 @@ private fun androidRenderEffectFor(
         android.graphics.PorterDuff.Mode.SRC_IN.let { mode ->
             android.graphics.PorterDuffColorFilter(argb, mode)
         }
-    val tintedBlur = android.graphics.RenderEffect.createColorFilterEffect(colorFilter, blurEffect)
+    val tintedBlur =
+        if (plan.blurRadiusX <= 0f && plan.blurRadiusY <= 0f) {
+            android.graphics.RenderEffect.createColorFilterEffect(colorFilter)
+        } else {
+            android.graphics.RenderEffect.createColorFilterEffect(colorFilter, blurEffect)
+        }
     val offsetShadow =
         android.graphics.RenderEffect.createOffsetEffect(geom.deviceX(shadow.dx), geom.deviceY(shadow.dy), tintedBlur)
 
