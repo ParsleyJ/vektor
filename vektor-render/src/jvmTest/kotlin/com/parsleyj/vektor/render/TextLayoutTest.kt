@@ -42,6 +42,45 @@ import kotlin.test.assertTrue
 class TextLayoutTest {
     private val black = Color.Resolved(0f, 0f, 0f, 1f)
 
+    @Test
+    fun `mixed direction negative spacing stays on one baseline`() {
+        for (content in listOf("abc שלום def", "שלום abc שלום")) {
+            val natural =
+                layoutText(textNode(100f, 40f, run(content)), measurer())
+                    .chunks
+                    .single()
+                    .runs
+                    .single()
+                    .advance
+            for (spacing in listOf(-1f, -2f, -30f)) {
+                for (anchor in TextAnchor.entries) {
+                    val layout =
+                        layoutText(
+                            textNode(100f, 40f, run(content, style = style(anchor = anchor, letterSpacing = spacing))),
+                            measurer(),
+                        )
+                    val chunk = layout.chunks.single()
+                    val line = chunk.runs.single().line
+                    val label = "$content spacing=$spacing anchor=$anchor"
+                    assertEquals(1, line.layout.lineCount, label)
+                    for (index in content.indices) {
+                        assertEquals(0, line.layout.getLineForOffset(index), label)
+                    }
+                    if (spacing != -30f) {
+                        assertClose(natural + content.length * spacing, line.advance, epsilon = 0.1f, message = label)
+                    }
+                    val expectedShift =
+                        when (anchor) {
+                            TextAnchor.START -> 0f
+                            TextAnchor.MIDDLE -> -line.advance / 2f
+                            TextAnchor.END -> -line.advance
+                        }
+                    assertClose(expectedShift, chunk.anchorShift, message = label)
+                }
+            }
+        }
+    }
+
     /** @covers SVG11.10.4.01 */
     @Test
     fun `single START run lays out one chunk anchored at the pen origin`() {
@@ -245,6 +284,7 @@ class TextLayoutTest {
         anchor: TextAnchor = TextAnchor.START,
         fill: ResolvedPaint = ResolvedPaint.Solid(black),
         fontSize: Float = 24f,
+        letterSpacing: Float = 0f,
     ): ResolvedTextStyle =
         ResolvedTextStyle(
             fontFamily = null,
@@ -253,6 +293,7 @@ class TextLayoutTest {
             fontStyle = FontStyle.NORMAL,
             textAnchor = anchor,
             fill = fill,
+            letterSpacing = letterSpacing,
         )
 
     private fun run(
