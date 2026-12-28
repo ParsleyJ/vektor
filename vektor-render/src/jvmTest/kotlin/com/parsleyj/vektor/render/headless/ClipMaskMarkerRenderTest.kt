@@ -17,6 +17,146 @@ import kotlin.test.assertTrue
  * Every picture is a 200 by 100 user unit canvas on 400 by 200 pixels.
  */
 class ClipMaskMarkerRenderTest {
+    /** @covers SVG11.14.3.09, SVG11.14.3.14 */
+    @Test
+    fun `text and shapes in one clip contribute their union`() {
+        val first = """<text x="12" y="62" font-size="54">AB</text>"""
+        val second = """<text x="110" y="82" font-size="42">CD</text>"""
+        val shape = """<rect x="36" y="30" width="72" height="48"/>"""
+        for (content in listOf(first, first + second, first + shape, first + shape + second)) {
+            assertSamePicture(textClip(content), content)
+        }
+    }
+
+    /** @covers SVG11.14.3.10 */
+    @Test
+    fun `a direct use of text clips at the copy position`() {
+        val source = """<defs><text id="letters" x="12" y="62" font-size="54">AB</text></defs>"""
+        val use = """<use href="#letters" x="20" transform="translate(7 5)"/>"""
+        assertSamePicture(source + textClip(use), source + use)
+    }
+
+    @Test
+    fun `text clip uses normal layout for spans position lists anchor and textPath`() {
+        val path = """<defs><path id="baseline" d="M75 78 Q125 30 190 70"/></defs>"""
+        val positioned =
+            """<text x="38 62" dx="2 -1" rotate="5 -14 10" y="33" font-size="24" text-anchor="middle">""" +
+                """AB<tspan dx="4" font-size="18">CD</tspan></text>"""
+        val onPath = """<text font-size="25"><textPath href="#baseline" startOffset="12%">ABCD</textPath></text>"""
+        assertSamePicture(path + textClip(positioned + onPath), path + positioned + onPath)
+    }
+
+    @Test
+    fun `clip text ignores paint and effects and respects display and visibility`() {
+        val defs =
+            """<linearGradient id="clear"><stop stop-opacity="0"/></linearGradient>""" +
+                """<mask id="empty"/><filter id="offset"><feOffset dx="100"/></filter>"""
+        val visible = """<text x="12" y="62" font-size="54">AB</text>"""
+        val hidden =
+            """<text x="100" y="64" font-size="48" display="none">CD</text>""" +
+                """<text x="100" y="64" font-size="48" visibility="hidden">EF</text>"""
+        for (fill in listOf("none", "transparent", "url(#clear)", "red")) {
+            val styled =
+                visible.replace(
+                    "<text",
+                    """<text fill="$fill" opacity="0" fill-opacity="0" stroke="red" stroke-width="20"""" +
+                        """ mask="url(#empty)" filter="url(#offset)" """,
+                )
+            assertSamePicture(defs + textClip(styled + hidden), visible)
+        }
+    }
+
+    @Test
+    fun `mixed clips use clip-rule for shapes`() {
+        val outline = """<path d="M10 10h70v70H10z M25 25h40v40H25z" """
+        val letters = """<text x="100" y="62" font-size="54">AB</text>"""
+        assertSamePicture(
+            textClip("""${outline}clip-rule="evenodd" fill-rule="nonzero"/>$letters"""),
+            """${outline}fill-rule="evenodd"/>$letters""",
+        )
+    }
+
+    @Test
+    fun `clip text follows bounding box and the transforms of clip child and subject`() {
+        val clip =
+            """<clipPath id="textClip" clipPathUnits="objectBoundingBox" transform="translate(4 2)">""" +
+                """<text x="12" y="62" font-size="54" transform="scale(.008 .012)">AB</text></clipPath>"""
+        val subject =
+            """<rect x="20" y="10" width="100" height="70" transform="translate(10 5)" clip-path="url(#textClip)"/>"""
+        val visible =
+            """<text x="12" y="62" font-size="54" transform="translate(34 17) scale(.8 .84)">AB</text>"""
+        assertSamePicture(clip + subject, visible)
+    }
+
+    @Test
+    fun `text on either level of an intersecting clip limits the output`() {
+        val letters = """<text x="12" y="62" font-size="54">AB</text>"""
+        val half = """<rect width="56" height="100"/>"""
+        val reference = """<clipPath id="half">$half</clipPath><g clip-path="url(#half)">$letters</g>"""
+        for (pair in listOf(letters to half, half to letters)) {
+            val content = pair.first
+            val intersection = pair.second
+            val defs = """<clipPath id="intersection">$intersection</clipPath>"""
+            val childClipped = content.replaceFirst(" ", """ clip-path="url(#intersection)" """)
+            assertSamePicture(defs + textClip(childClipped), reference)
+            assertSamePicture(
+                defs + textClip(content).replace("""id="textClip"""", """id="textClip" clip-path="url(#intersection)""""),
+                reference,
+            )
+        }
+    }
+
+    @Test
+    fun `text clip happens after filter and before mask opacity and blend`() {
+        val letters = """<text x="20" y="62" font-size="54">AB</text>"""
+        val shift = """<filter id="shift" filterUnits="userSpaceOnUse" width="200" height="100"><feOffset dx="30"/></filter>"""
+        val subject = """<rect y="20" width="80" height="50" fill="#68f" filter="url(#shift)"/>"""
+        val outer = """mask="url(#m)" opacity=".55" style="mix-blend-mode:screen""""
+        val partialMask = mask("0", "0", "75", "100")
+        val clipped = subject.replace("/>", """ clip-path="url(#textClip)" $outer/>""")
+        val reference = """<clipPath id="shifted"><rect x="30" y="20" width="80" height="50"/></clipPath>"""
+        assertSamePictureExceptEdges(
+            BACKDROP + partialMask + shift + textClip(letters, clipped),
+            BACKDROP + partialMask + reference + """<g $outer><g fill="#68f" clip-path="url(#shifted)">$letters</g></g>""",
+        )
+    }
+
+    @Test
+    fun `text clips image pixels`() {
+        val letters = """<text x="12" y="62" font-size="54">AB</text>"""
+        val image =
+            """<image width="200" height="100" preserveAspectRatio="none" clip-path="url(#textClip)" """ +
+                """href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='2'%20height='2'%3E""" +
+                """%3Crect%20width='2'%20height='2'/%3E%3C/svg%3E"/>"""
+        assertSamePicture(textClip(letters, image), letters)
+    }
+
+    @Test
+    fun `a group and text retain their paint inside a text clip`() {
+        val letters = """<text x="12" y="62" font-size="54">AB</text>"""
+        val reference = """<g fill="red">$letters</g>"""
+        assertSamePicture(
+            textClip(letters, """<g clip-path="url(#textClip)"><rect width="200" height="100" fill="red"/></g>"""),
+            reference,
+        )
+        assertSamePictureExceptEdges(
+            textClip(letters, letters.replace("<text", """<text fill="red" clip-path="url(#textClip)"""")),
+            reference,
+        )
+    }
+
+    /** @covers SVG11.14.3.15 */
+    @Test
+    fun `empty text hides its target and a clip cycle keeps its nonrecursive coverage`() {
+        val letters = """<text x="12" y="62" font-size="54">AB</text>"""
+        assertSamePicture(
+            BACKDROP + textClip("""<text x="12" y="62" font-size="54"></text>"""),
+            BACKDROP,
+        )
+        val recursive = textClip(letters).replace("""id="textClip"""", """id="textClip" clip-path="url(#textClip)"""")
+        assertSamePicture(recursive, letters)
+    }
+
     // ---- mask regions in user space ----------------------------------------------
 
     @Test
@@ -171,6 +311,11 @@ private const val SHAPE = """<path d="$OUTLINE" fill="#0c0" stroke="#00f" stroke
 
 private const val BACKDROP = """<rect width="200" height="100" fill="#fc8"/>"""
 
+private fun textClip(
+    content: String,
+    subject: String = """<rect width="200" height="100" clip-path="url(#textClip)"/>""",
+): String = """<clipPath id="textClip">$content</clipPath>$subject"""
+
 private const val SQUARE_MARKER =
     """<marker id="k" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="20" refX="10" refY="10">""" +
         """<rect width="20" height="20" fill="red"/></marker>"""
@@ -229,6 +374,30 @@ private fun assertSamePicture(
         }
     assertEquals(0, differing, "differing pixels of $painted painted: $message")
 }
+
+/** A glyph clipped by itself multiplies the coverage of its anti-aliased edge. */
+private fun assertSamePictureExceptEdges(
+    body: String,
+    reference: String,
+) {
+    val actual = picture(body)
+    val expected = picture(reference)
+    val differing =
+        pixels { x, y ->
+            val color = expected[x, y]
+            val inside = x in 2 until PICTURE_WIDTH - 2 && y in 2 until PICTURE_HEIGHT - 2
+            inside &&
+                (-2..2).all { dx ->
+                    (-2..2).all { dy -> colorDistance(color, expected[x + dx, y + dy]) <= CHANNEL_TOLERANCE }
+                } && colorDistance(color, actual[x, y]) > CHANNEL_TOLERANCE
+        }
+    assertEquals(0, differing, "interior pixels differ: $body")
+}
+
+private fun colorDistance(
+    a: androidx.compose.ui.graphics.Color,
+    b: androidx.compose.ui.graphics.Color,
+): Float = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue), abs(a.alpha - b.alpha))
 
 /** Anti-aliasing and the 1% of `opacity=".99"` stay below this. */
 private const val CHANNEL_TOLERANCE = 8f / 255f

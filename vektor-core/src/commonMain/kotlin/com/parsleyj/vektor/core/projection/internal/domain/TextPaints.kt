@@ -28,6 +28,7 @@ internal class TextPaints(
     private val onIssue: IssueSink,
     private val visited: Set<String> = emptySet(),
     private val parentCtm: Affine = Affine.identity(),
+    private val mode: ProjectionMode = ProjectionMode.Rendered,
     boxOfText: (() -> Rect)? = null,
 ) {
     private val box: Lazy<Rect>? = boxOfText?.let { lazy(LazyThreadSafetyMode.NONE, it) }
@@ -38,6 +39,7 @@ internal class TextPaints(
     internal fun of(style: Style): TextLinePaint {
         val resolved = style.resolved()
         return when {
+            mode == ProjectionMode.ClipSilhouette -> SILHOUETTE_TEXT_PAINT
             !isReference(resolved.fill) && !isReference(resolved.stroke) -> project(style, NO_BOX)
             box == null -> TextLinePaint(ResolvedPaint.None, stroke = null)
             else -> style.paintsOnly().let { referring.getOrPut(it) { project(it, box.value) } }
@@ -46,6 +48,9 @@ internal class TextPaints(
 
     /** The lines along a run with [style], each with the paints of the element that declares it. */
     internal fun lines(style: Style): ResolvedTextDecoration {
+        if (mode == ProjectionMode.ClipSilhouette) {
+            return ResolvedTextDecoration.NONE
+        }
         val lines = style.textDecoration ?: return ResolvedTextDecoration.NONE
         val painters = lines.painters
         return ResolvedTextDecoration(
@@ -76,6 +81,8 @@ internal class TextPaints(
             stroke = PaintProjection.projectStroke(style, doc, bounds, onIssue, visited, parentCtm),
         )
 }
+
+private val SILHOUETTE_TEXT_PAINT = TextLinePaint(SILHOUETTE_FILL, stroke = null)
 
 private fun isReference(paint: Paint): Boolean =
     when (paint) {

@@ -813,14 +813,14 @@
 # (clip children are shapes only), so these scores barely moved —
 # the clip geometry dominates. Scores 95.21-95.22; Tier-1 floor 93
 # (MARGIN 2, [95,99) bucket).
-"masking/clipPath/clipping-with-complex-text-2.svg" = 93
-"masking/clipPath/clipping-with-complex-text-and-clip-rule.svg" = 93
+"masking/clipPath/clipping-with-complex-text-2.svg" = 99
+"masking/clipPath/clipping-with-complex-text-and-clip-rule.svg" = 99
 
 # 89.95 / 92.65 / 93.32: passing (or missing) the 90 default too
 # thinly to pin while text-as-clip stays out of scope.
-"masking/clipPath/clip-path-with-transform-on-text.svg" = "skip"
-"masking/clipPath/clipping-with-complex-text-1.svg" = "skip"
-"masking/clipPath/clipping-with-text.svg" = "skip"
+"masking/clipPath/clip-path-with-transform-on-text.svg" = 95
+"masking/clipPath/clipping-with-complex-text-1.svg" = 99
+"masking/clipPath/clipping-with-text.svg" = 99
 
 # Graduated by the batch foundation phase: the fixture's clipPath
 # lives inside <defs>, which used to be dropped as an unknown element;

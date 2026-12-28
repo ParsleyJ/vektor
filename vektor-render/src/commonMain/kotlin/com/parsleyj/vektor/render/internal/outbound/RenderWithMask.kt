@@ -16,7 +16,7 @@ import com.parsleyj.vektor.core.model.MaskType
  *   content's color channels are ignored.
  *
  * Content drawn outside [region] contributes no coverage; [region] is in
- * the masked element's local coordinate space.
+ * the masked element's local coordinate space. A `null` region inherits the canvas clip.
  *
  * **Gotcha:** both [drawMaskContent] and [drawMaskedContent] MUST be
  * supplied as lambdas — the platform implementations record each into a
@@ -28,7 +28,7 @@ import com.parsleyj.vektor.core.model.MaskType
  */
 internal expect fun renderWithMask(
     scope: DrawScope,
-    region: Rect,
+    region: Rect?,
     maskType: MaskType,
     drawMaskContent: DrawScope.() -> Unit,
     drawMaskedContent: DrawScope.() -> Unit,

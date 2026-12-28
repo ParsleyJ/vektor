@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.nativeCanvas
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry
@@ -43,11 +44,16 @@ private const val LUMA_BLUE_WEIGHT: Float = 0.0721f
  */
 internal actual fun renderWithMask(
     scope: DrawScope,
-    region: Rect,
+    region: Rect?,
     maskType: MaskType,
     drawMaskContent: DrawScope.() -> Unit,
     drawMaskedContent: DrawScope.() -> Unit,
 ) {
+    if (region == null) {
+        check(maskType == MaskType.ALPHA) { "Only alpha clips can inherit the canvas clip" }
+        renderUnboundedAlphaMask(scope, drawMaskContent, drawMaskedContent)
+        return
+    }
     // Offscreen bitmaps are allocated at device resolution (see deviceEffectLayerGeometry).
     val geom = deviceEffectLayerGeometry(scope, region)
     val w = geom.bitmapWidth
@@ -125,6 +131,31 @@ internal actual fun renderWithMask(
             null
         }
     drawEffectLayer(scope, geom) { canvas -> canvas.drawBitmap(maskedBitmap, 0f, 0f, smooth) }
+}
+
+/** An alpha clip needs no colour conversion, so its layers can stay on the canvas. */
+private fun renderUnboundedAlphaMask(
+    scope: DrawScope,
+    drawMaskContent: DrawScope.() -> Unit,
+    drawMaskedContent: DrawScope.() -> Unit,
+) {
+    val canvas = scope.drawContext.canvas.nativeCanvas
+    val dstInPaint =
+        android.graphics.Paint().apply {
+            xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+        }
+    val host = canvas.saveLayer(null, null)
+    try {
+        scope.drawMaskedContent()
+        val coverage = canvas.saveLayer(null, dstInPaint)
+        try {
+            scope.drawMaskContent()
+        } finally {
+            canvas.restoreToCount(coverage)
+        }
+    } finally {
+        canvas.restoreToCount(host)
+    }
 }
 
 /**

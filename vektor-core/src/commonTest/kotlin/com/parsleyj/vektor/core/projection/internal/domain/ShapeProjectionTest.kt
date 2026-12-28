@@ -42,7 +42,7 @@ class ShapeProjectionTest {
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(node)))
         val scope = projectionTestScope(doc)
 
-        val result = ShapeProjection.circle(node, scope).let(::assertNotNull)
+        val result = ShapeProjection.circle(node, scope).let(::assertNotNull).node
 
         assertEquals(
             ShapeGeometry.ellipsePath(cx = 5f, cy = 5f, rx = 3f, ry = 3f),
@@ -75,7 +75,7 @@ class ShapeProjectionTest {
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(node)))
         val scope = projectionTestScope(doc)
 
-        val result = ShapeProjection.circle(node, scope).let(::assertNotNull)
+        val result = ShapeProjection.circle(node, scope).let(::assertNotNull).node
 
         assertEquals(1f, result.opacity, "PathLike.opacity stays 1 when opacity folds into the single paint")
         val fill = assertIs<ResolvedPaint.Solid>(result.fill, "fill must resolve to a Solid paint")
@@ -95,7 +95,7 @@ class ShapeProjectionTest {
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(node)))
         val scope = projectionTestScope(doc)
 
-        val result = ShapeProjection.circle(node, scope).let(::assertNotNull)
+        val result = ShapeProjection.circle(node, scope).let(::assertNotNull).node
 
         assertEquals(0.5f, result.opacity, "opacity must carry uncomposited on PathLike when both fill and stroke paint")
         val fill = assertIs<ResolvedPaint.Solid>(result.fill, "fill must resolve to a Solid paint")
@@ -115,7 +115,7 @@ class ShapeProjectionTest {
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(node)))
         val scope = projectionTestScope(doc)
 
-        val result = ShapeProjection.circle(node, scope).let(::assertNotNull)
+        val result = ShapeProjection.circle(node, scope).let(::assertNotNull).node
 
         assertEquals(0.5f, result.opacity, "a filter reference must force the opacity carry regardless of paint count")
         val fill = assertIs<ResolvedPaint.Solid>(result.fill, "fill must resolve to a Solid paint")

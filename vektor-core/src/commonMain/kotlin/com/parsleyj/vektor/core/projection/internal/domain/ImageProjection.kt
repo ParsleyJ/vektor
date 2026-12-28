@@ -38,23 +38,14 @@ internal object ImageProjection {
     internal fun image(
         node: SvgImage,
         scope: ProjectionScope,
-    ): ImageLike? {
+    ): ProjectedLeaf<ImageLike>? {
         val dst = imageDestRect(node, scope.onIssue) ?: return null
         val resolved = node.style.resolved()
-        val clipPathDefinition =
-            when (
-                val clip =
-                    ClipProjection.project(
-                        scope,
-                        node.style.clipPath,
-                        dst,
-                        fontSize = resolved.fontSize,
-                    )
-            ) {
-                ClipProjection.ClipResolution.Hidden -> return null
-                ClipProjection.ClipResolution.None -> null
-                is ClipProjection.ClipResolution.Clipped -> clip.definition
-            }
+        val clip = ClipProjection.project(scope, node.style.clipPath, dst, fontSize = resolved.fontSize)
+        if (clip == ClipProjection.ClipResolution.Hidden) {
+            return null
+        }
+        val clipPathDefinition = clip.definition
         // clip="rect(...)" on <image> only. clip on non-image viewport elements not yet implemented.
         val deprecatedClip = ClipProjection.projectDeprecatedClip(resolved.clip, dst, resolved.fontSize)
         val clipDefinition =
@@ -82,17 +73,19 @@ internal object ImageProjection {
                 Unit
             }
         }
-        return ImageLike(
-            nodeId = node.nodeId,
-            ctm = pivotedCtm(node.style, node.transform, scope.viewport),
-            source = node.href,
-            dst = dst,
-            fit = node.preserveAspectRatio,
-            opacity = resolved.opacity,
-            clip = clipDefinition,
-            visible = resolved.visibility == Visibility.Visible,
-            imageRendering = resolved.imageRendering,
-        )
+        val image =
+            ImageLike(
+                nodeId = node.nodeId,
+                ctm = pivotedCtm(node.style, node.transform, scope.viewport),
+                source = node.href,
+                dst = dst,
+                fit = node.preserveAspectRatio,
+                opacity = resolved.opacity,
+                clip = clipDefinition,
+                visible = resolved.visibility == Visibility.Visible,
+                imageRendering = resolved.imageRendering,
+            )
+        return ProjectedLeaf(image, clip.mask)
     }
 }
 

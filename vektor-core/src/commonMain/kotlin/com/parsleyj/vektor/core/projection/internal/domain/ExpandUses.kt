@@ -86,6 +86,7 @@ private data class UsePlace(
     val enclosing: Set<String>,
     val viewport: Size?,
     val level: Int,
+    val isClipChild: Boolean = false,
 ) {
     /** The place of the children of [node], which stands here. */
     fun inside(node: SvgNode): UsePlace = UsePlace(node.id?.let { enclosing + it } ?: enclosing, viewportInside(node, viewport), level + 1)
@@ -200,6 +201,11 @@ internal class InliningExpandUses : ExpandUses {
         when (node) {
             is SvgUse -> {
                 expandUse(node, expansion, place)
+            }
+
+            is SvgClipPath -> {
+                expandChildren(node.children, expansion, place.inside(node).copy(isClipChild = true))
+                    ?.let { node.withChildren(it) } ?: node
             }
 
             is SvgContainer -> {
@@ -379,7 +385,15 @@ internal class InliningExpandUses : ExpandUses {
                     }
 
                     is SvgGraphic -> {
-                        copyOfShape(use, expanded, outerTransform)
+                        if (place.isClipChild) {
+                            useWrapper(
+                                use,
+                                outerTransform,
+                                listOf(substituteContextPaint(reidentNode(expanded), use.style.fill, use.style.stroke)),
+                            )
+                        } else {
+                            copyOfShape(use, expanded, outerTransform)
+                        }
                     }
 
                     is SvgG,

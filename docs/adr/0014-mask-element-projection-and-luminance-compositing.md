@@ -11,6 +11,9 @@ mask's own content. This is fundamentally different from `<clipPath>`, which
 produces a hard 1-bit boundary: a clip either fully includes or fully excludes
 each pixel; a mask can produce any coverage from 0 to 1.
 
+An anti-aliased clip can have partial coverage at its boundary. Clips containing
+text are represented by alpha masks because the projection cannot obtain glyph outlines.
+
 Two coverage channels are defined by the SVG spec:
 
 - **Luminance** (the SVG default, `mask-type="luminance"`): coverage equals
@@ -90,6 +93,9 @@ mask( filter( raw ) )
 
 `<clipPath>` children bypass BOTH filter and mask (`applyFilter = false`):
 they contribute only silhouette geometry; neither effect applies per SVG §14.
+Their own clip remains effective. For a clip containing text, projection uses an
+unbounded alpha mask and applies the filter, glyph clip, authored mask, opacity
+and blend in that order.
 
 The `Container` render-tree node carries a nullable `mask: MaskSpec?` field
 alongside the existing `clip: ClipDefinition?` and `effect: RenderEffectSpec?`

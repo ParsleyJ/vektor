@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.projection.ClipChild
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
@@ -40,6 +41,50 @@ import kotlinx.collections.immutable.toPersistentList
  * see [ProjectionScope.lower] for the rule.
  */
 internal object EffectWrapping {
+    /** Put glyph coverage outside filters and authored masks, with opacity and blend on the outside. */
+    internal fun withGlyphClip(
+        raw: Renderable?,
+        mask: MaskSpec?,
+        style: Style,
+    ): Renderable? {
+        if (raw == null || mask == null) {
+            return raw
+        }
+        return withGlyphClip(raw.asGroup(style.resolved().mixBlendMode), mask)
+    }
+
+    /** Put glyph coverage around a container, preserving its authored mask. */
+    internal fun withGlyphClip(
+        group: Container,
+        mask: MaskSpec?,
+    ): Container {
+        if (mask == null) {
+            return group
+        }
+        val content = group.copy(ctm = Affine.identity(), opacity = 1f, blendMode = BlendMode.Normal, mask = null)
+        val glyph =
+            Container(
+                nodeId = group.nodeId,
+                ctm = Affine.identity(),
+                children = persistentListOf(content),
+                bounds = group.bounds,
+                mask = mask,
+            )
+        return if (group.mask == null) {
+            glyph.copy(ctm = group.ctm, opacity = group.opacity, blendMode = group.blendMode)
+        } else {
+            Container(
+                nodeId = group.nodeId,
+                ctm = group.ctm,
+                children = persistentListOf(glyph),
+                bounds = group.bounds,
+                opacity = group.opacity,
+                blendMode = group.blendMode,
+                mask = group.mask,
+            )
+        }
+    }
+
     /**
      * Put [raw] into a group that carries everything the element's [style] composites: opacity,
      * clip, blend mode, mask and filter, the same as a `<g>` does. The renderer applies them in

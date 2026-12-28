@@ -35,8 +35,8 @@ public fun List<Renderable>.hitTest(point: Point): NodeId? =
  * - A [PathLike] hits by fill (painted, under its fill rule) or by stroke (within
  *   half the stroke width of any segment). Stroke caps, joins and dashes are ignored:
  *   the stroke band is a round-ended distance test, not the exact stroke outline.
- * - A [ClipDefinition] on a node must also admit the point. Masks and filters are
- *   ignored, so a point inside a masked area still hits.
+ * - A [ClipDefinition] on a node must also admit the point. Text clips use
+ *   estimated text boxes. Authored masks and filters are ignored.
  * - A [Container]'s clip gates its whole subtree. Its viewport rectangle does not, because the
  *   painter never clips to it.
  * - Text hits on the estimated box of its letters, which is smaller than [TextLike.localBounds]:

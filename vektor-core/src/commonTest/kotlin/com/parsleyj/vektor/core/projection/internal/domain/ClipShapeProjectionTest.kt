@@ -398,6 +398,7 @@ class ClipShapeProjectionTest {
         when (this) {
             ClipProjection.ClipResolution.None -> fail("expected Clipped but got None")
             ClipProjection.ClipResolution.Hidden -> fail("expected Clipped but got Hidden")
+            is ClipProjection.ClipResolution.Masked -> fail("expected Clipped but got Masked")
             is ClipProjection.ClipResolution.Clipped -> definition
         }
 }

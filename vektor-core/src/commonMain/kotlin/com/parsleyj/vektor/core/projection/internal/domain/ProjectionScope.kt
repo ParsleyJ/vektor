@@ -60,6 +60,7 @@ internal class ProjectionScope(
     internal val parentCtm: Affine,
     internal val visited: Set<String>,
     private val lowering: NodeLowering,
+    internal val mode: ProjectionMode = ProjectionMode.Rendered,
 ) {
     /** The document being projected — id lookups for clip, mask, paint servers and filters. */
     internal val doc: SvgDocument get() = ctx.doc
@@ -75,7 +76,7 @@ internal class ProjectionScope(
     internal val viewport: Size? get() = ctx.viewport
 
     /** This scope for content that stands in [viewport], such as that of a definition. */
-    internal fun inside(viewport: Size?): ProjectionScope = ProjectionScope(ctx.inside(viewport), parentCtm, visited, lowering)
+    internal fun inside(viewport: Size?): ProjectionScope = ProjectionScope(ctx.inside(viewport), parentCtm, visited, lowering, mode)
 
     /**
      * The single recursion back-edge into the projection walk (target shape):
@@ -96,10 +97,8 @@ internal class ProjectionScope(
      *   directly. Per SVG spec, `filter`/`mask`/`marker`/`opacity` have NO
      *   effect on `<clipPath>` children — they contribute only their silhouette
      *   geometry — and a clip child's result must not be memoized under a key
-     *   that ignores the clip chain. Skipping the effect wraps also keeps the
-     *   projected `PathLike` from being promoted to a `Container` (which
-     *   `ClipProjection` would then drop as `is Container`, producing a spurious
-     *   `ClipResolution.Hidden`).
+     *   that ignores the clip chain. Only the child's own clip can add a
+     *   compositing wrapper.
      *
      * Every collaborator re-entering the walk ([ClipProjection], [MaskProjection],
      * the `feImage` fragment path in [FilterProjection], and marker expansion in

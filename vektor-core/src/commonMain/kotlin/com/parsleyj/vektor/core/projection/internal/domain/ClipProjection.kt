@@ -7,17 +7,37 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.ClipPathUnits
+import com.parsleyj.vektor.core.model.MaskType
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgDesc
+import com.parsleyj.vektor.core.model.SvgEllipse
 import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMarker
+import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgPolygon
+import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
@@ -26,9 +46,12 @@ import com.parsleyj.vektor.core.projection.ClipChild
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipPathValue
@@ -36,13 +59,17 @@ import com.parsleyj.vektor.core.style.ClipValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ShapeRadius
-import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import com.parsleyj.vektor.core.style.internal.domain.clipPathProp
-import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.abs
 import kotlin.math.sqrt
+
+/** There is no authored mask region: compositing takes place within the current canvas clip. */
+internal val GLYPH_CLIP_REGION: Rect =
+    Rect(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+
+internal val SILHOUETTE_FILL: ResolvedPaint.Solid = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
 
 /**
  * `clip-path` reference resolution. A stateless collaborator of
@@ -53,12 +80,20 @@ import kotlin.math.sqrt
 internal object ClipProjection {
     /** Outcome of resolving an element's `clip-path` reference. */
     internal sealed interface ClipResolution {
+        public val definition: ClipDefinition? get() = null
+        public val mask: MaskSpec? get() = null
+
         /** No clip applies (unset, `none`, or a lenient missing id). */
         public data object None : ClipResolution
 
         /** Clip to [definition]. */
         public data class Clipped(
-            val definition: ClipDefinition,
+            override val definition: ClipDefinition,
+        ) : ClipResolution
+
+        /** Clip to [mask]'s alpha, including glyphs and any intersecting clip. */
+        public data class Masked(
+            override val mask: MaskSpec,
         ) : ClipResolution
 
         /**
@@ -82,11 +117,10 @@ internal object ClipProjection {
      *
      * For the [ClipPathValue.Ref] form: clip children are lowered through
      * [lower] with [visited] extended by the ref id (added BEFORE the children
-     * are lowered, so it guards the cycle): a child's own `clip-path` lands on
-     * its PathLike.clip and becomes [ClipChild.intersect] (its
-     * OBJECT_BOUNDING_BOX, if any, resolves against the CHILD's bounds — the
-     * child is the referencing element). The `<clipPath>` element's own
-     * `clip-path` chains as [ClipDefinition.intersect] against [targetBounds].
+     * are lowered, so it guards the cycle). A child's clip stays in that child's
+     * frame. The `<clipPath>` element's own clip intersects the union of the
+     * children in the target frame. Shape-only clips use path geometry; glyphs
+     * and clips that intersect them use alpha coverage.
      *
      * Lenient corners (both pinned by resvg's masking fixtures): a missing id
      * resolves to [ClipResolution.None], and a reference CYCLE is ignored at the
@@ -187,28 +221,34 @@ internal object ClipProjection {
         // transform-on-clipPath fixture, whose translate would otherwise
         // be read in bounding-box fractions.
         val baseCtm = clipNode.transform * unitsCtm
-        val children = mutableListOf<ClipChild>()
+        val children = mutableListOf<Renderable>()
+        var hasGlyphClip = false
         val content = scope.inside(doc.viewportAround(clipNode.nodeId))
-        for (child in clipNode.children.map { it.withoutCopyGroup(content.viewport) }) {
+        for (original in clipNode.children) {
+            val child = original.withoutCopyGroup(content.viewport)
             when (val lowered = content.lower(child, nextVisited, ProjectionMode.ClipSilhouette)) {
                 is PathLike -> {
-                    children +=
-                        ClipChild(
-                            path = lowered.path,
-                            ctm = baseCtm * lowered.ctm,
-                            fillRule = clipRuleOf(child),
-                            intersect = lowered.clip,
-                        )
+                    children += lowered
                 }
 
-                // Only shapes clip: containers, images and text are skipped
-                // with a warning. A slot-matched clip child is ignored without
-                // one: a composable cannot contribute clip geometry.
-                is Container,
-                is ImageLike,
-                is TextLike,
-                is SlotMarker,
-                -> {
+                is TextLike -> {
+                    if (lowered.runs.any { it.content.isNotEmpty() && it.style.visible }) {
+                        children += lowered
+                        hasGlyphClip = true
+                    }
+                }
+
+                is Container -> {
+                    if (isLegalClipLeaf(child)) {
+                        // A legal leaf wrapped for its own glyph clip.
+                        children += lowered
+                        hasGlyphClip = true
+                    } else {
+                        reportSkippedClipChild(child, lowered, refId, scope)
+                    }
+                }
+
+                is ImageLike, is SlotMarker -> {
                     reportSkippedClipChild(child, lowered, refId, scope)
                 }
 
@@ -220,13 +260,46 @@ internal object ClipProjection {
         if (children.isEmpty()) {
             return ClipResolution.Hidden
         }
-        val ownIntersect =
-            when (val r = resolveWithVisited(scope, clipNode.style.clipPath, targetBounds, nextVisited, fontSize = fontSize)) {
-                ClipResolution.None -> null
-                is ClipResolution.Clipped -> r.definition
-                ClipResolution.Hidden -> return ClipResolution.Hidden
+        val ownIntersect = resolveWithVisited(scope, clipNode.style.clipPath, targetBounds, nextVisited, fontSize = fontSize)
+        if (ownIntersect == ClipResolution.Hidden) {
+            return ClipResolution.Hidden
+        }
+        if (hasGlyphClip || ownIntersect.mask != null) {
+            return glyphClip(clipNode.nodeId, baseCtm, children, ownIntersect)
+        }
+        val paths =
+            children.map { child ->
+                when (child) {
+                    is PathLike -> ClipChild(child.path, baseCtm * child.ctm, child.fillRule, child.clip)
+                    is TextLike, is Container, is ImageLike, is SlotMarker -> error("A shape-only clip must contain paths")
+                }
             }
-        return ClipResolution.Clipped(ClipDefinition(children.toPersistentList(), ownIntersect))
+        return ClipResolution.Clipped(ClipDefinition(paths.toPersistentList(), ownIntersect.definition))
+    }
+
+    private fun glyphClip(
+        nodeId: NodeId,
+        baseCtm: Affine,
+        children: List<Renderable>,
+        intersect: ClipResolution,
+    ): ClipResolution.Masked {
+        val silhouettes = children.map { child -> child.withCtm(baseCtm * child.ctm) }.toPersistentList()
+        val content =
+            if (intersect == ClipResolution.None) {
+                silhouettes
+            } else {
+                persistentListOf(
+                    Container(
+                        nodeId,
+                        Affine.identity(),
+                        silhouettes,
+                        unionMappedBounds(silhouettes),
+                        clip = intersect.definition,
+                        mask = intersect.mask,
+                    ),
+                )
+            }
+        return ClipResolution.Masked(MaskSpec(content, GLYPH_CLIP_REGION, MaskType.ALPHA))
     }
 
     /**
@@ -537,21 +610,38 @@ internal object ClipProjection {
         axisLength: Float,
         fontSize: Float,
     ): Float = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
-
-    /** The cascaded `clip-rule` of a clipPath child (initial: nonzero). */
-    private fun clipRuleOf(node: SvgNode): FillRule =
-        when (node) {
-            is SvgStylable -> node.style.resolved().clipRule
-
-            is SvgLinearGradient,
-            is SvgRadialGradient,
-            is SvgPattern,
-            is SvgFilter,
-            is SvgSolidColor,
-            is SvgView,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgMetadata,
-            -> SvgInitialValues.CLIP_RULE
-        }
 }
+
+/** Whether [child] may be a leaf wrapped for its own glyph clip. */
+private fun isLegalClipLeaf(child: SvgNode): Boolean =
+    when (child) {
+        is SvgCircle,
+        is SvgEllipse,
+        is SvgLine,
+        is SvgPath,
+        is SvgPolygon,
+        is SvgPolyline,
+        is SvgRect,
+        is SvgText,
+        -> true
+
+        is SvgClipPath,
+        is SvgDefs,
+        is SvgDesc,
+        is SvgFilter,
+        is SvgG,
+        is SvgImage,
+        is SvgLinearGradient,
+        is SvgMarker,
+        is SvgMask,
+        is SvgMetadata,
+        is SvgPattern,
+        is SvgRadialGradient,
+        is SvgSolidColor,
+        is SvgSvg,
+        is SvgSymbol,
+        is SvgTitle,
+        is SvgUse,
+        is SvgView,
+        -> false
+    }

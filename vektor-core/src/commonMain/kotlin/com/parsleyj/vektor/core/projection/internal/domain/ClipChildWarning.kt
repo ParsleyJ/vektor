@@ -19,7 +19,7 @@ private const val TEXT_KIND = "text"
 
 /**
  * Warn that [child], projected to [lowered], does not take part in the
- * `<clipPath>` with the id [clipId] because it is no shape. A child that would
+ * `<clipPath>` with the id [clipId] because it is neither a shape nor text. A child that would
  * draw nothing changes nothing by being skipped, so it gives no warning, and
  * no child gives more than one per walk.
  */
@@ -37,7 +37,7 @@ internal fun reportSkippedClipChild(
     val issue =
         SvgIssue(
             Severity.Warning,
-            "<clipPath> \"${clipId.take(MAX_QUOTED_ID_LENGTH)}\" ignores its $kind child$name: only shapes can clip",
+            "<clipPath> \"${clipId.take(MAX_QUOTED_ID_LENGTH)}\" ignores its $kind child$name: only shapes and text can clip",
             null,
         )
     scope.onIssue.report(WalkIssue(issue, about = child.nodeId))
