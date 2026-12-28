@@ -149,6 +149,9 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- A cached part inside another cached part keeps counting toward the cache's memory limit until
+  the last entry that holds it is removed. Before, removing a middle entry and then the part
+  reported its bytes as freed while an outer entry still held them.
 - The colour of `feDropShadow`, `feDiffuseLighting` and `feSpecularLighting` is drawn as the
   file gives it on desktop, iOS and web. Before, middle tones came out much too light in a
   filter that works in linearRGB, the default: `#808080` was drawn as `#bcbcbc`.

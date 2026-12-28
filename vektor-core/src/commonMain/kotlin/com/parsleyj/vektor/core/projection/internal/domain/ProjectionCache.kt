@@ -227,8 +227,8 @@ internal class ProjectionCache(
  * What one entry of a [ProjectionCache] counts for. All of it is guarded by the lock of the cache.
  *
  * The cascade copies the elements for every walk, and the parts of one walk share that copy: a group holds
- * the parts inside it. So the bytes of a part count for its own entry, and once that is gone for the entry
- * of the group around it, if this is still there. A part that an earlier walk stored is another copy.
+ * the parts inside it. So the bytes of a part count for its own entry, and once that is gone for the nearest
+ * kept group around it. A part that an earlier walk stored is another copy.
  *
  * @property size how many bytes the part takes with all that is inside it.
  */
@@ -249,20 +249,32 @@ internal class KeptPart(
                 counted -= part.size
             }
         }
+        val around = keptHolder()
         isKept = true
+        if (around != null) {
+            around.counted -= counted
+            return 0L
+        }
         return counted
     }
 
     /** Drop this part; returns how many bytes that frees. */
     internal fun drop(): Long {
-        val around = holder
-        holder = null
+        val around = keptHolder()
         isKept = false
-        if (around != null && around.isKept) {
+        if (around != null) {
             around.counted += counted
             return 0L
         }
         return counted
+    }
+
+    private fun keptHolder(): KeptPart? {
+        var around = holder
+        while (around != null && !around.isKept) {
+            around = around.holder
+        }
+        return around
     }
 }
 
