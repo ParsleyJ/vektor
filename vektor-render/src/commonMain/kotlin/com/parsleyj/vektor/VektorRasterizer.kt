@@ -32,7 +32,6 @@ import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgGradient
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
@@ -735,7 +734,6 @@ private fun resolveViewById(
 
         is SvgStylable,
         is SvgGradient,
-        is SvgPattern,
         is SvgSolidColor,
         is SvgFilter,
         is SvgTitle,
