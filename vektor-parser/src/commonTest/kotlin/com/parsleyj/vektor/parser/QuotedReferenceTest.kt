@@ -2,6 +2,9 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -51,6 +54,120 @@ class QuotedReferenceTest {
                     )
                     assertEquals(listOf("""could not parse $property="$form"; treating as unset"""), result.issues.map { it.message })
                 }
+            }
+        }
+
+    @Test
+    fun `a hex escape in a url names the decoded identifier`() =
+        runTest {
+            for (
+            body in
+            listOf(
+                """<rect fill="url(#M\69 XeD)"/>""",
+                """<rect style="fill:url(#M\69 XeD)"/>""",
+                """<style>rect{fill:url(#M\69 XeD)}</style><rect/>""",
+            )
+            ) {
+                assertEquals("MiXeD", assertIs<Paint.Ref>(style(body).fill).id, body)
+            }
+        }
+
+    @Test
+    fun `an escaped closing parenthesis does not end an unquoted url`() =
+        runTest {
+            for (
+            body in
+            listOf(
+                """<rect fill="url(#Mi\)XeD)"/>""",
+                """<rect style="fill:url(#Mi\)XeD)"/>""",
+                """<style>rect{fill:url(#Mi\)XeD)}</style><rect/>""",
+            )
+            ) {
+                assertEquals("Mi)XeD", assertIs<Paint.Ref>(style(body).fill).id, body)
+            }
+        }
+
+    @Test
+    fun `an escape in a clip-path or mask url names the decoded identifier`() =
+        runTest {
+            for (
+            body in
+            listOf(
+                """<rect clip-path="url(#cl\69 p)"/>""",
+                """<rect style="clip-path:url(#cl\69 p)"/>""",
+                """<style>rect{clip-path:url(#cl\69 p)}</style><rect/>""",
+            )
+            ) {
+                assertEquals(ClipPathValue.Ref("clip"), style(body).clipPath, body)
+            }
+            for (
+            body in
+            listOf(
+                """<rect mask="url(#m\61 sk)"/>""",
+                """<rect style="mask:url(#m\61 sk)"/>""",
+                """<style>rect{mask:url(#m\61 sk)}</style><rect/>""",
+            )
+            ) {
+                assertEquals(MaskValue.Ref("mask"), style(body).mask, body)
+            }
+        }
+
+    @Test
+    fun `an escaped quote inside a quoted url names the quote`() =
+        runTest {
+            for (
+            body in
+            listOf(
+                """<rect fill='url("#a\"b")'/>""",
+                """<rect style='fill:url("#a\"b")'/>""",
+                """<style>rect{fill:url("#a\"b")}</style><rect/>""",
+            )
+            ) {
+                assertEquals("a\"b", assertIs<Paint.Ref>(style(body).fill).id, body)
+            }
+        }
+
+    @Test
+    fun `a comment outside the url is still removed`() =
+        runTest {
+            for (
+            body in
+            listOf(
+                """<rect style="fill:/*x*/url(#a)"/>""",
+                """<style>rect{fill:/*x*/url(#a)}</style><rect/>""",
+            )
+            ) {
+                assertEquals("a", assertIs<Paint.Ref>(style(body).fill).id, body)
+            }
+        }
+
+    @Test
+    fun `a comment marker inside an unquoted url is part of the identifier`() =
+        runTest {
+            for (
+            body in
+            listOf(
+                """<rect fill="url(#Mi/**/XeD)"/>""",
+                """<rect style="fill:url(#Mi/**/XeD)"/>""",
+                """<style>rect{fill:url(#Mi/**/XeD)}</style><rect/>""",
+            )
+            ) {
+                assertEquals("Mi/**/XeD", assertIs<Paint.Ref>(style(body).fill).id, body)
+            }
+        }
+
+    @Test
+    fun `a comment marker inside a quoted url is kept`() =
+        runTest {
+            for (
+            body in
+            listOf(
+                """<rect fill='url("#a/*x*/b")'/>""",
+                """<rect style='fill:url("#a/*x*/b")'/>""",
+                """<style>rect{fill:url("#a/*x*/b")}</style><rect/>""",
+            )
+            ) {
+                assertEquals("a/*x*/b", assertIs<Paint.Ref>(style(body).fill).id, body)
             }
         }
 

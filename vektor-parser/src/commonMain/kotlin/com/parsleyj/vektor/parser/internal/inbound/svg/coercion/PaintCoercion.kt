@@ -7,6 +7,9 @@ import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.PaintOrderSlot
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.decodeCssEscapes
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.endOfString
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.endOfUnescaped
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.withEndClosed
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -45,6 +48,10 @@ internal class UrlReference(
  * (paint, clip-path, mask, marker and filter). The reference may stand in single
  * or double quotes and between blanks.
  *
+ * CSS escapes in the reference are decoded ([decodeCssEscapes]), and an escaped
+ * quote or parenthesis does not end it. In an unquoted reference a comment marker
+ * is ordinary text and stays part of the id.
+ *
  * Returns `null` when there is no complete `url(...)`, or when its reference does
  * not start with `#`: only elements of the same document can be referenced.
  */
@@ -62,19 +69,19 @@ internal fun parseUrlReference(text: String): UrlReference? {
         }
     val end =
         if (isQuoted) {
-            content.indexOf(content.first(), startIndex = 1)
+            endOfString(content, start = 0, spansLines = true)
         } else {
-            content.indexOf(')')
+            endOfUnescaped(content, ')')
         }
-    if (end < 0) {
+    if (end >= content.length) {
         return null
     }
-    val reference = content.substring(quoteLength, end)
+    val reference = decodeCssEscapes(content.substring(quoteLength, end))
     val rest = content.substring(end + quoteLength).trimStart()
     if (!reference.startsWith(FRAGMENT_PREFIX) || !rest.startsWith(')')) {
         return null
     }
-    return UrlReference(id = reference.drop(1).trimEnd(), trailing = rest.drop(1))
+    return UrlReference(id = reference.drop(FRAGMENT_PREFIX.length).trimEnd(), trailing = rest.drop(1))
 }
 
 private const val CONTEXT_FILL_KEYWORD = "context-fill"
