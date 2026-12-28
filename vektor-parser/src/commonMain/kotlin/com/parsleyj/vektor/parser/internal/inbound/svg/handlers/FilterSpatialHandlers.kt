@@ -3,7 +3,6 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFirstNumber
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 
 // Spatial filter-primitive handlers (split from ElementHandlers.kt):
@@ -13,13 +12,13 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 /**
  * Parse an `<feGaussianBlur>` primitive. Reads `stdDeviation` (first
  * number when two are present; SVG allows "sx sy" — the optional second
- * y-σ is ignored in this subset). Defaults to 0 when absent or
+ * y-σ is validated but ignored in this subset). Defaults to 0 when absent or
  * unparseable.
  */
 internal fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur {
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
-    val stdDeviation = ctx.readAttr("stdDeviation", ::parseSvgFirstNumber) ?: 0f
+    val stdDeviation = ctx.readAttr("stdDeviation", ::parseNumberOptionalNumber)?.first ?: 0f
     return FilterPrimitive.GaussianBlur(
         stdDeviation = stdDeviation,
         subregion = subregion,
@@ -59,7 +58,7 @@ internal fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
  * (absent, `"erode"`, or unrecognised keyword) → [MorphologyOperator.Erode],
  * the SVG §15.21 lacuna.
  *
- * `radius`: parsed by [parseMorphologyRadius]; defaults to `(0, 0)` when
+ * `radius`: parsed by [parseNumberOptionalNumber]; defaults to `(0, 0)` when
  * absent or unparseable (SVG §15.21 lacuna). Negative values are preserved
  * raw; the render seam's disable-guard rejects ≤ 0 at draw time per §15.21
  * ("a negative or zero value in either direction disables the effect").
@@ -72,7 +71,7 @@ internal fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
             "dilate" -> MorphologyOperator.Dilate
             else -> MorphologyOperator.Erode
         }
-    val radius = ctx.readAttr("radius", ::parseMorphologyRadius) ?: Pair(0f, 0f)
+    val radius = ctx.readAttr("radius", ::parseNumberOptionalNumber) ?: Pair(0f, 0f)
     val rx = radius.first
     val ry = radius.second
     return FilterPrimitive.Morphology(
@@ -87,17 +86,12 @@ internal fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
 }
 
 /**
- * Tokenise the `radius` attribute of `<feMorphology>` into a `(radiusX, radiusY)` pair.
+ * Parse one or two numbers, repeating the first when the second is absent.
  *
- * - Empty, or any token unparseable → `null` (the caller's §15.21 lacuna `(0, 0)`).
- * - 1 valid token `r` → `(r, r)` (symmetric kernel).
- * - 2 valid tokens `rx ry` → `(rx, ry)` (anisotropic kernel).
- * - 3+ tokens → `null` (SVG §15.21 "in-error" rule: disables the effect).
- *
- * **Gotcha:** negative values are preserved raw; the caller's render guard
- * (not this parser) enforces the §15.21 disable rule for ≤ 0 radii.
+ * Empty input, unreadable tokens and lists of three or more numbers return `null`.
+ * Negative values are preserved.
  */
-private fun parseMorphologyRadius(raw: String): Pair<Float, Float>? {
+private fun parseNumberOptionalNumber(raw: String): Pair<Float, Float>? {
     val tokens = raw.trim().split(LIST_SEPARATORS)
     return when (tokens.size) {
         1 -> {

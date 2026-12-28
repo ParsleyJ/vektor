@@ -48,6 +48,7 @@ class UndrawableValueRenderTest {
                     """<feGaussianBlur stdDeviation="3.4e38"/>""",
                     """<feDropShadow dx="3.4e38" stdDeviation="3.4e38"/>""",
                     """<feDisplacementMap scale="3.4e38"/>""",
+                    """<feMorphology radius="3.4e38"/>""",
                 ).map { """<filter id="p" primitiveUnits="objectBoundingBox">$it</filter><rect width="7" height="7" filter="url(#p)"/>""" }
             val inTallBoxes =
                 listOf("""<feGaussianBlur stdDeviation="0"/>""", """<feDisplacementMap scale="0"/>""").map {

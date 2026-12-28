@@ -1749,9 +1749,8 @@
 # Anisotropic σ ("20 2"): single-σ model, parser takes first value → wrong aspect → 57.14.
 # floor = floor(57) − 2 = 55; anisotropic blur is out of #70 scope.
 "filters/feGaussianBlur/stdDeviation-with-two-different-values.svg" = 55 # anisotropic σ: single-σ model uses first value only
-# Multiple values ("5 10 15 20"): per SVG spec only σX/σY from first two; we use only first → 81.31.
-# floor = floor(81) − 2 = 79.
-"filters/feGaussianBlur/stdDeviation-with-multiple-values.svg" = 79 # anisotropic σ: single-σ model uses first value only
+# Multiple values ("5 10 15 20"): malformed list, drawn unblurred as resvg does. Floor 79 predates that; rescore.
+"filters/feGaussianBlur/stdDeviation-with-multiple-values.svg" = 79 # malformed σ list: drawn unblurred
 # Anisotropic "0 5" (σX=0 no blur, σY=5 vert blur): we skip filter (σ=0 path) → near match via frame → 93.17.
 # floor = floor(93) − 2 = 91.
 "filters/feGaussianBlur/stdDeviation=0-5.svg" = 91 # anisotropic σ: zero first axis → no-op; vertical blur not applied

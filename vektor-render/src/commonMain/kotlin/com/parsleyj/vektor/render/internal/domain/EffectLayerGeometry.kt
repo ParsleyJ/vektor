@@ -165,12 +165,7 @@ internal fun EffectLayerGeometry.blurY(sigma: Float): Float = limitedSigma(devic
 private fun limitedSigma(
     sigma: Float,
     reduction: Float,
-): Float =
-    if (reduction < 1f) {
-        min(sigma, MAX_BLUR_SIGMA * reduction)
-    } else {
-        sigma
-    }
+): Float = min(sigma, MAX_BLUR_SIGMA * reduction)
 
 /** A requested scale that is not finite and positive falls back to 1. */
 internal fun sanitizeEffectScale(scale: Float): Float =

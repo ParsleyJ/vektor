@@ -150,6 +150,9 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Huge blur values draw like the largest supported blur.
+- Morphology radii that overflow in bounding-box units draw like the largest finite radius.
+- A malformed Gaussian blur deviation list now reports a parsing issue and draws unblurred.
 - On Android, a drop shadow without a blur keeps a hard edge on a hardware canvas too.
 - While pictures load, slot warnings keep their declaration order on every platform: the slots after one whose element may be a loading picture wait for the pictures too. A warning about a transform without an inverse names the right element when the canvas is scaled, as on a high-density screen.
 - On JS, a transform whose inverse is too large for a Float now has no inverse, as on the other platforms.
@@ -433,8 +436,7 @@ any artifact publishing happen separately.
 - Every number that a filter primitive reads now gives a warning when it is unreadable.
   Before, `feColorMatrix`, `feFuncR`, `feFuncG`, `feFuncB`, `feFuncA`, `feGaussianBlur`,
   `feMorphology`, `feTurbulence` and `feConvolveMatrix` used their defaults in silence. An
-  `feConvolveMatrix` whose errors keep the element from rendering warns too. Numbers that
-  are not read, such as the second one of `stdDeviation`, still give no warning.
+  `feConvolveMatrix` whose errors keep the element from rendering warns too.
 - Number lists in filter primitives (`values`, `tableValues`, `radius`, `order` and
   `kernelMatrix`) are now read when only a tab or a line break separates two numbers, and
   `targetX` and `targetY` with blanks around the number.
