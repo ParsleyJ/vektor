@@ -13,9 +13,10 @@ import com.parsleyj.vektor.render.internal.domain.patternTileGeometry
 internal actual fun patternBrush(
     pattern: ResolvedPaint.Pattern,
     deviceTransform: Affine,
+    canvasTransform: Affine,
     drawTile: DrawScope.(Affine) -> Unit,
 ): TileBrush {
-    val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, deviceTransform)
+    val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, deviceTransform, canvasTransform)
     val bitmap = geometry.renderTile(pattern, deviceTransform, drawTile)
     val bitmapShader =
         android.graphics.BitmapShader(

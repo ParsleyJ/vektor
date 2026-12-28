@@ -10,6 +10,27 @@ import kotlin.test.assertTrue
 
 class FeImageLargeRegionTest {
     @Test
+    fun nestedPatternInFragmentKeepsStripesUnderRotation() {
+        val svg =
+            """
+            <svg viewBox="0 0 40 320"><defs>
+              <pattern id="inner" width=".25" height="1" patternUnits="userSpaceOnUse">
+                <rect width=".25" height="1" fill="white"/><rect width=".125" height="1" fill="black"/>
+              </pattern>
+              <rect id="fragment" width="40" height=".0625" fill="url(#inner)"/>
+              <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="40" height=".0625"><feImage href="#fragment"/></filter>
+              <pattern id="outer" width=".0625" height="40" patternUnits="userSpaceOnUse">
+                <g transform="translate(.0625 0) rotate(90)"><rect width="40" height=".0625" filter="url(#f)"/></g>
+              </pattern>
+            </defs><g transform="scale(1,8)"><rect width="40" height="40" fill="url(#outer)"/></g></svg>
+            """
+        val pixels = RenderTestSupport.rasterizeToPixels(runBlocking { VektorParser.parse(svg) }.doc, IntSize(40, 320))
+        for (y in 20..31) {
+            assertEquals(listOf(Color.Black, Color.White)[y % 2], pixels[20, y], "row $y")
+        }
+    }
+
+    @Test
     fun patternInFragmentKeepsStripesUnderUnevenScale() {
         val svg =
             """

@@ -19,9 +19,10 @@ import org.jetbrains.skia.impl.use
 internal actual fun patternBrush(
     pattern: ResolvedPaint.Pattern,
     deviceTransform: Affine,
+    canvasTransform: Affine,
     drawTile: DrawScope.(Affine) -> Unit,
 ): TileBrush {
-    val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, deviceTransform)
+    val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, deviceTransform, canvasTransform)
     val bitmap = geometry.renderTile(pattern, deviceTransform, drawTile)
     // Immutable: the image shares the pixels instead of copying them.
     val skiaImage = bitmap.asSkiaBitmap().setImmutable().use { Image.makeFromBitmap(it) }

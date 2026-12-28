@@ -30,6 +30,7 @@ private const val MAX_ENLARGEMENT = 2f
  * Build a tiling [Brush] from a resolved `<pattern>`.
  *
  * [deviceTransform] maps the painted shape to device pixels and selects the bitmap resolution.
+ * [canvasTransform] supplies the actual drawing axes for choosing a sampling mode.
  * [drawTile] draws the projected children once with a nested sampling adjustment. The shader
  * places it using the tile origin and [ResolvedPaint.Pattern.transform], which
  * includes the bounding-box mapping for `patternUnits="objectBoundingBox"`.
@@ -46,6 +47,7 @@ private const val MAX_ENLARGEMENT = 2f
 internal expect fun patternBrush(
     pattern: ResolvedPaint.Pattern,
     deviceTransform: Affine,
+    canvasTransform: Affine = deviceTransform,
     drawTile: DrawScope.(Affine) -> Unit,
 ): TileBrush
 

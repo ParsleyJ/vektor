@@ -289,6 +289,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                                 BlendMode.Normal
                             },
                             container.isolated,
+                            session,
                             drawNodes = { nodes ->
                                 for (n in nodes) {
                                     drawNode(this, n, session, childScale)
@@ -362,16 +363,24 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 1f
             }
         withCompositingLayer(opacity, region ?: UNBOUNDED, container.blendMode, isolated = false) {
+            val parentMatrix = drawContext.canvas.deviceMatrix()
             renderWithMask(
                 scope = this,
                 region = region,
                 maskType = mask.maskType,
                 drawMaskContent = {
-                    for (maskChild in mask.content) {
-                        drawNode(this, maskChild, session, ambientScale)
+                    withLayerSampling(session, parentMatrix) {
+                        for (maskChild in mask.content) {
+                            drawNode(this, maskChild, session, ambientScale)
+                        }
                     }
                 },
-                drawMaskedContent = drawMasked,
+                drawMaskedContent =
+                    if (session.samplingAdjustment == null) {
+                        drawMasked
+                    } else {
+                        { withLayerSampling(session, parentMatrix, drawMasked) }
+                    },
             )
         }
     }
@@ -512,10 +521,11 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 // Same Brush-alpha constraint as gradients: the pattern's
                 // composed opacity rides the draw's `alpha` (a Brush carries
                 // no alpha channel, so the group-alpha cannot be baked in).
-                val deviceTransform = drawContext.canvas.deviceMatrix().patternDeviceTransform(renderScale, session.samplingAdjustment)
+                val canvasTransform = drawContext.canvas.deviceMatrix()
+                val deviceTransform = canvasTransform.patternDeviceTransform(renderScale, session.samplingAdjustment)
                 val cells = largePatternCells(paint, composePath.paintedBounds(style), deviceTransform)
                 if (cells == null) {
-                    patternBrush(paint, deviceTransform) { adjustment ->
+                    patternBrush(paint, deviceTransform, canvasTransform) { adjustment ->
                         val tileSession =
                             CanvasDrawSession(
                                 session.textMeasurer,
@@ -686,6 +696,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         effect: FilterGraphSpec?,
         blendMode: BlendMode,
         isolated: Boolean,
+        session: CanvasDrawSession,
         noinline drawNodes: DrawScope.(List<Renderable>) -> Unit,
         noinline block: DrawScope.() -> Unit,
     ) {
@@ -694,13 +705,56 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             return
         }
         withinRegion(effect.region) {
+            val parentMatrix = drawContext.canvas.deviceMatrix()
+            val layerNodes: DrawScope.(List<Renderable>) -> Unit =
+                if (session.samplingAdjustment == null) {
+                    drawNodes
+                } else {
+                    { nodes -> withLayerSampling(session, parentMatrix) { drawNodes(nodes) } }
+                }
+            val layerBlock: DrawScope.() -> Unit =
+                if (session.samplingAdjustment == null) {
+                    block
+                } else {
+                    { withLayerSampling(session, parentMatrix, block) }
+                }
             if (blendMode == BlendMode.Normal) {
-                renderWithEffect(this, bounds, effect, opacity, drawNodes, block)
+                renderWithEffect(this, bounds, effect, opacity, layerNodes, layerBlock)
             } else {
                 withCompositingLayer(opacity, UNBOUNDED, blendMode, isolated) {
-                    renderWithEffect(this, bounds, effect, opacity = 1f, drawNodes, block)
+                    renderWithEffect(this, bounds, effect, opacity = 1f, layerNodes, layerBlock)
                 }
             }
+        }
+    }
+
+    /** Keep the tile-axis adjustment aligned when an effect records into another canvas. */
+    private inline fun DrawScope.withLayerSampling(
+        session: CanvasDrawSession,
+        parentMatrix: Affine,
+        block: DrawScope.() -> Unit,
+    ) {
+        val previous = session.samplingAdjustment
+        val matrix = drawContext.canvas.deviceMatrix()
+        if (previous == null || matrix == parentMatrix) {
+            block()
+            return
+        }
+        val linear = Affine(matrix.a, matrix.b, matrix.c, matrix.d, 0f, 0f)
+        val inverse =
+            try {
+                linear.inverse()
+            } catch (_: ArithmeticException) {
+                null
+            }
+        if (inverse != null) {
+            val parent = Affine(parentMatrix.a, parentMatrix.b, parentMatrix.c, parentMatrix.d, 0f, 0f)
+            session.samplingAdjustment = previous * parent * inverse
+        }
+        try {
+            block()
+        } finally {
+            session.samplingAdjustment = previous
         }
     }
 
@@ -782,13 +836,14 @@ private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
  * and the [fontResolver], [slotPainter] and text measurer it borrows from the caller.
  * Each pass opens its own, so a draw nested in a slot painter or a pattern tile
  * gets a fresh one; nothing keeps it after the pass returns.
- * [samplingAdjustment] caps nested pattern bitmap enlargement in tile bitmap axes.
+ * [samplingAdjustment] caps nested pattern bitmap enlargement in tile bitmap axes. It is
+ * temporarily mapped into offscreen layer axes while their callbacks draw, then restored.
  */
 internal class CanvasDrawSession(
     internal val textMeasurer: TextMeasurer?,
     internal val fontResolver: FontResolver?,
     internal val slotPainter: SlotPainter?,
-    internal val samplingAdjustment: Affine? = null,
+    internal var samplingAdjustment: Affine? = null,
 ) {
     internal val paths: PathTranslator = PathTranslator()
     internal val lineMeasurer: LineMeasurer? = textMeasurer?.let(::LineMeasurer)

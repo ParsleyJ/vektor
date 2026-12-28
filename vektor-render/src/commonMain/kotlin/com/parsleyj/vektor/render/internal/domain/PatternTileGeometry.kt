@@ -23,7 +23,7 @@ private const val PIXEL_NOISE = 0.01f
  * @property localMatrix bitmap pixels to the painted shape's user space.
  * @property isOnWholePixels whether each bitmap pixel covers exactly one device
  *   pixel. Smoothing such a tile would only move its colour edges by Float noise.
- *   The device transform includes ancestor scale and orientation, but not placement.
+ *   Both the effective device transform and actual canvas axes must be aligned.
  * @property isReduced whether a side or area limit leaves the bitmap with fewer pixels than the canvas shows.
  */
 internal data class PatternTileGeometry(
@@ -47,6 +47,7 @@ internal fun patternTileGeometry(
     tileRect: Rect,
     transform: Affine,
     deviceTransform: Affine,
+    canvasTransform: Affine = deviceTransform,
 ): PatternTileGeometry {
     val width = tileRect.width * hypot(transform.a, transform.b)
     val height = tileRect.height * hypot(transform.c, transform.d)
@@ -74,9 +75,23 @@ internal fun patternTileGeometry(
         contentScaleY = bitmapHeight / height,
         localMatrix = localMatrix,
         isOnWholePixels =
-            (deviceTransform * localMatrix).isWholePixelMap(bitmapWidth, bitmapHeight),
+            (deviceTransform * localMatrix).isWholePixelMap(bitmapWidth, bitmapHeight) &&
+                (canvasTransform * localMatrix).hasPixelAlignedAxes(bitmapWidth, bitmapHeight),
         isReduced = isReduced,
     )
+}
+
+/** A layer can use different axes from those used to size its tile bitmap. */
+private fun Affine.hasPixelAlignedAxes(
+    width: Int,
+    height: Int,
+): Boolean {
+    val xScale = hypot(a, b)
+    val yScale = hypot(c, d)
+    if (xScale == 0f || yScale == 0f) {
+        return false
+    }
+    return Affine(a / xScale, b / xScale, c / yScale, d / yScale, 0f, 0f).isWholePixelMap(width, height)
 }
 
 /**

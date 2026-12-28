@@ -11,6 +11,27 @@ import kotlin.test.assertTrue
 
 class PatternTileGeometryTest {
     @Test
+    fun wholePixelSamplingRequiresUprightLayerCanvas() {
+        val turn = Affine.rotate((PI / 4).toFloat())
+        val geometry =
+            patternTileGeometry(
+                Rect(0f, 0f, 10f, 10f),
+                Affine.rotate((-PI / 4).toFloat()),
+                turn,
+                canvasTransform = Affine.identity(),
+            )
+        assertFalse(geometry.isOnWholePixels)
+        val aligned =
+            patternTileGeometry(
+                Rect(0f, 0f, 10f, 10f),
+                Affine.rotate((-PI / 4).toFloat()),
+                turn,
+                canvasTransform = turn,
+            )
+        assertTrue(aligned.isOnWholePixels)
+    }
+
+    @Test
     fun cappedDeviceSideIsReducedEvenWhenAreaFits() {
         val wide = patternTileGeometry(Rect(0f, 0f, 500f, 100f), Affine.identity(), Affine.scale(40f, 8f))
         val wider = patternTileGeometry(Rect(0f, 0f, 1000f, 1000f), Affine.identity(), Affine.scale(200f, 1f))
