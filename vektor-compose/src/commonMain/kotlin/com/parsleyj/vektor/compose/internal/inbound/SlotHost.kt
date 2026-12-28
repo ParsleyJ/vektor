@@ -258,7 +258,7 @@ internal class MeasuredSlots(
  * slot, and a skewed frame (the slot's input and semantics drop the skew). A slot that stops
  * being declared is forgotten, so a problem that returns is reported again. A missing anchor is
  * reported only once the pictures of the document are loaded: it can be an image that is not in
- * the tree until then.
+ * the tree until then. Later slots wait behind that anchor so warnings follow declaration order.
  */
 internal class SlotIssueReporter(
     private val onIssue: (SvgIssue) -> Unit,
@@ -284,16 +284,17 @@ internal class SlotIssueReporter(
             } else if (marker in frame.spliced.consumedAnchors) {
                 warnConsumed(index, slots, frame.spliced.consumedAnchors.getValue(marker))
             } else if (marker in frame.spliced.missingAnchors) {
-                if (isLoaded) {
-                    warn(
-                        SlotProblem(marker, SlotProblemKind.MissingAnchor),
-                        SvgIssue(
-                            Severity.Warning,
-                            "slot '${entry.key}' names $target, which is not in the painted tree; it places nothing",
-                            null,
-                        ),
-                    )
+                if (!isLoaded) {
+                    break
                 }
+                warn(
+                    SlotProblem(marker, SlotProblemKind.MissingAnchor),
+                    SvgIssue(
+                        Severity.Warning,
+                        "slot '${entry.key}' names $target, which is not in the painted tree; it places nothing",
+                        null,
+                    ),
+                )
             } else if (frameCtm == null) {
                 warnCollapsed(entry, frame, document)
             } else if (entry.layer !in slots.placedLayers) {
@@ -413,7 +414,7 @@ internal class SlotIssueReporter(
         }
         val collapsed: List<Renderable> =
             buildList {
-                frame.spliced.tree.walk(Affine.identity()) { node, ctm ->
+                frame.spliced.tree.walk(frame.fit.inverseOrNull() ?: Affine.identity()) { node, ctm ->
                     if (ctm.inverseOrNull() == null) {
                         add(node)
                     }
