@@ -11,7 +11,6 @@ import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgGradient
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
@@ -99,7 +98,7 @@ internal fun ctmOf(
             pivotedCtm(node.style, node.transform, viewport)
         }
 
-        is SvgPattern, is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView, is SvgTitle, is SvgDesc, is SvgMetadata -> {
+        is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView, is SvgTitle, is SvgDesc, is SvgMetadata -> {
             node.transform
         }
     }
