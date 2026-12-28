@@ -67,6 +67,7 @@ class ConvolutionKernelRenderTest {
         document: SvgDocument,
         onIssue: (SvgIssue) -> Unit = {},
     ): List<Int> {
+        awaitSkiaRuntime()
         val pixels = IntArray(SIZE.width * SIZE.height)
         VektorRasterizer.rasterize(document, SIZE, onIssue = onIssue).bitmap.readPixels(pixels)
         return pixels.toList()

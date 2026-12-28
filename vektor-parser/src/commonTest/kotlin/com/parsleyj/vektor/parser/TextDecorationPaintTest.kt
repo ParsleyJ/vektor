@@ -65,8 +65,8 @@ class TextDecorationPaintTest {
             """<text text-decoration="underline" fill="none" stroke="#ff0000" stroke-width="2">A<tspan fill="#0000ff"
                 stroke="none">B</tspan></text>
                 <text text-decoration="underline" fill="currentColor" color="#ff0000">C<tspan color="#0000ff">D</tspan></text>""",
-            "A: underline none outline #ff0000 2.0",
-            "B: underline none outline #ff0000 2.0",
+            "A: underline none outline #ff0000 2",
+            "B: underline none outline #ff0000 2",
             "C: underline #ff0000",
             "D: underline #ff0000",
         )
@@ -138,7 +138,7 @@ class TextDecorationPaintTest {
 }
 
 private fun describe(paint: TextLinePaint): String {
-    val outline = paint.stroke?.let { " outline ${describe(it.paint)} ${it.width}" }.orEmpty()
+    val outline = paint.stroke?.let { " outline ${describe(it.paint)} ${it.width.toString().removeSuffix(".0")}" }.orEmpty()
     return describe(paint.fill) + outline
 }
 

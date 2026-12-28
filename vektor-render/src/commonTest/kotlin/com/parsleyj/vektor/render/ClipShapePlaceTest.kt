@@ -52,6 +52,7 @@ class ClipShapePlaceTest {
 
     private fun compare(vararg shapes: Pair<String, String>) =
         runTest {
+            awaitSkiaRuntime()
             for (shape in shapes) {
                 val expected = pixels("url(#c)", """<clipPath id="c">${shape.second}</clipPath>""")
                 assertEquals(expected, pixels(shape.first, ""), shape.first)

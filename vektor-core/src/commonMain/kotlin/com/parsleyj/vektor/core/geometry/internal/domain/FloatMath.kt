@@ -16,7 +16,7 @@ private const val COLLAPSED_DETERMINANT_RATIO: Float = 1e-6f
 internal val Affine.isCollapsed: Boolean
     get() = inverseOrNull() == null
 
-/** The inverse of this transform, or `null` when it [isCollapsed]. */
+/** The inverse, or `null` when collapsed or any inverse coefficient is outside the finite Float range. */
 internal fun Affine.inverseOrNull(): Affine? {
     val determinant = a * d - b * c
     val passesRatio = abs(determinant) > COLLAPSED_DETERMINANT_RATIO * (abs(a * d) + abs(b * c))
@@ -33,10 +33,10 @@ internal fun Affine.inverseOrNull(): Affine? {
             e = (c * f - d * e) * invDet,
             f = (b * e - a * f) * invDet,
         )
-    val allFinite =
-        inverse.a.isFinite() && inverse.b.isFinite() && inverse.c.isFinite() &&
-            inverse.d.isFinite() && inverse.e.isFinite() && inverse.f.isFinite()
-    return if (allFinite) {
+    val fitsFloat =
+        abs(inverse.a) <= Float.MAX_VALUE && abs(inverse.b) <= Float.MAX_VALUE && abs(inverse.c) <= Float.MAX_VALUE &&
+            abs(inverse.d) <= Float.MAX_VALUE && abs(inverse.e) <= Float.MAX_VALUE && abs(inverse.f) <= Float.MAX_VALUE
+    return if (fitsFloat) {
         inverse
     } else {
         null

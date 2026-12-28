@@ -334,7 +334,7 @@ class BasicShapeClipParseTest {
         }
 
     @Test
-    fun `negative insets, places and polygon points stay allowed`() =
+    fun `negative insets and places and polygon points stay allowed`() =
         runTest {
             val inset = assertIs<ClipPathValue.Shape>(clipPathOf("""<rect width="1" height="1" clip-path="inset(-5px)"/>"""))
             assertEquals(Length(-5f, LengthUnit.PX), assertIs<BasicShape.Inset>(inset.shape).top)
@@ -386,7 +386,7 @@ class BasicShapeClipParseTest {
         }
 
     @Test
-    fun `margin-box reads as the stroke box, padding-box and content-box as the fill box`() =
+    fun `margin-box reads as the stroke box and padding-box and content-box as the fill box`() =
         runTest {
             val boxes =
                 mapOf(
