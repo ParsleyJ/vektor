@@ -198,8 +198,9 @@ outside the AndroidSVG scope and need not be modeled.
   that use them still graduate because resvg also ignores them.
 - **RTL `text-anchor` on a path** uses LTR sign arithmetic (noted gap;
   deferred to TXT-11/12).
-- **Per-glyph `rotate`** and **vertical writing mode on a path** are deferred
+- **Vertical writing mode on a path** is deferred
   to TXT-11/12. `baseline-shift` and `textLength` are not applied on a path
   either.
+- 2026-12-28: Per-glyph `rotate` on a path turns each glyph about its start point, as SVG 1.1 §10.4 says; vertical writing on a path stays deferred. Core bounds remain font-independent estimates of the whole path, with wider margins for rotated glyphs; unusually wide glyphs can exceed these estimates.
 - **Straight text after a `<textPath>`** goes on at the pen of the straight
   line, as if the text on the path had stood there, not at the end of the path.

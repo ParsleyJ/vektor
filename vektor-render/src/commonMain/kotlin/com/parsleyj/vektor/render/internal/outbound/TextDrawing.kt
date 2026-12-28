@@ -14,7 +14,9 @@ import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.WritingMode
 import com.parsleyj.vektor.render.internal.domain.HALF_TURN_DEGREES
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.sin
 
 /** Rotation that sets vertical text upright along its column, in degrees. */
 private const val VERTICAL_TEXT_ANGLE: Float = 90f
@@ -178,7 +180,7 @@ private fun horizontalLines(layout: TextLayout): List<PlacedLine> =
     layout.chunks.flatMap { chunk ->
         chunk.runs.flatMap { placed ->
             if (placed.run.textPath != null) {
-                placed.pathGlyphs.map { lineOnPath(placed.run.style, it) }
+                placed.pathGlyphs.map { lineOnPath(placed.run.style, it, placed.run.rotate ?: 0f) }
             } else {
                 // A per-character rotate spins the glyph about its pen point, leaving the pen advance
                 // untouched per SVG 1.1 §10.5; a spacingAndGlyphs textLength stretches it from there.
@@ -202,8 +204,19 @@ private fun horizontalLines(layout: TextLayout): List<PlacedLine> =
 private fun lineOnPath(
     style: ResolvedTextStyle,
     glyph: PathPlacedGlyph,
+    rotate: Float,
 ): PlacedLine {
     val middle = Offset(glyph.point.x, glyph.point.y)
+    if (rotate != 0f) {
+        val halfAdvance = glyph.line.advance / 2f
+        val start = middle - Offset(cos(glyph.angleRad) * halfAdvance, sin(glyph.angleRad) * halfAdvance)
+        return PlacedLine(
+            style = style,
+            line = glyph.line,
+            start = start,
+            turn = glyph.angleRad * DEGREES_PER_RADIAN + rotate,
+        )
+    }
     return PlacedLine(
         style = style,
         line = glyph.line,

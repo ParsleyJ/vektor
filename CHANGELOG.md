@@ -743,6 +743,7 @@ any artifact publishing happen separately.
   instead of the message, whose wording may change between releases.
 
 ### Added — SVG features
+- Per-character rotation is supported on text paths.
 
 - Shapes: `<rect>` (incl. `rx`/`ry`), `<circle>`, `<ellipse>`, `<line>`,
   `<polyline>`, `<polygon>`, `<path>` (all commands incl. elliptical arcs).

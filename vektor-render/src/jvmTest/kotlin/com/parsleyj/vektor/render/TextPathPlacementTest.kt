@@ -12,11 +12,15 @@ import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.render.headless.RenderTestSupport
 import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
 import com.parsleyj.vektor.render.internal.outbound.placeGlyphsOnPath
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.collections.immutable.persistentListOf
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -122,6 +126,27 @@ class TextPathPlacementTest {
                 measurer = measurer(),
             ).single()
         assertTrue(glyphs.isEmpty(), "zero-length path must produce no glyphs, got $glyphs")
+    }
+
+    @Test
+    fun `extra rotation adds to the tangent on an arc`() {
+        val arc =
+            PathData(
+                persistentListOf(
+                    PathCommand.MoveTo(50f, 120f),
+                    PathCommand.ArcTo(100f, 100f, 0f, largeArc = false, sweep = true, x = 250f, y = 120f),
+                ),
+            )
+        val placement = TextPathPlacement(arc, Affine.identity(), Length(0f, LengthUnit.USER))
+        val glyph = placeGlyphsOnPath(listOf(run("F", style(40f))), placement, measurer()).single().single()
+        val half = glyph.line.advance / 2f
+        val x = glyph.point.x - cos(glyph.angleRad) * half
+        val y = glyph.point.y - sin(glyph.angleRad) * half
+        val angle = glyph.angleRad * 180f / PI.toFloat() + 90f
+        val expected = """<text font-size="40" x="$x" y="$y" rotate="$angle">F</text>"""
+        val actual =
+            """<defs><path id="p" d="M50 120 A100 100 0 0 1 250 120"/></defs><text font-size="40" rotate="90"><textPath href="#p">F</textPath></text>"""
+        assertTrue(RenderTestSupport.differingPixels(expected, actual) < 10)
     }
 
     private fun style(fontSize: Float = 16f): ResolvedTextStyle =

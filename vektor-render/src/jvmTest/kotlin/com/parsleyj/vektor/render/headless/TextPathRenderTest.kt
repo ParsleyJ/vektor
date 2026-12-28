@@ -9,6 +9,50 @@ import kotlin.test.assertEquals
  * the text. The font is monospaced: it has no kerning, which text on a path leaves out.
  */
 class TextPathRenderTest {
+    /** @covers SVG11.10.4.04 */
+    @Test
+    fun `rotation on a path turns around the glyph start`() {
+        val straight = """<text font-family="monospace" font-size="40" x="100" y="100" rotate="90">F</text>"""
+        val onPath =
+            """<defs><path id="p" d="M100 100H300"/></defs><text font-family="monospace" font-size="40" rotate="90"><textPath href="#p">F</textPath></text>"""
+        assertEquals(0, RenderTestSupport.differingPixels(straight, onPath))
+    }
+
+    /** @covers SVG11.10.5.03, SVG11.10.5.04 */
+    @Test
+    fun `rotation lists repeat and nested spans override inherited values`() {
+        for (content in listOf("ABCD", """AB<tspan rotate="90">CD</tspan>EF""")) {
+            val attributes = """font-family="monospace" font-size="30" rotate="0 90 180""""
+            val straight = """<text $attributes x="100" y="100">$content</text>"""
+            val onPath = """<defs><path id="p" d="M100 100H350"/></defs><text $attributes><textPath href="#p">$content</textPath></text>"""
+            assertEquals(0, RenderTestSupport.differingPixels(straight, onPath), content)
+        }
+    }
+
+    @Test
+    fun `zero rotation leaves path rendering unchanged`() {
+        val path = """<defs><path id="p" d="M50 120 A100 100 0 0 1 250 120"/></defs>"""
+        val text = """<text font-family="monospace" font-size="30" ROTATION><textPath href="#p">ABCD</textPath></text>"""
+        assertEquals(
+            0,
+            RenderTestSupport.differingPixels(
+                path + text.replace("ROTATION", ""),
+                path + text.replace("ROTATION", """rotate="0""""),
+            ),
+        )
+    }
+
+    @Test
+    fun `rotated path glyph bounding box maps gradient like straight text`() {
+        val gradient =
+            """<defs><linearGradient id="g"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>""" +
+                """<path id="p" d="M100 100H300"/></defs>"""
+        val attributes = """font-family="monospace" font-size="40" fill="url(#g)" rotate="90""""
+        val straight = """<text $attributes x="100" y="100">F</text>"""
+        val onPath = """<text $attributes><textPath href="#p">F</textPath></text>"""
+        assertEquals(0, RenderTestSupport.differingPixels(gradient + straight, gradient + onPath))
+    }
+
     /** @covers SVG11.10.5.02, SVG11.10.11.02, SVG11.10.13.3.02 */
     @Test
     fun `text on a straight path looks as it does without the path`() {
