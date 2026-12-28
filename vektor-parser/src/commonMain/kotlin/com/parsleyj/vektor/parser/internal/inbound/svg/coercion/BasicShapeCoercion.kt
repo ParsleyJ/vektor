@@ -17,6 +17,13 @@ private const val NON_ZERO_FILL_KEYWORD = "nonzero"
 private const val MAX_INSET_EDGES = 4
 private const val LEFT_INSET_INDEX = 3
 private const val COMMA_SEPARATOR = ","
+private const val BORDER_BOX_KEYWORD = "border-box"
+private const val FILL_BOX_KEYWORD = "fill-box"
+private const val STROKE_BOX_KEYWORD = "stroke-box"
+private const val VIEW_BOX_KEYWORD = "view-box"
+private const val MARGIN_BOX_KEYWORD = "margin-box"
+private const val PADDING_BOX_KEYWORD = "padding-box"
+private const val CONTENT_BOX_KEYWORD = "content-box"
 
 // CSS basic-shape clip coercers (split from AttributeCoercion.kt):
 // clip-path shape functions (circle/ellipse/inset/polygon/path).
@@ -24,19 +31,21 @@ private const val COMMA_SEPARATOR = ","
 /**
  * The CSS `<basic-shape>` function names valid in `clip-path`
  * (`circle()`, `ellipse()`, `inset()`, `polygon()`, `path()`). A
- * `clip-path` value whose trimmed form starts with one of these (before
- * the `(`) is routed to [parseSvgBasicShapeClip] rather than the
- * `url(#ref)` grammar.
+ * `clip-path` value whose last word before the first `(` is one of
+ * these — an optional `<geometry-box>` keyword may stand before it — is
+ * routed to [parseSvgBasicShapeClip] rather than the `url(#ref)` grammar.
  */
 private val BASIC_SHAPE_CLIP_FUNCTIONS: List<String> =
     listOf("circle", "ellipse", "inset", "polygon", "path")
 
 /**
  * Whether [raw] is a CSS `<basic-shape>` function value (`circle(...)`,
- * `ellipse(...)`, `inset(...)`, `polygon(...)`, `path(...)`) as opposed
- * to a `url(#ref)` / `none` clip-path. Matches the function token up to
- * the first `(`; the body is parsed (or stubbed) by
- * [parseSvgBasicShapeClip].
+ * `ellipse(...)`, `inset(...)`, `polygon(...)`, `path(...)`), with an
+ * optional `<geometry-box>` keyword before or after it, as opposed to a
+ * `url(#ref)` / `none` clip-path. Matches the function name — the last
+ * word before the first `(` — so a box keyword may stand before it and
+ * the quoted body of `path('…')` cannot confuse the match. The body is
+ * parsed (or stubbed) by [parseSvgBasicShapeClip].
  */
 internal fun isBasicShapeClip(raw: String): Boolean {
     val trimmed = raw.trim()
@@ -44,17 +53,26 @@ internal fun isBasicShapeClip(raw: String): Boolean {
     if (paren <= 0) {
         return false
     }
-    val fn = trimmed.substring(0, paren).trim().lowercase()
+    val words =
+        trimmed
+            .substring(0, paren)
+            .trim()
+            .lowercase()
+            .split(WHITESPACE_RUN)
+            .filter { it.isNotEmpty() }
+    val fn = words.lastOrNull() ?: return false
     return fn in BASIC_SHAPE_CLIP_FUNCTIONS
 }
 
 /**
  * Parse a CSS `<basic-shape>` `clip-path` value
  * (`circle()`/`ellipse()`/`inset()`/`polygon()`/`path()`, with an
- * optional trailing `<geometry-box>`) into a [ClipPathValue.Shape].
+ * optional `<geometry-box>` keyword before or after the function) into a
+ * [ClipPathValue.Shape].
  *
- * Returns `null` on any parse failure so the caller can warn and ignore
- * the value.
+ * Returns `null` on any parse failure — a word that is no box where the
+ * box may stand, two box keywords, a negative radius — so the caller can
+ * warn and ignore the value.
  */
 internal fun parseSvgBasicShapeClip(raw: String): ClipPathValue? {
     val trimmed = raw.trim()
@@ -67,11 +85,18 @@ internal fun parseSvgBasicShapeClip(raw: String): ClipPathValue? {
         return null
     }
 
-    val fn = trimmed.substring(0, parenOpen).trim().lowercase()
+    val beforeWords =
+        trimmed
+            .substring(0, parenOpen)
+            .trim()
+            .lowercase()
+            .split(WHITESPACE_RUN)
+            .filter { it.isNotEmpty() }
     val body = trimmed.substring(parenOpen + 1, parenClose).trim()
     val after = trimmed.substring(parenClose + 1).trim()
 
-    val referenceBox = parseGeometryBox(after)
+    val fn = beforeWords.lastOrNull() ?: return null
+    val referenceBox = parseGeometryBox(beforeWords.dropLast(1), after) ?: return null
 
     val shape =
         when (fn) {
@@ -83,23 +108,44 @@ internal fun parseSvgBasicShapeClip(raw: String): ClipPathValue? {
             else -> null
         } ?: return null
 
-    return ClipPathValue.Shape(shape, referenceBox ?: GeometryBox.BorderBox)
+    return ClipPathValue.Shape(shape, referenceBox)
 }
 
-/** Parse an optional trailing `<geometry-box>` keyword; `null` if absent or unrecognised. */
-private fun parseGeometryBox(after: String): GeometryBox? =
-    when (after.trim().lowercase()) {
-        "border-box" -> GeometryBox.BorderBox
-        "fill-box" -> GeometryBox.FillBox
-        "stroke-box" -> GeometryBox.StrokeBox
-        "view-box" -> GeometryBox.ViewBox
-        "" -> null
+/**
+ * The reference box of a clip shape: the single `<geometry-box>` keyword that may stand
+ * before or after the function, or [GeometryBox.BorderBox] when there is none.
+ * [leadingWords] are the lower-cased words before the function name, [after] the text
+ * after its closing `)`. Returns `null` when those words are no box keyword or two
+ * boxes, so the caller can warn and ignore the value. For SVG elements `margin-box`
+ * means the stroke box and `padding-box` and `content-box` the fill box.
+ */
+private fun parseGeometryBox(
+    leadingWords: List<String>,
+    after: String,
+): GeometryBox? {
+    val boxWords = leadingWords + after.split(WHITESPACE_RUN).filter { it.isNotEmpty() }
+    if (boxWords.size > 1) {
+        return null
+    }
+    if (boxWords.isEmpty()) {
+        return GeometryBox.BorderBox
+    }
+    return when (boxWords.first().trim().lowercase()) {
+        BORDER_BOX_KEYWORD -> GeometryBox.BorderBox
+        FILL_BOX_KEYWORD -> GeometryBox.FillBox
+        STROKE_BOX_KEYWORD -> GeometryBox.StrokeBox
+        VIEW_BOX_KEYWORD -> GeometryBox.ViewBox
+        MARGIN_BOX_KEYWORD -> GeometryBox.StrokeBox
+        PADDING_BOX_KEYWORD -> GeometryBox.FillBox
+        CONTENT_BOX_KEYWORD -> GeometryBox.FillBox
         else -> null
     }
+}
 
 /**
  * Parse `inset( <t> <r>? <b>? <l>? (round <rx> (/? <ry>)?)? )`.
  * 1-4 edge shorthand expansion; optional `round <rx> [/ <ry>]`, also without the slash.
+ * Negative edges stay allowed; a negative corner radius makes the value unreadable.
  */
 private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
     val tokens = tokeniseShapeArgs(body.replace(RADII_SEPARATOR, " $RADII_SEPARATOR "))
@@ -134,6 +180,9 @@ private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
     }
     val rx = parseSvgLength(roundTokens.first()) ?: return null
     val ry = parseSvgLength(roundTokens.last()) ?: return null
+    if (rx.value < 0f || ry.value < 0f) {
+        return null
+    }
     return BasicShape.Inset(top, right, bottom, left, rx, ry)
 }
 
@@ -241,7 +290,7 @@ private fun parseBasicShapePath(body: String): BasicShape.Path? {
     return BasicShape.Path(rule, parsed.data)
 }
 
-/** Parse a `<shape-radius>`: `closest-side`, `farthest-side`, or a `<length>`. */
+/** Parse a `<shape-radius>`: `closest-side`, `farthest-side`, or a non-negative `<length>`. */
 internal fun parseShapeRadius(token: String): ShapeRadius? =
     when (token.trim().lowercase()) {
         "closest-side" -> {
@@ -254,6 +303,9 @@ internal fun parseShapeRadius(token: String): ShapeRadius? =
 
         else -> {
             val len = parseSvgLength(token) ?: return null
+            if (len.value < 0f) {
+                return null
+            }
             ShapeRadius.Fixed(len)
         }
     }

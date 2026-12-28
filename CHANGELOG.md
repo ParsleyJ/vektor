@@ -212,6 +212,12 @@ any artifact publishing happen separately.
   `circle(10px at 10px 10px)`, `ellipse()`, `polygon()` with lengths and `path()` move with the element. Without a
   named box, and with `border-box`, the box includes the stroke. `closest-side` and `farthest-side` measure from the
   centre, insets that meet hide the element, and corners of `inset()` that are too large shrink together.
+- A CSS clip shape with a negative radius is unreadable, as in browsers: `circle(-5px)`, `ellipse(10px -5px)` and
+  the corner radii of `inset(1px round -5px)` are ignored with a warning. Negative insets, places and polygon
+  points stay allowed. A word after the shape that is no box, as in `circle(5px) foo`, is unreadable too; before,
+  it was dropped in silence. The box may also stand before the shape: `fill-box circle(5px)` means the same as
+  `circle(5px) fill-box`, and two boxes are unreadable. `margin-box` reads as the stroke box, and `padding-box`
+  and `content-box` as the fill box.
 - A comment inside a CSS value separates the words and numbers around it: `1/* a */2` is no longer 12.
 - `feImage` with `href="#id"` is sharp in a turned or mirrored element, and in one that is scaled in one
   direction. Before, the element was drawn at one pixel for each unit there (desktop, iOS, web).

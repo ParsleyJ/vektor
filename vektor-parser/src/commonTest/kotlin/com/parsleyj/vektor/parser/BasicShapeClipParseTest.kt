@@ -318,6 +318,108 @@ class BasicShapeClipParseTest {
             )
         }
 
+    // ---- unreadable values: negative radii, stray words, two boxes ---------
+
+    @Test
+    fun `a negative radius makes the clip shape unreadable`() =
+        runTest {
+            val shapes =
+                listOf(
+                    "circle(-5px)",
+                    "ellipse(10px -5px)",
+                    "inset(1px round -5px)",
+                    "inset(1px round 5px / -3px)",
+                ).map { clipPathOf("""<rect width="1" height="1" clip-path="$it"/>""") }
+            assertEquals(listOf<ClipPathValue?>(null, null, null, null), shapes)
+        }
+
+    @Test
+    fun `negative insets, places and polygon points stay allowed`() =
+        runTest {
+            val inset = assertIs<ClipPathValue.Shape>(clipPathOf("""<rect width="1" height="1" clip-path="inset(-5px)"/>"""))
+            assertEquals(Length(-5f, LengthUnit.PX), assertIs<BasicShape.Inset>(inset.shape).top)
+            val circle =
+                assertIs<ClipPathValue.Shape>(
+                    clipPathOf("""<rect width="1" height="1" clip-path="circle(5px at -5px 0px)"/>"""),
+                )
+            val circleShape = assertIs<BasicShape.Circle>(circle.shape)
+            assertEquals(Length(-5f, LengthUnit.PX), circleShape.cx)
+            assertEquals(Length(0f, LengthUnit.PX), circleShape.cy)
+            val polygon =
+                assertIs<ClipPathValue.Shape>(
+                    clipPathOf("""<rect width="1" height="1" clip-path="polygon(-5px 0px, 10px 0px, 10px 10px)"/>"""),
+                )
+            assertEquals(
+                Length(-5f, LengthUnit.PX) to Length(0f, LengthUnit.PX),
+                assertIs<BasicShape.Polygon>(polygon.shape).points[0],
+            )
+        }
+
+    @Test
+    fun `a word after the shape that is no box warns and leaves clip-path unset`() =
+        runTest {
+            val result = VektorParser.parse("""<svg><rect width="1" height="1" clip-path="circle(5px) foo"/></svg>""")
+            assertNull(
+                assertIs<SvgRect>(
+                    result.doc.root.children
+                        .single(),
+                ).style.clipPath,
+                "a word that is no geometry box must leave clip-path unset",
+            )
+            assertTrue(
+                result.issues.any { it.severity == Severity.Warning && "clip-path" in it.message },
+                "a stray word after the shape must emit a Warning mentioning clip-path; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `a box before the shape means the same as the same box after it`() =
+        runTest {
+            for (box in listOf("border-box", "fill-box", "stroke-box", "view-box", "margin-box", "padding-box", "content-box")) {
+                for (shape in listOf("circle(5px)", "path('M 10 10 L 90 10 L 50 90 Z')")) {
+                    val after = clipPathOf("""<rect width="1" height="1" clip-path="$shape $box"/>""")
+                    val before = clipPathOf("""<rect width="1" height="1" clip-path="$box $shape"/>""")
+                    assertNotNull(after, "$shape $box")
+                    assertEquals(after, before, "$box $shape")
+                }
+            }
+        }
+
+    @Test
+    fun `margin-box reads as the stroke box, padding-box and content-box as the fill box`() =
+        runTest {
+            val boxes =
+                mapOf(
+                    "margin-box" to GeometryBox.StrokeBox,
+                    "padding-box" to GeometryBox.FillBox,
+                    "content-box" to GeometryBox.FillBox,
+                )
+            for (entry in boxes) {
+                val trailing =
+                    assertIs<ClipPathValue.Shape>(
+                        clipPathOf("""<rect width="1" height="1" clip-path="circle(5px) ${entry.key}"/>"""),
+                    )
+                assertEquals(entry.value, trailing.referenceBox, entry.key)
+                val leading =
+                    assertIs<ClipPathValue.Shape>(
+                        clipPathOf("""<rect width="1" height="1" clip-path="${entry.key} circle(5px)"/>"""),
+                    )
+                assertEquals(entry.value, leading.referenceBox, entry.key)
+            }
+        }
+
+    @Test
+    fun `two box keywords make the clip shape unreadable`() =
+        runTest {
+            val shapes =
+                listOf(
+                    "fill-box circle(5px) view-box",
+                    "circle(5px) fill-box view-box",
+                    "fill-box stroke-box circle(5px)",
+                ).map { clipPathOf("""<rect width="1" height="1" clip-path="$it"/>""") }
+            assertEquals(listOf<ClipPathValue?>(null, null, null), shapes)
+        }
+
     private suspend fun clipPathOf(svgBody: String): ClipPathValue? {
         val result = VektorParser.parse("<svg>$svgBody</svg>")
         val rect =
