@@ -13,6 +13,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.core.projection.internal.domain.KeptPart
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.svgDoc
@@ -28,6 +29,84 @@ import kotlin.test.assertTrue
  * thousand elements would fill the memory of an app in half a minute.
  */
 class ProjectionCacheLimitTest {
+    @Test
+    fun `evicting a middle entry retains the leaf through the outer entry`() {
+        val leaf = KeptPart(100)
+        val middle = KeptPart(200)
+        val outer = KeptPart(300)
+        val added = listOf(leaf.keepAround(emptyList()), middle.keepAround(listOf(leaf)), outer.keepAround(listOf(middle)))
+        val freed = listOf(middle.drop(), leaf.drop(), outer.drop())
+        assertEquals(listOf(0L, 0L, 300L), freed)
+        assertEquals(added.sum(), freed.sum())
+    }
+
+    @Test
+    fun `evicting nested entries from leaf to outer retains their bytes`() {
+        val leaf = KeptPart(100)
+        val middle = KeptPart(200)
+        val outer = KeptPart(300)
+        val added = listOf(leaf.keepAround(emptyList()), middle.keepAround(listOf(leaf)), outer.keepAround(listOf(middle)))
+        val freed = listOf(leaf.drop(), middle.drop(), outer.drop())
+        assertEquals(listOf(0L, 0L, 300L), freed)
+        assertEquals(added.sum(), freed.sum())
+    }
+
+    @Test
+    fun `evicting the outer entry first frees only its own bytes`() {
+        val leaf = KeptPart(100)
+        val middle = KeptPart(200)
+        val outer = KeptPart(300)
+        val added = listOf(leaf.keepAround(emptyList()), middle.keepAround(listOf(leaf)), outer.keepAround(listOf(middle)))
+        val freed = listOf(outer.drop(), middle.drop(), leaf.drop())
+        assertEquals(listOf(100L, 100L, 100L), freed)
+        assertEquals(added.sum(), freed.sum())
+    }
+
+    @Test
+    fun `evicting two middle entries retains the leaf through both`() {
+        val leaf = KeptPart(100)
+        val inner = KeptPart(200)
+        val middle = KeptPart(300)
+        val outer = KeptPart(400)
+        val added =
+            listOf(
+                leaf.keepAround(emptyList()),
+                inner.keepAround(listOf(leaf)),
+                middle.keepAround(listOf(inner)),
+                outer.keepAround(listOf(middle)),
+            )
+        val freed = listOf(middle.drop(), inner.drop(), leaf.drop(), outer.drop())
+        assertEquals(listOf(0L, 0L, 0L, 400L), freed)
+        assertEquals(added.sum(), freed.sum())
+    }
+
+    @Test
+    fun `keeping a dropped part again transfers its bytes back from its holder`() {
+        val leaf = KeptPart(100)
+        val outer = KeptPart(200)
+        val added = mutableListOf(leaf.keepAround(emptyList()), outer.keepAround(listOf(leaf)))
+        val firstDrop = leaf.drop()
+        added.add(leaf.keepAround(emptyList()))
+        val freed = listOf(firstDrop, outer.drop(), leaf.drop())
+        assertEquals(listOf(0L, 100L, 100L), freed)
+        assertEquals(added.sum(), freed.sum())
+    }
+
+    @Test
+    fun `a part can be kept again after its holder is dropped and kept again`() {
+        val leaf = KeptPart(100)
+        val middle = KeptPart(200)
+        val outer = KeptPart(300)
+        val added = mutableListOf(leaf.keepAround(emptyList()), middle.keepAround(listOf(leaf)), outer.keepAround(listOf(middle)))
+        val middleDrop = middle.drop()
+        val leafDrop = leaf.drop()
+        added.add(middle.keepAround(emptyList()))
+        added.add(leaf.keepAround(emptyList()))
+        val freed = listOf(middleDrop, leafDrop, outer.drop(), middle.drop(), leaf.drop())
+        assertEquals(listOf(0L, 0L, 100L, 100L, 100L), freed)
+        assertEquals(added.sum(), freed.sum())
+    }
+
     @Test
     fun `versions of an edited document beyond the limit are dropped oldest first`() {
         val cache = ProjectionCache(maxBytes = 3 * LARGE_DOCUMENT_BYTES)
