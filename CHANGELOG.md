@@ -595,6 +595,11 @@ any artifact publishing happen separately.
   `20px/garbage serif` or `20px/-2 serif`, is rejected as a whole, as browsers reject it: the
   previous font stays and the parser reports one warning. Before, the line height was dropped
   unchecked and the shorthand applied its size and family.
+- A CSS escape in a `url(...)` reference stands for the character it encodes, as in browsers:
+  `fill:url(#M\69 XeD)` names `MiXeD`, and an escaped `)` or quote no longer ends the reference.
+  A comment marker inside an unquoted `url(...)` belongs to the reference, so `url(#Mi/**/XeD)`
+  names `Mi/**/XeD`. Before, escapes were kept literally and a comment inside the reference was
+  cut out of the name.
 
 ### Added — core capabilities
 

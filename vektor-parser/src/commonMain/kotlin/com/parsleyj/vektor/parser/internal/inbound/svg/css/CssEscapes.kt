@@ -68,6 +68,33 @@ internal fun consumeCssEscape(
     }
 }
 
+/**
+ * The index of the first [delimiter] in [text] that no backslash escape covers, or [text.length] when there
+ * is none: an escaped delimiter is text, not an end.
+ */
+internal fun endOfUnescaped(
+    text: String,
+    delimiter: Char,
+): Int {
+    var pos = 0
+    while (pos < text.length) {
+        when (text[pos]) {
+            delimiter -> {
+                return pos
+            }
+
+            '\\' -> {
+                pos = consumeCssEscape(text, pos)
+            }
+
+            else -> {
+                pos++
+            }
+        }
+    }
+    return text.length
+}
+
 /** CSS input preprocessing treats CRLF as one newline. */
 internal fun cssNewlineLength(
     text: String,

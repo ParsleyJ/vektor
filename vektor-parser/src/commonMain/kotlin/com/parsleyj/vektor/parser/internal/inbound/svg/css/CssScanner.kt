@@ -198,8 +198,8 @@ private fun declarationOf(
 }
 
 /**
- * [raw] without its comments. In quotes there are none. In `url(...)` CSS knows none either, but one that
- * ends before the closing parenthesis goes, so that it cannot hide a data URI from the messages.
+ * [raw] without its comments. In quotes there are none, and in an unquoted `url(...)` CSS knows none
+ * either: a comment marker inside one is ordinary text, so it stays and the reference keeps it.
  *
  * A comment between `@` and the block of an at-rule leaves a space, because it separates words there, and so
  * does one between two characters of names or numbers, which are no longer one word. Elsewhere in a selector a
@@ -222,13 +222,13 @@ private fun withoutComments(raw: String): String {
         commentGap = commentGapAfter(c, commentGap)
         if (raw.startsWith(COMMENT_START, pos)) {
             commentEnd = endOfComment(raw, pos, commentEnd)
-            if (pos >= urlEnd || commentEnd <= urlEnd) {
+            if (pos >= urlEnd) {
                 out.append(raw, copied, pos)
-                out.append(gapBetween(out.lastOrNull(), raw.getOrNull(commentEnd), commentGap, isInUrl = pos < urlEnd))
+                out.append(gapBetween(out.lastOrNull(), raw.getOrNull(commentEnd), commentGap))
                 copied = commentEnd
                 pos = commentEnd
             } else {
-                pos = urlEnd
+                pos++
             }
             continue
         }
@@ -278,9 +278,8 @@ private fun gapBetween(
     before: Char?,
     after: Char?,
     gap: String,
-    isInUrl: Boolean,
 ): String =
-    if (!isInUrl && before != null && after != null && canBeInName(before) && canBeInName(after)) {
+    if (before != null && after != null && canBeInName(before) && canBeInName(after)) {
         " "
     } else {
         gap
