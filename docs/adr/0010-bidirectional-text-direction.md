@@ -65,6 +65,12 @@ VeKTor does NOT implement the Unicode Bidirectional Algorithm. Instead:
   paragraph base direction for Compose's own UBA run. Skia then shapes RTL and
   mixed-direction runs internally.
 
+**Amendment (2026-12-28):** Bidi order is resolved per run, so runs stay in
+logical order when mixed-direction text spans them; bidi still applies within each run.
+Laying out a chunk once and painting run parts did not reliably preserve shaping
+and paint: per-character clipping was wrong even in one colour; different colours
+drifted on Android for Arabic and ligatures such as `ffi`.
+
 `unicode-bidi` is carried through the pipeline (`ResolvedTextStyle.unicodeBidi`)
 but has **no additional effect beyond `direction`**: Compose exposes no
 per-run embedding-level override API. The `bidi-override` keyword is therefore
