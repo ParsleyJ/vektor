@@ -10,17 +10,20 @@ import com.parsleyj.vektor.core.style.StrokeLineJoin
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * A paint value after the style cascade has run, ready for a renderer to
+ * A paint value after paint resolution has run, ready for a renderer to
  * draw without any further resolution.
  *
- * **Post-cascade invariants:**
- * - [Paint.CurrentColor] is unrepresentable here by construction — the
- *   cascade rewrites every `currentColor` reference to a [Solid] of the
- *   element's own cascaded `color` before projection.
+ * **Post-resolution invariants:**
+ * - [Paint.CurrentColor] is unrepresentable here by construction —
+ *   [com.parsleyj.vektor.core.paint.internal.domain.PaintProjection]
+ *   resolves every `currentColor` reference against the `color` of the
+ *   element that paints before a [ResolvedPaint] is built (the cascade
+ *   keeps the keyword in `fill`/`stroke` so an inherited one takes the
+ *   painting element's color).
  * - Every opacity factor is already composed: no renderer should multiply
  *   in additional opacity from the [Style].
  *
- * Distinct from [Paint] (the as-authored, pre-cascade form), which still
+ * Distinct from [Paint] (the as-authored form), which still
  * carries [Paint.CurrentColor].
  */
 public sealed interface ResolvedPaint {

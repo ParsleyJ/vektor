@@ -238,7 +238,8 @@ class PresentationPropertyCascadeTest {
          *
          * Per the iteration spec's enumerated cascade specials: `color`
          * (resolved first — currentColor), `fill`/`stroke`
-         * (replacement-inherit + rewriteCurrentColor), `opacity`
+         * (replacement-inherit; a currentColor keyword survives the
+         * cascade and resolves at paint projection), `opacity`
          * (concretized `?: 1f` — neither inherits nor defers to the
          * resolved boundary; pinned by
          * `CascadeStyleTest."child with unset opacity resolves to 1

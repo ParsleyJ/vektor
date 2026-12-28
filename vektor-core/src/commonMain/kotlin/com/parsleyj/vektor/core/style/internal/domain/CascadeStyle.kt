@@ -61,7 +61,9 @@ import kotlinx.collections.immutable.toPersistentList
  * — inlined `<use>` clones inherit from their use site, so cascading an
  * un-expanded document would bake the wrong ancestor chain into clones
  * inlined later. Postcondition: every stylable node carries its fully
- * inherited effective style; `ProjectGeometry`'s `ResolvedStyle`
+ * inherited effective style — a `currentColor` keyword in `fill`/`stroke`
+ * is part of it and resolves at paint projection, on the element that
+ * paints; `ProjectGeometry`'s `ResolvedStyle`
  * initial-value defaulting downstream is a stage-isolation safety net,
  * not the cascade. The canonical stage order is stated once at
  * `renderTree`.
@@ -156,10 +158,14 @@ internal class IdentityCascadeStyle : CascadeStyle {
  *   and stroke paint) and the renderer composites via `saveLayer`.
  *   (The product baking double-darkened overlapping siblings
  *   once `<g>` existed; later removed it.)
- * - `color` is resolved before fill/stroke paints, because
- *   [Paint.CurrentColor] references it.
- * - [Paint.CurrentColor] on `fill` or `stroke` is rewritten to
- *   [Paint.Solid] of the element's *own* cascaded `color` value.
+ * - `color` is resolved before fill/stroke paints, because a
+ *   `currentColor` keyword in them references it.
+ * - `fill` and `stroke` inherit the authored value as written: a
+ *   `currentColor` stays the keyword and resolves where the element
+ *   paints ([com.parsleyj.vektor.core.paint.internal.domain.PaintProjection.projectPaint]),
+ *   against that element's own cascaded `color` — not against the color
+ *   of the element where the paint was written (CSS Color 4, as Chrome
+ *   draws it).
  * - [Color.CurrentColor] in a gradient stop or in a primitive of an
  *   [SvgFilter] is rewritten to the `color` in force where the gradient or
  *   the filter stands; in a filter function, to that of the element that
@@ -445,7 +451,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
      * Fields use replacement inheritance: own non-null wins; otherwise the
      * parent's value. Opacity neither inherits nor accumulates — the node's
      * own value (`?: 1`) is concretized in place. Color is resolved first;
-     * then fill/stroke CurrentColor sentinels are rewritten.
+     * fill and stroke keep a `currentColor` keyword, which paint projection
+     * resolves against the color of the element that paints.
      */
     private fun resolveStyle(
         own: Style,
@@ -465,24 +472,25 @@ internal class InheritingCascadeStyle : CascadeStyle {
             }
         }
 
-        // Resolve color first (needed to rewrite CurrentColor in fill/stroke).
+        // Resolve color first: a currentColor keyword in fill or stroke resolves
+        // where the element paints, against this color.
         val resolvedColor: Color? = foldedColor(own.color, inherited.color)
         acc.color = resolvedColor
 
         // Opacity is group-compositing alpha: own value only, concretized.
         acc.opacity = own.opacity ?: 1f
 
-        // Resolve fill: replacement inherit, then rewrite CurrentColor sentinels.
-        val rawFill = own.fill ?: inherited.fill
-        acc.fill = rawFill?.let { rewriteCurrentColor(it, resolvedColor) }
-
-        // Resolve stroke: replacement inherit, then rewrite CurrentColor sentinels.
-        val rawStroke = own.stroke ?: inherited.stroke
-        acc.stroke = rawStroke?.let { rewriteCurrentColor(it, resolvedColor) }
+        // Fill and stroke inherit the authored value AS WRITTEN: a currentColor
+        // stays the keyword (CSS Color 4) and resolves on the element that paints
+        // — in PaintProjection, against that element's own cascaded color — not
+        // on the element where the paint was written.
+        acc.fill = own.fill ?: inherited.fill
+        acc.stroke = own.stroke ?: inherited.stroke
 
         // viewport-fill is NOT inherited: own value only (null = none).
-        // Rewrite Paint.CurrentColor here, mirroring the fill/stroke path, so
-        // resolveViewportFill never sees the CurrentColor sentinel.
+        // Rewrite Paint.CurrentColor here, so resolveViewportFill never sees
+        // the CurrentColor sentinel: viewport-fill resolves on the element
+        // itself, and this bake uses exactly its own cascaded color.
         acc.viewportFill = own.viewportFill?.let { rewriteCurrentColor(it, resolvedColor) }
 
         // The generic row took the filter; settle a drop-shadow() colour in it.
@@ -495,8 +503,12 @@ internal class InheritingCascadeStyle : CascadeStyle {
 
     /**
      * Rewrite [Paint.CurrentColor] (and [Paint.Solid] wrapping [Color.CurrentColor])
-     * to [Paint.Solid] of [resolvedColor]. When [resolvedColor] is null or itself
-     * [Color.CurrentColor], falls back to the INITIAL black.
+     * to [Paint.Solid] of [resolvedColor], for the own-only properties whose
+     * `currentColor` resolves on the element itself (`viewport-fill`, the
+     * functions of an inline `filter`). When [resolvedColor] is null or itself
+     * [Color.CurrentColor], falls back to the INITIAL black. Inherited
+     * properties (`fill`, `stroke`) keep the keyword instead — see
+     * [resolveStyle].
      */
     private fun rewriteCurrentColor(
         paint: Paint,

@@ -149,6 +149,13 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- An inherited `currentColor` takes the `color` of the element that paints, as Chrome does: the
+  keyword travels down the tree unchanged and resolves where the fill or stroke is drawn, so a
+  child with its own `color` paints in its own colour. Before, the colour was baked where the
+  `fill` or `stroke` was written and every descendant inherited that baked colour. A
+  `context-fill` or `context-stroke` in marker content likewise carries the keyword and resolves
+  where the marker content stands. `stop-color`, `flood-color` and `lighting-color` still resolve
+  where their definition stands, which is what Chrome does too.
 - `x`, `y`, `dx`, `dy` and `rotate` lists on text give one entry to each character. An emoji took two and was
   torn apart. Emoji sequences and letters with accents of their own are placed and drawn whole, also in vertical
   text and on a path.
