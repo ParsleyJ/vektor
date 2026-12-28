@@ -221,6 +221,8 @@ any artifact publishing happen separately.
   `stroke-linecap: Round`, `font-weight: BOLD`. About half of the properties took lower case only.
 - Taps, hit testing and slots work in a drawing with very large units (scaled to less than about 1/3000, such as a
   map in metres). `Affine.inverse()` refused every small scale; now only a transform that flattens the plane has no inverse.
+  A transform whose inverse has a coefficient too large for a Float, such as a scale of 1e-39 on one axis and 1e10 on
+  the other, has no inverse either: `inverse()` throws and taps pass it by.
 - The place of `circle()` and `ellipse()` in `clip-path` can have keywords or one value: `circle(40% at top left)`,
   `circle(at 10px)`. With them the clip was ignored, with a warning.
 - The lengths of a CSS shape in `clip-path` begin at the corner of its box, as in browsers, not at 0,0 of user space:
