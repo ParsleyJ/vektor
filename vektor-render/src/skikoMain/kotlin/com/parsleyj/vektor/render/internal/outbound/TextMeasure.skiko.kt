@@ -9,6 +9,7 @@ import androidx.compose.ui.text.PlatformParagraphStyle
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -36,6 +37,8 @@ internal actual fun lineTop(selection: Rect): Float = selection.top
 // above. An empty text's cursor is as high as the font, so it begins below the other half. A
 // negative line gap has no effect on a line with letters.
 internal actual fun halfLineGap(emptyText: () -> TextLayoutResult): Float = emptyText().getCursorRect(0).top.coerceAtLeast(0f)
+
+internal actual fun baselineMetricDensity(style: TextStyle): Density? = null
 
 internal actual val spacingPlace: SpacingPlace = SpacingPlace.AFTER_LETTERS
 

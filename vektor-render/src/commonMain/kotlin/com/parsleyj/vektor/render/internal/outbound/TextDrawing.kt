@@ -233,7 +233,7 @@ private fun stackedLine(
         PlacedLine(
             style = g.run.style,
             line = g.line,
-            start = Offset(g.x - g.line.advance / 2f, y + g.line.ascent),
+            start = Offset(g.x - g.line.advance / 2f, y + g.line.baselineAscent),
             turn = rotate,
             pivot = Offset(g.x, y + g.run.style.fontSize / 2f),
         )
@@ -244,7 +244,7 @@ private fun stackedLine(
         PlacedLine(
             style = g.run.style,
             line = g.line,
-            start = Offset(g.x, y + (g.line.ascent - g.line.descent) / 2f),
+            start = Offset(g.x, y + (g.line.baselineAscent - g.line.baselineDescent) / 2f),
             turn = VERTICAL_TEXT_ANGLE + rotate,
             pivot = Offset(g.x, y),
         )

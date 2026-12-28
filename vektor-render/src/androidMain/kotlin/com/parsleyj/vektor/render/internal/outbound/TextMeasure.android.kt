@@ -5,6 +5,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 
 // Android's font-family resolver needs a Context; a headless library
 // entry point has none. The Vektor composable supplies
@@ -18,6 +20,18 @@ internal actual val platformTextStyle: PlatformTextStyle? = null
 internal actual fun lineTop(selection: Rect): Float = 0f
 
 internal actual fun halfLineGap(emptyText: () -> TextLayoutResult): Float = 0f
+
+private const val METRIC_FONT_SIZE = 300f
+private const val MAX_METRIC_DENSITY = 100f
+
+internal actual fun baselineMetricDensity(style: TextStyle): Density? {
+    val size = style.fontSize.value
+    return if (style.fontSize.isSp && size > 0f && size < METRIC_FONT_SIZE) {
+        Density((METRIC_FONT_SIZE / size).coerceAtMost(MAX_METRIC_DENSITY))
+    } else {
+        null
+    }
+}
 
 internal actual val spacingPlace: SpacingPlace =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
