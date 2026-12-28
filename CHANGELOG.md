@@ -150,6 +150,7 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- On JS, a transform whose inverse is too large for a Float now has no inverse, as on the other platforms.
 - Text inside a `clipPath`, including a direct `use` of text, now clips its target.
 - Pattern tiles inherit their pattern's style, including CSS and `currentColor`. Breaking: `SvgPattern` now implements `SvgStylable`, and it and `Build.pattern` expose `style`; exhaustive `SvgStylable` matches need a pattern branch, and binaries using the changed APIs must be recompiled.
 - An inherited `currentColor` takes the `color` of the element that paints, as Chrome does: the

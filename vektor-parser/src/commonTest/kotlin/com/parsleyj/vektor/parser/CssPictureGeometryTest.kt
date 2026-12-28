@@ -238,7 +238,7 @@ class CssPictureGeometryTest {
         }
 
     @Test
-    fun `a negative size in CSS does not count, a negative x does`() =
+    fun `a negative size in CSS does not count but a negative x does`() =
         runTest {
             val attributes = """x="1" y="2" width="30" height="40""""
             val expected = """x="-5" y="2" width="30" height="40""""
