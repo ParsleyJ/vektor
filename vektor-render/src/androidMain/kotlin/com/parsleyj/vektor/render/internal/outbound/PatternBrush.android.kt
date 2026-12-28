@@ -5,22 +5,18 @@ import android.os.Build
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.text.TextMeasurer
-import com.parsleyj.vektor.FontResolver
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.domain.patternTileGeometry
 
 internal actual fun patternBrush(
     pattern: ResolvedPaint.Pattern,
-    renderScale: Float,
-    tileRenderer: TreeRenderer,
-    textMeasurer: TextMeasurer?,
-    fontResolver: FontResolver?,
+    deviceTransform: Affine,
+    drawTile: DrawScope.(Affine) -> Unit,
 ): TileBrush {
-    val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, renderScale)
-    val bitmap = geometry.renderTile(pattern.tile, renderScale, tileRenderer, textMeasurer, fontResolver)
+    val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, deviceTransform)
+    val bitmap = geometry.renderTile(pattern, deviceTransform, drawTile)
     val bitmapShader =
         android.graphics.BitmapShader(
             bitmap.asAndroidBitmap(),

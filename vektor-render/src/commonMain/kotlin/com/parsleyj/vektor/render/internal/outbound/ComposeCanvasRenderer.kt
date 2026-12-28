@@ -37,6 +37,7 @@ import com.parsleyj.vektor.render.internal.domain.largePatternCells
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.sqrt
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color as ComposeColor
@@ -511,20 +512,30 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 // Same Brush-alpha constraint as gradients: the pattern's
                 // composed opacity rides the draw's `alpha` (a Brush carries
                 // no alpha channel, so the group-alpha cannot be baked in).
-                val cells = largePatternCells(paint, renderScale, composePath.paintedBounds(style))
+                val deviceTransform = drawContext.canvas.deviceMatrix().patternDeviceTransform(renderScale, session.samplingAdjustment)
+                val cells = largePatternCells(paint, composePath.paintedBounds(style), deviceTransform)
                 if (cells == null) {
-                    patternBrush(
-                        paint,
-                        renderScale,
-                        this@ComposeCanvasRenderer,
-                        session.textMeasurer,
-                        session.fontResolver,
-                    ).use { brush ->
+                    patternBrush(paint, deviceTransform) { adjustment ->
+                        val tileSession =
+                            CanvasDrawSession(
+                                session.textMeasurer,
+                                session.fontResolver,
+                                slotPainter = null,
+                                samplingAdjustment = adjustment,
+                            )
+                        paint.tile.forEach { node -> drawNode(this, node, tileSession, renderScale) }
+                    }.use { brush ->
                         drawPath(path = composePath, brush = brush, alpha = paint.alpha, style = style, blendMode = blendMode)
                     }
                 } else {
                     // One session for all cells: each path is translated once.
-                    val tileSession = CanvasDrawSession(session.textMeasurer, session.fontResolver, slotPainter = null)
+                    val tileSession =
+                        CanvasDrawSession(
+                            session.textMeasurer,
+                            session.fontResolver,
+                            slotPainter = null,
+                            samplingAdjustment = session.samplingAdjustment,
+                        )
                     val layerPaint =
                         ComposePaint().apply {
                             alpha = paint.alpha
@@ -535,6 +546,23 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     }
                 }
             }
+        }
+    }
+
+    /** Without a nested adjustment, preserve canvas resolution and grow uniformly if ambient scale requires more. */
+    private fun Affine.patternDeviceTransform(
+        renderScale: Float,
+        samplingAdjustment: Affine?,
+    ): Affine {
+        if (samplingAdjustment != null) {
+            return samplingAdjustment * Affine(a, b, c, d, 0f, 0f)
+        }
+        val matrixScale = scaleFactor()
+        return if (matrixScale > 0f) {
+            val growth = max(1f, renderScale / matrixScale)
+            Affine(a * growth, b * growth, c * growth, d * growth, 0f, 0f)
+        } else {
+            Affine.scale(renderScale, renderScale)
         }
     }
 
@@ -754,11 +782,13 @@ private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
  * and the [fontResolver], [slotPainter] and text measurer it borrows from the caller.
  * Each pass opens its own, so a draw nested in a slot painter or a pattern tile
  * gets a fresh one; nothing keeps it after the pass returns.
+ * [samplingAdjustment] caps nested pattern bitmap enlargement in tile bitmap axes.
  */
 internal class CanvasDrawSession(
     internal val textMeasurer: TextMeasurer?,
     internal val fontResolver: FontResolver?,
     internal val slotPainter: SlotPainter?,
+    internal val samplingAdjustment: Affine? = null,
 ) {
     internal val paths: PathTranslator = PathTranslator()
     internal val lineMeasurer: LineMeasurer? = textMeasurer?.let(::LineMeasurer)

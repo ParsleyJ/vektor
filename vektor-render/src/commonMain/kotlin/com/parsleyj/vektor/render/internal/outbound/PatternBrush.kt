@@ -8,17 +8,15 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.domain.PatternTileGeometry
+import kotlin.math.hypot
 import kotlin.math.min
-import kotlin.math.sqrt
 
 /**
  * How far a tile's content can exceed the device scale before nested tiles stop
@@ -31,10 +29,8 @@ private const val MAX_ENLARGEMENT = 2f
 /**
  * Build a tiling [Brush] from a resolved `<pattern>`.
  *
- * [renderScale] is the accumulated device scale at the painted shape, including
- * the root fit and ancestor transforms. It selects the bitmap resolution.
- * [tileRenderer] draws the projected children into that bitmap once, their text
- * with [textMeasurer] and [fontResolver] as in the rest of the tree. The shader
+ * [deviceTransform] maps the painted shape to device pixels and selects the bitmap resolution.
+ * [drawTile] draws the projected children once with a nested sampling adjustment. The shader
  * places it using the tile origin and [ResolvedPaint.Pattern.transform], which
  * includes the bounding-box mapping for `patternUnits="objectBoundingBox"`.
  *
@@ -49,10 +45,8 @@ private const val MAX_ENLARGEMENT = 2f
  */
 internal expect fun patternBrush(
     pattern: ResolvedPaint.Pattern,
-    renderScale: Float,
-    tileRenderer: TreeRenderer,
-    textMeasurer: TextMeasurer?,
-    fontResolver: FontResolver?,
+    deviceTransform: Affine,
+    drawTile: DrawScope.(Affine) -> Unit,
 ): TileBrush
 
 /** A brush over the bitmap of a tile. Closing it gives the bitmap back where the platform allows. */
@@ -64,15 +58,12 @@ internal abstract class TileBrush :
 internal expect fun Canvas.release()
 
 /**
- * Draw [children] into a bitmap that holds exactly one tile. [renderScale] is
- * the device scale at the painted shape.
+ * Draw [pattern] into a bitmap that holds exactly one tile.
  */
 internal fun PatternTileGeometry.renderTile(
-    children: List<Renderable>,
-    renderScale: Float,
-    tileRenderer: TreeRenderer,
-    textMeasurer: TextMeasurer?,
-    fontResolver: FontResolver?,
+    pattern: ResolvedPaint.Pattern,
+    deviceTransform: Affine,
+    drawTile: DrawScope.(Affine) -> Unit,
 ): ImageBitmap {
     val bitmap = ImageBitmap(bitmapWidth, bitmapHeight, ImageBitmapConfig.Argb8888)
     val canvas = Canvas(bitmap)
@@ -83,9 +74,16 @@ internal fun PatternTileGeometry.renderTile(
         size = Size(bitmapWidth.toFloat(), bitmapHeight.toFloat()),
     ) {
         scale(contentScaleX, contentScaleY, pivot = Offset.Zero) {
-            // Nested patterns need the scale already applied outside their tree.
-            val nestedScale = min(sqrt(contentScaleX * contentScaleY), MAX_ENLARGEMENT * renderScale)
-            tileRenderer.draw(this, children, textMeasurer, fontResolver, null, nestedScale)
+            val deviceTile = deviceTransform * pattern.transform
+            val deviceX = hypot(deviceTile.a, deviceTile.b) / hypot(pattern.transform.a, pattern.transform.b)
+            val deviceY = hypot(deviceTile.c, deviceTile.d) / hypot(pattern.transform.c, pattern.transform.d)
+            // Bound rounding enlargement on each tile axis, without reducing the other axis.
+            val adjustment =
+                Affine.scale(
+                    min(1f, MAX_ENLARGEMENT * deviceX / contentScaleX),
+                    min(1f, MAX_ENLARGEMENT * deviceY / contentScaleY),
+                )
+            drawTile(adjustment)
         }
     }
     canvas.release()
