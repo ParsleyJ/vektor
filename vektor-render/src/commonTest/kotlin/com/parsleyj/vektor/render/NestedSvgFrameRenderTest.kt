@@ -179,6 +179,32 @@ class NestedSvgFrameRenderTest {
             }
         }
 
+    /** @covers SVG11.14.4.05 */
+    @Test
+    fun `nested svg object bounding box mask region clips full width content`() =
+        runTest {
+            awaitSkiaRuntime()
+            for (aspect in listOf("xMidYMid meet", "xMidYMid slice")) {
+                val svg =
+                    """<svg viewBox="0 0 200 160"><defs>
+                       <mask id="m" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+                         x="0" y="0" width=".5" height="1">
+                         <rect width="1" height="1" fill="white"/></mask></defs>
+                       <svg x="50" y="30" width="100" height="50" viewBox="0 20 100 100"
+                         preserveAspectRatio="$aspect" mask="url(#m)">
+                         <rect x="0" y="20" width="100" height="100" fill="red"/>
+                       </svg></svg>"""
+                val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 160)).bitmap.toPixelMap()
+                assertTrue(pixels[90, 50].alpha > 0.9f, aspect)
+                assertEquals(0f, pixels[110, 50].alpha, aspect)
+                if (aspect.endsWith("meet")) {
+                    assertEquals(0f, pixels[60, 50].alpha, aspect)
+                } else {
+                    assertTrue(pixels[60, 50].alpha > 0.9f, aspect)
+                }
+            }
+        }
+
     @Test
     fun `symbol use applies clip and mask in symbol coordinates`() =
         runTest {
