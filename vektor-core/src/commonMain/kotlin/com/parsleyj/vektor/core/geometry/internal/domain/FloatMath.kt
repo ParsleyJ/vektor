@@ -10,23 +10,38 @@ import kotlin.math.abs
 private const val COLLAPSED_DETERMINANT_RATIO: Float = 1e-6f
 
 /**
- * Whether this transform flattens the plane to a line or a point, or its inverse would not be finite.
- * A very small scale doesn't: large content under one is visible.
+ * Whether this transform flattens the plane to a line or a point, or its inverse has a
+ * coefficient a Float cannot hold. A very small scale doesn't: large content under one is visible.
  */
 internal val Affine.isCollapsed: Boolean
-    get() {
-        val determinant = a * d - b * c
-        val isInvertible = abs(determinant) > COLLAPSED_DETERMINANT_RATIO * (abs(a * d) + abs(b * c)) && (1f / determinant).isFinite()
-        return !isInvertible
-    }
+    get() = inverseOrNull() == null
 
 /** The inverse of this transform, or `null` when it [isCollapsed]. */
-internal fun Affine.inverseOrNull(): Affine? =
-    if (isCollapsed) {
-        null
-    } else {
-        inverse()
+internal fun Affine.inverseOrNull(): Affine? {
+    val determinant = a * d - b * c
+    val passesRatio = abs(determinant) > COLLAPSED_DETERMINANT_RATIO * (abs(a * d) + abs(b * c))
+    if (!passesRatio) {
+        return null
     }
+    val invDet = 1f / determinant
+    val inverse =
+        Affine(
+            a = d * invDet,
+            b = -b * invDet,
+            c = -c * invDet,
+            d = a * invDet,
+            e = (c * f - d * e) * invDet,
+            f = (b * e - a * f) * invDet,
+        )
+    val allFinite =
+        inverse.a.isFinite() && inverse.b.isFinite() && inverse.c.isFinite() &&
+            inverse.d.isFinite() && inverse.e.isFinite() && inverse.f.isFinite()
+    return if (allFinite) {
+        inverse
+    } else {
+        null
+    }
+}
 
 /** Tolerance for arc-angle boundary comparisons (radians). Used when
  *  deciding whether a candidate extremum angle lies on the swept arc. */
