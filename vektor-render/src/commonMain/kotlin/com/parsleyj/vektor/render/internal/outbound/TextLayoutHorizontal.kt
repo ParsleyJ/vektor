@@ -329,7 +329,7 @@ private class PenAccumulator(
  *
  * Compose exposes no font baseline table, so the named baselines are
  * DOCUMENTED APPROXIMATIONS from the measured line's
- * [MeasuredLine.ascent] and [MeasuredLine.descent];
+ * [MeasuredLine.baselineAscent] and [MeasuredLine.baselineDescent];
  * `hanging` ≈ 80% of ascent above alphabetic, `mathematical` ≈ 50% of
  * ascent, `middle` ≈ half the x-height with x-height ≈ half the font size,
  * `central` = the line's centre, the edge baselines = the line's
@@ -340,28 +340,24 @@ private class PenAccumulator(
 private fun baselineOffsetFor(
     style: ResolvedTextStyle,
     line: MeasuredLine,
-): Float {
-    val ascent = line.ascent
-    val descent = line.descent
-    return when (style.alignmentBaseline) {
-        AlignmentBaseline.BASELINE -> dominantBaselineOffset(style.dominantBaseline, style.fontSize, ascent, descent)
+): Float =
+    when (style.alignmentBaseline) {
+        AlignmentBaseline.BASELINE -> dominantBaselineOffset(style.dominantBaseline, style.fontSize, line)
         AlignmentBaseline.ALPHABETIC -> 0f
-        AlignmentBaseline.BEFORE_EDGE, AlignmentBaseline.TEXT_BEFORE_EDGE -> ascent
-        AlignmentBaseline.AFTER_EDGE, AlignmentBaseline.TEXT_AFTER_EDGE -> -descent
-        AlignmentBaseline.IDEOGRAPHIC -> ideographicOffset(style.fontSize, ascent, descent)
+        AlignmentBaseline.BEFORE_EDGE, AlignmentBaseline.TEXT_BEFORE_EDGE -> line.baselineAscent
+        AlignmentBaseline.AFTER_EDGE, AlignmentBaseline.TEXT_AFTER_EDGE -> -line.baselineDescent
+        AlignmentBaseline.IDEOGRAPHIC -> ideographicOffset(style.fontSize, line.baselineAscent, line.baselineDescent)
         AlignmentBaseline.MIDDLE -> style.fontSize * X_HEIGHT_FRACTION / 2f
-        AlignmentBaseline.CENTRAL -> (ascent - descent) / 2f
-        AlignmentBaseline.HANGING -> ascent * HANGING_ASCENT_FRACTION
-        AlignmentBaseline.MATHEMATICAL -> ascent * MATHEMATICAL_ASCENT_FRACTION
+        AlignmentBaseline.CENTRAL -> (line.baselineAscent - line.baselineDescent) / 2f
+        AlignmentBaseline.HANGING -> line.baselineAscent * HANGING_ASCENT_FRACTION
+        AlignmentBaseline.MATHEMATICAL -> line.baselineAscent * MATHEMATICAL_ASCENT_FRACTION
     }
-}
 
 /** The `dominant-baseline` arm of [baselineOffsetFor] — same approximations. */
 private fun dominantBaselineOffset(
     baseline: DominantBaseline,
     fontSize: Float,
-    ascent: Float,
-    descent: Float,
+    line: MeasuredLine,
 ): Float =
     when (baseline) {
         DominantBaseline.AUTO,
@@ -371,19 +367,19 @@ private fun dominantBaselineOffset(
         DominantBaseline.RESET_SIZE,
         -> 0f
 
-        DominantBaseline.IDEOGRAPHIC -> ideographicOffset(fontSize, ascent, descent)
+        DominantBaseline.IDEOGRAPHIC -> ideographicOffset(fontSize, line.baselineAscent, line.baselineDescent)
 
-        DominantBaseline.TEXT_AFTER_EDGE -> -descent
+        DominantBaseline.TEXT_AFTER_EDGE -> -line.baselineDescent
 
-        DominantBaseline.HANGING -> ascent * HANGING_ASCENT_FRACTION
+        DominantBaseline.HANGING -> line.baselineAscent * HANGING_ASCENT_FRACTION
 
-        DominantBaseline.MATHEMATICAL -> ascent * MATHEMATICAL_ASCENT_FRACTION
+        DominantBaseline.MATHEMATICAL -> line.baselineAscent * MATHEMATICAL_ASCENT_FRACTION
 
-        DominantBaseline.CENTRAL -> (ascent - descent) / 2f
+        DominantBaseline.CENTRAL -> (line.baselineAscent - line.baselineDescent) / 2f
 
         DominantBaseline.MIDDLE -> fontSize * X_HEIGHT_FRACTION / 2f
 
-        DominantBaseline.TEXT_BEFORE_EDGE -> ascent
+        DominantBaseline.TEXT_BEFORE_EDGE -> line.baselineAscent
     }
 
 /** Synthesize the em-box bottom from layout metrics when no BASE table is available. */

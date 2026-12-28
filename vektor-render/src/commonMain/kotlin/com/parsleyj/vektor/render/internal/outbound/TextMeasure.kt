@@ -7,15 +7,16 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import com.parsleyj.vektor.core.style.Direction
 
 /**
  * How many layouts a [TextMeasurer] should keep from draw to draw. The texts of a drawing and, on
- * Skiko, one empty text for each of their styles ([halfLineGap]) take a place each. As soon as one
- * place is missing, every text is laid out again at every draw, so the 8 that Compose keeps unless
- * told otherwise are too few for 8 texts.
+ * Skiko, one empty text for each of their styles ([halfLineGap]) take a place each. Android also
+ * keeps higher-density layouts for the lines that need precise baseline metrics. As soon as one
+ * place is missing, texts may be laid out again at every draw.
  */
 internal const val KEPT_TEXT_LAYOUTS: Int = 16
 
@@ -30,10 +31,9 @@ internal const val KEPT_TEXT_LAYOUTS: Int = 16
  *   which a headless library call does not have. `rasterize` reports
  *   an issue and skips text; the composable path is unaffected.
  *
- * All measurement passes an explicit `Density(1f)` per call (SVG user
- * units ARE the drawing units; the canvas transform applies any
- * device scaling), so the measurer's own fallback density never
- * matters.
+ * The drawable layout uses `Density(1f)` (SVG user units ARE the drawing
+ * units); higher-density layouts supply Android baseline metrics when needed.
+ * The measurer's own fallback density never matters.
  */
 internal expect fun platformTextMeasurer(): TextMeasurer?
 
@@ -52,6 +52,9 @@ internal expect fun lineTop(selection: Rect): Float
  * empty text in the style.
  */
 internal expect fun halfLineGap(emptyText: () -> TextLayoutResult): Float
+
+/** Density used for scale-independent baseline metrics, or null when the layout metrics suffice. */
+internal expect fun baselineMetricDensity(style: TextStyle): Density?
 
 /** Where the platform puts the letter spacing. SVG wants it after each letter, and [LineMeasurer] sees to that. */
 internal enum class SpacingPlace {
@@ -84,13 +87,23 @@ internal expect val spacingPlace: SpacingPlace
  * @property descent distance from that baseline to the line's bottom, the other half of the line gap
  *   included; a whole number on Android.
  */
-internal data class MeasuredLine(
-    val layout: TextLayoutResult,
-    val left: Float,
-    val advance: Float,
-    val ascent: Float,
-    val descent: Float,
-)
+internal class MeasuredLine(
+    internal val layout: TextLayoutResult,
+    internal val left: Float,
+    internal val advance: Float,
+    internal val ascent: Float,
+    internal val descent: Float,
+    measureBaseline: () -> TextLayoutResult?,
+) {
+    private val baselineMetrics: TextLayoutResult? by lazy(LazyThreadSafetyMode.NONE, measureBaseline)
+
+    /** Line ascent for named baselines and vertical placement, precise on Android. */
+    internal val baselineAscent: Float get() = baselineMetrics?.let { it.firstBaseline / it.layoutInput.density.density } ?: ascent
+
+    /** Line descent for named baselines and vertical placement, precise on Android. */
+    internal val baselineDescent: Float get() =
+        baselineMetrics?.let { (it.size.height - it.firstBaseline) / it.layoutInput.density.density } ?: descent
+}
 
 /**
  * Measures the texts of one draw pass; like [PathTranslator], it is never shared between passes.
@@ -98,7 +111,8 @@ internal data class MeasuredLine(
  * A [TextMeasurer] hands out the layout of a repeated text again. This class then hands out the
  * metrics again too, because reading them from the text engine costs about as much as drawing. On
  * Skiko it also lays out an empty text for each style, which takes a place of its own among the
- * [KEPT_TEXT_LAYOUTS] of the [TextMeasurer].
+ * [KEPT_TEXT_LAYOUTS] of the [TextMeasurer]. Android lays out a higher-density copy only when
+ * precise baseline metrics are read; that result is retained by the measured line.
  */
 internal class LineMeasurer(
     private val measurer: TextMeasurer,
@@ -121,19 +135,24 @@ internal class LineMeasurer(
             kept.clear()
         }
         val halfLineGap = halfLineGaps.getOrPut(style) { halfLineGap { layOut(AnnotatedString(""), style, direction) } }
-        return layout.toMeasuredLine(halfLineGap).also { kept[layout.multiParagraph] = it }
+        val metricDensity = baselineMetricDensity(style)
+        return layout
+            .toMeasuredLine(halfLineGap) {
+                metricDensity?.let { layOut(text, style, direction, it) }
+            }.also { kept[layout.multiParagraph] = it }
     }
 
     private fun layOut(
         text: AnnotatedString,
         style: TextStyle,
         direction: Direction,
+        density: Density = MEASURE_DENSITY,
     ): TextLayoutResult =
         measurer.measure(
             text = text,
             style = style,
             softWrap = false,
-            density = MEASURE_DENSITY,
+            density = density,
             layoutDirection = directionToLayout(direction),
         )
 }
@@ -150,7 +169,10 @@ private fun halfOf(spacing: TextUnit): Float =
         0f
     }
 
-private fun TextLayoutResult.toMeasuredLine(halfLineGap: Float): MeasuredLine {
+private fun TextLayoutResult.toMeasuredLine(
+    halfLineGap: Float,
+    measureBaseline: () -> TextLayoutResult?,
+): MeasuredLine {
     val text = layoutInput.text
     val selection = getPathForRange(0, text.length).getBounds()
     var advance = selection.width
@@ -171,11 +193,14 @@ private fun TextLayoutResult.toMeasuredLine(halfLineGap: Float): MeasuredLine {
             LayoutDirection.Ltr -> -lead
             LayoutDirection.Rtl -> size.width - advance + lead
         }
+    val ascent = firstBaseline - lineTop(selection) - halfLineGap
+    val descent = size.height - firstBaseline + halfLineGap
     return MeasuredLine(
         layout = this,
         left = left,
         advance = advance,
-        ascent = firstBaseline - lineTop(selection) - halfLineGap,
-        descent = size.height - firstBaseline + halfLineGap,
+        ascent = ascent,
+        descent = descent,
+        measureBaseline = measureBaseline,
     )
 }

@@ -255,6 +255,16 @@ class TextScaleTest {
             }
         }
 
+    @Test
+    fun alignmentBaselinesKeepTheirPositions() =
+        runTest {
+            for (baseline in listOf("hanging", "mathematical", "central", "middle", "ideographic", "text-before-edge", "text-after-edge")) {
+                assertScaled(vertical = true) { s ->
+                    """<text x="${2 * s}" y="${12 * s}" font-size="${3 * s}" alignment-baseline="$baseline">H</text>"""
+                }
+            }
+        }
+
     /** @covers SVG11.10.7.2.01 */
     @Test
     fun verticalLatinStaysCentredOnTheColumn() =

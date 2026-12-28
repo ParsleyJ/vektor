@@ -150,6 +150,8 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Named text baselines and vertical text stay aligned when font sizes change on Android.
+
 - Huge blur values draw like the largest supported blur.
 - Morphology radii that overflow in bounding-box units draw like the largest finite radius.
 - A malformed Gaussian blur deviation list now reports a parsing issue and draws unblurred.
