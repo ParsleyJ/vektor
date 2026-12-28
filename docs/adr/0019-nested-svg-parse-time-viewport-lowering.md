@@ -134,3 +134,5 @@ directly. Projection computes the `viewBox` fit and viewport clip from that fram
 the current `overflow`. The element's effects wrap the clipped content; its filter
 uses the `viewBox` coordinate space. A `<use>` can override the nested viewport's size.
 No synthetic viewport clip definition is stored in the document.
+
+2026-12-28: Clip-path and mask also use the nested `viewBox` coordinate space, like filter.

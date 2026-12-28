@@ -374,8 +374,10 @@ internal class BasicShapesProjectGeometry(
                         is ViewportBucket.Cell -> return null
                     }
                 }
-                if (group != null && frame != null && group.style.filter != null) {
-                    nestedSvgWithFilter(group, frame, projectedChildren, scope)
+                if (group != null && frame != null &&
+                    (group.style.filter != null || group.style.clipPath != null || group.style.mask != null)
+                ) {
+                    nestedSvgWithEffects(group, frame, projectedChildren, scope)
                 } else {
                     val content =
                         if (group != null && frame != null) {

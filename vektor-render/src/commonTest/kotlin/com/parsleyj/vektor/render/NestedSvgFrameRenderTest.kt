@@ -4,9 +4,16 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.projection.SlotSplice
+import com.parsleyj.vektor.core.projection.SpliceAnchor
+import com.parsleyj.vektor.core.projection.hitTest
+import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.set
@@ -15,9 +22,219 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NestedSvgFrameRenderTest {
+    @Test
+    fun `nested svg without viewBox retains effect coordinates`() =
+        runTest {
+            awaitSkiaRuntime()
+            for (attribute in listOf("""clip-path="url(#c)"""", """mask="url(#m)"""")) {
+                val svg =
+                    """<svg viewBox="0 0 200 100"><defs>
+                       <clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
+                       <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
+                         <rect x="10" width="10" height="50" fill="white"/></mask></defs>
+                       <svg x="100" y="20" width="50" height="50" $attribute>
+                         <rect width="100" height="50" fill="red"/></svg></svg>"""
+                val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 100)).bitmap.toPixelMap()
+                assertEquals(0f, pixels[105, 25].alpha, attribute)
+                assertTrue(pixels[115, 25].alpha > 0.9f, attribute)
+                assertEquals(0f, pixels[125, 25].alpha, attribute)
+            }
+        }
+
+    @Test
+    fun `slice clips overflowing content at viewport despite broad effects`() =
+        runTest {
+            awaitSkiaRuntime()
+            for (attribute in listOf("""clip-path="url(#c)"""", """mask="url(#m)"""")) {
+                val svg =
+                    """<svg viewBox="0 0 200 120"><defs>
+                       <clipPath id="c"><rect x="-100" y="-100" width="300" height="300"/></clipPath>
+                       <mask id="m" maskUnits="userSpaceOnUse" x="-100" y="-100" width="300" height="300">
+                         <rect x="-100" y="-100" width="300" height="300" fill="white"/></mask></defs>
+                       <svg x="50" y="30" width="100" height="50" viewBox="0 0 50 50"
+                         preserveAspectRatio="xMidYMid slice" $attribute>
+                         <rect x="-50" y="-50" width="150" height="150" fill="red"/></svg></svg>"""
+                val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 120)).bitmap.toPixelMap()
+                assertTrue(pixels[75, 50].alpha > 0.9f, attribute)
+                assertEquals(0f, pixels[75, 20].alpha, attribute)
+                assertEquals(0f, pixels[75, 85].alpha, attribute)
+                assertEquals(0f, pixels[155, 50].alpha, attribute)
+            }
+        }
+
+    @Test
+    fun `nested svg effects follow different meet and slice fits`() =
+        runTest {
+            awaitSkiaRuntime()
+            for (aspect in listOf("xMidYMid meet", "xMidYMid slice")) {
+                for (attribute in listOf("""clip-path="url(#c)"""", """mask="url(#m)"""")) {
+                    val svg =
+                        """<svg viewBox="0 0 200 120"><defs>
+                       <clipPath id="c"><rect x="10" y="0" width="10" height="50"/></clipPath>
+                       <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
+                         <rect x="10" width="10" height="50" fill="white"/></mask></defs>
+                       <svg x="50" y="30" width="100" height="50" viewBox="0 0 50 50"
+                         preserveAspectRatio="$aspect" $attribute>
+                         <rect width="50" height="50" fill="red"/></svg></svg>"""
+                    val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 120)).bitmap.toPixelMap()
+                    if (aspect.endsWith("meet")) {
+                        assertEquals(0f, pixels[75, 50].alpha)
+                        assertTrue(pixels[92, 50].alpha > 0.9f)
+                    } else {
+                        assertTrue(pixels[75, 50].alpha > 0.9f)
+                        assertEquals(0f, pixels[92, 50].alpha)
+                    }
+                    assertEquals(0f, pixels[75, 20].alpha)
+                }
+            }
+        }
+
+    @Test
+    fun `nested svg clip gates hits and replacement slots in viewBox coordinates`() =
+        runTest {
+            val doc =
+                VektorParser
+                    .parse(
+                        """<svg viewBox="0 0 300 140"><defs>
+                   <clipPath id="c"><rect x="10" width="10" height="20"/></clipPath></defs>
+                   <svg id="frame" x="100" y="20" width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
+                   <rect id="target" width="50" height="50" fill="red"/></svg></svg>""",
+                    ).doc
+            val target = doc.getElementById("target").let(::assertNotNull).nodeId
+            val tree = VektorPipeline.renderTree(doc)
+            assertNull(tree.hitTest(Point(115f, 25f)))
+            assertEquals(target, tree.hitTest(Point(125f, 25f)))
+            assertNull(tree.hitTest(Point(145f, 25f)))
+            val marker = NodeId.mint()
+            val spliced =
+                tree.spliceSlots(
+                    listOf(SlotSplice(marker, SpliceAnchor.Replace(target), order = 0, declarationIndex = 0, unclipped = false)),
+                )
+            assertTrue(spliced.missingAnchors.isEmpty())
+            assertNull(spliced.tree.hitTest(Point(115f, 25f)))
+            assertEquals(marker, spliced.tree.hitTest(Point(125f, 25f)))
+            assertNull(spliced.tree.hitTest(Point(145f, 25f)))
+            val frame = doc.getElementById("frame").let(::assertNotNull).nodeId
+            val groupMarker = NodeId.mint()
+            val groupSlot =
+                tree.spliceSlots(
+                    listOf(SlotSplice(groupMarker, SpliceAnchor.Replace(frame), order = 0, declarationIndex = 0, unclipped = false)),
+                )
+            assertTrue(groupSlot.missingAnchors.isEmpty())
+            assertNull(groupSlot.tree.hitTest(Point(115f, 25f)))
+            assertEquals(groupMarker, groupSlot.tree.hitTest(Point(125f, 25f)))
+            assertNull(groupSlot.tree.hitTest(Point(145f, 25f)))
+        }
+
+    /**
+     * @covers SVG11.14.3.11
+     * @covers SVG11.14.3.12
+     * @covers SVG11.14.4.04
+     * @covers SVG11.14.4.05
+     * @covers SVG11.14.4.07
+     */
+    @Test
+    fun `nested svg effects follow scaled translated viewBox and viewport clipping`() =
+        runTest {
+            awaitSkiaRuntime()
+            val effects =
+                listOf(
+                    """<clipPath id="e" clipPathUnits="userSpaceOnUse"><rect x="30" y="20" width="60" height="100"/></clipPath>""" to
+                        """clip-path="url(#e)"""",
+                    """<clipPath id="e" clipPathUnits="objectBoundingBox"><rect x=".3" width=".6" height="1"/></clipPath>""" to
+                        """clip-path="url(#e)"""",
+                    """<mask id="e" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="30" y="20" width="60" height="100">
+                        <rect x="30" y="20" width="60" height="100" fill="white"/></mask>""" to
+                        """mask="url(#e)"""",
+                    """<mask id="e" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x=".3" y="0" width=".6" height="1">
+                        <rect x=".3" width=".6" height="1" fill="white"/></mask>""" to
+                        """mask="url(#e)"""",
+                    """<mask id="e" maskUnits="userSpaceOnUse" maskContentUnits="objectBoundingBox" x="30" y="20" width="60" height="100">
+                        <rect x=".3" width=".6" height="1" fill="white"/></mask>""" to
+                        """mask="url(#e)"""",
+                    """<mask id="e" maskUnits="objectBoundingBox" maskContentUnits="userSpaceOnUse" x=".3" y="0" width=".6" height="1">
+                        <rect x="30" y="20" width="60" height="100" fill="white"/></mask>""" to
+                        """mask="url(#e)"""",
+                )
+            for (effect in effects) {
+                val definition = effect.first
+                val attribute = effect.second
+                for (aspect in listOf("xMidYMid meet", "xMidYMid slice")) {
+                    val svg =
+                        """<svg viewBox="0 0 200 160"><defs>$definition</defs>
+                           <svg x="50" y="30" width="50" height="50" viewBox="0 20 100 100"
+                             preserveAspectRatio="$aspect" $attribute>
+                             <rect x="0" y="20" width="100" height="100" fill="red"/>
+                           </svg></svg>"""
+                    val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 160)).bitmap.toPixelMap()
+                    assertEquals(0f, pixels[60, 40].alpha, "$attribute $aspect")
+                    assertTrue(pixels[70, 40].alpha > 0.9f, "$attribute $aspect")
+                    assertEquals(0f, pixels[97, 40].alpha, "$attribute $aspect")
+                    assertEquals(0f, pixels[105, 40].alpha, "$attribute $aspect")
+                }
+            }
+        }
+
+    @Test
+    fun `symbol use applies clip and mask in symbol coordinates`() =
+        runTest {
+            awaitSkiaRuntime()
+            for (attribute in listOf("""clip-path="url(#c)"""", """mask="url(#m)"""")) {
+                val svg =
+                    """<svg viewBox="0 0 120 100"><defs>
+                       <clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
+                       <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
+                         <rect x="10" width="10" height="50" fill="white"/></mask>
+                       <symbol id="s" viewBox="0 0 50 50" $attribute><rect width="50" height="50" fill="red"/></symbol>
+                       </defs><use href="#s" x="10" width="100" height="100"/></svg>"""
+                val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(120, 100)).bitmap.toPixelMap()
+                assertEquals(0f, pixels[25, 10].alpha, attribute)
+                assertTrue(pixels[35, 10].alpha > 0.9f, attribute)
+                assertEquals(0f, pixels[55, 10].alpha, attribute)
+            }
+        }
+
+    @Test
+    fun `nested svg clip path uses viewBox coordinate space`() =
+        runTest {
+            awaitSkiaRuntime()
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    """<svg viewBox="0 0 300 140"><defs>
+                        <clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="10" width="10" height="20"/></clipPath>
+                        </defs><svg x="100" y="20" width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
+                        <rect width="50" height="50" fill="red"/></svg></svg>""",
+                    IntSize(300, 140),
+                )
+            val pixels = result.bitmap.toPixelMap()
+            assertEquals(0f, pixels[115, 25].alpha)
+            assertTrue(pixels[125, 25].alpha > 0.9f)
+            assertEquals(0f, pixels[145, 25].alpha)
+        }
+
+    @Test
+    fun `nested svg mask uses viewBox coordinate space`() =
+        runTest {
+            awaitSkiaRuntime()
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    """<svg viewBox="0 0 300 140"><defs>
+                        <mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+                          x="0" y="0" width="50" height="50"><rect x="10" width="10" height="20" fill="white"/></mask>
+                        </defs><svg x="100" y="20" width="100" height="100" viewBox="0 0 50 50" mask="url(#m)">
+                        <rect width="50" height="50" fill="red"/></svg></svg>""",
+                    IntSize(300, 140),
+                )
+            val pixels = result.bitmap.toPixelMap()
+            assertEquals(0f, pixels[115, 25].alpha)
+            assertTrue(pixels[125, 25].alpha > 0.9f)
+            assertEquals(0f, pixels[145, 25].alpha)
+        }
+
     @Test
     fun `edited viewport changes scaling and clipping and responds to overflow`() =
         runTest {
