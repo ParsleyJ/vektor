@@ -71,14 +71,11 @@ class RememberSvgPainterCompositionTest {
         }
 
     @Test
-    fun `loading a document does not compose the caller of the painter again`() {
-        assertEquals(1, compositionsWith(DOT))
-    }
+    fun `loading a document does not compose the caller of the painter again`() = assertCompositionsWith(DOT, 1)
 
     @Test
-    fun `loading an embedded picture composes the caller once more because its fonts count from then on`() {
-        assertEquals(2, compositionsWith(embedding(RED_SVG)))
-    }
+    fun `loading an embedded picture composes the caller once more because its fonts count from then on`() =
+        assertCompositionsWith(embedding(RED_SVG), 2)
 
     @Test
     fun `the painter keeps its size and shows an image once it is loaded`() =
@@ -131,21 +128,22 @@ private class NoFonts : FontResolver {
     ): FontFamily? = null
 }
 
-/** How often the caller of the painter composes in [FRAMES] frames when it makes both resolvers anew each time. */
+/** Checks how often the caller composes in [FRAMES] frames when it makes both resolvers anew each time. */
 @OptIn(ExperimentalTestApi::class)
-private fun compositionsWith(document: SvgDocument): Int {
+private fun assertCompositionsWith(
+    document: SvgDocument,
+    expected: Int,
+) = runComposeUiTest {
     var compositions = 0
-    runComposeUiTest {
-        mainClock.autoAdvance = false
-        setContent {
-            compositions++
-            val painter =
-                rememberSvgPainter(document, assetResolver = DataUriAssetResolver(), fontResolver = NoFonts())
-            Image(painter, contentDescription = null)
-        }
-        repeat(FRAMES) { mainClock.advanceTimeByFrame() }
+    mainClock.autoAdvance = false
+    setContent {
+        compositions++
+        val painter =
+            rememberSvgPainter(document, assetResolver = DataUriAssetResolver(), fontResolver = NoFonts())
+        Image(painter, contentDescription = null)
     }
-    return compositions
+    repeat(FRAMES) { mainClock.advanceTimeByFrame() }
+    assertEquals(expected, compositions)
 }
 
 @OptIn(ExperimentalTestApi::class)

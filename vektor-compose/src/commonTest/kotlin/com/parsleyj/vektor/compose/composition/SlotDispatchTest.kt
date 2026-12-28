@@ -76,9 +76,9 @@ class SlotDispatchTest {
             assertEquals(40f, (slot.bottom - slot.top).value, 2f, "slot height ≈ element height")
         }
 
-    /** R1: a slot with empty content still replaces the element: its fill is absent. */
+    /** R1: without a slot, the element paints its fill. */
     @Test
-    fun empty_slot_replaces_the_element() {
+    fun element_without_a_slot_paints_its_fill() =
         runComposeUiTest {
             setContent {
                 Box(Modifier.size(100.dp).testTag("canvas").background(Color.White)) {
@@ -90,6 +90,10 @@ class SlotDispatchTest {
             val c = px[px.width / 2, px.height / 2]
             assertTrue(c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f, "baseline: rect paints red; got $c")
         }
+
+    /** R1: a slot with empty content still replaces the element: its fill is absent. */
+    @Test
+    fun empty_slot_replaces_the_element() =
         runComposeUiTest {
             setContent {
                 Box(Modifier.size(100.dp).testTag("canvas").background(Color.White)) {
@@ -103,7 +107,6 @@ class SlotDispatchTest {
             val c = px[px.width / 2, px.height / 2]
             assertTrue(c.red > 0.8f && c.green > 0.8f && c.blue > 0.8f, "slotted: centre is background, not red; got $c")
         }
-    }
 
     /** R1: a placement naming no element places nothing, and the template still paints. */
     @Test
