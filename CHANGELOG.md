@@ -802,6 +802,8 @@ batch rasterize API, no encoder other than PNG.
 
 ### Known limitations
 
+- **Bidirectional text across runs** keeps runs in logical order rather than
+  resolving their order across the text chunk.
 - **Cross-platform output is not byte-identical.** The contract is a per-surface
   SSIM ≥ 90 bar (±5 for text-heavy content), not pixel parity.
 - **Slot input ignores skew.** Slot content paints under the full template CTM, but

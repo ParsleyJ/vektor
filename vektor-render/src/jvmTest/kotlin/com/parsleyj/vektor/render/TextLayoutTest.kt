@@ -81,6 +81,53 @@ class TextLayoutTest {
         }
     }
 
+    /**
+     * Split runs stay in logical order, while bidi reorders letters within each run.
+     * Chunk-level bidi is expected to flip this ordering to match the whole run.
+     */
+    @Test
+    fun `split runs keep logical order while letters reorder within each run`() {
+        val whole = layoutText(textNode(100f, 40f, run("שלום")), measurer()).chunks.single()
+        val split = layoutText(textNode(100f, 40f, run("של"), run("ום")), measurer()).chunks.single()
+        val expected = whole.runs.single()
+        val actual = split.runs
+        val firstX = actual[0].penX + split.anchorShift - actual[0].line.left
+        val secondX = actual[1].penX + split.anchorShift - actual[1].line.left
+        val splitPositions =
+            listOf(
+                firstX +
+                    actual[0]
+                        .line.layout
+                        .getBoundingBox(0)
+                        .left,
+                firstX +
+                    actual[0]
+                        .line.layout
+                        .getBoundingBox(1)
+                        .left,
+                secondX +
+                    actual[1]
+                        .line.layout
+                        .getBoundingBox(0)
+                        .left,
+                secondX +
+                    actual[1]
+                        .line.layout
+                        .getBoundingBox(1)
+                        .left,
+            )
+        val wholeFirstX =
+            expected.penX + whole.anchorShift - expected.line.left +
+                expected.line.layout
+                    .getBoundingBox(0)
+                    .left
+
+        assertTrue(splitPositions[0] > splitPositions[1], "first run is RTL")
+        assertTrue(splitPositions[2] > splitPositions[3], "second run is RTL")
+        assertTrue(splitPositions[0] < splitPositions[3], "runs remain in logical order")
+        assertTrue(wholeFirstX > splitPositions[0] + 0.1f, "whole-run order differs")
+    }
+
     /** @covers SVG11.10.4.01 */
     @Test
     fun `single START run lays out one chunk anchored at the pen origin`() {
