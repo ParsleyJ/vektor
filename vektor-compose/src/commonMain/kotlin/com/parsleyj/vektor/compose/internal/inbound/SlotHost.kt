@@ -26,6 +26,7 @@ import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.VektorSlotScope
 import com.parsleyj.vektor.compose.VektorViewState
 import com.parsleyj.vektor.compose.internal.domain.OverlayPlacement
+import com.parsleyj.vektor.compose.internal.domain.inverseOrNull
 import com.parsleyj.vektor.compose.internal.domain.overlayPlacement
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
@@ -57,12 +58,6 @@ private const val ELEMENT_LABEL = "element id"
 private const val ANONYMOUS_LABEL = "an element without an id"
 private const val SLOT_LABEL = "slot"
 private const val DOCUMENT_TOP_LABEL = "the document top"
-
-/**
- * How small the determinant of a transform without an inverse is, next to the products it is the
- * difference of. Mirrors what `spliceSlots` leaves without a frame.
- */
-private const val COLLAPSED_DETERMINANT_RATIO = 1e-6f
 
 /** Why a placement names no element. */
 private const val UNKNOWN_ID_REASON = "which does not exist"
@@ -419,7 +414,7 @@ internal class SlotIssueReporter(
         val collapsed: List<Renderable> =
             buildList {
                 frame.spliced.tree.walk(Affine.identity()) { node, ctm ->
-                    if (ctm.isCollapsed) {
+                    if (ctm.inverseOrNull() == null) {
                         add(node)
                     }
                 }
@@ -480,10 +475,6 @@ private enum class SlotProblemKind {
     /** A filter encloses the clip an unclipped slot should escape. */
     UnliftableClip,
 }
-
-/** Whether this transform flattens the plane to a line or a point. */
-private val Affine.isCollapsed: Boolean
-    get() = abs(a * d - b * c) <= COLLAPSED_DETERMINANT_RATIO * (abs(a * d) + abs(b * c))
 
 /** What [placement] names, for a diagnostic. */
 private fun describe(placement: SlotPlacement): String = anchorId(placement)?.let { id -> "$ELEMENT_LABEL '$id'" } ?: DOCUMENT_TOP_LABEL

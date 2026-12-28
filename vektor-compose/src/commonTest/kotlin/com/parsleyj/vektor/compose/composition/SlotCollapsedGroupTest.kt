@@ -145,6 +145,18 @@ class SlotCollapsedGroupTest {
             )
         }
 
+    /** A transform whose inverse has a coefficient too large for a Float collapses the group too, and is named by id. */
+    @Test
+    fun a_transform_whose_inverse_overflows_is_reported() =
+        runComposeUiTest {
+            assertEquals(
+                listOf(
+                    "slot 'photo' names element id 'photo', but inside element id 'tiny' the transform has no inverse; it places nothing",
+                ),
+                messagesFor("""<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PHOTO</g>""", SlotClipping.Template),
+            )
+        }
+
     /** The clip that a filter keeps on an unclipped slot does not matter while the slot is left out: one warning, not two. */
     @Test
     fun an_unclipped_slot_warns_once() =
