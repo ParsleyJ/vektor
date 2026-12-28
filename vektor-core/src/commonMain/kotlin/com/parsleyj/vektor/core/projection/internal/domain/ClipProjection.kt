@@ -58,6 +58,7 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.ClipValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.GeometryBox
+import com.parsleyj.vektor.core.style.InsetCorner
 import com.parsleyj.vektor.core.style.ShapeRadius
 import com.parsleyj.vektor.core.style.internal.domain.clipPathProp
 import kotlinx.collections.immutable.persistentListOf
@@ -70,6 +71,13 @@ internal val GLYPH_CLIP_REGION: Rect =
     Rect(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
 
 internal val SILHOUETTE_FILL: ResolvedPaint.Solid = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
+
+private const val CORNER_KAPPA = 0.55228475f
+
+private data class ResolvedInsetCorner(
+    val x: Float,
+    val y: Float,
+)
 
 /**
  * `clip-path` reference resolution. A stateless collaborator of
@@ -314,7 +322,7 @@ internal object ClipProjection {
      * 2. Synthesise [PathData] from the [BasicShape]:
      *    - Circle / Ellipse → [ShapeGeometry.ellipsePath] (% radius resolves
      *      against `sqrt((w²+h²)/2)` for circle; % cx/cy against box w/h).
-     *    - Inset → [ShapeGeometry.roundedRectPath] when round > 0 else
+     *    - Inset → a rounded rectangle when round > 0 else
      *      [ShapeGeometry.sharpRectPath]; insets are edge-relative (% of w/h).
      *    - Polygon → MoveTo + LineTo chain + Close (% of box w/h).
      *    - Path → data verbatim, moved to the corner of the box by the CTM.
@@ -494,21 +502,85 @@ internal object ClipProjection {
         val right = resolveLengthOffset(shape.right, refBox.width, fontSize)
         val bottom = resolveLengthOffset(shape.bottom, refBox.height, fontSize)
         val left = resolveLengthOffset(shape.left, refBox.width, fontSize)
-        val rx = resolveLengthOffset(shape.rx, refBox.width, fontSize)
-        val ry = resolveLengthOffset(shape.ry, refBox.height, fontSize)
         val x = refBox.x + left
         val y = refBox.y + top
         // Insets that meet leave an area without a width or a height.
         val w = (refBox.width - left - right).coerceAtLeast(0f)
         val h = (refBox.height - top - bottom).coerceAtLeast(0f)
-        return if (rx > 0f && ry > 0f) {
-            // Corners that don't fit shrink together and keep their form.
-            val fit = minOf(1f, w / (2f * rx), h / (2f * ry))
-            ShapeGeometry.roundedRectPath(Rect(x, y, w, h), rx * fit, ry * fit)
-        } else {
-            ShapeGeometry.sharpRectPath(x, y, w, h)
+        val radii = shape.radii
+        val tl = resolveInsetCorner(radii.topLeft, refBox, fontSize)
+        val tr = resolveInsetCorner(radii.topRight, refBox, fontSize)
+        val br = resolveInsetCorner(radii.bottomRight, refBox, fontSize)
+        val bl = resolveInsetCorner(radii.bottomLeft, refBox, fontSize)
+        if (listOf(tl, tr, br, bl).all { it.x == 0f || it.y == 0f }) {
+            return ShapeGeometry.sharpRectPath(x, y, w, h)
         }
+        val fit = minOf(1f, insetFit(w, tl.x + tr.x), insetFit(w, bl.x + br.x), insetFit(h, tl.y + bl.y), insetFit(h, tr.y + br.y))
+        val a = scaledInsetCorner(tl, fit)
+        val b = scaledInsetCorner(tr, fit)
+        val c = scaledInsetCorner(br, fit)
+        val d = scaledInsetCorner(bl, fit)
+        val rightEdge = x + w
+        val bottomEdge = y + h
+        return PathData(
+            persistentListOf(
+                PathCommand.MoveTo(x + a.x, y),
+                PathCommand.LineTo(rightEdge - b.x, y),
+                PathCommand.CubicTo(rightEdge - b.x + b.x * CORNER_KAPPA, y, rightEdge, y + b.y - b.y * CORNER_KAPPA, rightEdge, y + b.y),
+                PathCommand.LineTo(rightEdge, bottomEdge - c.y),
+                PathCommand.CubicTo(
+                    rightEdge,
+                    bottomEdge - c.y + c.y * CORNER_KAPPA,
+                    rightEdge - c.x + c.x * CORNER_KAPPA,
+                    bottomEdge,
+                    rightEdge - c.x,
+                    bottomEdge,
+                ),
+                PathCommand.LineTo(x + d.x, bottomEdge),
+                PathCommand.CubicTo(
+                    x + d.x - d.x * CORNER_KAPPA,
+                    bottomEdge,
+                    x,
+                    bottomEdge - d.y + d.y * CORNER_KAPPA,
+                    x,
+                    bottomEdge - d.y,
+                ),
+                PathCommand.LineTo(x, y + a.y),
+                PathCommand.CubicTo(x, y + a.y - a.y * CORNER_KAPPA, x + a.x - a.x * CORNER_KAPPA, y, x + a.x, y),
+                PathCommand.Close,
+            ),
+        )
     }
+
+    private fun resolveInsetCorner(
+        corner: InsetCorner,
+        refBox: Rect,
+        fontSize: Float,
+    ): ResolvedInsetCorner {
+        val x = resolveLengthOffset(corner.horizontal, refBox.width, fontSize).coerceAtLeast(0f)
+        val y = resolveLengthOffset(corner.vertical, refBox.height, fontSize).coerceAtLeast(0f)
+        return ResolvedInsetCorner(x, y)
+    }
+
+    private fun scaledInsetCorner(
+        corner: ResolvedInsetCorner,
+        fit: Float,
+    ): ResolvedInsetCorner =
+        if (corner.x == 0f || corner.y == 0f) {
+            ResolvedInsetCorner(0f, 0f)
+        } else {
+            ResolvedInsetCorner(corner.x * fit, corner.y * fit)
+        }
+
+    private fun insetFit(
+        side: Float,
+        radii: Float,
+    ): Float =
+        if (radii == 0f) {
+            1f
+        } else {
+            side / radii
+        }
 
     private fun synthesisePolygonPath(
         shape: BasicShape.Polygon,

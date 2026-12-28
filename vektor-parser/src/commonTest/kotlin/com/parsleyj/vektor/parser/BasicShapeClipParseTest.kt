@@ -30,6 +30,58 @@ import kotlin.test.assertTrue
  */
 class BasicShapeClipParseTest {
     @Test
+    fun `inset accepts four corner radii on each axis`() =
+        runTest {
+            val value =
+                clipPathOf(
+                    """<rect width="100" height="100" clip-path="inset(0 round 1px 2px 3px 4px / 5px 6px 7px 8px)"/>""",
+                )
+            val radii = assertIs<BasicShape.Inset>(assertIs<ClipPathValue.Shape>(value).shape).radii
+            assertEquals(
+                listOf(1f, 2f, 3f, 4f),
+                listOf(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft).map { it.horizontal.value },
+            )
+            assertEquals(
+                listOf(5f, 6f, 7f, 8f),
+                listOf(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft).map { it.vertical.value },
+            )
+        }
+
+    @Test
+    fun `inset expands each radius shorthand and rejects malformed radii`() =
+        runTest {
+            val cases =
+                mapOf(
+                    "10%" to listOf(10f, 10f, 10f, 10f),
+                    "10% 20%" to listOf(10f, 20f, 10f, 20f),
+                    "10% 20% 30%" to listOf(10f, 20f, 30f, 20f),
+                    "10% 20% 30% 40%" to listOf(10f, 20f, 30f, 40f),
+                )
+            for (horizontal in cases) {
+                for (vertical in cases) {
+                    val shape =
+                        assertIs<ClipPathValue.Shape>(
+                            clipPathOf("""<rect clip-path="inset(0 round ${horizontal.key} / ${vertical.key})"/>"""),
+                        )
+                    val radii = assertIs<BasicShape.Inset>(shape.shape).radii
+                    val corners = listOf(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft)
+                    assertEquals(horizontal.value, corners.map { it.horizontal.value })
+                    assertEquals(vertical.value, corners.map { it.vertical.value })
+                    assertTrue(corners.all { it.horizontal.unit == LengthUnit.PERCENT && it.vertical.unit == LengthUnit.PERCENT })
+                }
+                val shape = assertIs<ClipPathValue.Shape>(clipPathOf("""<rect clip-path="inset(0 round ${horizontal.key})"/>"""))
+                val radii = assertIs<BasicShape.Inset>(shape.shape).radii
+                assertEquals(
+                    horizontal.value,
+                    listOf(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft).map { it.vertical.value },
+                )
+            }
+            for (radii in listOf("", "1px 2px 3px 4px 5px", "1px / 1px 2px 3px 4px 5px", "1px / 2px / 3px", "1px -2px", "1px / -2px")) {
+                assertNull(clipPathOf("""<rect clip-path="inset(0 round $radii)"/>"""), radii)
+            }
+        }
+
+    @Test
     fun `url reference still parses to ClipPathValue Ref`() =
         runTest {
             val value = clipPathOf("""<rect width="1" height="1" clip-path="url(#myClip)"/>""")
@@ -130,8 +182,8 @@ class BasicShapeClipParseTest {
             assertEquals(Length(10f, LengthUnit.PERCENT), inset.bottom)
             assertEquals(Length(10f, LengthUnit.PERCENT), inset.left)
             // no round — corner radii default to zero
-            assertEquals(Length(0f, LengthUnit.USER), inset.rx)
-            assertEquals(Length(0f, LengthUnit.USER), inset.ry)
+            assertEquals(Length(0f, LengthUnit.USER), inset.radii.topLeft.horizontal)
+            assertEquals(Length(0f, LengthUnit.USER), inset.radii.topLeft.vertical)
         }
 
     // ---- inset() ------------------------------------------------------------
@@ -158,8 +210,8 @@ class BasicShapeClipParseTest {
             assertEquals(Length(20f, LengthUnit.PERCENT), inset.right)
             assertEquals(Length(30f, LengthUnit.PERCENT), inset.bottom)
             assertEquals(Length(40f, LengthUnit.PERCENT), inset.left)
-            assertEquals(Length(5f, LengthUnit.PX), inset.rx)
-            assertEquals(Length(5f, LengthUnit.PX), inset.ry)
+            assertEquals(Length(5f, LengthUnit.PX), inset.radii.topLeft.horizontal)
+            assertEquals(Length(5f, LengthUnit.PX), inset.radii.topLeft.vertical)
         }
 
     @Test
@@ -212,10 +264,10 @@ class BasicShapeClipParseTest {
             for (radii in listOf("5px / 3px", "5px/3px")) {
                 val shape = assertIs<ClipPathValue.Shape>(clipPathOf("""<rect clip-path="inset(1px round $radii)"/>"""))
                 val inset = assertIs<BasicShape.Inset>(shape.shape)
-                assertEquals(Length(5f, LengthUnit.PX), inset.rx)
-                assertEquals(Length(3f, LengthUnit.PX), inset.ry)
+                assertEquals(Length(5f, LengthUnit.PX), inset.radii.topLeft.horizontal)
+                assertEquals(Length(3f, LengthUnit.PX), inset.radii.topLeft.vertical)
             }
-            for (radii in listOf("5px /", "/ 3px", "5px 3px 2px")) {
+            for (radii in listOf("5px /", "/ 3px", "5px / 3px / 2px")) {
                 assertNull(clipPathOf("""<rect clip-path="inset(1px round $radii)"/>"""), radii)
             }
         }

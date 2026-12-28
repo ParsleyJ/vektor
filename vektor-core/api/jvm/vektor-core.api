@@ -3604,21 +3604,19 @@ public final class com/parsleyj/vektor/core/style/BasicShape$Ellipse : com/parsl
 }
 
 public final class com/parsleyj/vektor/core/style/BasicShape$Inset : com/parsleyj/vektor/core/style/BasicShape {
-	public fun <init> (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/InsetRadii;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component2 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Length;
-	public final fun component5 ()Lcom/parsleyj/vektor/core/geometry/Length;
-	public final fun component6 ()Lcom/parsleyj/vektor/core/geometry/Length;
-	public final fun copy (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;)Lcom/parsleyj/vektor/core/style/BasicShape$Inset;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/style/BasicShape$Inset;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/style/BasicShape$Inset;
+	public final fun component5 ()Lcom/parsleyj/vektor/core/style/InsetRadii;
+	public final fun copy (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/InsetRadii;)Lcom/parsleyj/vektor/core/style/BasicShape$Inset;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/style/BasicShape$Inset;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/InsetRadii;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/style/BasicShape$Inset;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBottom ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getLeft ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public final fun getRadii ()Lcom/parsleyj/vektor/core/style/InsetRadii;
 	public final fun getRight ()Lcom/parsleyj/vektor/core/geometry/Length;
-	public final fun getRx ()Lcom/parsleyj/vektor/core/geometry/Length;
-	public final fun getRy ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getTop ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -3932,6 +3930,41 @@ public final class com/parsleyj/vektor/core/style/ImageRendering : java/lang/Enu
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/parsleyj/vektor/core/style/ImageRendering;
 	public static fun values ()[Lcom/parsleyj/vektor/core/style/ImageRendering;
+}
+
+public final class com/parsleyj/vektor/core/style/InsetCorner {
+	public fun <init> (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public final fun component2 ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public final fun copy (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;)Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHorizontal ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public final fun getVertical ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/core/style/InsetRadii {
+	public static final field Companion Lcom/parsleyj/vektor/core/style/InsetRadii$Companion;
+	public fun <init> (Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun component2 ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun component3 ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun component4 ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun copy (Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;)Lcom/parsleyj/vektor/core/style/InsetRadii;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/style/InsetRadii;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/style/InsetRadii;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottomLeft ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun getBottomRight ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun getTopLeft ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun getTopRight ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/core/style/InsetRadii$Companion {
+	public final fun getSHARP ()Lcom/parsleyj/vektor/core/style/InsetRadii;
 }
 
 public final class com/parsleyj/vektor/core/style/Isolation : java/lang/Enum {

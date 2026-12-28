@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
 import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipPathValue
@@ -26,7 +25,10 @@ private const val POSITION_KEYWORD: String = "at"
 private const val CORNERS_KEYWORD: String = "round"
 private const val EVEN_ODD_PREFIX: String = "evenodd, "
 private const val ORIGIN: String = "0px 0px"
-private val NO_LENGTH = Length(0f, LengthUnit.USER)
+private const val THIRD_CORNER: Int = 2
+private const val FOURTH_CORNER: Int = 3
+private const val THREE_CORNERS: Int = 3
+private const val FOUR_CORNERS: Int = 4
 
 /** The CSS function of a basic shape, then its box unless that is the default one. */
 internal fun shapeClip(clip: ClipPathValue.Shape): String {
@@ -84,13 +86,32 @@ private fun radius(r: ShapeRadius): String =
         is ShapeRadius.FarthestSide -> FARTHEST_SIDE_KEYWORD
     }
 
-/** One radius when both are equal, else `rx / ry`: without the slash CSS reads two radii as two pairs of corners. */
-private fun corners(s: BasicShape.Inset): String =
-    when {
-        s.rx == NO_LENGTH && s.ry == NO_LENGTH -> ""
-        s.rx == s.ry -> " $CORNERS_KEYWORD ${length(s.rx)}"
-        else -> " $CORNERS_KEYWORD ${length(s.rx)} / ${length(s.ry)}"
+private fun corners(s: BasicShape.Inset): String {
+    val radii = s.radii
+    val corners = listOf(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft)
+    if (corners.all { it.horizontal.value == 0f && it.vertical.value == 0f }) {
+        return ""
     }
+    val horizontal = corners.map { it.horizontal }
+    val vertical = corners.map { it.vertical }
+    val first = shorthand(horizontal)
+    return if (horizontal == vertical) {
+        " $CORNERS_KEYWORD $first"
+    } else {
+        " $CORNERS_KEYWORD $first / ${shorthand(vertical)}"
+    }
+}
+
+private fun shorthand(values: List<Length>): String {
+    val count =
+        when {
+            values.all { it == values[0] } -> 1
+            values[0] == values[THIRD_CORNER] && values[1] == values[FOURTH_CORNER] -> 2
+            values[1] == values[FOURTH_CORNER] -> THREE_CORNERS
+            else -> FOUR_CORNERS
+        }
+    return values.take(count).joinToString(" ", transform = ::length)
+}
 
 private fun rule(r: FillRule): String =
     when (r) {

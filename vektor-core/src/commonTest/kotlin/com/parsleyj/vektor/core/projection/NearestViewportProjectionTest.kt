@@ -85,8 +85,7 @@ private fun percent(value: Float): Length = Length(value, LengthUnit.PERCENT)
 private val content: List<SvgNode>
     get() {
         val quarter = percent(25f)
-        val none = percent(0f)
-        val inset = BasicShape.Inset(quarter, quarter, quarter, quarter, rx = none, ry = none)
+        val inset = BasicShape.Inset(quarter, quarter, quarter, quarter, com.parsleyj.vektor.core.style.InsetRadii.SHARP)
         return listOf(
             Build.marker(
                 persistentListOf(Build.rect(0f, 0f, 500f, 500f)),

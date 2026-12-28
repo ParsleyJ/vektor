@@ -183,6 +183,28 @@ private fun document(styles: Map<String, String> = emptyMap()): String {
 /** What `writeSvg` does with each style property (ADR-0027 and its amendments). */
 class SvgWriterStyleTest {
     @Test
+    fun `inset corner radii write the shortest shorthand and round trip`() =
+        runTest {
+            val cases =
+                mapOf(
+                    "0px" to "",
+                    "1px 1px 1px 1px" to " round 1px",
+                    "1px 2px 1px 2px" to " round 1px 2px",
+                    "1px 2px 3px 2px" to " round 1px 2px 3px",
+                    "1px 2px 3px 4px" to " round 1px 2px 3px 4px",
+                    "1px 2px / 1px 2px 1px 2px" to " round 1px 2px",
+                    "1px 2px 3px 4px / 5px 6px 5px 6px" to " round 1px 2px 3px 4px / 5px 6px",
+                )
+            for (case in cases) {
+                val source = """<svg><rect width="100" height="100" clip-path="inset(0 round ${case.key})"/></svg>"""
+                val written = writeSvg(VektorParser.parse(source).doc).svg
+                assertTrue("""clip-path="inset(0 0 0 0${case.value})"""" in written, written)
+                val again = writeSvg(VektorParser.parse(written).doc).svg
+                assertEquals(written, again)
+            }
+        }
+
+    @Test
     fun `every style property is written`() =
         runTest {
             assertEquals(Style.presentationPropertyNames, SAMPLES.keys)

@@ -2432,18 +2432,16 @@ sealed interface com.parsleyj.vektor.core.style/BasicShape { // com.parsleyj.vek
     }
 
     final class Inset : com.parsleyj.vektor.core.style/BasicShape { // com.parsleyj.vektor.core.style/BasicShape.Inset|null[0]
-        constructor <init>(com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length) // com.parsleyj.vektor.core.style/BasicShape.Inset.<init>|<init>(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length){}[0]
+        constructor <init>(com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.style/InsetRadii) // com.parsleyj.vektor.core.style/BasicShape.Inset.<init>|<init>(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.style.InsetRadii){}[0]
 
         final val bottom // com.parsleyj.vektor.core.style/BasicShape.Inset.bottom|{}bottom[0]
             final fun <get-bottom>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.bottom.<get-bottom>|<get-bottom>(){}[0]
         final val left // com.parsleyj.vektor.core.style/BasicShape.Inset.left|{}left[0]
             final fun <get-left>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.left.<get-left>|<get-left>(){}[0]
+        final val radii // com.parsleyj.vektor.core.style/BasicShape.Inset.radii|{}radii[0]
+            final fun <get-radii>(): com.parsleyj.vektor.core.style/InsetRadii // com.parsleyj.vektor.core.style/BasicShape.Inset.radii.<get-radii>|<get-radii>(){}[0]
         final val right // com.parsleyj.vektor.core.style/BasicShape.Inset.right|{}right[0]
             final fun <get-right>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.right.<get-right>|<get-right>(){}[0]
-        final val rx // com.parsleyj.vektor.core.style/BasicShape.Inset.rx|{}rx[0]
-            final fun <get-rx>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.rx.<get-rx>|<get-rx>(){}[0]
-        final val ry // com.parsleyj.vektor.core.style/BasicShape.Inset.ry|{}ry[0]
-            final fun <get-ry>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.ry.<get-ry>|<get-ry>(){}[0]
         final val top // com.parsleyj.vektor.core.style/BasicShape.Inset.top|{}top[0]
             final fun <get-top>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.top.<get-top>|<get-top>(){}[0]
 
@@ -2451,9 +2449,8 @@ sealed interface com.parsleyj.vektor.core.style/BasicShape { // com.parsleyj.vek
         final fun component2(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.component2|component2(){}[0]
         final fun component3(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.component3|component3(){}[0]
         final fun component4(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.component4|component4(){}[0]
-        final fun component5(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.component5|component5(){}[0]
-        final fun component6(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.component6|component6(){}[0]
-        final fun copy(com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ...): com.parsleyj.vektor.core.style/BasicShape.Inset // com.parsleyj.vektor.core.style/BasicShape.Inset.copy|copy(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length){}[0]
+        final fun component5(): com.parsleyj.vektor.core.style/InsetRadii // com.parsleyj.vektor.core.style/BasicShape.Inset.component5|component5(){}[0]
+        final fun copy(com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.style/InsetRadii = ...): com.parsleyj.vektor.core.style/BasicShape.Inset // com.parsleyj.vektor.core.style/BasicShape.Inset.copy|copy(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.style.InsetRadii){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.style/BasicShape.Inset.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.style/BasicShape.Inset.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.style/BasicShape.Inset.toString|toString(){}[0]
@@ -4834,6 +4831,49 @@ final class com.parsleyj.vektor.core.projection/TextPathPlacement { // com.parsl
     final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/TextPathPlacement.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/TextPathPlacement.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/TextPathPlacement.toString|toString(){}[0]
+}
+
+final class com.parsleyj.vektor.core.style/InsetCorner { // com.parsleyj.vektor.core.style/InsetCorner|null[0]
+    constructor <init>(com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length) // com.parsleyj.vektor.core.style/InsetCorner.<init>|<init>(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length){}[0]
+
+    final val horizontal // com.parsleyj.vektor.core.style/InsetCorner.horizontal|{}horizontal[0]
+        final fun <get-horizontal>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/InsetCorner.horizontal.<get-horizontal>|<get-horizontal>(){}[0]
+    final val vertical // com.parsleyj.vektor.core.style/InsetCorner.vertical|{}vertical[0]
+        final fun <get-vertical>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/InsetCorner.vertical.<get-vertical>|<get-vertical>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/InsetCorner.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/InsetCorner.component2|component2(){}[0]
+    final fun copy(com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ...): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetCorner.copy|copy(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.style/InsetCorner.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.style/InsetCorner.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.style/InsetCorner.toString|toString(){}[0]
+}
+
+final class com.parsleyj.vektor.core.style/InsetRadii { // com.parsleyj.vektor.core.style/InsetRadii|null[0]
+    constructor <init>(com.parsleyj.vektor.core.style/InsetCorner, com.parsleyj.vektor.core.style/InsetCorner, com.parsleyj.vektor.core.style/InsetCorner, com.parsleyj.vektor.core.style/InsetCorner) // com.parsleyj.vektor.core.style/InsetRadii.<init>|<init>(com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner){}[0]
+
+    final val bottomLeft // com.parsleyj.vektor.core.style/InsetRadii.bottomLeft|{}bottomLeft[0]
+        final fun <get-bottomLeft>(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.bottomLeft.<get-bottomLeft>|<get-bottomLeft>(){}[0]
+    final val bottomRight // com.parsleyj.vektor.core.style/InsetRadii.bottomRight|{}bottomRight[0]
+        final fun <get-bottomRight>(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.bottomRight.<get-bottomRight>|<get-bottomRight>(){}[0]
+    final val topLeft // com.parsleyj.vektor.core.style/InsetRadii.topLeft|{}topLeft[0]
+        final fun <get-topLeft>(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.topLeft.<get-topLeft>|<get-topLeft>(){}[0]
+    final val topRight // com.parsleyj.vektor.core.style/InsetRadii.topRight|{}topRight[0]
+        final fun <get-topRight>(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.topRight.<get-topRight>|<get-topRight>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.component2|component2(){}[0]
+    final fun component3(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.component3|component3(){}[0]
+    final fun component4(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.component4|component4(){}[0]
+    final fun copy(com.parsleyj.vektor.core.style/InsetCorner = ..., com.parsleyj.vektor.core.style/InsetCorner = ..., com.parsleyj.vektor.core.style/InsetCorner = ..., com.parsleyj.vektor.core.style/InsetCorner = ...): com.parsleyj.vektor.core.style/InsetRadii // com.parsleyj.vektor.core.style/InsetRadii.copy|copy(com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.style/InsetRadii.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.style/InsetRadii.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.style/InsetRadii.toString|toString(){}[0]
+
+    final object Companion { // com.parsleyj.vektor.core.style/InsetRadii.Companion|null[0]
+        final val SHARP // com.parsleyj.vektor.core.style/InsetRadii.Companion.SHARP|{}SHARP[0]
+            final fun <get-SHARP>(): com.parsleyj.vektor.core.style/InsetRadii // com.parsleyj.vektor.core.style/InsetRadii.Companion.SHARP.<get-SHARP>|<get-SHARP>(){}[0]
+    }
 }
 
 final class com.parsleyj.vektor.core.style/Style { // com.parsleyj.vektor.core.style/Style|null[0]

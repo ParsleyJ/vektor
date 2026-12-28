@@ -11,6 +11,7 @@ any artifact publishing happen separately.
 
 ### Changed — breaking
 
+- `BasicShape.Inset` replaces `rx` and `ry` with four elliptical corner radii; apps using it must be recompiled.
 - Nested `<svg>` parses to one group with direct children; `SvgG.Viewport` edits its frame and `childFrame()` is removed.
 - **Gradients are darker in the middle** — they mix the colours of their stops as sRGB values, as browsers do and
   SVG asks for: halfway between black and white is 128, no longer 188. `color-interpolation="linearRGB"` on the
@@ -149,6 +150,8 @@ any artifact publishing happen separately.
   the gradient from there to the letters it measured.
 
 ### Fixed
+
+- `inset()` corner radii now follow CSS shorthand and overlap scaling.
 
 - Huge blur values draw like the largest supported blur.
 - Morphology radii that overflow in bounding-box units draw like the largest finite radius.

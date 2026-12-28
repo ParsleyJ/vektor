@@ -12,6 +12,21 @@ private const val SIDE = 100
 /** A square from 30 to 70 with a stroke of 8, clipped by a CSS shape and by a `<clipPath>` that says the same in user space. */
 class ClipShapePlaceTest {
     @Test
+    fun `four elliptical corners clip their own regions`() =
+        runTest {
+            awaitSkiaRuntime()
+            val rows = pixels("inset(0 round 16px 12px 8px 4px / 8px 16px 12px 4px) fill-box", "").lines()
+            assertEquals('.', rows[30][30])
+            assertEquals('.', rows[30][69])
+            assertEquals('.', rows[69][69])
+            assertEquals('.', rows[69][30])
+            assertEquals('f', rows[35][45])
+            assertEquals('f', rows[45][65])
+            assertEquals('f', rows[65][60])
+            assertEquals('f', rows[65][35])
+        }
+
+    @Test
     fun `lengths begin at the corner of the box with the stroke`() =
         compare(
             "circle(10px at 10px 10px)" to """<circle cx="36" cy="36" r="10"/>""",
