@@ -14,7 +14,9 @@ import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.WritingMode
 import com.parsleyj.vektor.render.internal.domain.HALF_TURN_DEGREES
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.sin
 
 /** Rotation that sets vertical text upright along its column, in degrees. */
 private const val VERTICAL_TEXT_ANGLE: Float = 90f
@@ -87,6 +89,7 @@ internal class PlacedLine(
     private val stretch: Float = 1f,
     private val turn: Float = 0f,
     private val pivot: Offset = start,
+    private val decorationWidth: Float = line.advance,
 ) {
     /** The bounds of the line box in its place. */
     internal val box: Rect get() = boxWith(reach = 0f)
@@ -168,7 +171,7 @@ internal class PlacedLine(
         drawRect(
             color = ink.color,
             topLeft = Offset(start.x, middle - thickness / 2f),
-            size = Size(line.advance, thickness),
+            size = Size(decorationWidth, thickness),
             style = ink.style,
         )
     }
@@ -178,7 +181,7 @@ private fun horizontalLines(layout: TextLayout): List<PlacedLine> =
     layout.chunks.flatMap { chunk ->
         chunk.runs.flatMap { placed ->
             if (placed.run.textPath != null) {
-                placed.pathGlyphs.map { lineOnPath(placed.run.style, it) }
+                placed.pathGlyphs.map { lineOnPath(placed.run.style, it, placed.run.rotate ?: 0f) }
             } else {
                 // A per-character rotate spins the glyph about its pen point, leaving the pen advance
                 // untouched per SVG 1.1 §10.5; a spacingAndGlyphs textLength stretches it from there.
@@ -196,20 +199,34 @@ private fun horizontalLines(layout: TextLayout): List<PlacedLine> =
     }
 
 /**
- * A glyph of a `<textPath>` run: its baseline is tangent to the curve and the middle of its advance
- * sits on the path arc, or beside it by its `dy`. Glyphs outside the path are absent from the layout.
+ * A glyph of a `<textPath>` run is positioned at its unrotated midpoint on the path, or beside it
+ * by its `dy`. [rotate] adds a turn about the glyph's start to the tangent angle. Glyphs whose
+ * midpoint is outside the path are absent from the layout.
  */
 private fun lineOnPath(
     style: ResolvedTextStyle,
     glyph: PathPlacedGlyph,
+    rotate: Float,
 ): PlacedLine {
     val middle = Offset(glyph.point.x, glyph.point.y)
+    if (rotate != 0f) {
+        val halfAdvance = glyph.glyphAdvance / 2f
+        val start = middle - Offset(cos(glyph.angleRad) * halfAdvance, sin(glyph.angleRad) * halfAdvance)
+        return PlacedLine(
+            style = style,
+            line = glyph.line,
+            start = start,
+            turn = glyph.angleRad * DEGREES_PER_RADIAN + rotate,
+            decorationWidth = glyph.advance,
+        )
+    }
     return PlacedLine(
         style = style,
         line = glyph.line,
-        start = middle - Offset(glyph.line.advance / 2f, 0f),
+        start = middle - Offset(glyph.glyphAdvance / 2f, 0f),
         turn = glyph.angleRad * DEGREES_PER_RADIAN,
         pivot = middle,
+        decorationWidth = glyph.advance,
     )
 }
 

@@ -1,6 +1,9 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -8,8 +11,11 @@ import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
+import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.projection.internal.domain.TextFlattening
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.Style
@@ -20,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Unit contracts for the pure tspan-tree flattening and the glyph-less
@@ -127,6 +134,16 @@ class TextFlatteningTest {
     // ---- estimatedTextBounds -------------------------------------------------------
 
     @Test
+    fun `word spacing does not enlarge path geometry`() {
+        val path = PathData(persistentListOf(PathCommand.MoveTo(100f, 100f), PathCommand.LineTo(300f, 100f)))
+        val placement = TextPathPlacement(path, Affine.identity(), Length(0f, LengthUnit.USER))
+        val run = ResolvedTextRun(content = "Ab cd", style = textStyle(fontSize = 20f), textPath = placement)
+        val plain = estimatedTextBounds(Point(0f, 0f), listOf(run))
+        val spaced = estimatedTextBounds(Point(0f, 0f), listOf(run.copy(style = run.style.copy(wordSpacing = 60f))))
+        assertEquals(plain.geometry, spaced.geometry)
+    }
+
+    @Test
     fun `estimatedTextBounds gives a layer box to both sides of the anchor and a box of the letters`() {
         // Two runs: the largest font is 20, the length is "ab"(2)*10 + "c"(1)*20 + |dx|(4) = 44.
         val anchor = Point(100f, 50f)
@@ -139,6 +156,27 @@ class TextFlatteningTest {
         // The length and two of the largest font to each side, and as much above and below the baseline.
         assertRectCloseTo(Rect(100f - 44f - 40f, 50f - 40f, 2f * (44f + 40f), 2f * 40f), bounds.layer)
         assertRectCloseTo(Rect(100f, 50f - 20f, 44f, 20f + 6f), bounds.geometry.let(::assertNotNull))
+    }
+
+    @Test
+    fun `rotated path text bounds cover an em box turned about its start`() {
+        val path = PathData(persistentListOf(PathCommand.MoveTo(100f, 50f), PathCommand.LineTo(200f, 50f)))
+        val placement = TextPathPlacement(path, Affine.identity(), Length(0f, LengthUnit.USER))
+        val run = ResolvedTextRun(content = "M", style = textStyle(fontSize = 10f), textPath = placement, rotate = 45f)
+        val bounds = estimatedTextBounds(Point(100f, 50f), listOf(run))
+        val geometry = bounds.geometry.let(::assertNotNull)
+
+        // A 10 by 10 em box turned 45 degrees reaches 10*sqrt(2) below the path.
+        assertTrue(geometry.bottom >= 64.14f, "$geometry")
+        assertTrue(bounds.layer.bottom >= 80f, "${bounds.layer}")
+
+        val zero = estimatedTextBounds(Point(100f, 50f), listOf(run.copy(rotate = 0f)))
+        val absent = estimatedTextBounds(Point(100f, 50f), listOf(run.copy(rotate = null)))
+        assertEquals(absent, zero)
+
+        val offset = estimatedTextBounds(Point(100f, 50f), listOf(run.copy(dy = 7f)))
+        assertTrue(offset.geometry.let(::assertNotNull).bottom >= 71.14f, "${offset.geometry}")
+        assertTrue(offset.layer.bottom >= 87f, "${offset.layer}")
     }
 }
 

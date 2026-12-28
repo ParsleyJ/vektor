@@ -22,6 +22,10 @@ import kotlin.math.abs
 /** How far the layer box reaches past the pen and the baseline, in font sizes: one for the letter, one to spare. */
 private const val LAYER_REACH_EM: Float = 2f
 
+/** Rotated path glyphs reach past the midpoint used to place them on the path. */
+private const val ROTATED_PATH_GEOMETRY_REACH_EM: Float = 2f
+private const val ROTATED_PATH_LAYER_REACH_EM: Float = 3f
+
 /** The em box of a letter above and below its baseline, in font sizes. */
 private const val ASCENT_EM: Float = 1f
 private const val DESCENT_EM: Float = 0.3f
@@ -63,7 +67,7 @@ internal data class TextBounds(
  * reference boxes of clip paths, masks and filters use, for the text itself and for a group around it, as do
  * the boxes of slots and hit tests.
  *
- * Text on a path takes the box of the whole path, moved out by the size of the letters and their `dy`. Letters
+ * Text on a path takes the box of the whole path, moved out by the size of the letters and `dy`. Letters
  * wider than one font size can be larger than either box, also a single one as wide as `﷽` or `⸻`, and so can letters
  * that `textLength` stretches after negative spacing or a new `x` has made their own length small.
  */
@@ -331,8 +335,21 @@ private class TextExtent(
         val box = current.box ?: return
         val fontSize = run.style.fontSize
         val away = abs(current.away)
-        geometry = geometry.union(ShapeGeometry.outset(box, fontSize + away))
-        layer = layer.union(ShapeGeometry.outset(box, LAYER_REACH_EM * fontSize + abs(run.style.letterSpacing) + away))
+        val rotated = run.rotate != null && run.rotate != 0f
+        val geometryReach =
+            if (rotated) {
+                ROTATED_PATH_GEOMETRY_REACH_EM
+            } else {
+                1f
+            }
+        val layerReach =
+            if (rotated) {
+                ROTATED_PATH_LAYER_REACH_EM
+            } else {
+                LAYER_REACH_EM
+            }
+        geometry = geometry.union(ShapeGeometry.outset(box, geometryReach * fontSize + away))
+        layer = layer.union(ShapeGeometry.outset(box, layerReach * fontSize + abs(run.style.letterSpacing) + away))
     }
 
     private fun finishChunk() {
