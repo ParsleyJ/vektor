@@ -92,10 +92,10 @@ internal fun nestedSvgContent(
 }
 
 /**
- * Filters measure in content space; clip-path and mask remain in group space.
- * The viewport clip is applied before the filter so its shadow can extend beyond it.
+ * The filter, clip path and mask measure in content space. The viewport clip is
+ * applied before them so a filter shadow can extend beyond it.
  */
-internal fun nestedSvgWithFilter(
+internal fun nestedSvgWithEffects(
     node: SvgG,
     frame: NestedSvgFrame,
     children: List<Renderable>,
@@ -123,12 +123,23 @@ internal fun nestedSvgWithFilter(
                 )
             listOf(clipped)
         } ?: children
-    val filterNode =
+    val effectNode =
         node.copy(
             transform = frame.fit,
-            style = Style(filter = node.style.filter, color = node.style.color, fontSize = node.style.fontSize),
+            style =
+                Style(
+                    filter = node.style.filter,
+                    clipPath = node.style.clipPath,
+                    mask = node.style.mask,
+                    color = node.style.color,
+                    fontSize = node.style.fontSize,
+                ),
         )
     val viewport = nestedViewportOf(node)
-    val filtered = ContainerProjection.container(filterNode, clippedChildren, scope.inside(viewport)) ?: return null
-    return ContainerProjection.container(node.copy(style = node.style.copy(filter = null)), listOf(filtered), scope)
+    val effected = ContainerProjection.container(effectNode, clippedChildren, scope.inside(viewport, frame.fit)) ?: return null
+    return ContainerProjection.container(
+        node.copy(style = node.style.copy(filter = null, clipPath = null, mask = null)),
+        listOf(effected),
+        scope,
+    )
 }

@@ -134,3 +134,11 @@ directly. Projection computes the `viewBox` fit and viewport clip from that fram
 the current `overflow`. The element's effects wrap the clipped content; its filter
 uses the `viewBox` coordinate space. A `<use>` can override the nested viewport's size.
 No synthetic viewport clip definition is stored in the document.
+
+2026-12-28: Clip-path and mask also use the nested `viewBox` coordinate space, like filter.
+SVG 2 says `viewBox` leaves the element's `x`, `y`, `width` and `height` alone but sets a new
+user coordinate system for its other attributes and its descendants, and CSS Masking resolves
+`userSpaceOnUse` in the user coordinate system of the referencing element. Neither names the
+nested `<svg>` case; this reading matches the filter handling and Chrome. The viewport clip
+itself stays in the parent's space.
+On the nested element, a `view-box` clip reference box is its own `viewBox`.

@@ -155,6 +155,8 @@ any artifact publishing happen separately.
 - Morphology radii that overflow in bounding-box units draw like the largest finite radius.
 - A malformed Gaussian blur deviation list now reports a parsing issue and draws unblurred.
 - Pattern tiles stay sharp when stretched unevenly.
+- Masks and filter images on nested SVGs preserve their content under viewport culling, and mask strokes honor non-scaling stroke.
+- Clip paths and masks on nested SVGs now follow their viewBox coordinates.
 - On Android, a drop shadow without a blur keeps a hard edge on a hardware canvas too.
 - While pictures load, slot warnings keep their declaration order on every platform: the slots after one whose element may be a loading picture wait for the pictures too. A warning about a transform without an inverse names the right element when the canvas is scaled, as on a high-density screen.
 - On JS, a transform whose inverse is too large for a Float now has no inverse, as on the other platforms.
