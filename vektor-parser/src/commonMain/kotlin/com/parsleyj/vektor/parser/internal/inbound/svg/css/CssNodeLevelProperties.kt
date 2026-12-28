@@ -25,7 +25,9 @@ private const val LINE_GEOMETRY = "x1 y1 x2 y2"
 private const val IMAGE_ELEMENT = "image"
 private const val IMAGE_GEOMETRY = "x y width height"
 private const val USE_ELEMENT = "use"
-private const val USE_GEOMETRY = "x y width height"
+private const val USE_GEOMETRY = "x y"
+private const val WIDTH_PROPERTY = "width"
+private const val HEIGHT_PROPERTY = "height"
 
 // Node-level CSS write channel (split from CssStyleSheet.kt): the
 // cascade outcome plus the typed geometry updates it coerces once.
@@ -93,15 +95,12 @@ private fun parseCssTransform(raw: String): Affine? =
  * The CSS property name → [NumericGeometry] table for the geometry properties
  * whose value is a length.
  *
- * `rx`/`ry` are deliberately absent: they also accept the `auto` keyword and go
- * through [coerceRadius] instead.
+ * Sizes and radii also accept `auto` and go through [coerceLengthOrAuto] instead.
  */
 private val NUMERIC_GEOMETRY_UPDATES: Map<String, NumericGeometry> =
     mapOf(
         "x" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::X),
         "y" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Y),
-        "width" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::Width, ::parseSizeInUserUnits),
-        "height" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Height, ::parseSizeInUserUnits),
         "cx" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::Cx),
         "cy" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Cy),
         "r" to NumericGeometry(ViewportAxis.DIAGONAL, GeometryUpdate::R, ::parseSizeInUserUnits),
@@ -139,30 +138,32 @@ private fun coerceGeometryUpdate(
     sizes: FontSizes,
 ): GeometryUpdate? =
     when (property) {
-        "rx" -> coerceRadius(raw, sizes, ViewportAxis.HORIZONTAL)?.let { GeometryUpdate.Rx(it.value) }
-        "ry" -> coerceRadius(raw, sizes, ViewportAxis.VERTICAL)?.let { GeometryUpdate.Ry(it.value) }
+        WIDTH_PROPERTY -> coerceLengthOrAuto(raw, sizes, ViewportAxis.HORIZONTAL)?.let { GeometryUpdate.Width(it.value) }
+        HEIGHT_PROPERTY -> coerceLengthOrAuto(raw, sizes, ViewportAxis.VERTICAL)?.let { GeometryUpdate.Height(it.value) }
+        "rx" -> coerceLengthOrAuto(raw, sizes, ViewportAxis.HORIZONTAL)?.let { GeometryUpdate.Rx(it.value) }
+        "ry" -> coerceLengthOrAuto(raw, sizes, ViewportAxis.VERTICAL)?.let { GeometryUpdate.Ry(it.value) }
         else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { it.read(raw, sizes, it.axis)?.let(it.update) }
     }
 
 /**
- * A coerced `rx`/`ry` value: `auto` (SVG2 §10.4) arrives as a present box
+ * A coerced size or radius: `auto` arrives as a present box
  * holding `null`, an unparseable value as no box at all — the distinction the
  * plain nullable `Float` cannot carry.
  */
-private class CoercedRadius(
+private class CoercedLengthOrAuto(
     val value: Float?,
 )
 
-/** Coerce an `rx`/`ry` value, mapping the `auto` keyword to a null radius. */
-private fun coerceRadius(
+/** Coerce a size or radius, mapping the `auto` keyword to null. */
+private fun coerceLengthOrAuto(
     raw: String,
     sizes: FontSizes,
     axis: ViewportAxis,
-): CoercedRadius? =
+): CoercedLengthOrAuto? =
     if (raw.trim().equals(AUTO_KEYWORD, ignoreCase = true)) {
-        CoercedRadius(null)
+        CoercedLengthOrAuto(null)
     } else {
-        parseSizeInUserUnits(raw, sizes, axis)?.let(::CoercedRadius)
+        parseSizeInUserUnits(raw, sizes, axis)?.let(::CoercedLengthOrAuto)
     }
 
 /** The geometry properties that a declaration can set, by element name. */
