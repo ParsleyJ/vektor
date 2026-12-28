@@ -62,10 +62,10 @@ private class UseScan {
                 Unit
             }
 
-            // A tile inherits from the elements around the pattern, which has no style of its own.
             is SvgPattern -> {
+                add(node, parent)
                 for (child in node.tile) {
-                    visit(child, parent)
+                    visit(child, node.nodeId)
                 }
             }
 

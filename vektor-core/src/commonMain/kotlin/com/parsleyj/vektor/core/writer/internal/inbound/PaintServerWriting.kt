@@ -79,7 +79,7 @@ internal fun patternElement(
             attr("patternTransform", p.patternTransform?.let(::matrix))
             attr(XLINK_HREF_ATTRIBUTE, p.href?.let { "$FRAGMENT_PREFIX$it" })
         },
-        null,
+        p.style,
         // Without children the pattern would take the tile of its href, so an empty group stands for one that isn't written.
         children(p.tile, scope).ifEmpty { p.tile.take(1).map { XmlNode.Element("g", emptyList(), emptyList()) } },
     )

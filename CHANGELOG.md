@@ -149,6 +149,7 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Pattern tiles inherit their pattern's style, including CSS and `currentColor`. Breaking: `SvgPattern` now implements `SvgStylable`, and it and `Build.pattern` expose `style`; exhaustive `SvgStylable` matches need a pattern branch, and binaries using the changed APIs must be recompiled.
 - An inherited `currentColor` takes the `color` of the element that paints, as Chrome does: the
   keyword travels down the tree unchanged and resolves where the fill or stroke is drawn, so a
   child with its own `color` paints in its own colour. Before, the colour was baked where the

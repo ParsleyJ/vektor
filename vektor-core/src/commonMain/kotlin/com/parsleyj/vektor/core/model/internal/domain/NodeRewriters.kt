@@ -89,6 +89,7 @@ internal fun SvgStylable.withStyle(style: Style): SvgStylable =
         is SvgClipPath -> copy(style = style)
         is SvgMask -> copy(style = style)
         is SvgMarker -> copy(style = style)
+        is SvgPattern -> copy(style = style)
         is SvgUse -> copy(style = style)
         is SvgCircle -> copy(style = style)
         is SvgRect -> copy(style = style)

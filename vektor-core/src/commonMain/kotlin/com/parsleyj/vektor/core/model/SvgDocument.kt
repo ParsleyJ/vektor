@@ -221,13 +221,12 @@ public class SvgDocument internal constructor(
             // Every non-filter node (and a missing id) resolves to null.
             // SvgFilter is not SvgStylable, so the whole stylable world
             // (shapes, containers incl. clipPath, <use>) folds onto one
-            // arm; the non-stylable gradient/pattern/a11y nodes stay explicit
+            // arm; the non-stylable gradient and a11y nodes stay explicit
             // so a new non-stylable SvgNode subtype still breaks this branch at
             // compile time.
             null,
             is SvgStylable,
             is SvgGradient,
-            is SvgPattern,
             is SvgSolidColor,
             is SvgView,
             is SvgTitle,
@@ -259,11 +258,10 @@ public class SvgDocument internal constructor(
             // Every non-gradient node (and a missing id) resolves to null.
             // No gradient is an SvgStylable, so the whole stylable world
             // (shapes, containers, <use>) folds onto one arm; the non-stylable
-            // a11y nodes, <pattern> (a non-gradient paint server) and the
+            // a11y nodes and the
             // definitional <filter> stay explicit.
             null,
             is SvgStylable,
-            is SvgPattern,
             is SvgFilter,
             is SvgSolidColor,
             is SvgView,

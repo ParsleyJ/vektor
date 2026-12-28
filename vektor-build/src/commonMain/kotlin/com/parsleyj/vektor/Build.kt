@@ -561,6 +561,7 @@ public object Build {
         patternTransform: Affine? = null,
         href: String? = null,
         transform: Affine = Affine.identity(),
+        style: Style = Style(),
     ): SvgPattern =
         SvgPattern(
             nodeId = NodeId.mint(),
@@ -575,6 +576,7 @@ public object Build {
             patternTransform = patternTransform,
             href = href?.removePrefix(LOCAL_REF_PREFIX),
             transform = transform,
+            style = style,
         )
 
     /**

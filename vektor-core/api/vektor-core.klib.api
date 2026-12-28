@@ -3636,7 +3636,7 @@ final class com.parsleyj.vektor.core.model/SvgPath : com.parsleyj.vektor.core.mo
     }
 }
 
-final class com.parsleyj.vektor.core.model/SvgPattern : com.parsleyj.vektor.core.model/SvgNode { // com.parsleyj.vektor.core.model/SvgPattern|null[0]
+final class com.parsleyj.vektor.core.model/SvgPattern : com.parsleyj.vektor.core.model/SvgStylable { // com.parsleyj.vektor.core.model/SvgPattern|null[0]
     final val data // com.parsleyj.vektor.core.model/SvgPattern.data|{}data[0]
         final fun <get-data>(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgPattern.data.<get-data>|<get-data>(){}[0]
     final val height // com.parsleyj.vektor.core.model/SvgPattern.height|{}height[0]
@@ -3653,6 +3653,8 @@ final class com.parsleyj.vektor.core.model/SvgPattern : com.parsleyj.vektor.core
         final fun <get-patternTransform>(): com.parsleyj.vektor.core.geometry/Affine? // com.parsleyj.vektor.core.model/SvgPattern.patternTransform.<get-patternTransform>|<get-patternTransform>(){}[0]
     final val patternUnits // com.parsleyj.vektor.core.model/SvgPattern.patternUnits|{}patternUnits[0]
         final fun <get-patternUnits>(): com.parsleyj.vektor.core.model/PatternUnits? // com.parsleyj.vektor.core.model/SvgPattern.patternUnits.<get-patternUnits>|<get-patternUnits>(){}[0]
+    final val style // com.parsleyj.vektor.core.model/SvgPattern.style|{}style[0]
+        final fun <get-style>(): com.parsleyj.vektor.core.style/Style // com.parsleyj.vektor.core.model/SvgPattern.style.<get-style>|<get-style>(){}[0]
     final val tile // com.parsleyj.vektor.core.model/SvgPattern.tile|{}tile[0]
         final fun <get-tile>(): kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.model/SvgNode> // com.parsleyj.vektor.core.model/SvgPattern.tile.<get-tile>|<get-tile>(){}[0]
     final val transform // com.parsleyj.vektor.core.model/SvgPattern.transform|{}transform[0]
@@ -3669,6 +3671,7 @@ final class com.parsleyj.vektor.core.model/SvgPattern : com.parsleyj.vektor.core
     final fun component11(): kotlin/String? // com.parsleyj.vektor.core.model/SvgPattern.component11|component11(){}[0]
     final fun component12(): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.model/SvgPattern.component12|component12(){}[0]
     final fun component13(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgPattern.component13|component13(){}[0]
+    final fun component14(): com.parsleyj.vektor.core.style/Style // com.parsleyj.vektor.core.model/SvgPattern.component14|component14(){}[0]
     final fun component2(): kotlin/String? // com.parsleyj.vektor.core.model/SvgPattern.component2|component2(){}[0]
     final fun component3(): kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.model/SvgNode> // com.parsleyj.vektor.core.model/SvgPattern.component3|component3(){}[0]
     final fun component4(): com.parsleyj.vektor.core.geometry/Length? // com.parsleyj.vektor.core.model/SvgPattern.component4|component4(){}[0]

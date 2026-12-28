@@ -30,6 +30,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlinx.collections.immutable.toPersistentList
 
 private const val STOP_ELEMENT = "stop"
+private const val PATTERN_ELEMENT = "pattern"
 private const val STOP_COLOR_PROPERTY = "stop-color"
 private const val STOP_OPACITY_PROPERTY = "stop-opacity"
 private const val SOLID_COLOR_PROPERTY = "solid-color"
@@ -137,7 +138,7 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
         ctx.recordIssue(Severity.Warning, "viewBox of <pattern> is not supported; its content keeps its own size", ctx.currentLoc())
     }
     val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX)
-    val id = ctx.readIdAttr()
+    val common = ctx.readCommonStylable()
     val tile: List<SvgNode> =
         if (ctx.pull.selfClose) {
             emptyList()
@@ -146,18 +147,23 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
                 finishTile(ctx, children, hasChildElements)
             }
         }
-    return Build.pattern(
-        id = id,
-        tile = tile.toPersistentList(),
-        x = x,
-        y = y,
-        width = width,
-        height = height,
-        patternUnits = patternUnits,
-        patternContentUnits = patternContentUnits,
-        patternTransform = patternTransform,
-        href = href,
-    )
+    val pattern =
+        Build.pattern(
+            id = common.id,
+            tile = tile.toPersistentList(),
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            patternUnits = patternUnits,
+            patternContentUnits = patternContentUnits,
+            patternTransform = patternTransform,
+            href = href,
+            transform = common.transform,
+            style = common.style,
+        )
+    ctx.record(pattern.nodeId, PATTERN_ELEMENT, common)
+    return pattern
 }
 
 private class GradientCommonAttrs(

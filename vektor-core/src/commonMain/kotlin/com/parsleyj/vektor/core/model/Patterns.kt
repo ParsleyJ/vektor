@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.model.internal.domain.attribute
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -54,7 +55,7 @@ public enum class PatternContentUnits {
  * `fill="url(#id)"` / `stroke="url(#id)"` and lowered to
  * [ResolvedPaint.Pattern] at projection time. Never rendered directly.
  *
- * A bare [SvgNode] leaf — NOT an [SvgContainer] and NOT an [SvgGradient].
+ * A stylable [SvgNode] leaf — NOT an [SvgContainer] and NOT an [SvgGradient].
  * Its tile template lives in [tile] (not on [SvgContainer.children]), so
  * every exhaustive `when (SvgNode)` site is compiler-checked rather than
  * silently absorbing a pattern into container behavior. The tile children
@@ -70,8 +71,6 @@ public enum class PatternContentUnits {
  * **Known limitations:** `viewBox`/`preserveAspectRatio` inner viewport and
  * `overflow` are not supported. A reference to an id defined inside a tile, such
  * as a `<clipPath>` or a gradient, finds nothing.
- * Style on the `<pattern>` element itself, such as `<pattern fill="red">`, is not read; the
- * tile inherits from the elements around it, also when another pattern takes it over with [href].
  *
  * @property tile the tile template children (NOT document content — not
  *   in the container-tree index; walked separately by [loadAssets] for
@@ -86,6 +85,7 @@ public enum class PatternContentUnits {
  * @property patternTransform extra affine applied to the tiles in the painted shape's user space,
  *   whatever the [patternUnits].
  * @property href id of another `<pattern>` to inherit unset attributes and tile from.
+ * @property style presentation properties inherited by this pattern's tile.
  */
 @ConsistentCopyVisibility
 public data class SvgPattern internal constructor(
@@ -102,7 +102,8 @@ public data class SvgPattern internal constructor(
     val href: String? = null,
     override val transform: Affine = Affine.identity(),
     override val data: ImmutableMap<String, String> = persistentMapOf(),
-) : SvgNode {
+    override val style: Style = Style(),
+) : SvgStylable {
     /** Typed attribute lenses for rewriting an [SvgPattern] through the document API. */
     public companion object {
         /**
