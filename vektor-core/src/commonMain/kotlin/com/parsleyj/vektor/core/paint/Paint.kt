@@ -5,12 +5,10 @@ package com.parsleyj.vektor.core.paint
  * geometric primitive.
  *
  * This is the complete surface; the sealed shape is fixed, so new
- * variants wait for a later version. Only [Solid] and [None] draw today:
- * [CurrentColor] is resolved by the style cascade and
- * [Ref] by paint-server lookup before anything reaches a
- * renderer — until those land, the renderer applies the spec-correct
- * fallbacks (initial color black; unresolvable reference paints
- * nothing).
+ * variants wait for a later version. [CurrentColor] is resolved at paint
+ * projection ([com.parsleyj.vektor.core.paint.internal.domain.PaintProjection]),
+ * against the `color` of the element that paints, and [Ref] by
+ * paint-server lookup there — before anything reaches a renderer.
  */
 public sealed interface Paint {
     /** A flat fill of the given [color] — the simplest paint. */
@@ -22,8 +20,10 @@ public sealed interface Paint {
     public data object None : Paint
 
     /**
-     * `fill="currentColor"` — deferred reference to the element's
-     * inherited `color` property, resolved during the style cascade.
+     * `fill="currentColor"` — deferred reference to the `color` property
+     * of the element that paints: the keyword is inherited as written and
+     * resolves at paint projection, against that element's own cascaded
+     * `color` (CSS Color 4).
      */
     public data object CurrentColor : Paint
 

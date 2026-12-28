@@ -30,8 +30,9 @@ import kotlinx.collections.immutable.persistentListOf
  * `strokeMiterLimit`; callers that need a tight clip rect must account
  * for this separately.
  *
- * [fill] and [stroke] are post-cascade values — [ResolvedPaint] alpha
- * is already composed and `currentColor` is already resolved. [stroke]
+ * [fill] and [stroke] are post-projection values — [ResolvedPaint] alpha
+ * is already composed and `currentColor` is already resolved (at paint
+ * projection, against the painting element's `color`). [stroke]
  * is `null` when the element is not stroked (paint is
  * [ResolvedPaint.None] or width ≤ 0). [fillRule] is the winding rule
  * the renderer must apply before drawing the fill.

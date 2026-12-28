@@ -225,6 +225,22 @@ class SvgWriterTest {
         }
 
     @Test
+    fun `writeSvg keeps currentColor on the outer element and bakes no color into it`() =
+        runTest {
+            val result =
+                roundTrip(
+                    """<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">
+                        <g fill="currentColor" color="red"><rect width="50" height="50" color="blue"/></g>
+                        <text fill="currentColor" color="red" y="40" x="55" font-size="40"><tspan color="blue">A</tspan></text>
+                    </svg>""",
+                )
+            assertTrue("""fill="currentColor"""" in result.written, result.written)
+            assertTrue("""color="#ff0000"""" in result.written, result.written)
+            assertFalse("""fill="#ff0000"""" in result.written, result.written)
+            assertFalse("""fill="#0000ff"""" in result.written, result.written)
+        }
+
+    @Test
     fun `a colour with fractional channels is written without alpha`() =
         runTest {
             val result =

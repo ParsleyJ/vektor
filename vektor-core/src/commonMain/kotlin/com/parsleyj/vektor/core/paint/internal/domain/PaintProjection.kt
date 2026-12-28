@@ -82,10 +82,11 @@ internal object PaintProjection {
      * not yet applied). [Paint.None] maps to [ResolvedPaint.None].
      * [Paint.Solid] and [Paint.Ref] carry the composed fill alpha
      * ([resolvedFillAlpha]) premultiplied into [Color.Resolved.a] or
-     * [ResolvedPaint.Ref.alpha] respectively. [Paint.CurrentColor] should
-     * have been rewritten by [com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle]
-     * before projection; if encountered here it is resolved defensively via
-     * [style.color] (or INITIAL black) — not surfaced as an error.
+     * [ResolvedPaint.Ref.alpha] respectively. [Paint.CurrentColor] — and a
+     * [Color.CurrentColor] inside a [Paint.Solid] — resolve HERE, against
+     * the element's own cascaded `color` ([projectColorForCurrentColor],
+     * INITIAL black when unset): the cascade keeps the keyword so that an
+     * inherited `currentColor` takes the color of the element that paints.
      */
     internal fun projectFill(
         style: Style,
@@ -311,9 +312,12 @@ internal object PaintProjection {
 
     /**
      * Resolve [Paint.CurrentColor] / [Color.CurrentColor] sentinels encountered
-     * during projection (defensive path — the cascade should have resolved these).
-     * Reads the [ResolvedStyle.color] view, which is already defaulted to INITIAL
-     * black when unset; a still-`CurrentColor` sentinel collapses to the same black.
+     * during projection. For `fill`/`stroke` this is the NORMAL path — the
+     * cascade keeps the keyword so it resolves on the element that paints;
+     * for definition-site content (gradient stops, filter primitives) the
+     * cascade has already settled it. Reads the [ResolvedStyle.color] view,
+     * which is already defaulted to INITIAL black when unset; a still-`CurrentColor`
+     * sentinel collapses to the same black.
      *
      * The single owner of this sentinel-resolution rule; [TextFlattening] reuses
      * it for text-fill resolution rather than duplicating the logic.

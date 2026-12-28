@@ -627,8 +627,9 @@ internal val colorInterpolationProp: StyleProp<ColorInterpolation, ColorInterpol
  * get-lens / writeInto) like every other row, but the cascade merge and
  * the `<use>` fold treat them as explicit specials rather than folding
  * them through the generic loop — see [com.parsleyj.vektor.core.style.internal.domain.CascadeStyle] and
- * `ExpandUses.foldUseLayer` for the bespoke rules (currentColor
- * rewriting, opacity concretization/multiplication, context-paint
+ * `ExpandUses.foldUseLayer` for the bespoke rules (a `currentColor` keyword
+ * kept in `fill`/`stroke` and settled in the own-only `viewport-fill`,
+ * opacity concretization/multiplication, context-paint
  * fallback).
  */
 internal val presentationProps: List<StyleProp<*, *>> =

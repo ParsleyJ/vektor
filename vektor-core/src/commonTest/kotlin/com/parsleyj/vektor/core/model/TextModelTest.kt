@@ -181,7 +181,7 @@ class TextModelTest {
     }
 
     @Test
-    fun `currentColor text fill resolves through the cascade`() {
+    fun `currentColor text fill resolves where the text paints`() {
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(color = green)) {
