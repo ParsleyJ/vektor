@@ -24,78 +24,78 @@ import com.parsleyj.vektor.compose.rememberVektorViewState
 import com.parsleyj.vektor.core.geometry.Affine
 
 private const val OVERSIZE_DP: Int = 400
-private const val IRREGULAR_PHOTO_ID: String = "photo3"
+private const val IRREGULAR_TILE_ID: String = "tile3"
 
-/** Slots over the spread: the template's gold rings are drawn above the photo slots, and taps still reach the photos. */
+/** Slots over the board: the template's slate rings are drawn above the tile slots, and taps still reach the tiles. */
 @Composable
-internal fun FrameOverPhotoDemo() {
+internal fun RingOverTileDemo() {
     var taps by remember { mutableIntStateOf(0) }
-    DemoColumn("Tap a photo, also on its gold ring: the ring is drawn over the photo, and the 'photo taps' count goes up.") {
-        Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.spreadFrame()) {
-            PhotoSlots { photo -> PhotoFill(photo.color, Modifier.clickable { taps++ }, label = photo.id) }
+    DemoColumn("Tap a tile, also on its slate ring: the ring is drawn over the tile, and the 'tile taps' count goes up.") {
+        Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.boardFrame()) {
+            TileSlots { tile -> TileFill(tile.color, Modifier.clickable { taps++ }, label = tile.id) }
         }
-        Text("photo taps: $taps")
+        Text("tile taps: $taps")
     }
 }
 
-/** The gutter gradient is multiplied over the template, so it shades photo 3 where it crosses the spine. */
+/** The band gradient is multiplied over the template, so it shades the tiles across the board. */
 @Composable
-internal fun GutterShadingDemo() {
+internal fun MultiplyShadingDemo() {
     var multiply by remember { mutableStateOf(value = true) }
-    DemoColumn("Flip the switch: the shadow over the middle photo, where it crosses the spine, appears and disappears.") {
-        LabeledSwitch("Multiply the gutter shade", multiply) { multiply = it }
+    DemoColumn("Flip the switch: the shadow over the tiles beneath the band, appears and disappears.") {
+        LabeledSwitch("Multiply the band shade", multiply) { multiply = it }
         Vektor(
-            svg = gutterSvg(multiply),
-            modifier = Modifier.spreadFrame(),
+            svg = shadingSvg(multiply),
+            modifier = Modifier.boardFrame(),
         ) {
-            PhotoSlots { photo -> PhotoFill(photo.color) }
+            TileSlots { tile -> TileFill(tile.color) }
         }
     }
 }
 
-/** Photos 3 and 5 have irregular clip corners; photo 3's content is oversized and shows past them when unclipped. */
+/** Tiles 3 and 5 have irregular clip corners; tile 3's content is oversized and shows past them when unclipped. */
 @Composable
 internal fun ClipCornersDemo() {
     var crop by remember { mutableStateOf(value = false) }
     val viewState = rememberVektorViewState()
     DemoColumn(
-        "Pinch to zoom on the spread: the notched and rounded corners stay smooth. Switch on Crop mode: photo 3 spills past its frame.",
+        "Pinch to zoom on the board: the notched and rounded corners stay smooth. Switch on Crop mode: tile 3 spills past its frame.",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LabeledSwitch("Crop mode (no clipping)", crop) { crop = it }
             Button(onClick = { viewState.viewTransform = Affine.identity() }) { Text("Reset zoom") }
         }
         Vektor(
-            svg = REFERENCE_SPREAD_SVG,
-            modifier = Modifier.spreadFrame().panZoomGestures(viewState),
+            svg = REFERENCE_BOARD_SVG,
+            modifier = Modifier.boardFrame().panZoomGestures(viewState),
             viewState = viewState,
         ) {
-            PhotoSlots(clippingOf = { photo ->
-                if (photo.id == IRREGULAR_PHOTO_ID &&
+            TileSlots(clippingOf = { tile ->
+                if (tile.id == IRREGULAR_TILE_ID &&
                     crop
                 ) {
                     SlotClipping.None
                 } else {
                     SlotClipping.Template
                 }
-            }) { photo ->
-                if (photo.id == IRREGULAR_PHOTO_ID) {
+            }) { tile ->
+                if (tile.id == IRREGULAR_TILE_ID) {
                     Box(
                         Modifier
                             .requiredSize(OVERSIZE_DP.dp)
-                            .background(Brush.linearGradient(listOf(photo.color, Color.Red, Color.Blue))),
+                            .background(Brush.linearGradient(listOf(tile.color, Color.Red, Color.Blue))),
                     )
                 } else {
-                    PhotoFill(photo.color)
+                    TileFill(tile.color)
                 }
             }
         }
     }
 }
 
-private fun gutterSvg(multiply: Boolean): String {
+private fun shadingSvg(multiply: Boolean): String {
     if (multiply) {
-        return REFERENCE_SPREAD_SVG
+        return REFERENCE_BOARD_SVG
     }
-    return REFERENCE_SPREAD_NORMAL_BLEND_SVG
+    return REFERENCE_BOARD_NORMAL_BLEND_SVG
 }

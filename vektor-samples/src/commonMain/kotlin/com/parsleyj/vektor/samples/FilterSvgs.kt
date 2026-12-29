@@ -29,7 +29,7 @@ internal val FILTER_BLUR_SVG: String =
 </svg>
     """.trimIndent()
 
-/** "Drop shadow": `feDropShadow` lifting a rounded rect off the page. */
+/** "Drop shadow": `feDropShadow` lifting a rounded rect off the background. */
 internal val FILTER_DROPSHADOW_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
@@ -43,7 +43,7 @@ internal val FILTER_DROPSHADOW_SVG: String =
   <!-- Plain rounded rect on the left. -->
   <rect x="20" y="30" width="60" height="40" rx="8" fill="#F5A623"/>
 
-  <!-- Same rect lifted off the page by feDropShadow on the right. -->
+  <!-- Same rect lifted off the background by feDropShadow on the right. -->
   <rect x="120" y="30" width="60" height="40" rx="8" fill="#F5A623"
         filter="url(#shadow)"/>
 </svg>

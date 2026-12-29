@@ -45,14 +45,14 @@ import com.parsleyj.vektor.compose.rememberVektorViewState
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.encode
+import com.parsleyj.vektor.samples.slots.BOARD_TILES
+import com.parsleyj.vektor.samples.slots.BoardTile
 import com.parsleyj.vektor.samples.slots.CountLive
 import com.parsleyj.vektor.samples.slots.CountRecompositions
 import com.parsleyj.vektor.samples.slots.Counter
-import com.parsleyj.vektor.samples.slots.PhotoFill
-import com.parsleyj.vektor.samples.slots.PhotoSlots
-import com.parsleyj.vektor.samples.slots.REFERENCE_SPREAD_SVG
-import com.parsleyj.vektor.samples.slots.SPREAD_PHOTOS
-import com.parsleyj.vektor.samples.slots.SpreadPhoto
+import com.parsleyj.vektor.samples.slots.REFERENCE_BOARD_SVG
+import com.parsleyj.vektor.samples.slots.TileFill
+import com.parsleyj.vektor.samples.slots.TileSlots
 import kotlinx.coroutines.launch
 import kotlin.io.encoding.Base64
 import kotlin.math.abs
@@ -63,61 +63,61 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** The reference spread (six photo slots, two text slots, decor above and below) under the performance and parity requirements. */
+/** The reference board (six tile slots, two text slots, decor above and below) under the performance and parity requirements. */
 @OptIn(ExperimentalTestApi::class)
-class SlotsReferenceSpreadTest {
+class SlotsReferenceBoardTest {
     /**
-     * R28 / AC6: over 120 drag frames on one photo, the template is not drawn again, no slot content
-     * recomposes (the dragged one included), and the photo follows the pointer. A zoom change at the
+     * R28 / AC6: over 120 drag frames on one tile, the template is not drawn again, no slot content
+     * recomposes (the dragged one included), and the tile follows the pointer. A zoom change at the
      * end proves the draw counter does count template draws.
      */
     @Test
     fun drag_proxy() =
         runComposeUiTest {
             lateinit var viewState: VektorViewState
-            val offsets = SPREAD_PHOTOS.map { mutableStateOf(Offset.Zero) }
+            val offsets = BOARD_TILES.map { mutableStateOf(Offset.Zero) }
             val recompositions = List(SLOT_COUNT) { Counter() }
             val draws = Counter()
             mainClock.autoAdvance = false
             setContent {
                 viewState = rememberVektorViewState()
-                Box(Modifier.size(CANVAS_WIDTH_DP.dp, CANVAS_HEIGHT_DP.dp).testTag(SPREAD_TAG)) {
+                Box(Modifier.size(CANVAS_WIDTH_DP.dp, CANVAS_HEIGHT_DP.dp).testTag(BOARD_TAG)) {
                     Vektor(
-                        svg = REFERENCE_SPREAD_SVG,
+                        svg = REFERENCE_BOARD_SVG,
                         modifier = Modifier.fillMaxSize().countDraws(draws),
                         viewState = viewState,
                     ) {
-                        SpreadSlots(
+                        BoardSlots(
                             recompositions = recompositions,
                             live = Counter(),
-                            geometryOf = { photo -> offsets[SPREAD_PHOTOS.indexOf(photo)].value.let { photo.geometryAt(it.x, it.y) } },
-                            photoModifier = { index, photo -> Modifier.dragging(index, photo, viewState, offsets[index]) },
+                            geometryOf = { tile -> offsets[BOARD_TILES.indexOf(tile)].value.let { tile.geometryAt(it.x, it.y) } },
+                            tileModifier = { index, tile -> Modifier.dragging(index, tile, viewState, offsets[index]) },
                         )
                     }
                 }
             }
             repeat(WARMUP_FRAMES) { mainClock.advanceTimeByFrame() }
             val pixelsPerUnit = assertNotNull(viewState.templateToScreen).a
-            val photo = SPREAD_PHOTOS.first()
-            val start = Offset((photo.box.x + photo.box.width / 2) * pixelsPerUnit, (photo.box.y + photo.box.height / 2) * pixelsPerUnit)
+            val tile = BOARD_TILES.first()
+            val start = Offset((tile.box.x + tile.box.width / 2) * pixelsPerUnit, (tile.box.y + tile.box.height / 2) * pixelsPerUnit)
             val recomposedBefore = recompositions.map { it.value }
             val drawsBefore = draws.value
 
-            onNodeWithTag(SPREAD_TAG).performTouchInput { down(start) }
-            onNodeWithTag(SPREAD_TAG).performTouchInput { moveBy(Offset(SLOP_PUSH_PX, 0f)) }
+            onNodeWithTag(BOARD_TAG).performTouchInput { down(start) }
+            onNodeWithTag(BOARD_TAG).performTouchInput { moveBy(Offset(SLOP_PUSH_PX, 0f)) }
             mainClock.advanceTimeByFrame()
             repeat(DRAG_FRAMES) {
-                onNodeWithTag(SPREAD_TAG).performTouchInput { moveBy(Offset(DRAG_STEP_PX, 0f)) }
+                onNodeWithTag(BOARD_TAG).performTouchInput { moveBy(Offset(DRAG_STEP_PX, 0f)) }
                 mainClock.advanceTimeByFrame()
             }
-            onNodeWithTag(SPREAD_TAG).performTouchInput { up() }
+            onNodeWithTag(BOARD_TAG).performTouchInput { up() }
             mainClock.advanceTimeByFrame()
 
             assertEquals(drawsBefore, draws.value, "template draws across $DRAG_FRAMES drag frames")
             assertEquals(recomposedBefore, recompositions.map { it.value }, "slot content recompositions across the drag")
-            val moved = assertNotNull(viewState.slotBounds(photo.id), "photo1 bounds").x - photo.box.x
-            assertTrue(moved >= DRAG_FRAMES * DRAG_STEP_PX / pixelsPerUnit / 2, "photo1 followed the pointer: moved $moved units")
-            pixels(SPREAD_TAG).assertAt(12f * pixelsPerUnit, 26f * pixelsPerUnit, PAPER, "the vacated frame shows the paper")
+            val moved = assertNotNull(viewState.slotBounds(tile.id), "tile1 bounds").x - tile.box.x
+            assertTrue(moved >= DRAG_FRAMES * DRAG_STEP_PX / pixelsPerUnit / 2, "tile1 followed the pointer: moved $moved units")
+            pixels(BOARD_TAG).assertAt(12f * pixelsPerUnit, 26f * pixelsPerUnit, BACKGROUND, "the vacated frame shows the background")
 
             viewState.viewTransform = Affine.scale(2f, 2f)
             mainClock.advanceTimeByFrame()
@@ -125,7 +125,7 @@ class SlotsReferenceSpreadTest {
         }
 
     /**
-     * R29: the eight slots of the spread are composed and have a pose within two frames of mount;
+     * R29: the eight slots of the board are composed and have a pose within two frames of mount;
      * wall time is left to the device benchmark. Image decode is not involved: the content is flat colour.
      */
     @Test
@@ -138,8 +138,8 @@ class SlotsReferenceSpreadTest {
             setContent {
                 viewState = rememberVektorViewState()
                 Box(Modifier.size(CANVAS_WIDTH_DP.dp, CANVAS_HEIGHT_DP.dp)) {
-                    Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.fillMaxSize(), viewState = viewState) {
-                        SpreadSlots(recompositions = List(SLOT_COUNT) { Counter() }, live = live)
+                    Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize(), viewState = viewState) {
+                        BoardSlots(recompositions = List(SLOT_COUNT) { Counter() }, live = live)
                     }
                 }
             }
@@ -154,8 +154,8 @@ class SlotsReferenceSpreadTest {
         }
 
     /**
-     * R30 / AC10: a pager over 60 spreads is scrolled there and back twice. After each step the
-     * live slot contents number at most (visible + beyond-bounds pages) x 8, and the second pass
+     * R30 / AC10: a pager over 60 boards is scrolled there and back twice. After each step the
+     * live slot contents number at most (visible + beyond-bounds boards) x 8, and the second pass
      * ends no higher than the first.
      */
     @Test
@@ -165,12 +165,12 @@ class SlotsReferenceSpreadTest {
             lateinit var pager: PagerState
             lateinit var scrollTo: (Int) -> Unit
             setContent {
-                pager = rememberPagerState(pageCount = { SPREAD_PAGES })
+                pager = rememberPagerState(pageCount = { BOARD_COUNT })
                 val scope = rememberCoroutineScope()
-                scrollTo = { page -> scope.launch { pager.scrollToPage(page) } }
+                scrollTo = { board -> scope.launch { pager.scrollToPage(board) } }
                 HorizontalPager(state = pager, modifier = Modifier.size(CANVAS_WIDTH_DP.dp, CANVAS_HEIGHT_DP.dp)) {
-                    Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.fillMaxSize()) {
-                        SpreadSlots(recompositions = List(SLOT_COUNT) { Counter() }, live = live)
+                    Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize()) {
+                        BoardSlots(recompositions = List(SLOT_COUNT) { Counter() }, live = live)
                     }
                 }
             }
@@ -178,14 +178,14 @@ class SlotsReferenceSpreadTest {
             var peak = 0
             val endOfPass = mutableListOf<Int>()
             repeat(PASSES) {
-                for (page in (1 until SPREAD_PAGES) + (SPREAD_PAGES - 2 downTo 0)) {
-                    runOnUiThread { scrollTo(page) }
+                for (board in (1 until BOARD_COUNT) + (BOARD_COUNT - 2 downTo 0)) {
+                    runOnUiThread { scrollTo(board) }
                     waitForIdle()
-                    val pages = pager.layoutInfo.visiblePagesInfo.size + pager.layoutInfo.beyondViewportPageCount
+                    val visibleBoards = pager.layoutInfo.visiblePagesInfo.size + pager.layoutInfo.beyondViewportPageCount
                     peak = max(peak, live.value)
                     assertTrue(
-                        live.value <= pages * SLOT_COUNT,
-                        "live slot contents ${live.value} on page $page, bound ${pages * SLOT_COUNT}",
+                        live.value <= visibleBoards * SLOT_COUNT,
+                        "live slot contents ${live.value} on board $board, bound ${visibleBoards * SLOT_COUNT}",
                     )
                 }
                 endOfPass += live.value
@@ -195,7 +195,7 @@ class SlotsReferenceSpreadTest {
         }
 
     /**
-     * R32 / AC8: the spread with every slot element drawn by `Image(bitmap)` slots matches the same
+     * R32 / AC8: the board with every slot element drawn by `Image(bitmap)` slots matches the same
      * template with those elements flattened to `<image>` of the same bitmap: max channel delta
      * 3/255 on at least 99.5 % of pixels, 32/255 on the rest.
      */
@@ -208,13 +208,13 @@ class SlotsReferenceSpreadTest {
                         checkerGradientBitmap(element.pixelWidth, element.pixelHeight)
                 }
             val flattened =
-                PARITY_ELEMENTS.fold(REFERENCE_SPREAD_SVG) { svg, element ->
+                PARITY_ELEMENTS.fold(REFERENCE_BOARD_SVG) { svg, element ->
                     flatten(svg, element, Base64.encode(bitmaps.getValue(element.id).encode(ImageFormat.PNG)))
                 }
             setContent {
                 Row {
                     Box(Modifier.size(CANVAS_WIDTH_DP.dp, CANVAS_HEIGHT_DP.dp).testTag("slotted").background(Color.White)) {
-                        Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.fillMaxSize()) {
+                        Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize()) {
                             for (element in PARITY_ELEMENTS) {
                                 Slot(element.id, SlotPlacement.Element(element.id)) { BitmapFill(bitmaps.getValue(element.id)) }
                             }
@@ -226,22 +226,22 @@ class SlotsReferenceSpreadTest {
                 }
             }
             waitForIdle()
-            assertParity(pixels("slotted"), pixels("flattened"), "spread with image slots against flattened images")
+            assertParity(pixels("slotted"), pixels("flattened"), "board with image slots against flattened images")
         }
 }
 
-private const val SPREAD_TAG: String = "spread"
+private const val BOARD_TAG: String = "board"
 private const val CANVAS_WIDTH_DP: Int = 400
 private const val CANVAS_HEIGHT_DP: Int = 200
 private const val SLOT_COUNT: Int = 8
-private const val SPREAD_WIDTH_UNITS: Int = 200
-private const val PIXELS_PER_UNIT: Int = CANVAS_WIDTH_DP / SPREAD_WIDTH_UNITS
+private const val BOARD_WIDTH_UNITS: Int = 200
+private const val PIXELS_PER_UNIT: Int = CANVAS_WIDTH_DP / BOARD_WIDTH_UNITS
 private const val WARMUP_FRAMES: Int = 5
 private const val DRAG_FRAMES: Int = 120
 private const val DRAG_STEP_PX: Float = 0.5f
 private const val SLOP_PUSH_PX: Float = 40f
 private const val LOAD_FRAMES: Int = 2
-private const val SPREAD_PAGES: Int = 60
+private const val BOARD_COUNT: Int = 60
 private const val PASSES: Int = 2
 private const val CHECKER_CELL: Int = 8
 private const val DARK_CELL_SHADE: Float = 0.6f
@@ -249,17 +249,17 @@ private const val CLOSE_DELTA: Float = 3f / 255f
 private const val FAR_DELTA: Float = 32f / 255f
 private const val CLOSE_FRACTION: Float = 0.995f
 private const val ASSERT_TOLERANCE: Float = 3f / 255f
-private val PAPER: Color = Color(0xFFF4EFE4)
+private val BACKGROUND: Color = Color(0xFFE4EBF0)
 private val TEXT_BOX_IDS: List<String> = listOf("textbox1", "textbox2")
 
 /**
- * The slot elements the parity test replaces: the six photos and the two stroked text boxes. Each
+ * The slot elements the parity test replaces: the six tiles and the two stroked text boxes. Each
  * gets a bitmap of its on-screen pixel size, so the slot's image and the flattened `<image>` are
  * both drawn 1:1. A text box's slot covers its geometry box, not its stroke, so it matches the
  * `<image>` over the same `x`/`y`/`width`/`height`.
  */
 private val PARITY_ELEMENTS: List<ParityElement> =
-    SPREAD_PHOTOS.map { ParityElement(it.id, it.box) } +
+    BOARD_TILES.map { ParityElement(it.id, it.box) } +
         listOf(
             ParityElement(TEXT_BOX_IDS[0], Rect(52f, 52f, 30f, 36f)),
             ParityElement(TEXT_BOX_IDS[1], Rect(120f, 52f, 30f, 36f)),
@@ -273,7 +273,7 @@ private class ParityElement(
     val pixelHeight: Int = (bounds.height * PIXELS_PER_UNIT).roundToInt()
 }
 
-private val SLOT_KEYS: List<String> = SPREAD_PHOTOS.map { it.id } + TEXT_BOX_IDS
+private val SLOT_KEYS: List<String> = BOARD_TILES.map { it.id } + TEXT_BOX_IDS
 
 /** Counts the draws of the node this modifier is on in [counter]. */
 private fun Modifier.countDraws(counter: Counter): Modifier =
@@ -285,11 +285,11 @@ private fun Modifier.countDraws(counter: Counter): Modifier =
 /** One-finger drag that adds the pointer movement, in template units, to [offset]. */
 private fun Modifier.dragging(
     index: Int,
-    photo: SpreadPhoto,
+    tile: BoardTile,
     viewState: VektorViewState,
     offset: androidx.compose.runtime.MutableState<Offset>,
 ): Modifier =
-    pointerInput(photo.id, index) {
+    pointerInput(tile.id, index) {
         detectDragGestures { change, drag ->
             change.consume()
             offset.value += drag / (viewState.templateToScreen?.a ?: 1f)
@@ -297,25 +297,25 @@ private fun Modifier.dragging(
     }
 
 /**
- * The six photo slots and the two text-box slots of the spread. Each content counts its
- * recompositions in [recompositions] (photos first, then text boxes) and its presence in [live].
+ * The six tile slots and the two text-box slots of the board. Each content counts its
+ * recompositions in [recompositions] (tiles first, then text boxes) and its presence in [live].
  */
 @Composable
-private fun VektorSlotScope.SpreadSlots(
+private fun VektorSlotScope.BoardSlots(
     recompositions: List<Counter>,
     live: Counter,
-    geometryOf: (SpreadPhoto) -> SlotGeometry? = { null },
-    photoModifier: (Int, SpreadPhoto) -> Modifier = { _, _ -> Modifier },
+    geometryOf: (BoardTile) -> SlotGeometry? = { null },
+    tileModifier: (Int, BoardTile) -> Modifier = { _, _ -> Modifier },
 ) {
-    PhotoSlots(geometryOf = geometryOf) { photo ->
-        val index = SPREAD_PHOTOS.indexOf(photo)
+    TileSlots(geometryOf = geometryOf) { tile ->
+        val index = BOARD_TILES.indexOf(tile)
         CountRecompositions(recompositions[index])
         CountLive(live)
-        PhotoFill(photo.color, photoModifier(index, photo))
+        TileFill(tile.color, tileModifier(index, tile))
     }
     TEXT_BOX_IDS.forEachIndexed { offset, id ->
         Slot(key = id, placement = SlotPlacement.Element(id)) {
-            CountRecompositions(recompositions[SPREAD_PHOTOS.size + offset])
+            CountRecompositions(recompositions[BOARD_TILES.size + offset])
             CountLive(live)
             BasicText(id)
         }
