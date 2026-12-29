@@ -1,10 +1,16 @@
 package com.parsleyj.vektor.render
 
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
@@ -28,6 +34,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import androidx.compose.ui.geometry.Size as ComposeSize
 
 class NestedSvgFrameRenderTest {
     @Test
@@ -50,16 +57,26 @@ class NestedSvgFrameRenderTest {
     fun `nested svg text clip follows viewBox fit`() =
         runTest {
             awaitSkiaRuntime()
-            val pixels =
-                VektorRasterizer
-                    .rasterizeSvg(
+            val doc =
+                VektorParser
+                    .parse(
                         """<svg viewBox="0 0 100 100"><defs><clipPath id="c">
                    <text x="5" y="35" font-size="30">M</text></clipPath></defs>
                    <svg width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
                    <rect width="50" height="50" fill="red"/></svg></svg>""",
-                        IntSize(100, 100),
-                    ).bitmap
-                    .toPixelMap()
+                    ).doc
+            val tree = VektorRasterizer.prepareSvgUnloaded(doc).canvasTree(Affine.identity())
+            val size = IntSize(100, 100)
+            val bitmap = ImageBitmap(size.width, size.height)
+            CanvasDrawScope().draw(
+                Density(1f),
+                LayoutDirection.Ltr,
+                Canvas(bitmap),
+                ComposeSize(size.width.toFloat(), size.height.toFloat()),
+            ) {
+                VektorRasterizer.draw(this, tree, textMeasurer = testTextMeasurer())
+            }
+            val pixels = bitmap.toPixelMap()
             assertTrue((10 until 70).any { x -> (10 until 70).any { y -> pixels[x, y].alpha > 0.9f } })
             assertEquals(0f, pixels[90, 90].alpha)
         }
