@@ -9,15 +9,21 @@ import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.core.model.NestedSvgViewport
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.DefsEpoch
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
+import com.parsleyj.vektor.core.projection.internal.domain.ReadFrame
+import com.parsleyj.vektor.core.projection.internal.domain.ReadNode
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
 import com.parsleyj.vektor.core.projection.internal.domain.computeDefsEpochForDoc
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
@@ -25,6 +31,7 @@ import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.svgDoc
 import com.parsleyj.vektor.testsupport.svgDocOf
+import com.parsleyj.vektor.viewportG
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,6 +45,17 @@ import kotlin.test.assertTrue
  * bump the defs epoch, and it never changes the projected render tree.
  */
 class DataCacheTest {
+    @Test
+    fun `definition frames run from nearest viewport to outermost`() {
+        val gradient = Build.linearGradient(id = "grad")
+        val inner = NestedSvgViewport(Size(30f, 20f), null, PreserveAspectRatio.DEFAULT, sizeAuthored = true)
+        val outer = NestedSvgViewport(Size(80f, 60f), null, PreserveAspectRatio.DEFAULT, sizeAuthored = true)
+        val doc = svgDocOf(Build.viewportG(persistentListOf(Build.viewportG(persistentListOf(gradient), inner)), outer))
+
+        val expected = DefsEpoch(listOf(ReadNode(gradient, inner.size, listOf(ReadFrame(inner, null), ReadFrame(outer, null)))))
+        assertEquals(expected, computeDefsEpochForDoc(doc))
+    }
+
     @Test
     fun `a data edit on a gradient leaves the defs epoch unchanged`() {
         val doc = gradientDocument()

@@ -603,9 +603,24 @@ private fun isDrawable(map: Affine): Boolean {
         } else {
             MIN_ROTATED_DETERMINANT
         }
-    val inverse = listOf(d, b, c, a, c * f - d * e, b * e - a * f).map { it / determinant }
-    return abs(determinant) > minimum && (listOf(a, b, c, d, e, f) + inverse).all { abs(it) <= Float.MAX_VALUE }
+    return abs(determinant) > minimum &&
+        fitsFloat(
+            a,
+            b,
+            c,
+            d,
+            e,
+            f,
+            d / determinant,
+            b / determinant,
+            c / determinant,
+            a / determinant,
+            (c * f - d * e) / determinant,
+            (b * e - a * f) / determinant,
+        )
 }
+
+private fun fitsFloat(vararg values: Double): Boolean = values.all { abs(it) <= Float.MAX_VALUE }
 
 /**
  * Resolve a [Color] to a [Color.Resolved], substituting [currentColor] for the
