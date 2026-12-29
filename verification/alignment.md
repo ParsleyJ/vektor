@@ -15,7 +15,7 @@ Recorded 2026-12-13, before any refactor change.
 | Koin / Konsist / coroutines | 4.2.1 / 1.0.0-beta.1 / 1.11.0 |
 | Xcode | 27.3 (27.2 at recording time) |
 | Android device | none attached at recording time; device runs use a phone over USB |
-| iOS device | **not verified**: no physical device run recorded. The `iosApp` host started on a simulator (iPhone 17 Pro, iOS 26.5; `checkpoints/p5-2-design.md`) |
+| iOS device | iPad mini (6th generation, iPadOS 26.5) over USB: the demo app's UI tests (`verification/ios-ui-check.sh`) pass, with no hitches in the timed tests. The `iosApp` host also started on a simulator (iPhone 17 Pro, iOS 26.5; `checkpoints/p5-2-design.md`) |
 | Browser | headless Chrome 159, driven by hand from the command line: both `webApp` distributions start and draw (`checkpoints/p5-2-design.md`) |
 
 Baseline builds come from a detached worktree at the baseline commit, included by absolute path; the candidate never resolves the baseline and vice versa.
