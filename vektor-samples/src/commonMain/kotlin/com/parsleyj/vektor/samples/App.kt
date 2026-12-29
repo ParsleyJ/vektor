@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.samples
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -71,31 +72,52 @@ public fun App() {
             val backStack = rememberNavBackStack(navSavedStateConfiguration, CatalogRoute)
             NavDisplay(
                 backStack = backStack,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        // Keep content clear of the status bar, navigation bar,
-                        // and display cutouts. The Surface stays full-bleed
-                        // behind the bars; only the content is inset. No-op on
-                        // platforms without system insets (desktop/web).
-                        .safeDrawingPadding(),
+                modifier = Modifier.fillMaxSize(),
                 onBack = { backStack.removeLastOrNull() },
                 entryProvider =
                     entryProvider {
                         entry<CatalogRoute> {
-                            CatalogScreen(
-                                groups = Catalog.groups,
-                                onSelect = { exampleId -> backStack.add(DetailRoute(exampleId)) },
-                            )
+                            EntrySurface {
+                                CatalogScreen(
+                                    groups = Catalog.groups,
+                                    onSelect = { exampleId -> backStack.add(DetailRoute(exampleId)) },
+                                )
+                            }
                         }
                         entry<DetailRoute> { route ->
-                            ExampleDetailEntry(
-                                route = route,
-                                onBack = { backStack.removeLastOrNull() },
-                            )
+                            EntrySurface {
+                                ExampleDetailEntry(
+                                    route = route,
+                                    onBack = { backStack.removeLastOrNull() },
+                                )
+                            }
                         }
                     },
             )
+        }
+    }
+}
+
+/**
+ * Opaque, full-size backdrop for one [NavDisplay] entry, so the screen
+ * covers the whole display while it slides in or out instead of showing the
+ * dimmed previous entry through it. Content is inset from the status bar,
+ * navigation bar, and display cutouts; the [Surface] stays full-bleed behind
+ * the bars. No-op padding on platforms without system insets (desktop/web).
+ */
+@Composable
+private fun EntrySurface(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding(),
+        ) {
+            content()
         }
     }
 }
