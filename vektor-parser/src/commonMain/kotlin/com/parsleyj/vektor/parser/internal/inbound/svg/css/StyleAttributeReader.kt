@@ -146,6 +146,7 @@ internal class StyleAttributeReader(
     )
 }
 
+/** The keywords besides `inherit` that CSS has for every property. */
 private const val RESET_KEYWORD_NAMES = "initial unset revert revert-layer"
 internal const val FILTER_COLOR_SPACE_PROPERTY: String = "color-interpolation-filters"
 private val RESET_KEYWORDS = RESET_KEYWORD_NAMES.split(' ')

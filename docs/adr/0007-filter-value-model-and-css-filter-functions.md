@@ -130,7 +130,7 @@ with a warning, like any other invalid value.
 - **Known limitation — multi-function chains (FLT-1, deferred):**
   Only the first primitive of a CSS function chain renders. Fixture pairs
   that exercise multi-function composition (`grayscale-and-opacity.svg`)
-  remain deferred pending the FLT-1 DAG.
+  remain deferred pending the multi-primitive DAG compositor.
 - **Known limitation — mixed `url()` + function (FLT-1, deferred):**
   Values such as `url(#f) blur(2px)` are not composited; the whole value is
   ignored with a warning.

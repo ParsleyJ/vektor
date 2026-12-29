@@ -80,7 +80,7 @@ cp -R "$ORACLE" "$TMP/plain"
 compare_with "$TMP/plain"
 report unmutated 0
 
-# 1. Corrupted group extent: widen the element box of the stroked `frames` group slot by 1.0.
+# 1. Corrupted group extent: widen the element box of the stroked `outlines` group slot by 1.0.
 NEEDLE="$GROUP_ROW_PREFIX$GROUP_SLOT "
 
 cp -R "$ORACLE" "$TMP/widened"

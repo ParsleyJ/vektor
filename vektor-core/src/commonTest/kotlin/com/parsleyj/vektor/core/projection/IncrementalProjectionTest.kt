@@ -100,7 +100,7 @@ class IncrementalProjectionTest {
     private val expectedMissesAfterSingleLeafMutation = 3
 
     // -------------------------------------------------------------------------
-    // (3c) Differential correctness — AC-4
+    // Differential correctness
     //
     // Projecting WITH the cache must return the same tree as projecting with
     // the zero-capacity (no-memo) cache. These are the master guard.
@@ -180,7 +180,7 @@ class IncrementalProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3a) SKIP via miss counter — AC-2
+    // SKIP via miss counter
     //
     // Fixture: a depth-2 spine (root svg > g-group > leaf) plus W wide
     // siblings at the leaf's parent. After warm-up, reset misses, mutate
@@ -345,7 +345,7 @@ class IncrementalProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3b) Reference reuse — AC-3
+    // Reference reuse
     //
     // Fixture: root svg with two children (a g-group holding a mutated leaf
     // + the leaf-under-test-for-reuse). After warm-up, capture the sibling's
@@ -465,7 +465,7 @@ class IncrementalProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3d) Definition-change invalidation — AC-5
+    // Definition-change invalidation
     //
     // A gradient definition is in a SEPARATE subtree from the referencing
     // shape. After warm-up, replace the gradient node (new identity → new
@@ -568,7 +568,7 @@ class IncrementalProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3e) 60fps surrogate — count-based — AC-6
+    // 60fps surrogate — count-based
     //
     // Large flat fixture: N children directly under the root svg (no nesting).
     // After warm-up, mutate ONE child. Expect miss count ≤ D + C where:

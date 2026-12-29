@@ -935,17 +935,17 @@ public class ReviewRuleTest {
         val source =
             renderMain(
                 """
-            // AC2/AC3 and R17-R20
-            val label = "AC1 + R5 #123"
+            // AC2/AC3 and R17-R20 AC-4 R3b
+            val label = "AC1 + R5 AC-5 R4b #123"
             val other = "R1234 AC1234 prefixR5 R5suffix"
             """,
             )
         assertEquals(
-            listOf("AC2", "AC3", "R17", "R20", "AC1", "R5", "R1234", "AC1234"),
+            listOf("AC2", "AC3", "R17", "R20", "AC-4", "R3b", "AC1", "R5", "AC-5", "R4b", "R1234", "AC1234"),
             trackerReferences(source).map { it.identity },
         )
         val testSource = source.copy(path = "vektor-render/src/jvmTest/kotlin/Fixture.kt")
-        assertEquals(listOf("AC2", "AC3", "R17", "R20"), trackerReferences(testSource).map { it.identity })
+        assertEquals(listOf("AC2", "AC3", "R17", "R20", "AC-4", "R3b"), trackerReferences(testSource).map { it.identity })
     }
 
     @Test

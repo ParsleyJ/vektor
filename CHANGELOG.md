@@ -17,10 +17,12 @@ any artifact publishing happen separately.
 - **Parameters before `onIssue` changed** — `maxCreatedElements` precedes `onIssue` in both `Vektor`
   overloads, `rememberSvgPainter`, `VektorRasterizer.rasterize`, `rasterizeTo`, `rasterizeToPng`,
   `rasterizeSvg`, `rasterizeSvgTo` and `prepareSvgUnloaded`, and `VektorPipeline.renderTree`.
-  `imageDecoder` also precedes `onIssue` in `rememberSvgPainter` and the rasterization functions;
+  `imageDecoder` also precedes `onIssue` in `rememberSvgPainter`, `rasterizeTo`, `rasterizeToPng`,
+  `rasterizeSvg` and `rasterizeSvgTo`. In `VektorRasterizer.rasterize` it remains after `onIssue`;
   in `Vektor` it precedes the trailing `slots` parameter instead. Pass `onIssue` by name rather
   than by position. Where `onIssue` is last, a trailing lambda still works; a trailing lambda on
-  `Vektor` supplies slots. Named arguments are unaffected by the insertion.
+  `Vektor` supplies slots. `VektorRasterizer.rasterize` cannot take `onIssue` as a trailing lambda.
+  Named arguments are unaffected by the insertion.
 - Explicit `none` on marker properties now suppresses inherited markers. The public `Style` and `ResolvedStyle` marker properties hold `""` for `none` where they previously held `null`, so checks such as `markerEnd != null` change behaviour without a compile error.
 - Pattern tiles inherit their pattern's style, including CSS and `currentColor`. Breaking: `SvgPattern` now implements `SvgStylable`, and it and `Build.pattern` expose `style`; exhaustive `SvgStylable` matches need a pattern branch, and binaries using the changed APIs must be recompiled.
 - **Gradients are darker in the middle** — they mix the colours of their stops as sRGB values, as browsers do and
@@ -162,6 +164,10 @@ any artifact publishing happen separately.
   the gradient from there to the letters it measured.
 
 ### Fixed
+
+- Parsing builds the style handler table once rather than for every document and nested SVG picture.
+- Gradient matrix checks avoid boxed number lists, and definition changes walk the ancestor chain once
+  rather than repeatedly from the root. Results are unchanged.
 
 - Embedded pictures refused for size now report the decoder's limit.
 - Passing `DefaultImageDecoder` to `rasterize` now draws SVG pictures and reports picture warnings.

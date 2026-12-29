@@ -147,7 +147,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R3b — parse-before-render causal order: parse issue is FIRST
+    // Parse-before-render causal order: parse issue is FIRST
     // ------------------------------------------------------------------
 
     /**
@@ -254,7 +254,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R4b — onIssue fires for parse issues BEFORE render issues (causal)
+    // onIssue fires for parse issues BEFORE render issues (causal)
     // ------------------------------------------------------------------
 
     /**
@@ -262,7 +262,7 @@ class RasterizeSvgTest {
      * of `onIssue` calls — causal order is preserved in the callback stream too,
      * not just in `result.issues`.
      *
-     * Uses the same combined SVG + [NullResolverForSvgTest] as R3b. The first
+     * Uses the same combined SVG + [NullResolverForSvgTest] as the parse-before-render result test. The first
      * `onIssue` call whose message mentions `"foreignObject"` must appear at a lower
      * callback-list index than the first call whose message contains
      * `"did not resolve"`.
@@ -389,7 +389,7 @@ private val SVG_WITH_UNKNOWN_FOREIGNOBJECT: String =
 /**
  * An SVG string combining both an unknown `<foreignObject>` element AND an `<image>`
  * element with a `test://` href that [NullResolverForSvgTest] cannot resolve.
- * Produces an Info parse issue AND a Warning render issue, so R3b and R4b can
+ * Produces an Info parse issue AND a Warning render issue, so the result and callback ordering tests can
  * assert causal (parse-before-render) ordering in both `result.issues` and the
  * `onIssue` callback stream.
  */
