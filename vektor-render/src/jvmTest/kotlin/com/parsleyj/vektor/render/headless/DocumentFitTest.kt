@@ -35,6 +35,37 @@ class DocumentFitTest {
 
     private val epsilon = 1e-4f
 
+    // No viewBox: the fit is the density scale alone, which is identity at
+    // density 1 and zero padding. A 10×10 red rect in a 20×20 canvas must
+    // therefore cover only the top-left quarter, not be scaled up to fill it.
+    @Test
+    fun `a document without a viewBox draws its user coordinates one to one`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 10f,
+                        height = 10f,
+                        style = Style(fill = Paint.Solid(TestColors.RED)),
+                    )
+                }
+            }
+        val pixels = RenderTestSupport.rasterizeToPixels(doc, IntSize(20, 20))
+
+        val insidePx = pixels[5, 5]
+        assertTrue(
+            insidePx.red > 0.5f && insidePx.green < 0.2f && insidePx.blue < 0.2f,
+            "expected red fill at (5,5) inside the unscaled rect, got $insidePx",
+        )
+        val outsidePx = pixels[15, 15]
+        assertTrue(
+            outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
+            "expected white background at (15,15) outside the unscaled rect, got $outsidePx",
+        )
+    }
+
     // viewBox = 0 0 200 200, target = 500×500, default PAR
     //   scaleX = scaleY = 500/200 = 2.5
     //   XMID_YMID MEET → uniform = 2.5; tx = (500 - 200*2.5)/2 = 0; ty = 0
