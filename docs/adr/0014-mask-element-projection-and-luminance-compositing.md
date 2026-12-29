@@ -249,6 +249,11 @@ the masked element. A mask defined outside a nested `<svg>` and used inside it
 measures the outer viewport, where the specification asks for the viewport in
 force at the masked element. Patterns have the same limit.
 
+## Amendment (2026-12-25) — geometry box without stroke
+
+The masked element's box is its geometry box, without stroke, markers or filter
+spread. This corrects the shape-box statement in the preceding amendment.
+
 ## Amendment (2026-12-25) — one group for an element's effects
 
 Decision 3 nests two containers around a shape, `mask( filter( raw ) )`, with the clip and

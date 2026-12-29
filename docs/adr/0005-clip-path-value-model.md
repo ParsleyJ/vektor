@@ -56,3 +56,8 @@ says. An SVG element has no border box, so its stroke box counts instead.
 - **Exhaustive dispatch:** because `BasicShape` and `ClipPathValue` are
   sealed, every projection and cascade site exhaustively branches with a
   `when` and no `else` — adding a new arm breaks all sites at compile time.
+
+## Amendment (2026-12-27) — default reference box
+
+The default reference box changed from `FillBox` to `BorderBox`. For an SVG
+element, its stroke box is used instead.

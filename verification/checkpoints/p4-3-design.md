@@ -2,7 +2,7 @@
 
 Recorded 2026-12-23 on top of `d64e7ff3`, against the baseline `7ed9e393`.
 Revision 2 applies the maintainer's D1 ruling. Revision 3 records D4 (B with an adapter
-segment), D5 and D6, and the S2 package assignment. No code changes yet. This note lists what
+segment), D5 and D6, and the S2 package assignment. The move has landed. This note lists what
 the move covers, the tests that pin its behaviour, the slices and the open
 choices.
 
