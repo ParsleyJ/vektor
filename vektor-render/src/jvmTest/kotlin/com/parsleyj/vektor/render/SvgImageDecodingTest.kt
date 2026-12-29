@@ -7,6 +7,7 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.chain
 import kotlinx.coroutines.runBlocking
@@ -107,7 +108,7 @@ class SvgImageDecodingTest {
     }
 
     @Test
-    fun `an href that fails inside a nested picture is read once and reported once`() =
+    fun `each nested reference to a failed href reports its warning`() =
         runBlocking {
             val inner =
                 """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
@@ -132,8 +133,12 @@ class SvgImageDecodingTest {
             VektorRasterizer.prepareSvg(VektorParser.parse(outer).doc, resolver, issues::add)
             assertEquals(listOf("inner.svg", "broken.png"), reads)
             assertEquals(
-                listOf("image href 'broken.png' did not resolve (offline); leaving unresolved"),
+                listOf(
+                    "image href 'broken.png' did not resolve (offline); leaving unresolved",
+                    "feImage href 'broken.png' did not resolve (offline); primitive disabled",
+                ),
                 issues.map { it.message },
             )
+            assertEquals(listOf(Severity.Warning, Severity.Warning), issues.map { it.severity })
         }
 }

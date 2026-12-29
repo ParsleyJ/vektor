@@ -6,11 +6,16 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.NestedParse
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
+
+private const val ASSET_HREF_LABEL: String = " href '"
+private const val UNRESOLVED_ASSET_SUFFIX: String = "; leaving unresolved"
+private const val DISABLED_PRIMITIVE_SUFFIX: String = "; primitive disabled"
 
 /**
  * [NestedSvgParser] over [parser], a [com.parsleyj.vektor.VektorParser]
@@ -56,6 +61,7 @@ internal class VektorNestedSvgRasterizer(
         depth: Int,
     ): ImageRef.Key {
         val failures = LoadFailures()
+        val reportedFailures = mutableSetOf<String>()
         return BitmapKey(
             rasterizer
                 .rasterize(
@@ -64,7 +70,12 @@ internal class VektorNestedSvgRasterizer(
                     assetResolver = failures.watch(resolver),
                     fontResolver = fontResolver,
                     onIssue = { issue ->
-                        if (failures.takeUnreported()) {
+                        val problem = assetProblem(issue)
+                        val firstFailure = failures.takeUnreported()
+                        if (firstFailure && problem != null) {
+                            reportedFailures += problem
+                        }
+                        if (firstFailure || problem in reportedFailures) {
                             pictures.reportLoadFailure(issue)
                         } else {
                             pictures.report(issue)
@@ -74,4 +85,13 @@ internal class VektorNestedSvgRasterizer(
                 ).bitmap,
         )
     }
+}
+
+/** Match repeated load warnings independent of whether the reference was an image or an feImage. */
+private fun assetProblem(issue: SvgIssue): String? {
+    val message = issue.message
+    if (!message.endsWith(UNRESOLVED_ASSET_SUFFIX) && !message.endsWith(DISABLED_PRIMITIVE_SUFFIX)) {
+        return null
+    }
+    return message.substringAfter(ASSET_HREF_LABEL).substringBeforeLast(';')
 }
