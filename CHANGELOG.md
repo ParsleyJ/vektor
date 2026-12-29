@@ -114,6 +114,15 @@ any artifact publishing happen separately.
 - Hyperlinks: `<a>` content participates in hit testing; taps report link activation.
 - SVG Tiny 1.2 extras: `<view>`, `<solidColor>`,
   `vector-effect="non-scaling-stroke"`, and `viewport-fill`.
+- The SVG 1.1 `enable-background` property (`accumulate` | `new` | `new x y w h`),
+  as a presentation attribute and via CSS, not inherited, initial `accumulate`;
+  invalid values warn and stay unset. A container with `new` projects as a
+  backdrop root (`Container.backdropRoot`, region in the container's user space)
+  only when a possible shader reader sits below it, belonging to its nearest root.
+  The build DSL takes an `enableBackground` attribute on the `g`, `svg` and
+  `symbol` factories. The renderer ignores the field for now (nothing records
+  yet), so every drawing renders exactly as before; `BackgroundImage` /
+  `BackgroundAlpha` stay wontfix (ADR-0017, amended by ADR-0037).
 
 ### Not currently supported
 

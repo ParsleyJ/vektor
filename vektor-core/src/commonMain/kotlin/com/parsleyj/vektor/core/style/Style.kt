@@ -683,6 +683,25 @@ public data class Style(
      * A filter reference does not transmit this value. CSS filter functions always use sRGB.
      */
     val colorInterpolationLinear: Boolean? = null,
+    /**
+     * Backdrop accumulation (`enable-background`): [EnableBackground.Accumulate]
+     * or [EnableBackground.New] with its optional region, or `null` for unset.
+     *
+     * **NOT inherited** — the cascade resolves it own-only (the [isolation]
+     * precedent); the resolved boundary ([ResolvedStyle.enableBackground])
+     * defaults `null` → [EnableBackground.Accumulate]. **NOT seeded in
+     * [INITIAL].**
+     *
+     * SVG 1.1 defines the property on container elements; the projection
+     * acts on it only there — a container carrying [EnableBackground.New]
+     * is a backdrop root when a possible shader reader sits below it
+     * (ADR-0037, Decision 4). The SVG 1.1 `BackgroundImage` /
+     * `BackgroundAlpha` filter inputs stay wontfix (ADR-0017).
+     *
+     * @see EnableBackground
+     * @see ResolvedStyle.enableBackground
+     */
+    val enableBackground: EnableBackground? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     public companion object {

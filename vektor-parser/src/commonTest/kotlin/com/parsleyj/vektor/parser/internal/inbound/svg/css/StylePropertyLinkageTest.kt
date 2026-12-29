@@ -42,7 +42,7 @@ class StylePropertyLinkageTest {
     @Test
     fun `every core table css name resolves to a parser style handler`() {
         assertEquals(
-            53,
+            54,
             Style.presentationPropertyNames.size,
             "core table must be populated before this linkage check is meaningful",
         )
@@ -57,7 +57,7 @@ class StylePropertyLinkageTest {
     @Test
     fun `every parser handler except the marker shorthand appears as a core table row`() {
         assertEquals(
-            53,
+            54,
             PARSER_HANDLER_CSS_NAMES_EXCLUDING_MARKER_SHORTHAND.size,
             "the parser-handler reference list must include every presentation property",
         )
@@ -141,4 +141,5 @@ private val PARSER_HANDLER_CSS_NAMES_EXCLUDING_MARKER_SHORTHAND: Set<String> =
         "vector-effect",
         "viewport-fill",
         "viewport-fill-opacity",
+        "enable-background",
     )

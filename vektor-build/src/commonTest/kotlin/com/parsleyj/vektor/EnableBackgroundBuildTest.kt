@@ -1,0 +1,82 @@
+package com.parsleyj.vektor
+
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.style.EnableBackground
+import com.parsleyj.vektor.core.style.Style
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+/**
+ * The `enableBackground` attribute of the container factories ([Build.g],
+ * [Build.svg], [Build.symbol] and their DSL twins): it folds into the
+ * node's [Style.enableBackground], the parameter wins over the style field,
+ * and `null` leaves the style untouched. Only containers where a backdrop
+ * root can form carry the attribute — shaders inside clip paths, masks,
+ * markers, patterns and defs are ignored, so those factories stay without
+ * it.
+ */
+class EnableBackgroundBuildTest {
+    @Test
+    fun `the g factory folds the enableBackground attribute into the style`() {
+        val node = Build.g(persistentListOf(), enableBackground = EnableBackground.New(null))
+        assertEquals(EnableBackground.New(null), node.style.enableBackground)
+    }
+
+    @Test
+    fun `the attribute parameter wins over the style field`() {
+        val region = Rect(1f, 2f, 3f, 4f)
+        val node =
+            Build.g(
+                persistentListOf(),
+                style = Style(enableBackground = EnableBackground.Accumulate),
+                enableBackground = EnableBackground.New(region),
+            )
+        assertEquals(EnableBackground.New(region), node.style.enableBackground)
+    }
+
+    @Test
+    fun `a null attribute parameter keeps the style field`() {
+        val node = Build.g(persistentListOf(), style = Style(enableBackground = EnableBackground.New(null)))
+        assertEquals(EnableBackground.New(null), node.style.enableBackground)
+    }
+
+    @Test
+    fun `the svg factory takes the attribute`() {
+        val node = Build.svg(viewBox = null, children = persistentListOf(), enableBackground = EnableBackground.New(null))
+        assertEquals(EnableBackground.New(null), node.style.enableBackground)
+    }
+
+    @Test
+    fun `the symbol factory takes the attribute`() {
+        val node = Build.symbol(persistentListOf(), enableBackground = EnableBackground.New(null))
+        assertEquals(EnableBackground.New(null), node.style.enableBackground)
+    }
+
+    @Test
+    fun `the DSL block forms take the attribute`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null, enableBackground = EnableBackground.New(null)) {
+                    g(enableBackground = EnableBackground.New(Rect(1f, 2f, 3f, 4f))) {
+                        rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    }
+                }
+            }
+        assertEquals(EnableBackground.New(null), doc.root.style.enableBackground)
+        val group = assertIs<SvgG>(doc.root.children.single())
+        assertEquals(EnableBackground.New(Rect(1f, 2f, 3f, 4f)), group.style.enableBackground)
+    }
+
+    @Test
+    fun `a container without the attribute keeps the property unset`() {
+        val node = Build.g(persistentListOf())
+        assertNull(node.style.enableBackground)
+    }
+}

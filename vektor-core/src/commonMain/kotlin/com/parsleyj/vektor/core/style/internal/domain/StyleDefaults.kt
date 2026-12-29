@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.DominantBaseline
+import com.parsleyj.vektor.core.style.EnableBackground
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontKerning
 import com.parsleyj.vektor.core.style.FontStretch
@@ -182,6 +183,9 @@ internal object SvgInitialValues {
      * nullable-by-design path), so it needs no non-null seed.
      */
     internal const val VIEWPORT_FILL_OPACITY: Float = 1f
+
+    /** Initial `enable-background`: [EnableBackground.Accumulate] — no backdrop buffer. */
+    internal val ENABLE_BACKGROUND: EnableBackground = EnableBackground.Accumulate
 }
 
 /** Wrap this [Style] in a defaulting [ResolvedStyle] view. */

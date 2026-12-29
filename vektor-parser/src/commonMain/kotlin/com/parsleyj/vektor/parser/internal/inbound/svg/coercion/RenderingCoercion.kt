@@ -1,9 +1,11 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.EnableBackground
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.Isolation
 import com.parsleyj.vektor.core.style.Overflow
@@ -212,4 +214,61 @@ internal fun parseSvgIsolation(raw: String): Isolation? {
         "isolate" -> Isolation.ISOLATE
         else -> null
     }
+}
+
+internal const val ACCUMULATE_KEYWORD: String = "accumulate"
+private const val NEW_BACKDROP_KEYWORD: String = "new"
+private const val REGION_COMPONENT_COUNT: Int = 4
+private const val REGION_X_INDEX: Int = 1
+private const val REGION_Y_INDEX: Int = 2
+private const val REGION_WIDTH_INDEX: Int = 3
+private const val REGION_HEIGHT_INDEX: Int = 4
+
+/**
+ * Parse the `new` forms of `enable-background` to [EnableBackground.New].
+ *
+ * Grammar (SVG 1.1 §14.4, keyword case-insensitive): `new` | `new <x> <y>
+ * <width> <height>` — all four region components or none, with width and
+ * height > 0 and every component a finite number. The `accumulate` keyword
+ * is NOT read here: the style handler owns it as its clearing keyword,
+ * unsetting the property without a warning (unset resolves to
+ * [EnableBackground.Accumulate] at the resolved boundary, which is what
+ * `accumulate` means). Blank input, `inherit`, or anything that does not
+ * match the `new` grammar → `null`; the caller reports the value
+ * unreadable and leaves the property unset.
+ *
+ * The region components are plain user-space numbers, read with the SVG
+ * `<number>` grammar ([parseSvgFloat]) — a Kotlin-style suffix (`1f`), a
+ * hex float or `NaN` is not a number and falls back with a warning.
+ */
+internal fun parseSvgEnableBackground(raw: String): EnableBackground? {
+    val tokens = raw.trim().split(' ', '\t', '\n', '\r', '\u000C').filter { token -> token.isNotEmpty() }
+    if (tokens.isEmpty()) {
+        return null
+    }
+    if (tokens.first().lowercase() != NEW_BACKDROP_KEYWORD) {
+        return null
+    }
+    return parseNewBackdrop(tokens)
+}
+
+/** The `new` form of [parseSvgEnableBackground]: bare, or with its four region components. */
+private fun parseNewBackdrop(tokens: List<String>): EnableBackground? {
+    if (tokens.size == 1) {
+        return EnableBackground.New(null)
+    }
+    if (tokens.size != REGION_COMPONENT_COUNT + 1) {
+        return null
+    }
+    val x = parseSvgFloat(tokens[REGION_X_INDEX])
+    val y = parseSvgFloat(tokens[REGION_Y_INDEX])
+    val width = parseSvgFloat(tokens[REGION_WIDTH_INDEX])
+    val height = parseSvgFloat(tokens[REGION_HEIGHT_INDEX])
+    if (x == null || y == null || width == null || height == null) {
+        return null
+    }
+    if (x.isFinite() && y.isFinite() && width.isFinite() && height.isFinite() && width > 0f && height > 0f) {
+        return EnableBackground.New(Rect(x, y, width, height))
+    }
+    return null
 }

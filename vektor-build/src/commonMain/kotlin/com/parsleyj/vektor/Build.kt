@@ -69,6 +69,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.EnableBackground
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
@@ -275,7 +276,8 @@ public object Build {
         /** The `<a>` hyperlink target this group carries, or `null`. */
         href: String? = null,
         effect: String? = null,
-    ): SvgG = SvgG(NodeId.mint(), children, style, transform, id, href, effect = effect)
+        enableBackground: EnableBackground? = null,
+    ): SvgG = SvgG(NodeId.mint(), children, style.withEnableBackground(enableBackground), transform, id, href, effect = effect)
 
     /**
      * Mint a fresh [SvgClipPath] with a new [NodeId] wrapping the given
@@ -467,7 +469,8 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgSymbol = SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, style, transform, id, effect = effect)
+        enableBackground: EnableBackground? = null,
+    ): SvgSymbol = SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, style.withEnableBackground(enableBackground), transform, id, effect = effect)
 
     /**
      * Mint a fresh [SvgView] with a new [NodeId].
@@ -642,6 +645,10 @@ public object Build {
      * @param style Presentation attributes for the `<svg>` element.
      * @param transform Node-local affine applied before the canvas-fit transform.
      * @param effect The app-registered shader effect name (`vk:effect`), or `null`.
+     * @param enableBackground The `enable-background` attribute — [EnableBackground.New]
+     *   marks a candidate backdrop root for shader effects (ADR-0037, Decision 4),
+     *   [EnableBackground.Accumulate] or `null` leaves none. Folded into [style];
+     *   the parameter wins when both are given.
      */
     @DetachedBlock(param = "children", scope = "ContainerScope", twin = false)
     public fun svg(
@@ -654,13 +661,14 @@ public object Build {
         width: Length? = null,
         height: Length? = null,
         effect: String? = null,
+        enableBackground: EnableBackground? = null,
     ): SvgSvg =
         SvgSvg(
             nodeId = NodeId.mint(),
             viewBox = viewBox,
             children = children,
             preserveAspectRatio = preserveAspectRatio,
-            style = style,
+            style = style.withEnableBackground(enableBackground),
             transform = transform,
             id = id,
             width = width,
@@ -697,3 +705,16 @@ public object Build {
         return SvgDocument.fromRoot(root)
     }
 }
+
+/**
+ * [this] style with a factory's dedicated `enableBackground` attribute
+ * folded in. The parameter wins when given; `null` leaves the style's own
+ * field untouched, so a caller that built the style with
+ * `Style(enableBackground = …)` keeps it.
+ */
+private fun Style.withEnableBackground(enableBackground: EnableBackground?): Style =
+    if (enableBackground == null) {
+        this
+    } else {
+        copy(enableBackground = enableBackground)
+    }

@@ -235,6 +235,19 @@ The app's uniform block runs at draw time and sees the node's document-space
 bounds. Unsupported or invalid programs draw their input and report an issue.
 Backdrop sampling and animation are later steps.
 
+- **Backdrop root**: a container whose resolved `enable-background` is `new`
+  (optionally `new x y w h`, the region in the container's user space) AND
+  that has a possible reader — a `RenderEffectSpec.Shader` step — below it.
+  A reader belongs to its NEAREST root above it; a container's own shader
+  step reads the root above that container, never itself. The projected
+  container carries the root as `Container.backdropRoot` (region included);
+  `null` otherwise. `enable-background` is parsed as a presentation attribute
+  and via CSS, is not inherited, and defaults to `accumulate`; invalid values
+  warn and stay unset. Shader steps inside clip paths, masks, patterns and
+  markers are not readers. The renderer ignores `backdropRoot` until the
+  recording step lands, so every drawing renders exactly as before.
+  `BackgroundImage`/`BackgroundAlpha` stay wontfix (ADR-0017).
+
 ### Slots (ADR-0034)
 
 - **Slot**: a Compose composable declared in `Vektor(...) { Slot(key, placement) { … } }`

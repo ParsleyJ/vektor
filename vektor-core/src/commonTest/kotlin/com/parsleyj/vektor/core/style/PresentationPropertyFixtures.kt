@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.style
 
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ColorInterpolation
@@ -89,6 +90,7 @@ internal object PresentationPropertyFixtures {
     val viewportFillOpacity: Float = 0.33f
     val colorInterpolation: ColorInterpolation = ColorInterpolation.LINEAR_RGB
     val colorInterpolationLinear: Boolean = false
+    val enableBackground: EnableBackground = EnableBackground.New(Rect(1f, 2f, 3f, 4f))
 
     /** A [Style] with every field set to its fixture value above. */
     val style: Style =
@@ -146,6 +148,7 @@ internal object PresentationPropertyFixtures {
             viewportFillOpacity = viewportFillOpacity,
             colorInterpolation = colorInterpolation,
             colorInterpolationLinear = colorInterpolationLinear,
+            enableBackground = enableBackground,
         )
 
     /**
@@ -208,6 +211,7 @@ internal object PresentationPropertyFixtures {
             "viewport-fill-opacity" to viewportFillOpacity,
             "color-interpolation" to colorInterpolation,
             "color-interpolation-filters" to colorInterpolationLinear,
+            "enable-background" to enableBackground,
         )
 
     /**

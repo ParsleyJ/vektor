@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ACCUMULATE_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.COLOR_INTERPOLATION_PROPERTY
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.CSS_URL_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ClipRefParse
@@ -25,6 +26,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDashArra
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDirection
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDisplay
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDominantBaseline
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgEnableBackground
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFillRule
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontFamily
@@ -133,6 +135,22 @@ internal val styleHandlers: List<StyleDeclHandler> =
         // mix-blend-mode/isolation): honoured as a bare overflow="..."
         // attribute AND via style=""/CSS.
         styleProp("overflow", { s, v -> s.copy(overflow = v) }, ::parseSvgOverflow),
+        // enable-background is a NORMAL presentation attribute (NOT cssOnly,
+        // like overflow): honoured as a bare enable-background="..."
+        // attribute AND via style=""/CSS. SVG 1.1 defines it on container
+        // elements; this shared table reads it on every stylable element
+        // (the table is uniform by design) and the projection acts on it
+        // only on containers — backdrop roots for shader effects
+        // (ADR-0037, Decision 4). `accumulate` is the clearing keyword: it
+        // unsets the property without a warning (unset resolves to
+        // accumulate), so the writer writes nothing for it and the
+        // round-trip stays equal. Invalid values warn and stay unset.
+        styleProp(
+            "enable-background",
+            { s, v -> s.copy(enableBackground = v) },
+            ::parseSvgEnableBackground,
+            clearingKeyword = ACCUMULATE_KEYWORD,
+        ),
         // direction + unicode-bidi are NORMAL presentation attributes (NOT
         // cssOnly, unlike mix-blend-mode/isolation): honoured both as bare
         // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS.

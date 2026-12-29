@@ -25,7 +25,7 @@ import kotlin.test.fail
 /**
  * The table drives both the cascade merge's inherit-vs-own-only
  * split and [Style.INITIAL]'s seeded rows. Every table-driven assertion
- * here is gated behind an explicit `assertEquals(53, ...)` /
+ * here is gated behind an explicit `assertEquals(54, ...)` /
  * `assertEquals(21, ...)` row-count check, so an empty or partial table
  * would fail loudly rather than passing vacuously by iterating zero rows.
  *
@@ -37,11 +37,11 @@ class PresentationPropertyCascadeTest {
 
     @Test
     fun `every row - an unset child resolves per the row's own inherited flag`() {
-        assertEquals(53, presentationProps.size, "table must be populated before this test is meaningful")
+        assertEquals(54, presentationProps.size, "table must be populated before this test is meaningful")
 
         val genericRows = presentationProps.filter { it.cssName !in MERGE_SPECIAL_CSS_NAMES }
         assertEquals(
-            48,
+            49,
             genericRows.size,
             "5 rows (${MERGE_SPECIAL_CSS_NAMES.sorted()}) are documented cascade-merge specials " +
                 "and are exempt from the generic inherit-or-initial rule asserted here",
@@ -83,7 +83,7 @@ class PresentationPropertyCascadeTest {
 
     @Test
     fun `Style INITIAL equals exactly the table's seeded-row reconstruction`() {
-        assertEquals(53, presentationProps.size, "table must be populated before this reconstruction is meaningful")
+        assertEquals(54, presentationProps.size, "table must be populated before this reconstruction is meaningful")
         assertEquals(
             SEEDED_CSS_NAMES,
             presentationProps.filter { it.seededInInitial }.map { it.cssName }.toSet(),
@@ -108,7 +108,7 @@ class PresentationPropertyCascadeTest {
 
     @Test
     fun `exactly 21 rows are seeded into INITIAL`() {
-        assertEquals(53, presentationProps.size, "table must be populated before this count is meaningful")
+        assertEquals(54, presentationProps.size, "table must be populated before this count is meaningful")
         assertEquals(
             21,
             presentationProps.count { it.seededInInitial },

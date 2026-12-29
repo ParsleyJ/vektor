@@ -234,6 +234,7 @@ private val STYLE_DECLARATIONS =
     vector-effect:non-scaling-stroke
     viewport-fill:red
     viewport-fill-opacity:0.5
+    enable-background:new
     """.trimIndent()
 
 /** The same for what no attribute sets, or what a declaration sets over the attribute. */

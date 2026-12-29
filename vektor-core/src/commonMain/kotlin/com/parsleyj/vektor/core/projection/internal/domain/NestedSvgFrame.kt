@@ -133,14 +133,20 @@ internal fun nestedSvgWithEffects(
                     mask = node.style.mask,
                     color = node.style.color,
                     fontSize = node.style.fontSize,
+                    // The backdrop-root candidate rides the INNER container,
+                    // the one that also carries the element's own shader
+                    // step: a container's own step must not make it a root,
+                    // and here candidate and reader are the same container.
+                    enableBackground = node.style.enableBackground,
                 ),
         )
     val viewport = nestedViewportOf(node)
     val effected = ContainerProjection.container(effectNode, clippedChildren, scope.inside(viewport, frame.fit)) ?: return null
     return ContainerProjection.container(
         // The filter, clip, mask and effect all rode the inner container;
-        // the outer one must not apply them a second time.
-        node.copy(style = node.style.copy(filter = null, clipPath = null, mask = null), effect = null),
+        // the outer one must not apply them a second time. Neither may it
+        // carry the backdrop-root candidate — that rode the inner one.
+        node.copy(style = node.style.copy(filter = null, clipPath = null, mask = null, enableBackground = null), effect = null),
         listOf(effected),
         scope,
     )

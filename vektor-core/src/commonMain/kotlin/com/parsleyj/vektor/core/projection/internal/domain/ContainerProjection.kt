@@ -14,15 +14,19 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
 import com.parsleyj.vektor.core.projection.ClipDefinition
+import com.parsleyj.vektor.core.projection.BackdropRoot
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.style.EnableBackground
 import com.parsleyj.vektor.core.style.Isolation
+import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import com.parsleyj.vektor.core.style.internal.domain.resolved
 import kotlinx.collections.immutable.toPersistentList
@@ -89,10 +93,75 @@ internal object ContainerProjection {
                 viewportRect = svgViewBox,
                 mask = layers.mask,
                 href = node.href,
+                backdropRoot = backdropRootOf(children, resolved, scope),
             )
         return EffectWrapping.withGlyphClip(group, layers.clipMask)
     }
 }
+
+/**
+ * The backdrop root this container forms, or `null` (ADR-0037, Decision 4).
+ *
+ * A container whose resolved `enable-background` is [EnableBackground.New]
+ * is a root ONLY when a possible reader — a [RenderEffectSpec.Shader]
+ * step — sits below it and belongs to it as its nearest root
+ * ([hasPendingReader]). The container's OWN shader step never makes it a
+ * root: that step reads the nearest root ABOVE the container and propagates
+ * upward through [hasPendingReader] instead. A candidate whose readers all
+ * sit under a nearer root is not a root either — those readers were claimed
+ * below and do not reach this container.
+ *
+ * Reference content (clip paths, masks, markers, patterns, filter
+ * fragments) projects with a non-empty [ProjectionScope.visited] and never
+ * forms roots there: shader effects inside them are ignored, as they are at
+ * draw time. `<use>`-expanded content is part of the document's own walk
+ * (empty [ProjectionScope.visited]), so roots and readers inside it count
+ * where they land after expansion.
+ */
+private fun backdropRootOf(
+    children: List<Renderable>,
+    resolved: ResolvedStyle,
+    scope: ProjectionScope,
+): BackdropRoot? {
+    if (scope.visited.isNotEmpty()) {
+        return null
+    }
+    val region =
+        when (val enableBackground = resolved.enableBackground) {
+            is EnableBackground.New -> enableBackground.region
+            EnableBackground.Accumulate -> return null
+        }
+    return if (children.any(::hasPendingReader)) {
+        BackdropRoot(region)
+    } else {
+        null
+    }
+}
+
+/**
+ * Whether [node]'s subtree holds a possible reader that no root inside the
+ * subtree has claimed — a reader whose nearest root lies above [node].
+ *
+ * A container is a reader when its effect graph carries a
+ * [RenderEffectSpec.Shader] step. A root claims the pending readers below
+ * it, so they do not propagate past it — but its OWN shader step still
+ * propagates (it reads the nearest root above the root itself). Clip,
+ * mask, marker and pattern content is never descended: readers inside them
+ * are ignored, matching the draw-time suppression.
+ */
+private fun hasPendingReader(node: Renderable): Boolean =
+    when (node) {
+        is Container -> node.carriesShaderStep() || (node.backdropRoot == null && node.children.any(::hasPendingReader))
+
+        is PathLike,
+        is ImageLike,
+        is TextLike,
+        is SlotMarker,
+        -> false
+    }
+
+/** Whether this container's effect graph carries a shader step — a possible backdrop reader. */
+private fun Container.carriesShaderStep(): Boolean = effect?.nodes?.any { node -> node.op is RenderEffectSpec.Shader } == true
 
 /**
  * The `<a>` hyperlink target carried by [node], or `null` for
