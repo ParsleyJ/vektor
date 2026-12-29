@@ -56,7 +56,7 @@ class SlotSpliceTest {
         assertTrue(result.missingAnchors.isEmpty())
     }
 
-    /** a stroked path's slot box is its geometry box, not the stroke-outset paint bounds. */
+    /** A stroked path's slot box is its geometry box, not the stroke-outset paint bounds. */
     @Test
     fun `replace_uses_geometry_box_without_stroke`() {
         val stroked = leaf().copy(bounds = Rect(-1f, -1f, 12f, 12f))
@@ -69,7 +69,7 @@ class SlotSpliceTest {
         assertEquals(square, result.elementBoxes[slotA])
     }
 
-    /** a group's slot box is the union of its children's geometry boxes, not their stroke-outset bounds. */
+    /** A group's slot box is the union of its children's geometry boxes, not their stroke-outset bounds. */
     @Test
     fun `replace_group_uses_children_geometry_box_without_stroke`() {
         val stroked = leaf(ctm = Affine.translate(5f, 0f)).copy(bounds = Rect(-1f, -1f, 12f, 12f))
@@ -469,7 +469,7 @@ class SlotSpliceTest {
         assertTrue(index.getValue(b.nodeId) < index.getValue(slotA))
     }
 
-    /** an element with its own mask keeps the same-id mask wrapper around its envelope. */
+    /** An element with its own mask keeps the same-id mask wrapper around its envelope. */
     @Test
     fun `replace_inside_mask_wrapper_keeps_the_wrapper`() {
         val inner = leaf(ctm = Affine.translate(5f, 0f), opacity = 0.5f)
@@ -498,7 +498,7 @@ class SlotSpliceTest {
         assertTrue(result.missingAnchors.isEmpty())
     }
 
-    /** a mask wrapper around a filter wrapper (projection order) keeps both, mask outermost. */
+    /** A mask wrapper around a filter wrapper (projection order) keeps both, mask outermost. */
     @Test
     fun `replace_inside_mask_and_filter_wrappers_keeps_both`() {
         val inner = leaf(ctm = Affine.translate(5f, 0f))
@@ -523,7 +523,7 @@ class SlotSpliceTest {
         assertEquals(Affine.translate(5f, 0f), result.frames[slotA])
     }
 
-    /** a group behind a same-id wrapper keeps the wrapper and its children become the markers. */
+    /** A group behind a same-id wrapper keeps the wrapper and its children become the markers. */
     @Test
     fun `replace_group_inside_filter_wrapper_keeps_the_wrapper`() {
         val group = group(listOf(leaf(), leaf(ctm = Affine.translate(20f, 0f))), ctm = Affine.translate(3f, 0f))
@@ -546,7 +546,7 @@ class SlotSpliceTest {
         assertEquals(Affine.translate(3f, 0f), result.frames[slotA])
     }
 
-    /** several element slots on one element share its envelope, in order, then declaration. */
+    /** Several element slots on one element share its envelope, in order, then declaration. */
     @Test
     fun `replace_slots_on_one_element_order_then_declaration`() {
         val a = leaf()
@@ -565,7 +565,7 @@ class SlotSpliceTest {
         assertEquals(mapOf(slotC to 0, slotB to 1, slotA to 2), result.paintIndex)
     }
 
-    /** a group with no geometry falls back to its own bounds. */
+    /** A group with no geometry falls back to its own bounds. */
     @Test
     fun `replace_empty_group_falls_back_to_group_bounds`() {
         val bounds = Rect(1f, 2f, 3f, 4f)
@@ -578,7 +578,7 @@ class SlotSpliceTest {
         assertEquals(bounds, result.elementBoxes[slotA])
     }
 
-    /** zero-area children do not widen a group's box. */
+    /** Zero-area children do not widen a group's box. */
     @Test
     fun `replace_group_drops_zero_area_children`() {
         val line = line(ctm = Affine.translate(20f, 0f))
@@ -600,7 +600,7 @@ class SlotSpliceTest {
         assertEquals(Rect(0f, 0f, 10f, 0f), replacedBox(line, line.nodeId))
     }
 
-    /** a rotated child contributes the box of its rotated corners. */
+    /** A rotated child contributes the box of its rotated corners. */
     @Test
     fun `replace_group_box_of_rotated_child_corners`() {
         val quarterTurn = Affine(0f, 1f, -1f, 0f, 0f, 0f)
@@ -609,7 +609,7 @@ class SlotSpliceTest {
         assertEquals(Rect(-10f, 0f, 10f, 10f), replacedBox(group, group.nodeId))
     }
 
-    /** each nested ctm is applied once; the replaced group's own ctm stays on the envelope. */
+    /** Each nested ctm is applied once; the replaced group's own ctm stays on the envelope. */
     @Test
     fun `replace_nested_group_applies_each_ctm_once`() {
         val inner = group(listOf(leaf(ctm = Affine.translate(0f, 3f))), ctm = Affine.translate(5f, 0f))
@@ -623,7 +623,7 @@ class SlotSpliceTest {
         assertEquals(Affine.translate(100f, 0f), result.frames[slotA])
     }
 
-    /** image children contribute `dst` and text children the em boxes of their letters to a group's box. */
+    /** Image children contribute `dst` and text children the em boxes of their letters to a group's box. */
     @Test
     fun `replace_group_unions_image_and_text_children`() {
         val group = group(listOf(image(Rect(20f, 0f, 5f, 5f)), text(Point(0f, 20f))))
@@ -631,7 +631,7 @@ class SlotSpliceTest {
         assertEquals(Rect(0f, 0f, 25f, 23f), replacedBox(group, group.nodeId))
     }
 
-    /** a leaf replaced alone and the same leaf as a group's only child give the same box. */
+    /** A leaf replaced alone and the same leaf as a group's only child give the same box. */
     @Test
     fun `replace_box_agrees_between_leaf_and_single_child_group`() {
         val stroked = leaf().copy(bounds = Rect(-1f, -1f, 12f, 12f))
@@ -651,7 +651,7 @@ class SlotSpliceTest {
     }
 
     /**
-     * the parent's envelope consumes its subtree, so the child's element slot places
+     * The parent's envelope consumes its subtree, so the child's element slot places
      * nothing and is reported in [SplicedTree.consumedAnchors].
      */
     @Test
@@ -677,7 +677,7 @@ class SlotSpliceTest {
         assertEquals(listOf(slotA), envelope.children.map { it.nodeId })
     }
 
-    /** below and above a descendant of a replaced group are reported as consumed. */
+    /** Below and above a descendant of a replaced group are reported as consumed. */
     @Test
     fun `below_above_on_descendant_of_replaced_group_are_consumed`() {
         val child = leaf()
@@ -700,7 +700,7 @@ class SlotSpliceTest {
         assertEquals(listOf(slotA), envelope.children.map { it.nodeId })
     }
 
-    /** a single element holds no slot, so top-of lands just above it, outside its own mask, filter, clip and opacity. */
+    /** A single element holds no slot, so top-of lands just above it, outside its own mask, filter, clip and opacity. */
     @Test
     fun `topof_on_a_single_element_lands_just_above_it`() {
         val shift = Affine.translate(5f, 0f)
@@ -730,7 +730,7 @@ class SlotSpliceTest {
         }
     }
 
-    /** top-of and above a single element are one place, so order and declaration decide between them. */
+    /** Top-of and above a single element are one place, so order and declaration decide between them. */
     @Test
     fun `topof_and_above_a_single_element_share_one_order`() {
         val a = leaf()
@@ -746,7 +746,7 @@ class SlotSpliceTest {
         assertEquals(listOf(a.nodeId, slotB, slotC, slotA), result.tree.map { it.nodeId })
     }
 
-    /** the slot that replaces a single element takes its place, and top-of stays just above it. */
+    /** The slot that replaces a single element takes its place, and top-of stays just above it. */
     @Test
     fun `topof_on_a_replaced_single_element_lands_above_its_envelope`() {
         val a = leaf()
@@ -763,7 +763,7 @@ class SlotSpliceTest {
         assertTrue(result.missingAnchors.isEmpty())
     }
 
-    /** an empty group is a group, so the slot goes into it. */
+    /** An empty group is a group, so the slot goes into it. */
     @Test
     fun `topof_on_an_empty_group_lands_inside_it`() {
         val g = group(emptyList(), ctm = Affine.translate(4f, 0f))

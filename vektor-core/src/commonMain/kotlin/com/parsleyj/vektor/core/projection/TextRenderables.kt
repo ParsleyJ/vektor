@@ -174,7 +174,7 @@ public data class ResolvedTextRun(
      * link-activation collector (`collectLinks` in `vektor-compose`)
      * reads this field; the activation REGION for a linked run is the
      * enclosing [TextLike.localBounds], of which only the estimated box
-     * of the text's letters takes taps (core cannot measure glyphs —
+     * of the text's letters takes taps (core cannot measure glyphs,
      * so per-run/per-glyph precision is not resolved here; see
      * `collectLinks`'s KDoc for the known coarse-granularity
      * limitation).

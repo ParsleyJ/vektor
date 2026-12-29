@@ -40,7 +40,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class SlotGeometryTest {
     /**
-     * the content is measured at the box's on-screen pixel size — box × fit × ancestor
+     * The content is measured at the box's on-screen pixel size — box × fit × ancestor
      * scale × zoom, rounded — at view scale 1 and 2.5, and the slot's own [SlotGeometry] scale
      * does not change it.
      */
@@ -95,7 +95,7 @@ class SlotGeometryTest {
         }
 
     /**
-     * a slot inside a translated and rotated group, in a 50×50 viewBox, paints exactly
+     * A slot inside a translated and rotated group, in a 50×50 viewBox, paints exactly
      * where `slotTransform` maps its box: the transform is fit · group · box, the content's
      * coverage centroid and area match the mapped quad, and each corner is sharp to a pixel.
      */
@@ -164,7 +164,7 @@ class SlotGeometryTest {
         }
 
     /**
-     * screen → template → screen is the identity within 1e-3 under a zoom and pan, a
+     * Screen → template → screen is the identity within 1e-3 under a zoom and pan, a
      * template point maps onto its element's pixels, and a singular view maps nothing back.
      */
     @Test
@@ -190,7 +190,7 @@ class SlotGeometryTest {
         }
 
     /**
-     * at each of 10 zoom and pan steps, one per frame, the slot content's edges sit on
+     * At each of 10 zoom and pan steps, one per frame, the slot content's edges sit on
      * the same pixel columns as a template mark sharing them, and `slotBounds` is within 0.5 px.
      */
     @Test
@@ -237,7 +237,7 @@ class SlotGeometryTest {
         }
 
     /**
-     * a box at x = 10.25 is not rounded: the queries return the exact float position, the
+     * A box at x = 10.25 is not rounded: the queries return the exact float position, the
      * painted edge sits there within 0.1 px, and it is unchanged on the next frame. The slot is
      * unclipped: the template clip anti-aliases the same fractional edge as the fill, which
      * squares the edge coverage and pulls the measured edge about 0.2 px inward.

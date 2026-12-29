@@ -89,7 +89,7 @@ class SlotTextTest {
         }
 
     /**
-     * pixels of the template outside the slot's region are bit-identical with and without
+     * Pixels of the template outside the slot's region are bit-identical with and without
      * the slot, template text included.
      */
     @Test

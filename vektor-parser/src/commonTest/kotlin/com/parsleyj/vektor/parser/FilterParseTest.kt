@@ -117,7 +117,7 @@ class FilterParseTest {
             assertEquals(1f, shadow.floodOpacity, "default flood-opacity=1")
         }
 
-    // ---- filter url ref on elements ------------------------------------
+    // ---- Filter url ref on elements ------------------------------------
 
     @Test
     fun `filter url ref on rect parses to Style dot filter bare id`() =
@@ -170,7 +170,7 @@ class FilterParseTest {
             assertEquals(FilterValue.Ref("b"), rect.style.filter, "style declaration wins over attribute")
         }
 
-    // ---- unsupported filter primitive → Info issue ----------------------
+    // ---- Unsupported filter primitive → Info issue ----------------------
 
     @Test
     fun `unsupported filter primitive records exactly one Info issue`() =

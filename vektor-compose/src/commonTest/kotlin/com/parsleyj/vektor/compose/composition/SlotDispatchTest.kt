@@ -54,7 +54,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class SlotDispatchTest {
-    /** the content's node is laid out over the element's box. */
+    /** The content's node is laid out over the element's box. */
     @Test
     fun slot_node_lands_on_the_element_box() =
         runComposeUiTest {
@@ -76,7 +76,7 @@ class SlotDispatchTest {
             assertEquals(40f, (slot.bottom - slot.top).value, 2f, "slot height ≈ element height")
         }
 
-    /** without a slot, the element paints its fill. */
+    /** Without a slot, the element paints its fill. */
     @Test
     fun element_without_a_slot_paints_its_fill() =
         runComposeUiTest {
@@ -91,7 +91,7 @@ class SlotDispatchTest {
             assertTrue(c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f, "baseline: rect paints red; got $c")
         }
 
-    /** a slot with empty content still replaces the element: its fill is absent. */
+    /** A slot with empty content still replaces the element: its fill is absent. */
     @Test
     fun empty_slot_replaces_the_element() =
         runComposeUiTest {
@@ -108,7 +108,7 @@ class SlotDispatchTest {
             assertTrue(c.red > 0.8f && c.green > 0.8f && c.blue > 0.8f, "slotted: centre is background, not red; got $c")
         }
 
-    /** a placement naming no element places nothing, and the template still paints. */
+    /** A placement naming no element places nothing, and the template still paints. */
     @Test
     fun unknown_element_id_places_nothing() =
         runComposeUiTest {
@@ -128,7 +128,7 @@ class SlotDispatchTest {
             assertTrue(c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f, "the template rect still paints; got $c")
         }
 
-    /** mutating an unrelated element re-splices but does not recompose the slot content. */
+    /** Mutating an unrelated element re-splices but does not recompose the slot content. */
     @Test
     fun unrelated_mutation_does_not_recompose_the_slot() =
         runComposeUiTest {
@@ -160,7 +160,7 @@ class SlotDispatchTest {
             assertEquals(1, counter.count, "unrelated element mutation must NOT recompose the slot")
         }
 
-    /** a nested Vektor with its own slot composes inside the outer slot. */
+    /** A nested Vektor with its own slot composes inside the outer slot. */
     @Test
     fun nested_vektor_inside_a_slot() =
         runComposeUiTest {
@@ -183,7 +183,7 @@ class SlotDispatchTest {
             onNodeWithTag("inner").assertExists()
         }
 
-    /** pointer input reaches the slot content. */
+    /** Pointer input reaches the slot content. */
     @Test
     fun pointer_input_flows_to_the_slot() =
         runComposeUiTest {
@@ -201,7 +201,7 @@ class SlotDispatchTest {
             assertTrue(clicked, "clicking the slot fired its onClick")
         }
 
-    /** the slot stays present and singular across a sequence of resizes. */
+    /** The slot stays present and singular across a sequence of resizes. */
     @Test
     fun slot_survives_resizes() =
         runComposeUiTest {
@@ -225,7 +225,7 @@ class SlotDispatchTest {
         }
 
     /**
-     * a slot under a skewed ancestor is still placed, and the skew its input and
+     * A slot under a skewed ancestor is still placed, and the skew its input and
      * semantics drop is reported as a Warning.
      */
     @Test
@@ -255,7 +255,7 @@ class SlotDispatchTest {
             )
         }
 
-    /** a slot without skew on its ancestor chain emits no skew Warning. */
+    /** A slot without skew on its ancestor chain emits no skew Warning. */
     @Test
     fun non_skew_slot_emits_no_skew_warning() =
         runComposeUiTest {

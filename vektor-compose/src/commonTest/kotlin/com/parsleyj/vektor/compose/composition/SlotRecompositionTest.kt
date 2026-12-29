@@ -68,7 +68,7 @@ class SlotRecompositionTest {
         }
 
     /**
-     * changing slot A's content recomposes A and not B; changing A's geometry recomposes
+     * Changing slot A's content recomposes A and not B; changing A's geometry recomposes
      * neither.
      */
     @Test

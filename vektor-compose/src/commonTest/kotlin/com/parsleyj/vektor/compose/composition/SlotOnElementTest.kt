@@ -33,7 +33,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class SlotOnElementTest {
     /**
-     * on every kind of element, the slot paints like a template shape at [SLOT_MARK]: after a
+     * On every kind of element, the slot paints like a template shape at [SLOT_MARK]: after a
      * single element's fill, stroke, markers and text and outside its own effects, or as the last
      * child of a group and under the group's effects. The element painted next covers both.
      */
@@ -79,7 +79,7 @@ class SlotOnElementTest {
         }
 
     /**
-     * the slot takes the taps on its whole box, the element's own clip included; the
+     * The slot takes the taps on its whole box, the element's own clip included; the
      * element painted over it takes its own, and a tap beside it reaches the slot below.
      */
     @Test
