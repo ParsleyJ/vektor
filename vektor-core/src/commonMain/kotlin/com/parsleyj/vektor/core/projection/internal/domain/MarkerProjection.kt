@@ -359,7 +359,7 @@ private fun viewportClipBoxInContentSpace(
 
 /**
  * Build the ordered list of (placement, markerId) pairs for the resolved style,
- * omitting entries where the marker id is null (no marker for that placement).
+ * omitting entries where the marker id is null or empty (no marker).
  * Order: START, MID, END — document/paint-order independent (caller decides
  * how to order results relative to the shape itself via paintOrder).
  *
@@ -367,9 +367,9 @@ private fun viewportClipBoxInContentSpace(
  */
 private fun buildMarkerPlacementPairs(resolvedStyle: ResolvedStyle): List<Pair<MarkerPlacement, String>> =
     buildList {
-        resolvedStyle.markerStart?.let { add(MarkerPlacement.START to it) }
-        resolvedStyle.markerMid?.let { add(MarkerPlacement.MID to it) }
-        resolvedStyle.markerEnd?.let { add(MarkerPlacement.END to it) }
+        resolvedStyle.markerStart?.ifEmpty { null }?.let { add(MarkerPlacement.START to it) }
+        resolvedStyle.markerMid?.ifEmpty { null }?.let { add(MarkerPlacement.MID to it) }
+        resolvedStyle.markerEnd?.ifEmpty { null }?.let { add(MarkerPlacement.END to it) }
     }
 
 /**
@@ -404,9 +404,9 @@ private fun selectVerticesForPlacement(
         }
     }
 
-/** Whether any `marker-*` property is set, so the shape may carry markers. */
+/** Whether any `marker-*` property names a marker, so the shape may carry markers. */
 internal val Style.hasMarkers: Boolean
-    get() = markerStart != null || markerMid != null || markerEnd != null
+    get() = !markerStart.isNullOrEmpty() || !markerMid.isNullOrEmpty() || !markerEnd.isNullOrEmpty()
 
 /** The property that names the marker for [placement]. */
 private fun propertyOf(placement: MarkerPlacement): StyleProp<*, *> =

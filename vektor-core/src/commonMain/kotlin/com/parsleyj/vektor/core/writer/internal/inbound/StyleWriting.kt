@@ -108,15 +108,26 @@ private fun MutableList<XmlAttribute>.visibilityAndRendering(
     attr(displayProp.cssName, style.display?.name?.lowercase())
     attr(visibilityProp.cssName, style.visibility?.name?.lowercase())
     attr(paintOrderProp.cssName, style.paintOrder?.let { paintOrder(it, report) })
-    attr(markerStartProp.cssName, style.markerStart?.let { url(it, markerStartProp.cssName, report) })
-    attr(markerMidProp.cssName, style.markerMid?.let { url(it, markerMidProp.cssName, report) })
-    attr(markerEndProp.cssName, style.markerEnd?.let { url(it, markerEndProp.cssName, report) })
+    attr(markerStartProp.cssName, style.markerStart?.let { markerValue(it, markerStartProp.cssName, report) })
+    attr(markerMidProp.cssName, style.markerMid?.let { markerValue(it, markerMidProp.cssName, report) })
+    attr(markerEndProp.cssName, style.markerEnd?.let { markerValue(it, markerEndProp.cssName, report) })
     attr(colorInterpolationProp.cssName, style.colorInterpolation?.let(::colorInterpolation))
     filterColorSpace(style.colorInterpolationLinear)
     attr(imageRenderingProp.cssName, style.imageRendering?.name?.lowercase())
     attr(shapeRenderingProp.cssName, style.shapeRendering?.let(::shapeRendering))
     attr(overflowProp.cssName, style.overflow?.name?.lowercase())
 }
+
+private fun markerValue(
+    id: String,
+    property: String,
+    report: (String) -> Unit,
+): String? =
+    if (id.isEmpty()) {
+        NONE_KEYWORD
+    } else {
+        url(id, property, report)
+    }
 
 /** `viewport-fill`, with the alpha of its colour in `viewport-fill-opacity`: no element inherits either of them. */
 private fun MutableList<XmlAttribute>.viewportFill(

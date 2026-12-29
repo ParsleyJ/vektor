@@ -150,7 +150,7 @@ private val CONTEXT_PAINTS: Set<Paint> = setOf(Paint.ContextFill, Paint.ContextS
 
 private fun hasContextPaint(style: Style): Boolean = style.fill in CONTEXT_PAINTS || style.stroke in CONTEXT_PAINTS
 
-private fun hasMarker(style: Style): Boolean = listOf(style.markerStart, style.markerMid, style.markerEnd).any { it != null }
+private fun hasMarker(style: Style): Boolean = listOf(style.markerStart, style.markerMid, style.markerEnd).any { !it.isNullOrEmpty() }
 
 /** True when [test] holds for the style of [run] or of a run in it. */
 internal fun anyStyle(

@@ -197,13 +197,13 @@ public value class ResolvedStyle(
     /** Nullable BY DESIGN (no clip); passes [Style.clipPath] through unchanged. */
     public val clipPath: ClipPathValue? get() = style.clipPath
 
-    /** Nullable BY DESIGN (no marker / initial `none`); passes [Style.markerStart] through unchanged. */
+    /** Marker id, `""` for explicit none, or `null` for unset; passes [Style.markerStart] through unchanged. */
     public val markerStart: String? get() = style.markerStart
 
-    /** Nullable BY DESIGN (no marker / initial `none`); passes [Style.markerMid] through unchanged. */
+    /** Marker id, `""` for explicit none, or `null` for unset; passes [Style.markerMid] through unchanged. */
     public val markerMid: String? get() = style.markerMid
 
-    /** Nullable BY DESIGN (no marker / initial `none`); passes [Style.markerEnd] through unchanged. */
+    /** Marker id, `""` for explicit none, or `null` for unset; passes [Style.markerEnd] through unchanged. */
     public val markerEnd: String? get() = style.markerEnd
 
     /**

@@ -28,7 +28,7 @@ internal fun parseSvgClipPathUnits(raw: String): ClipPathUnits? =
  * [StyleAttributeReader] before this parser is reached.
  *
  * [Ref] carries the bare id from `url(#id)`; [None] is the explicit
- * `none` keyword (valid, no warning — same stored value as unset);
+ * `none` keyword (valid, no warning; its stored value depends on the property);
  * [Invalid] is anything not matched by the above — the caller warns and
  * ignores the value.
  */

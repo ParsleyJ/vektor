@@ -179,3 +179,10 @@ its markers belong together:
   of a slot leave the markers out.
 - **A hidden shape draws no markers.** `visibility` hidden or collapse, its own or
   inherited, hides the markers with the shape, whatever the marker's content says.
+
+## Amendment — 2026-12-29
+
+Marker properties on `Style` now distinguish unset (`null`) from explicit `none`
+(`""`). Unset inherits the parent's value; explicit `none` suppresses an inherited
+marker and is itself inherited. At the `ResolvedStyle` boundary, both `null` and
+`""` render without a marker.

@@ -29,6 +29,7 @@ import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TransformOrigin
 import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.testsupport.IssueRecorder
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.node
 import com.parsleyj.vektor.testsupport.svgDocOf
@@ -48,6 +49,55 @@ import kotlin.test.assertTrue
  * marker at its last vertex (100, 40) that covers (100, 35)-(160, 45).
  */
 class MarkerGroupProjectionTest {
+    @Test
+    fun `explicit none suppresses inherited markers for every placement`() {
+        val inherited = Style(markerStart = "k", markerMid = "k", markerEnd = "k")
+        val overrides =
+            listOf(
+                Style(markerStart = ""),
+                Style(markerMid = ""),
+                Style(markerEnd = ""),
+                Style(markerStart = "", markerMid = "", markerEnd = ""),
+            )
+        val counts = listOf(3, 2, 3, 0)
+        for (case in overrides.zip(counts)) {
+            val style = case.first
+            val count = case.second
+            val doc = markedDoc(style = style, groupStyle = inherited)
+            assertEquals(count, markerLeaves(doc).size, "$style")
+            val issues = IssueRecorder()
+            VektorPipeline.renderTree(doc, onIssue = issues::report)
+            issues.assertNone()
+        }
+        assertEquals(0, markerLeaves(markedDoc(style = Style(markerEnd = ""))).size)
+        val issues = IssueRecorder()
+        VektorPipeline.renderTree(markedDoc(style = Style(markerEnd = "")), onIssue = issues::report)
+        issues.assertNone()
+    }
+
+    @Test
+    fun `descendants inherit none and can set a marker again`() {
+        val leaf = Build.path(openSquare, id = EDITED_ID)
+        for (case in listOf(Style() to 0, Style(markerEnd = "k") to 1)) {
+            val style = case.first
+            val count = case.second
+            val doc =
+                svgDocOf(
+                    marker(),
+                    Build.g(
+                        persistentListOf(
+                            Build.g(persistentListOf(leaf.copy(style = style)), style = Style(markerEnd = "")),
+                        ),
+                        style = Style(markerEnd = "k"),
+                    ),
+                )
+            assertEquals(count, markerLeaves(doc).size)
+            val issues = IssueRecorder()
+            VektorPipeline.renderTree(doc, onIssue = issues::report)
+            issues.assertNone()
+        }
+    }
+
     // ---- the box of the group --------------------------------------------------
 
     @Test
