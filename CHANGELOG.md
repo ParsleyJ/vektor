@@ -166,8 +166,9 @@ any artifact publishing happen separately.
 ### Fixed
 
 - Parsing builds the style handler table once rather than for every document and nested SVG picture.
-- Gradient matrix checks avoid boxed number lists, and projection walks up the ancestor chain once
-  rather than looking up each ancestor from the root again. Results are unchanged.
+- Gradient matrix checks avoid boxed number lists, and projection walks from the root through the
+  ancestors of each definition in use once, rather than looking up each ancestor from the root again.
+  Results are unchanged.
 
 - Embedded pictures refused for size now report the decoder's limit.
 - Passing `DefaultImageDecoder` to `rasterize` now draws SVG pictures and reports picture warnings.

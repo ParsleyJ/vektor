@@ -98,12 +98,11 @@ The CSS filter-function grammar allows an ordered **list** of functions
 entire list into an `ImmutableList<FilterPrimitive>`, making the full function
 chain available in the model.
 
-However, `FilterProjection.project` maps only the **first** primitive via
+At the time of this decision, `FilterProjection.project` mapped only the **first** primitive via
 `firstOrNull` — the same `firstOrNull` used for the `url(#id)` path. The
-multi-primitive DAG compositor (FLT-1, issue #196, chaining multiple
-`RenderEffectSpec`s in a pixel pipeline) is not yet implemented. Once
-FLT-1 lands, the full list is already present in `FilterValue.Inline.primitives`
-and no re-parse is required.
+multi-primitive DAG compositor was not yet implemented. The full list was
+already present in `FilterValue.Inline.primitives` and needed no re-parse.
+See the dated amendment under multi-function chains below for current behaviour.
 
 **Invalid-function-in-list rule:** if any function in the list is unrecognised
 or has malformed arguments, `parseCssFilterFunctions` returns `null` and the
@@ -127,11 +126,11 @@ with a warning, like any other invalid value.
 - **Exhaustive dispatch:** because `FilterValue` is a sealed interface, every
   projection and cascade site branches exhaustively with `when` and no `else` —
   adding a new arm breaks all sites at compile time.
-- **Known limitation — multi-function chains (deferred):**
+- **Original limitation — multi-function chains (deferred):**
   Only the first primitive of a CSS function chain renders. Fixture pairs
   that exercise multi-function composition (`grayscale-and-opacity.svg`)
   remain deferred pending the multi-primitive DAG compositor.
-  *Amendment:* CSS function chains are projected as an ordered filter graph and
+  *Amendment (2026-12-29):* CSS function chains are projected as an ordered filter graph and
   rendered in full on Skiko. Android still applies only the final graph node.
   `grayscale-and-opacity.svg` has a passing floor of 99.
 - **Known limitation — mixed `url()` + function (deferred):**
