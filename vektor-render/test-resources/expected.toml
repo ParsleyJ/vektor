@@ -2620,18 +2620,13 @@
 
 # --- filters/filter-functions (FLT-8 #206) ---
 #
-# DEFERRED fixtures (no entry):
-#
-# Multi-function chains (single-primitive render limit):
-#   grayscale-and-opacity.svg        (live 97.90 — chain of grayscale+opacity)
-# only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
+# Deferred fixtures (skipped below):
 #
 # Mixed url()+function / multiple url / nested:
 #   url-and-grayscale.svg            (live 73.44)
 #   two-urls.svg                     (live 62.89)
 #   two-exact-urls.svg               (live 30.85)
 #   nested-filters.svg               (live 99.87, but deferred: nested/multi-filter composition)
-# only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
 #
 # Unit gaps:
 #   blur-function-two-values.svg     (live 84.11 — two-value stdDeviation x≠y not supported; <85 → defer)
