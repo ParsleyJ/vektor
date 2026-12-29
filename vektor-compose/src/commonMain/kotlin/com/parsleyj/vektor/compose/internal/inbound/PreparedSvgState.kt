@@ -14,6 +14,7 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.DecodedImage
+import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.NodeId
@@ -58,13 +59,17 @@ private class LoadStamp(
     val pictures: PictureLoad,
     val result: PreparedDocument,
 ) {
+    val imageDecoder: ImageDecoder?
+        get() = pictures.imageDecoder
+
     fun sameInputs(
         document: SvgDocument,
         assetResolver: AssetResolver,
         fontResolver: FontResolver?,
         maxCreatedElements: Int,
+        imageDecoder: ImageDecoder?,
     ): Boolean =
-        this.document === document && this.maxCreatedElements == maxCreatedElements &&
+        this.document === document && this.maxCreatedElements == maxCreatedElements && this.imageDecoder == imageDecoder &&
             this.assetResolver == assetResolver &&
             (!pictures.dependsOnFontResolver || this.fontResolver == fontResolver)
 
@@ -135,7 +140,7 @@ private class LoadIssues {
  * decoded for the same references are already in it, so an edit keeps them on screen.
  *
  * An unchanged document is projected once, plus once for each load that changes its pictures. The
- * load re-runs on a [document], [assetResolver] or [maxCreatedElements] change, and until it ends the
+ * load re-runs on a [document], [assetResolver], [imageDecoder] or [maxCreatedElements] change, and until it ends the
  * state keeps its value. A [fontResolver] change re-runs it only when the last load rasterized a nested-SVG
  * `<image>` ([PictureLoad.dependsOnFontResolver]). Text in the document itself resolves fonts at
  * draw time, so for any other document the resolver only repaints.
@@ -156,6 +161,7 @@ internal fun producePreparedSvg(
     fontResolver: FontResolver?,
     maxCreatedElements: Int,
     onIssue: (SvgIssue) -> Unit,
+    imageDecoder: ImageDecoder? = null,
 ): State<PreparedDocument> {
     val lastLoad: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
     val instrumentation = LocalVektorInstrumentation.current
@@ -185,8 +191,8 @@ internal fun producePreparedSvg(
                 },
             ).also { shown.state = it }
         }
-    LaunchedEffect(document, assetResolver, fontKey, maxCreatedElements) {
-        if (lastLoad.value?.sameInputs(document, assetResolver, fontResolver, maxCreatedElements) == true) {
+    LaunchedEffect(document, assetResolver, fontKey, maxCreatedElements, imageDecoder) {
+        if (lastLoad.value?.sameInputs(document, assetResolver, fontResolver, maxCreatedElements, imageDecoder) == true) {
             return@LaunchedEffect
         }
         // The pictures come first and the document gets what they leave, as in a single headless call.
@@ -197,7 +203,7 @@ internal fun producePreparedSvg(
                 onIssue(issue)
             }
         }
-        val pictures = PictureLoad(assetResolver, fontResolver, budget, giveNew)
+        val pictures = PictureLoad(assetResolver, fontResolver, budget, giveNew, imageDecoder)
         val loaded = loadAssets(document, pictures, pictures, giveNew)
         val result = finishLoad(state.value, loaded, budget, giveNew, instrumentation)
         loadIssues.end()

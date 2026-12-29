@@ -21,12 +21,21 @@ private const val FILTER_PIXELS: Boolean = false
  * `BitmapFactory` decode. It ignores the EXIF orientation of a JPEG, which the Skia codec of the
  * other platforms applies, so a JPEG that has one is turned here.
  */
-internal actual fun decodeImageBytes(bytes: ByteArray): DecodedImage? {
+internal actual fun decodeImageBytes(
+    bytes: ByteArray,
+    maxPixels: Long,
+    onRefused: (Long) -> Unit,
+): DecodedImage? {
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     val width = options.outWidth
     val height = options.outHeight
-    if (width <= 0 || height <= 0 || width.toLong() * height > MAX_DECLARED_PIXELS) {
+    if (width <= 0 || height <= 0) {
+        return null
+    }
+    val pixels = width.toLong() * height
+    if (pixels > maxPixels) {
+        onRefused(pixels)
         return null
     }
     val turn =

@@ -147,16 +147,15 @@ public open class VektorRasterizer internal constructor(
      *   image: that answer is cached.
      * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
      * @param maxCreatedElements how many elements the references of [document] and of the SVG pictures inside
-     *   it may create together; see [DEFAULT_MAX_CREATED_ELEMENTS]. A decoder passed as [imageDecoder] counts
-     *   its pictures itself.
+     *   it may create together; see [DEFAULT_MAX_CREATED_ELEMENTS]. A custom decoder passed as [imageDecoder]
+     *   counts its pictures itself.
      * @param onIssue receiver for runtime [SvgIssue]s (unresolved
      *   references, undecodable or reduced images, …). Defaults to dropping them. Still fires
      *   live as each issue is emitted; the same issues are also collected into the
      *   returned [RasterizeResult.issues]. A cached drawing reports its issues again. For an observable channel see
      *   [com.parsleyj.vektor.compose.rememberSvgIssues].
-     * @param imageDecoder decodes the bytes of an `<image>`; `null` is the default decoder, which also draws
-     *   SVG pictures. Pass the same instance across calls: one that is not equal to it misses the projection cache, and one that
-     *   is equal must decode alike.
+     * @param imageDecoder null, [DefaultImageDecoder] or `withMaxPixels` keeps SVG pictures and warnings; any other decoder replaces them.
+     *   Pass a stable decoder: one that is not equal misses the projection cache, and equal decoders must decode alike.
      * @return a [RasterizeResult] carrying the `size.width × size.height` pixel
      *   bitmap and the issues emitted during the render.
      */
@@ -218,9 +217,15 @@ public open class VektorRasterizer internal constructor(
                             collector.report(issue)
                         },
                     )
-                val svgDecoder = svgAwareDecoder(this, warningImageDecoder(collector::report), assetResolver, fontResolver, pictures)
+                val builtIn = warningImageDecoder(collector::report, imageDecoder)
+                val svgDecoder = builtIn?.let { svgAwareDecoder(this, it, assetResolver, fontResolver, pictures) }
                 val loaded =
-                    loadAssets(document, failures.watch(assetResolver), failures.watch(imageDecoder ?: svgDecoder), collector::report)
+                    loadAssets(
+                        document,
+                        failures.watch(assetResolver),
+                        failures.watch(svgDecoder ?: requireNotNull(imageDecoder) { "custom decoder is required" }),
+                        collector::report,
+                    )
                 val store =
                     if (failures.hasAny) {
                         null
@@ -228,7 +233,7 @@ public open class VektorRasterizer internal constructor(
                         ProjectionStore(
                             cache = projectionCache,
                             key = cacheKey,
-                            dependsOnFonts = svgDecoder.decodedSvg,
+                            dependsOnFonts = svgDecoder?.decodedSvg == true,
                             fontResolver = fontResolver,
                             loadIssues = collector.issues,
                         )
@@ -274,6 +279,7 @@ public open class VektorRasterizer internal constructor(
      * to the lossy formats (WEBP, JPEG) and is ignored for PNG.
      *
      * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
+     * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
      *
      * @throws IllegalArgumentException if [quality] is outside `0..100`.
      */
@@ -288,6 +294,7 @@ public open class VektorRasterizer internal constructor(
         assetResolver: AssetResolver = DataUriAssetResolver(),
         fontResolver: FontResolver? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+        imageDecoder: ImageDecoder? = null,
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterize(
@@ -300,6 +307,7 @@ public open class VektorRasterizer internal constructor(
             fontResolver = fontResolver,
             maxCreatedElements = maxCreatedElements,
             onIssue = onIssue,
+            imageDecoder = imageDecoder,
         ).bitmap.encode(format, quality)
 
     /**
@@ -315,6 +323,7 @@ public open class VektorRasterizer internal constructor(
      * pass plus one PNG encode per call.
      *
      * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
+     * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
      */
     public suspend fun rasterizeToPng(
         document: SvgDocument,
@@ -325,6 +334,7 @@ public open class VektorRasterizer internal constructor(
         assetResolver: AssetResolver = DataUriAssetResolver(),
         fontResolver: FontResolver? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+        imageDecoder: ImageDecoder? = null,
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterize(
@@ -337,6 +347,7 @@ public open class VektorRasterizer internal constructor(
             fontResolver = fontResolver,
             maxCreatedElements = maxCreatedElements,
             onIssue = onIssue,
+            imageDecoder = imageDecoder,
         ).bitmap.encode(ImageFormat.PNG)
 
     /**
@@ -375,6 +386,7 @@ public open class VektorRasterizer internal constructor(
      * @param maxCreatedElements how many elements references may create; see [rasterize].
      * @param onIssue receiver for parse and render [com.parsleyj.vektor.core.SvgIssue]s
      *   as they are emitted. Defaults to dropping them.
+     * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
      * @return a [RasterizeResult] whose [RasterizeResult.issues] lists parse issues
      *   followed by render issues in causal order.
      * @see rasterize
@@ -390,6 +402,7 @@ public open class VektorRasterizer internal constructor(
         strict: Boolean = false,
         unknown: UnknownPolicy = UnknownPolicy.Drop,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+        imageDecoder: ImageDecoder? = null,
         onIssue: (SvgIssue) -> Unit = {},
     ): RasterizeResult {
         val parsed = parser.parse(xml, strict = strict, unknown = unknown)
@@ -408,6 +421,7 @@ public open class VektorRasterizer internal constructor(
                 fontResolver = fontResolver,
                 maxCreatedElements = maxCreatedElements,
                 onIssue = onIssue,
+                imageDecoder = imageDecoder,
             )
         // Parse issues prepend render issues (causal order).
         return RasterizeResult(rendered.bitmap, parsed.issues + rendered.issues)
@@ -443,6 +457,7 @@ public open class VektorRasterizer internal constructor(
      * @param maxCreatedElements how many elements references may create; see [rasterize].
      * @param onIssue receiver for parse and render [com.parsleyj.vektor.core.SvgIssue]s.
      *   Defaults to dropping them.
+     * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
      * @return the encoded image as a byte array.
      * @throws IllegalArgumentException if [quality] is outside `0..100`.
      * @see rasterizeSvg
@@ -461,6 +476,7 @@ public open class VektorRasterizer internal constructor(
         strict: Boolean = false,
         unknown: UnknownPolicy = UnknownPolicy.Drop,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+        imageDecoder: ImageDecoder? = null,
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterizeSvg(
@@ -475,11 +491,12 @@ public open class VektorRasterizer internal constructor(
             unknown = unknown,
             maxCreatedElements = maxCreatedElements,
             onIssue = onIssue,
+            imageDecoder = imageDecoder,
         ).bitmap.encode(format, quality)
 
     /**
      * Prepare [document] for drawing: resolve `<image>` assets through [resolver]
-     * (plus the platform [DefaultImageDecoder]) and project to a viewBox-space
+     * (using [imageDecoder] or the built-in decoder) and project to a viewBox-space
      * renderable tree.
      *
      * Lenient: asset problems report through [onIssue] and never throw. `suspend`
@@ -493,6 +510,7 @@ public open class VektorRasterizer internal constructor(
      * only the errors and the warning for an image whose loading threw are passed on).
      *
      * [maxCreatedElements] limits what references create, as in [rasterize].
+     * [imageDecoder]: `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
      *
      * Also the seam where the platform's silent filter degradation is surfaced:
      * [reportDroppedEffectPrimitives] names any filter primitive the
@@ -507,20 +525,22 @@ public open class VektorRasterizer internal constructor(
         onIssue: (SvgIssue) -> Unit = {},
         fontResolver: FontResolver? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+        imageDecoder: ImageDecoder? = null,
     ): PreparedSvg {
         val budget = CreationBudget(maxCreatedElements)
         val pictures = EmbeddedPictureCount(budget, onIssue)
-        val decoder = svgAwareDecoder(this, warningImageDecoder(onIssue), resolver, fontResolver, pictures)
-        val loaded = loadAssets(document, resolver, decoder, onIssue)
+        val builtIn = warningImageDecoder(onIssue, imageDecoder)
+        val decoder = builtIn?.let { svgAwareDecoder(this, it, resolver, fontResolver, pictures) }
+        val loaded = loadAssets(document, resolver, decoder ?: requireNotNull(imageDecoder) { "custom decoder is required" }, onIssue)
         val tree = RenderKoin.projectDocument(loaded, treeProjector, budget, onIssue, store = null)
-        return PreparedSvg(this, loaded.root.viewBox, tree, loaded, dependsOnFontResolver = decoder.decodedSvg)
+        return PreparedSvg(this, loaded.root.viewBox, tree, loaded, dependsOnFontResolver = decoder?.decodedSvg == true)
     }
 
     /**
      * The decoder that [prepareSvg] loads pictures with: raster images through
      * [DefaultImageDecoder], and SVG pictures drawn off-screen, for a caller that runs
-     * [loadAssets] itself. It throws when an SVG picture cannot be drawn, and [loadAssets]
-     * then says why in its warning.
+     * [loadAssets] itself. With a custom [imageDecoder], returns it unchanged and ignores the other
+     * parameters. The built-in path throws when an SVG picture cannot be drawn, and [loadAssets] says why.
      *
      * @param resolver supplies the images inside an SVG picture.
      * @param onIssue receives the errors of the SVG pictures, and a warning for each image inside one
@@ -529,13 +549,15 @@ public open class VektorRasterizer internal constructor(
      * @param maxCreatedElements limits what the references inside the SVG pictures create, as in
      *   [rasterize]. One decoder counts all pictures that it ever decodes, so make one for each load: one that
      *   is kept leaves out every repeated picture once the limit is reached.
+     * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
      */
     public fun imageDecoder(
         resolver: AssetResolver,
         onIssue: (SvgIssue) -> Unit = {},
         fontResolver: FontResolver? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
-    ): ImageDecoder = imageDecoder(resolver, CreationBudget(maxCreatedElements), onIssue, fontResolver)
+        imageDecoder: ImageDecoder? = null,
+    ): ImageDecoder = imageDecoder(resolver, CreationBudget(maxCreatedElements), onIssue, fontResolver, imageDecoder)
 
     /**
      * Synchronous projection of [document] as it is, without an asset load:

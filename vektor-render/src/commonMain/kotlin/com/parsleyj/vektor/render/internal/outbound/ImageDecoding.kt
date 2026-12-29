@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.render.DEFAULT_MAX_IMAGE_PIXELS
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import kotlin.math.sqrt
 
@@ -12,12 +13,6 @@ internal const val MAX_PICTURE_PIXELS: Long = 4096L * 4096L
 
 /** Every platform decodes to four channels of one byte. */
 internal const val BYTES_PER_PIXEL: Int = 4
-
-/**
- * A picture that declares more pixels is refused before they are read: decoded in full it would need more than 2 GB.
- * A file of a few hundred bytes can declare that, and a progressive JPEG takes the memory even for a smaller copy.
- */
-internal const val MAX_DECLARED_PIXELS: Long = (Int.MAX_VALUE / BYTES_PER_PIXEL).toLong()
 
 /**
  * The built-in renderer's own [ImageRef.CustomKey], minted by
@@ -34,7 +29,11 @@ internal class BitmapKey(
 }
 
 /** Platform codec hook for [DefaultImageDecoder]; `null` = undecodable. */
-internal expect fun decodeImageBytes(bytes: ByteArray): DecodedImage?
+internal expect fun decodeImageBytes(
+    bytes: ByteArray,
+    maxPixels: Long = DEFAULT_MAX_IMAGE_PIXELS,
+    onRefused: (Long) -> Unit = {},
+): DecodedImage?
 
 /**
  * Keep the source dimensions for layout even when the platform decoded fewer pixels.

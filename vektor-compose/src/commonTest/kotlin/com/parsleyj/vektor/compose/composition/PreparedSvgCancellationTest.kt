@@ -40,7 +40,7 @@ class PreparedSvgCancellationTest {
             val observed = mutableListOf<Observation>()
             setContent {
                 val current = input.value
-                val prepared = producePreparedSvg(current.document, current.resolver, null, DEFAULT_MAX_CREATED_ELEMENTS) {}
+                val prepared = producePreparedSvg(current.document, current.resolver, null, DEFAULT_MAX_CREATED_ELEMENTS, onIssue = {})
                 val viewBox = prepared.value.prepared.viewBox
                 SideEffect { observed += Observation(current.name, viewBox) }
             }

@@ -32,7 +32,7 @@ any artifact publishing happen separately.
   `VektorPipeline.renderTree`, `VektorRasterizer.prepareSvg` and
   `VektorRasterizer.prepareSvgUnloaded`, so `renderTree` now takes
   `(document, viewport, maxCreatedElements, onIssue)` and `prepareSvg` takes
-  `(document, resolver, onIssue, fontResolver, maxCreatedElements)`. Slots are spliced into the canvas
+  `(document, resolver, onIssue, fontResolver, maxCreatedElements, imageDecoder)`. Slots are spliced into the canvas
   tree after projection (ADR-0034); a projected tree never contains a `SlotMarker`,
   and the projection cache no longer keys on a slot predicate.
 - **A slot's box is the element's geometry box** — for a stroked shape, the slot
@@ -152,6 +152,8 @@ any artifact publishing happen separately.
 
 ### Fixed
 
+- Embedded pictures refused for size now report the decoder's limit.
+- Passing `DefaultImageDecoder` to `rasterize` now draws SVG pictures and reports picture warnings.
 - Right-to-left text with letter spacing keeps its intended position on Android.
 - Named text baselines and vertical text stay aligned when font sizes change on Android.
 - `inset()` with two radii now assigns them to alternating pairs of corners: `round 5px 10px` draws differently.
@@ -349,8 +351,9 @@ any artifact publishing happen separately.
   shows such a picture less sharp.
 - An embedded PNG, JPEG or WebP of more than 16,777,216 pixels (4096 × 4096) is drawn from a smaller copy, over the
   same area and with a warning that names both sizes. One that declares more than 536,870,911 pixels
-  is not drawn. A PNG is still decoded in full before it is made smaller, which can take 3 GB,
-  or 5 GB if it is interlaced.
+  is not drawn; the limit can be lowered. On iOS, desktop and web, a PNG is decoded in full before it is made smaller:
+  at that limit a colour PNG with transparency can take 2.7 GB, or 4.8 GB interlaced; at 134,217,728 pixels,
+  about 0.7 GB, or 1.2 GB interlaced. Use `DefaultImageDecoder.withMaxPixels` to lower the limit.
 - On iOS, desktop and web, an embedded picture whose file is cut off or damaged gives a warning; a
   progressive JPEG often gives none. The part of it that can be read is drawn, as before.
 - The colour profile of an embedded picture now counts on iOS, desktop and web too: a photo in Display P3
@@ -700,7 +703,8 @@ any artifact publishing happen separately.
 
 ### Added — core capabilities
 
-- **`VektorRasterizer.imageDecoder(resolver, onIssue, fontResolver, maxCreatedElements)`** — the decoder
+- Set a lower picture pixel limit with `DefaultImageDecoder.withMaxPixels`, passed as `imageDecoder` to rendering or Compose entry points.
+- **`VektorRasterizer.imageDecoder(resolver, onIssue, fontResolver, maxCreatedElements, imageDecoder)`** — the decoder
   `prepareSvg` loads pictures with, SVG pictures included, for callers that run
   `loadAssets` themselves.
 - **Hit testing** — `hitTest` and `hitTestAll` on a projected `List<Renderable>` map a

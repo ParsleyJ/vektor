@@ -38,6 +38,14 @@ import java.awt.Color as AwtColor
 
 class LargePictureTest {
     @Test
+    fun `default limit reports a picture that declares too many pixels`() =
+        runTest {
+            val issues = mutableListOf<SvgIssue>()
+            assertNull(warningImageDecoder(issues::add).decode(progressiveJpeg(claimedSide = 65_000)))
+            assertTrue(issues.any { it.message.contains(DEFAULT_MAX_IMAGE_PIXELS.toString()) })
+        }
+
+    @Test
     fun `ordinary photo sizes and a long panorama stay whole`() =
         runTest {
             for (size in listOf(IntSize(4000, 3000), IntSize(4032, 3024), IntSize(4080, 3072), IntSize(12000, 1000))) {

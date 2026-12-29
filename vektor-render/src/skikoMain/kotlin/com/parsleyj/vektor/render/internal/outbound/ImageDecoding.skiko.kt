@@ -30,18 +30,32 @@ private const val CUT_OFF_MESSAGE: String = "Incomplete input"
 private const val DAMAGED_MESSAGE: String = "Error in input"
 
 /** Reads the encoded bounds before it asks for pixels. The pixels are sRGB, converted from the picture's colour profile. */
-internal actual fun decodeImageBytes(bytes: ByteArray): DecodedImage? =
-    try {
-        Data.makeFromBytes(bytes).use { data ->
-            Codec.makeFromData(data).use(::decodeUsingBounds)
+internal actual fun decodeImageBytes(
+    bytes: ByteArray,
+    maxPixels: Long,
+    onRefused: (Long) -> Unit,
+): DecodedImage? {
+    var refused: Long? = null
+    val result =
+        try {
+            Data.makeFromBytes(bytes).use { data ->
+                Codec.makeFromData(data).use { codec -> decodeUsingBounds(codec, maxPixels) { refused = it } }
+            }
+        } catch (_: Exception) {
+            null
         }
-    } catch (_: Exception) {
-        null
-    }
+    refused?.let(onRefused)
+    return result
+}
 
-private fun decodeUsingBounds(codec: Codec): DecodedImage? {
+private fun decodeUsingBounds(
+    codec: Codec,
+    maxPixels: Long,
+    onRefused: (Long) -> Unit,
+): DecodedImage? {
     val pixels = codec.width.toLong() * codec.height
-    if (pixels > MAX_DECLARED_PIXELS) {
+    if (pixels > maxPixels) {
+        onRefused(pixels)
         return null
     }
     val read =

@@ -203,7 +203,7 @@ public final class com/parsleyj/vektor/compose/SvgIssuesKt {
 }
 
 public final class com/parsleyj/vektor/compose/SvgPainterKt {
-	public static final fun rememberSvgPainter (Lcom/parsleyj/vektor/core/model/SvgDocument;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ILkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/graphics/painter/Painter;
+	public static final fun rememberSvgPainter (Lcom/parsleyj/vektor/core/model/SvgDocument;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ILcom/parsleyj/vektor/core/ImageDecoder;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/graphics/painter/Painter;
 }
 
 public final class com/parsleyj/vektor/compose/SvgPointerEvent {
@@ -242,8 +242,8 @@ public final class com/parsleyj/vektor/compose/SvgPointerKind : java/lang/Enum {
 }
 
 public final class com/parsleyj/vektor/compose/VektorKt {
-	public static final fun Vektor (Lcom/parsleyj/vektor/core/model/SvgDocument;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ILkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/VektorViewState;Ljava/util/Set;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/DebugOverlay;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
-	public static final fun Vektor (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;ILkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/VektorViewState;Ljava/util/Set;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/DebugOverlay;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun Vektor (Lcom/parsleyj/vektor/core/model/SvgDocument;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ILkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/VektorViewState;Ljava/util/Set;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/DebugOverlay;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/ImageDecoder;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun Vektor (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;ILkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/VektorViewState;Ljava/util/Set;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/DebugOverlay;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/ImageDecoder;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 }
 
 public abstract interface class com/parsleyj/vektor/compose/VektorSlotScope {

@@ -43,10 +43,22 @@ internal class PictureLoad(
     fontResolver: FontResolver?,
     budget: CreationBudget,
     onIssue: (SvgIssue) -> Unit,
+    internal val imageDecoder: ImageDecoder?,
 ) : AssetResolver,
     ImageDecoder {
-    private val rasterDecoder: ImageDecoder = warningImageDecoder(onIssue)
-    private val svgDecoder: ImageDecoder = VektorRasterizer.imageDecoder(assetResolver, budget, onIssue, fontResolver)
+    private val rasterIssues: MutableList<SvgIssue> = mutableListOf()
+    private val builtIn: ImageDecoder? =
+        warningImageDecoder({ issue ->
+            rasterIssues.add(issue)
+            onIssue(issue)
+        }, imageDecoder)
+    private val rasterDecoder: ImageDecoder = builtIn ?: requireNotNull(imageDecoder) { "custom decoder is required" }
+    private val svgDecoder: ImageDecoder =
+        VektorRasterizer.imageDecoder(assetResolver, budget, { issue ->
+            if (!rasterIssues.remove(issue)) {
+                onIssue(issue)
+            }
+        }, fontResolver, imageDecoder)
     private val decoded: MutableMap<String, DecodedImage> = mutableMapOf()
     private var lastHref: String = ""
 
@@ -64,7 +76,13 @@ internal class PictureLoad(
     }
 
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
-        val picture = rasterDecoder.decode(bytes) ?: decodeSvg(bytes) ?: return null
+        rasterIssues.clear()
+        val picture =
+            rasterDecoder.decode(bytes) ?: if (builtIn != null) {
+                decodeSvg(bytes)
+            } else {
+                null
+            } ?: return null
         decoded[lastHref] = picture
         return picture
     }
