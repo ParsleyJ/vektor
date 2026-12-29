@@ -814,6 +814,8 @@ batch rasterize API, no encoder other than PNG.
 
 - **Bidirectional text across runs** keeps runs in logical order rather than
   resolving their order across the text chunk.
+- **`transform-origin` on `<clipPath>`, gradients and `<pattern>`** is ignored. It is
+  an SVG 2 form outside the supported part of SVG 2.
 - **Cross-platform output is not byte-identical.** The contract is a per-surface
   SSIM ≥ 90 bar (±5 for text-heavy content), not pixel parity.
 - **Slot input ignores skew.** Slot content paints under the full template CTM, but

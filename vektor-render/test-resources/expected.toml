@@ -1939,7 +1939,8 @@
 #   on-pattern-object-bounding-box.svg (63.41),
 #   on-pattern-user-space-on-use.svg (79.79).
 #   These apply transform-origin to clipPath/gradient/pattern
-#   transforms (not the element transform attribute) — documented follow-up.
+#   transforms (not the element transform attribute): an SVG 2 form that is
+#   out of scope (ADR-0006), so they stay skipped.
 # ---------------------------------------------------------------------------
 
 # on-text-path: a <textPath> on a path that turns about its transform-origin.
@@ -3840,7 +3841,8 @@
 # painting/stroke-opacity — untriaged backlog
 "painting/stroke-opacity/on-text.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.80
 
-# structure/transform-origin — untriaged backlog
+# structure/transform-origin — out of scope: transform-origin on clipPath,
+# gradients and patterns is SVG 2 and not supported (ADR-0006)
 "structure/transform-origin/on-clippath-objectBoundingBox.svg" = "skip"
 "structure/transform-origin/on-clippath.svg" = "skip"
 "structure/transform-origin/on-gradient-object-bounding-box.svg" = "skip"

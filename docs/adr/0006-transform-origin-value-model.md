@@ -123,12 +123,13 @@ declare `viewBox`.
   and container assembly site (`ShapeProjection.pathLike`,
   `ContainerProjection.container`, `projectText` in `ProjectGeometry.kt`,
   `ImageProjection.image`).
-- **Known limitation — `transform-origin` on reference elements (deferred):**
-  `transform-origin` on `<clipPath>` (pivoting `clipPathUnits`),
-  `<linearGradient>` / `<radialGradient>` (pivoting `gradientTransform`),
-  `<pattern>` (pivoting `patternTransform`), and `<textPath>` is NOT
-  implemented. The fixtures for those forms remain skipped and are tracked
-  as a follow-up.
+- **Out of scope — `transform-origin` on reference elements
+  (amended 2026-12-29):** `transform-origin` on `<clipPath>` (pivoting
+  `clipPathUnits`), `<linearGradient>` / `<radialGradient>` (pivoting
+  `gradientTransform`) and `<pattern>` (pivoting `patternTransform`) is not
+  implemented and not planned. VeKTor supports SVG 1.1 in full and SVG 2 only
+  in part; this SVG 2 form is outside that part, and Firefox and Safari do not
+  support it either. Its six reference fixtures stay skipped.
 - **Known limitation — `transform-box` override (deferred):**
   Only the default `view-box` reference is implemented. `fill-box`,
   `stroke-box`, and `content-box` (element bounding-box variants) are not
