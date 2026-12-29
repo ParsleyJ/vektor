@@ -227,7 +227,7 @@ internal object Catalog {
                             description =
                                 "mix-blend-mode multiply/screen/overlay over a gradient backdrop, and " +
                                     "isolation=\"isolate\" creating a fresh backdrop so the same circles " +
-                                    "blend against each other instead of the page.",
+                                    "blend against each other instead of the background.",
                             svg = BLEND_MODE_SVG,
                         ),
                     ),
@@ -294,7 +294,7 @@ internal object Catalog {
                             title = "Drop shadow",
                             description =
                                 "feDropShadow casts a blurred offset shadow (works on all " +
-                                    "platforms): a plain rounded rect beside one lifted off the page " +
+                                    "platforms): a plain rounded rect beside one lifted off the background " +
                                     "by dx/dy, stdDeviation and a tinted flood-color.",
                             svg = FILTER_DROPSHADOW_SVG,
                         ),

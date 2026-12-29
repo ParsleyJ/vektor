@@ -36,53 +36,53 @@ private const val HANDLE_RADIUS_PX: Float = 14f
 private const val HANDLE_STROKE_PX: Float = 4f
 private val HandleColor: Color = Color(0xFF00C853)
 
-/** Six photo slots on the spread: dragging one moves it without recomposing any slot's content. */
+/** Six tile slots on the board: dragging one moves it without recomposing any slot's content. */
 @Composable
-internal fun DragSixPhotosDemo() {
+internal fun DragSixTilesDemo() {
     val viewState = rememberVektorViewState()
-    val offsets = remember { SPREAD_PHOTOS.map { mutableStateOf(Offset.Zero) } }
-    val recompositions = remember { SPREAD_PHOTOS.map { Counter() } }
+    val offsets = remember { BOARD_TILES.map { mutableStateOf(Offset.Zero) } }
+    val recompositions = remember { BOARD_TILES.map { Counter() } }
     val scope = rememberCoroutineScope()
     DemoColumn(
-        "Drag any photo around: the fps stays high and every 'recomposed' count stays at 0. " +
-            "Glide moves photo 1 onto photo 2's frame by itself.",
+        "Drag any tile around: the fps stays high and every 'recomposed' count stays at 0. " +
+            "Glide moves tile 1 onto tile 2's frame by itself.",
     ) {
         Button(
             onClick = {
                 scope.launch {
                     glide(
                         offsets.first(),
-                        SPREAD_PHOTOS[1].box.x - SPREAD_PHOTOS[0].box.x,
-                        SPREAD_PHOTOS[1].box.y - SPREAD_PHOTOS[0].box.y,
+                        BOARD_TILES[1].box.x - BOARD_TILES[0].box.x,
+                        BOARD_TILES[1].box.y - BOARD_TILES[0].box.y,
                     )
                 }
             },
         ) {
-            Text("Glide photo 1 to photo 2")
+            Text("Glide tile 1 to tile 2")
         }
-        Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.spreadFrame(), viewState = viewState) {
-            PhotoSlots(geometryOf = { photo ->
-                offsets[SPREAD_PHOTOS.indexOf(photo)].value.let { photo.geometryAt(it.x, it.y) }
-            }) { photo ->
-                val index = SPREAD_PHOTOS.indexOf(photo)
+        Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.boardFrame(), viewState = viewState) {
+            TileSlots(geometryOf = { tile ->
+                offsets[BOARD_TILES.indexOf(tile)].value.let { tile.geometryAt(it.x, it.y) }
+            }) { tile ->
+                val index = BOARD_TILES.indexOf(tile)
                 CountRecompositions(recompositions[index])
-                PhotoFill(
-                    photo.color,
-                    Modifier.pointerInput(photo.id) {
+                TileFill(
+                    tile.color,
+                    Modifier.pointerInput(tile.id) {
                         detectDragGestures { change, drag ->
                             change.consume()
                             val pixelsPerUnit = viewState.templateToScreen?.a ?: 1f
                             offsets[index].value += drag / pixelsPerUnit
                         }
                     },
-                    label = photo.id,
+                    label = tile.id,
                 )
             }
         }
         Hud {
             listOf(
                 "recomposed since mount: " +
-                    SPREAD_PHOTOS.indices.joinToString { index -> "${index + 1}=${recompositions[index].value - 1}" },
+                    BOARD_TILES.indices.joinToString { index -> "${index + 1}=${recompositions[index].value - 1}" },
             )
         }
     }
@@ -111,17 +111,17 @@ private suspend fun glide(
 @Composable
 internal fun ZoomAlignmentDemo() {
     val viewState = rememberVektorViewState()
-    DemoColumn("Pinch and drag the spread: the green handles stay glued to the tilted card at every zoom.") {
+    DemoColumn("Pinch and drag the board: the green handles stay glued to the tilted card at every zoom.") {
         Button(onClick = { viewState.viewTransform = Affine.identity() }) { Text("Reset") }
-        Box(Modifier.spreadFrame().panZoomGestures(viewState)) {
-            Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.fillMaxSize(), viewState = viewState) {
-                PhotoSlots { photo -> PhotoFill(photo.color) }
+        Box(Modifier.boardFrame().panZoomGestures(viewState)) {
+            Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize(), viewState = viewState) {
+                TileSlots { tile -> TileFill(tile.color) }
                 Slot(
                     key = TARGET_KEY,
                     placement = SlotPlacement.Top,
                     geometry = { SlotGeometry(TargetBox, rotationDegrees = TARGET_ROTATION_DEGREES) },
                 ) {
-                    PhotoFill(Color(0xCCFFFFFF), label = TARGET_KEY)
+                    TileFill(Color(0xCCFFFFFF), label = TARGET_KEY)
                 }
             }
             Canvas(Modifier.fillMaxSize()) { drawHandles(viewState) }

@@ -41,7 +41,7 @@ private const val ROTATED_RECT_SIZE: Float = 24f
 private const val ROTATED_RECT_TURN_RADIANS: Float = 0.5f
 
 /**
- * The document the pan-and-zoom viewer shows: a grid of thin lines and a handful of shapes spread
+ * The document the pan-and-zoom viewer shows: a grid of thin lines and a handful of shapes arranged
  * over the square viewBox, so every pan and zoom makes visible detail move.
  */
 internal fun buildPanZoomDocument(): SvgDocument {
