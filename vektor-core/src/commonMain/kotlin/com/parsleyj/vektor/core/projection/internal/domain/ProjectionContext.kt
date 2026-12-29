@@ -45,6 +45,8 @@ internal class ProjectionContext(
     /** See [WalkState.pictureParts]. */
     internal val pictureParts: PictureParts get() = walk.pictureParts
 
+    internal val viewportMemo: ViewportMemo get() = walk.viewportMemo
+
     /** The context of the same walk for nodes that stand in [viewport]. */
     internal fun inside(viewport: Size?): ProjectionContext =
         if (viewport == this.viewport) {
@@ -61,6 +63,8 @@ internal class WalkState(
     defsEpoch: DefsEpoch,
     viewportBucket: ViewportBucket,
 ) {
+    internal val viewportMemo: ViewportMemo = ViewportMemo(doc)
+
     /** The walk of a pattern tile belongs to the walk that meets the pattern, so they share what was reported. */
     internal val onIssue: WalkIssues = issues as? WalkIssues ?: WalkIssues(issues)
 

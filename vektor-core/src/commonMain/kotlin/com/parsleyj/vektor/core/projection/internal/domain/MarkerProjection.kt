@@ -138,7 +138,9 @@ internal object MarkerProjection {
         shapePath: PathData,
         resolvedStyle: ResolvedStyle,
         references: ReferenceResolution,
-    ): List<SvgNode> = expandTagged(references.doc, shapePath, resolvedStyle, references.visited, references.onIssue).map { it.node }
+    ): List<SvgNode> =
+        expandTagged(references.doc, shapePath, resolvedStyle, references.visited, references.onIssue, references.viewportMemo)
+            .map { it.node }
 
     /**
      * Like [expand] but returns each synthetic `<g>` as a [MarkerInstance] —
@@ -158,6 +160,7 @@ internal object MarkerProjection {
         resolvedStyle: ResolvedStyle,
         visited: Set<String>,
         onIssue: IssueSink,
+        viewportMemo: ViewportMemo = ViewportMemo(doc),
     ): List<MarkerInstance> {
         val vertices = shapePath.markerVertices()
         if (vertices.isEmpty()) {
@@ -192,7 +195,7 @@ internal object MarkerProjection {
                 onIssue.reportMissing(propertyOf(placement), markerId)
                 continue
             }
-            val around = doc.viewportAround(marker.nodeId)
+            val around = viewportMemo.around(marker.nodeId)
 
             // Resolve marker geometry lengths against the viewport around the marker. em/ex lengths
             // resolve against the <marker> element's own cascaded font-size — the

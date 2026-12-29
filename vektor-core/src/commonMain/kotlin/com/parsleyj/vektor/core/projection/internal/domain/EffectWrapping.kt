@@ -217,6 +217,7 @@ internal object EffectWrapping {
                 resolvedStyle = style.resolved(),
                 visited = scope.visited,
                 onIssue = scope.onIssue,
+                viewportMemo = scope.ctx.viewportMemo,
             )
         // Project each synthetic node with visited + the markerId that produced it,
         // so any self-referencing content inside the marker body is caught by the

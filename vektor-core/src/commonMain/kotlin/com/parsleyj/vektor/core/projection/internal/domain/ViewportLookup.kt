@@ -14,6 +14,20 @@ import com.parsleyj.vektor.core.model.internal.domain.asGroupOrNull
 import com.parsleyj.vektor.core.model.internal.domain.pathFromRoot
 import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 
+/** Viewport lookups for one projection of one document. */
+internal class ViewportMemo(
+    private val doc: SvgDocument,
+) {
+    private val values: MutableMap<NodeId, Size?> = mutableMapOf()
+
+    internal fun around(nodeId: NodeId): Size? {
+        if (!values.containsKey(nodeId)) {
+            values[nodeId] = doc.viewportAround(nodeId)
+        }
+        return values[nodeId]
+    }
+}
+
 /**
  * What 100% of a user-space length of the definition at [nodeId] is: the size,
  * in its own user units, of the nearest nested `<svg>` around the definition,

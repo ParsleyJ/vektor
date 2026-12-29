@@ -229,7 +229,7 @@ internal object ClipProjection {
         val baseCtm = clipNode.transform * unitsCtm
         val children = mutableListOf<Renderable>()
         var hasGlyphClip = false
-        val content = scope.inside(doc.viewportAround(clipNode.nodeId))
+        val content = scope.inside(scope.ctx.viewportMemo.around(clipNode.nodeId))
         for (original in clipNode.children) {
             val child = original.withoutCopyGroup(content.viewport)
             when (val lowered = content.lower(child, nextVisited, ProjectionMode.ClipSilhouette)) {

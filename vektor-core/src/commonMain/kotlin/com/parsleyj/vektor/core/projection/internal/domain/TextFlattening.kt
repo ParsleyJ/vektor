@@ -406,7 +406,7 @@ internal object TextFlattening {
                         continue
                     }
                     val childStyle = foldRunStyle(parentStyle, run.style)
-                    val resolvedPlacement = resolveTextPathPlacement(run.href, run.startOffset, doc, onIssue)
+                    val resolvedPlacement = resolveTextPathPlacement(run.href, run.startOffset, doc, onIssue, paints.viewportMemo)
                     flattenRunsPerChar(
                         run.runs,
                         childStyle,
@@ -695,7 +695,7 @@ internal object TextFlattening {
                         continue
                     }
                     val childStyle = foldRunStyle(parentStyle, run.style)
-                    val resolvedPlacement = resolveTextPathPlacement(run.href, run.startOffset, doc, onIssue)
+                    val resolvedPlacement = resolveTextPathPlacement(run.href, run.startOffset, doc, onIssue, paints.viewportMemo)
                     flattenRuns(
                         run.runs,
                         childStyle,
@@ -731,6 +731,7 @@ internal object TextFlattening {
         startOffset: Length,
         doc: SvgDocument,
         onIssue: IssueSink,
+        viewportMemo: ViewportMemo,
     ): TextPathPlacement? {
         if (href.isEmpty()) {
             onIssue.report(
@@ -755,7 +756,7 @@ internal object TextFlattening {
         }
         return TextPathPlacement(
             path = svgPath.d,
-            pathTransform = ctmOf(svgPath, doc.viewportAround(svgPath.nodeId)),
+            pathTransform = ctmOf(svgPath, viewportMemo.around(svgPath.nodeId)),
             startOffset = startOffset,
         )
     }

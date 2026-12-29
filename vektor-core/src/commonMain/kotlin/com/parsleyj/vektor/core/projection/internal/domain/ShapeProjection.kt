@@ -366,7 +366,7 @@ private fun shapeFill(
     if (scope.mode == ProjectionMode.ClipSilhouette) {
         SILHOUETTE_FILL
     } else {
-        PaintProjection.projectFill(style, scope.doc, bounds, scope.onIssue, scope.visited)
+        PaintProjection.projectFill(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.ctx.viewportMemo)
     }
 
 private fun shapeStroke(
@@ -377,7 +377,7 @@ private fun shapeStroke(
     if (scope.mode == ProjectionMode.ClipSilhouette) {
         null
     } else {
-        PaintProjection.projectStroke(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.parentCtm)
+        PaintProjection.projectStroke(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.parentCtm, scope.ctx.viewportMemo)
     }
 
 /**

@@ -19,6 +19,7 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
+import com.parsleyj.vektor.core.projection.internal.domain.ViewportMemo
 import com.parsleyj.vektor.core.projection.internal.domain.viewportAround
 import com.parsleyj.vektor.core.projection.internal.domain.withFoldedOrigins
 import kotlinx.collections.immutable.ImmutableList
@@ -54,9 +55,10 @@ internal fun resolvePattern(
     alpha: Float,
     onIssue: IssueSink,
     visited: Set<String>,
+    viewportMemo: ViewportMemo,
 ): ResolvedPaint {
     // -- 1. href-chain merge (first-set-wins) --
-    val merged = mergePatternChain(doc, target)
+    val merged = mergePatternChain(doc, target, viewportMemo)
 
     // -- 2. Size guard: null or zero width/height → empty pattern --
     val rawWidth = merged.width
@@ -68,7 +70,7 @@ internal fun resolvePattern(
         return ResolvedPaint.None
     }
     val units = merged.patternUnits ?: PatternUnits.OBJECT_BOUNDING_BOX
-    val percentBase = percentBaseOf(doc, target, units, bounds)
+    val percentBase = percentBaseOf(viewportMemo, target, units, bounds)
     val horizontal = LengthContext(viewportRefLength = percentBase.width, fontSize = DEFAULT_FONT_SIZE)
     val vertical = LengthContext(viewportRefLength = percentBase.height, fontSize = DEFAULT_FONT_SIZE)
     val resolvedWidth = rawWidth.resolve(horizontal)
@@ -117,8 +119,8 @@ internal fun resolvePattern(
         tileProjector.projectTile(
             tile = merged.tile,
             contentCtm = tileContentCtm(contentUnits, bounds, patTransform),
-            viewport = doc.viewportAround(merged.nodeId),
-            references = ReferenceResolution(doc, visited, onIssue),
+            viewport = viewportMemo.around(merged.nodeId),
+            references = ReferenceResolution(doc, visited, onIssue, viewportMemo),
         )
 
     // -- 6. Build Pattern --
@@ -132,14 +134,14 @@ internal fun resolvePattern(
 
 /** What 100% of the tile lengths of [pattern] is in [units], for an element with the box [bounds]. */
 private fun percentBaseOf(
-    doc: SvgDocument,
+    viewportMemo: ViewportMemo,
     pattern: SvgPattern,
     units: PatternUnits,
     bounds: Rect,
 ): Size =
     when (units) {
         PatternUnits.OBJECT_BOUNDING_BOX -> Size(1f, 1f)
-        PatternUnits.USER_SPACE_ON_USE -> doc.viewportAround(pattern.nodeId) ?: Size(bounds.width, bounds.height)
+        PatternUnits.USER_SPACE_ON_USE -> viewportMemo.around(pattern.nodeId) ?: Size(bounds.width, bounds.height)
     }
 
 /**
@@ -172,12 +174,13 @@ private fun isSingular(map: Affine): Boolean = map.a * map.d - map.c * map.b == 
 internal fun mergePatternChain(
     doc: SvgDocument,
     start: SvgPattern,
+    viewportMemo: ViewportMemo = ViewportMemo(doc),
 ): SvgPattern {
     val acc = PatternChainAccumulator()
     val seen = mutableSetOf<String>()
     var node: SvgPattern? = start
     while (node != null) {
-        acc.merge(node, doc)
+        acc.merge(node, viewportMemo)
         val nextHref = node.href
         if (nextHref == null || !seen.add(nextHref)) {
             break
@@ -201,10 +204,10 @@ private class PatternChainAccumulator {
 
     fun merge(
         node: SvgPattern,
-        doc: SvgDocument,
+        viewportMemo: ViewportMemo,
     ) {
         if (tile == null && node.tile.isNotEmpty()) {
-            val viewport = doc.viewportAround(node.nodeId)
+            val viewport = viewportMemo.around(node.nodeId)
             tile = node.tile.map { it.withFoldedOrigins(viewport) }.toPersistentList()
             tileOwner = node.nodeId
         }

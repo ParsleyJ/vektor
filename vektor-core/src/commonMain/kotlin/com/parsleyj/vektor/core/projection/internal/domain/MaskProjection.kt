@@ -123,7 +123,7 @@ internal object MaskProjection {
             return MaskResolution.None
         }
         val nextVisited = visited + refId
-        val around = scope.doc.viewportAround(maskNode.nodeId)
+        val around = scope.ctx.viewportMemo.around(maskNode.nodeId)
         val viewport = around?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: targetBounds
         val region = computeRegion(maskNode, targetBounds, viewport, fontSize)
         reportEmptyRegion(refId, region, targetBounds, scope.onIssue)

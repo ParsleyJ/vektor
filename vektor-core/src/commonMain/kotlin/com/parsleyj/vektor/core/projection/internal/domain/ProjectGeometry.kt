@@ -542,8 +542,15 @@ private fun projectText(
     scope: ProjectionScope,
 ): ProjectedLeaf<TextLike>? {
     val paints =
-        TextPaints(scope.doc, scope.onIssue, scope.visited, scope.parentCtm, scope.mode) {
-            val unpainted = TextFlattening.flatten(node, scope.doc, NoopIssueSink, viewport = scope.viewport)
+        TextPaints(scope.doc, scope.onIssue, scope.visited, scope.parentCtm, scope.mode, scope.ctx.viewportMemo) {
+            val unpainted =
+                TextFlattening.flatten(
+                    node,
+                    scope.doc,
+                    NoopIssueSink,
+                    paints = TextPaints(scope.doc, NoopIssueSink, viewportMemo = scope.ctx.viewportMemo),
+                    viewport = scope.viewport,
+                )
             boundsOf(node, unpainted).reference
         }
     val flattened = TextFlattening.flatten(node, scope.doc, scope.onIssue, paints, scope.viewport)

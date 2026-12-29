@@ -49,7 +49,7 @@ internal fun projectFragment(
         return null
     }
     val target = scope.doc.nodeById(id) ?: return null
-    val content = scope.inside(scope.doc.viewportAround(target.nodeId))
+    val content = scope.inside(scope.ctx.viewportMemo.around(target.nodeId))
     val lowered = content.lower(target, scope.visited + id, ProjectionMode.Rendered) ?: return null
     return persistentListOf(lowered)
 }

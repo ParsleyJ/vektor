@@ -9,6 +9,8 @@ All notable changes to VeKTor are documented here. The format follows
 The first release. No artifact has been published yet; version tagging and
 any artifact publishing happen separately.
 
+- Drawing repeated paint-server references allocates less memory.
+
 ### Changed — breaking
 
 - `BasicShape.Inset` replaces `rx` and `ry` with `radii`, an `InsetRadii` of four `InsetCorner` values.
