@@ -56,6 +56,7 @@ import com.parsleyj.vektor.compose.internal.inbound.rememberSvgPointerModifier
 import com.parsleyj.vektor.compose.internal.inbound.withView
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.description
 import com.parsleyj.vektor.core.geometry.Affine
@@ -183,6 +184,7 @@ import com.parsleyj.vektor.parser.UnknownPolicy
  *   overlays above the canvas working. An enclosing scrollable still receives
  *   scrolls and drag moves over empty space, except that a drag that starts on
  *   a node stays captured by that node.
+ * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them. Keep custom instances stable.
  * @param slots declares Compose content painted inside the template with
  *   [VektorSlotScope.Slot]: each slot replaces a template element in the paint
  *   order, so later template elements cover it and enclosing clips, masks,
@@ -207,6 +209,7 @@ public fun Vektor(
     debug: DebugOverlay? = null,
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
+    imageDecoder: ImageDecoder? = null,
     slots: @Composable VektorSlotScope.() -> Unit = NoSlots,
 ) {
     val eff: String? =
@@ -230,7 +233,7 @@ public fun Vektor(
                 }
             }
         }
-    // The load is keyed on (document, assetResolver) — NOT onIssue — so a fresh onIssue with those
+    // The load is keyed on document, assetResolver and imageDecoder — NOT onIssue — so a fresh onIssue with those
     // keys unchanged leaves the IN-FLIGHT load reporting to the OLD
     // callback. rememberUpdatedState yields a State whose .value tracks the
     // latest onIssue WITHOUT re-keying the load (no extra recomposition,
@@ -244,7 +247,7 @@ public fun Vektor(
     // composition that brings the document, without the pictures that are still loading, and
     // replaced when their load ends. Keyed on what it depends on and nothing else, so a resize
     // never re-projects.
-    val preparationState = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
+    val preparationState = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue, imageDecoder)
     val preparation by preparationState
     val prepared = preparation.prepared
     val viewBox = prepared.viewBox
@@ -620,6 +623,7 @@ public fun Vektor(
  * @param onInputTarget receiver for taps on [inputTargets]; see [Vektor] document overload.
  * @param onPointerEvent receiver for pointer input (ADR-0033); forwarded to the [Vektor]
  *   document overload, see there.
+ * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them. Keep custom instances stable.
  * @param slots declares Compose content painted inside the template; see [Vektor]
  *   document overload.
  * @see Vektor
@@ -643,6 +647,7 @@ public fun Vektor(
     debug: DebugOverlay? = null,
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
+    imageDecoder: ImageDecoder? = null,
     slots: @Composable VektorSlotScope.() -> Unit = NoSlots,
 ) {
     val currentOnIssue by rememberUpdatedState(onIssue)
@@ -685,6 +690,7 @@ public fun Vektor(
                     debug = debug,
                     onLinkActivate = onLinkActivate,
                     onPointerEvent = onPointerEvent,
+                    imageDecoder = imageDecoder,
                     slots = slots,
                 )
             }

@@ -334,7 +334,7 @@ actually rasterized a nested SVG**, so it is a load key only then:
 - **Headless.** `DocProjectionKey` does not change. Each cache entry records
   whether it depends on fonts and, if so, the resolver it was loaded with.
   `get(key, fontResolver)` hits a dependent entry only when the resolver
-  `equals` the stored one; other entries ignore the resolver. A caller-supplied
+  `equals` the stored one; other entries ignore the resolver. A custom
   `imageDecoder` never marks an entry dependent.
 - **Compose.** `producePreparedSvg` (shared by `Vektor()` and
   `rememberSvgPainter`) keys `produceState` on the document, asset resolver

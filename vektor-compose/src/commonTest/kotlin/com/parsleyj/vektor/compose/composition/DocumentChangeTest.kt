@@ -35,6 +35,7 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.set
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -309,6 +310,45 @@ internal class DocumentChangeTest {
             nextAssets.open()
             waitForIdle()
             pixels(CANVAS).assertColorAt(20f, 20f, Color.Blue, TOLERANCE, "picture of the new resolver")
+        }
+
+    @Test
+    fun `a changed decoder keeps the picture until the reload ends and equal decoders do not reload`() =
+        runComposeUiTest {
+            val assets = GatedAssets(isOpen = true)
+            var reads = 0
+            val resolver =
+                AssetResolver { href ->
+                    reads++
+                    assets.resolve(href)
+                }
+            val document = parse(PHOTO)
+            var limit by mutableIntStateOf(64)
+            var tick by mutableIntStateOf(0)
+            setContent {
+                Canvas {
+                    Vektor(
+                        document,
+                        Modifier.fillMaxSize().testTag("drawing-$tick"),
+                        assetResolver = resolver,
+                        imageDecoder = DefaultImageDecoder.withMaxPixels(limit.toLong()),
+                    )
+                }
+            }
+            waitForIdle()
+            assertEquals(1, reads)
+            tick++
+            waitForIdle()
+            assertEquals(1, reads)
+            assets.close()
+            limit = 65
+            waitForIdle()
+            assertEquals(2, reads)
+            pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "picture while decoder reloads")
+            assets.open()
+            waitForIdle()
+            assertEquals(2, reads)
+            pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "picture after decoder reloads")
         }
 
     @Test

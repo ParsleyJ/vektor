@@ -19,7 +19,20 @@ public fun VektorRasterizer.imageDecoder(
     budget: CreationBudget,
     onIssue: (SvgIssue) -> Unit,
     fontResolver: FontResolver?,
-): ImageDecoder = svgAwareDecoder(this, warningImageDecoder(onIssue), resolver, fontResolver, EmbeddedPictureCount(budget, onIssue))
+): ImageDecoder = imageDecoder(resolver, budget, onIssue, fontResolver, null)
+
+/** [VektorRasterizer.imageDecoder] with a shared budget and picture decoder. */
+@InternalVektorApi
+public fun VektorRasterizer.imageDecoder(
+    resolver: AssetResolver,
+    budget: CreationBudget,
+    onIssue: (SvgIssue) -> Unit,
+    fontResolver: FontResolver?,
+    imageDecoder: ImageDecoder?,
+): ImageDecoder {
+    val builtIn = warningImageDecoder(onIssue, imageDecoder) ?: return requireNotNull(imageDecoder) { "custom decoder is required" }
+    return svgAwareDecoder(this, builtIn, resolver, fontResolver, EmbeddedPictureCount(budget, onIssue))
+}
 
 /** [VektorRasterizer.prepareSvgUnloaded] with what the pictures of [document] left of a [budget]. */
 @InternalVektorApi

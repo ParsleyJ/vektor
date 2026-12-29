@@ -25,6 +25,7 @@ import com.parsleyj.vektor.compose.internal.inbound.intrinsicSizeOf
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -118,6 +119,7 @@ private class SvgPainter(
  *   mid-load still receives that load's issues. An image that is still loading
  *   gives no issue, and an edit of a document does not repeat what the drawing
  *   before it reported. Defaults to dropping them.
+ * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them. Keep custom instances stable.
  */
 @Composable
 public fun rememberSvgPainter(
@@ -127,6 +129,7 @@ public fun rememberSvgPainter(
     assetResolver: AssetResolver = DefaultAssetResolver,
     fontResolver: FontResolver? = null,
     maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
+    imageDecoder: ImageDecoder? = null,
     onIssue: (SvgIssue) -> Unit = {},
 ): Painter {
     val currentOnIssue by rememberUpdatedState(onIssue)
@@ -134,7 +137,7 @@ public fun rememberSvgPainter(
     // suspended across an onIssue swap still reports to the live callback
     // (same contract as [Vektor]).
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
-    val preparation = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue)
+    val preparation = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue, imageDecoder)
     if (fontResolver != null) {
         ReportUnresolvedFonts(document, preparation, fontResolver, maxCreatedElements, liveOnIssue)
     }
