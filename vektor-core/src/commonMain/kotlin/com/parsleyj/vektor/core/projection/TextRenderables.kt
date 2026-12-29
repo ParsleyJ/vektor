@@ -41,7 +41,7 @@ public data class TextLengthGroup(
  * Text content projected from a `<text>` source node.
  *
  * [localBounds] is the generous, GLYPH-LESS core estimate for layers
- * and culling, computed ONCE by the projector at construction (R5: core
+ * and culling, computed ONCE by the projector at construction (core
  * cannot measure glyphs — the rendering adapter may re-measure at draw
  * time). It is not the text's bounding box: bounding-box units, slots
  * and hit tests use a closer estimate of the letters. [anchor]
@@ -71,7 +71,7 @@ public data class TextLike(
     val writingMode: WritingMode = WritingMode.HORIZONTAL_TB,
     /**
      * Generous glyph-less estimate, computed once at projection (core
-     * cannot measure glyphs — R5; the rendering adapter may re-measure
+     * cannot measure glyphs; the rendering adapter may re-measure
      * at draw time). It is meant to hold everything the text paints and
      * is often much larger, to both sides of the start of each line. It includes
      * the outlines of the letters.
@@ -175,7 +175,7 @@ public data class ResolvedTextRun(
      * reads this field; the activation REGION for a linked run is the
      * enclosing [TextLike.localBounds], of which only the estimated box
      * of the text's letters takes taps (core cannot measure glyphs —
-     * R5 — so per-run/per-glyph precision is not resolved here; see
+     * so per-run/per-glyph precision is not resolved here; see
      * `collectLinks`'s KDoc for the known coarse-granularity
      * limitation).
      */

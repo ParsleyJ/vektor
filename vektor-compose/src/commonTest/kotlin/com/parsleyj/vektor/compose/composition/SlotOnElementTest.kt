@@ -33,7 +33,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class SlotOnElementTest {
     /**
-     * R6: on every kind of element, the slot paints like a template shape at [SLOT_MARK]: after a
+     * on every kind of element, the slot paints like a template shape at [SLOT_MARK]: after a
      * single element's fill, stroke, markers and text and outside its own effects, or as the last
      * child of a group and under the group's effects. The element painted next covers both.
      */
@@ -44,7 +44,7 @@ class SlotOnElementTest {
             setContent {
                 Row {
                     Canvas100(document(body.replace(SLOT_MARK, ""))) {
-                        Slot("s", SlotPlacement.TopOfGroup("photo"), geometry = { SLOT_BOX }) { Fill(SlotBlue) }
+                        Slot("s", SlotPlacement.TopOfGroup("tile"), geometry = { SLOT_BOX }) { Fill(SlotBlue) }
                     }
                     TemplateCanvas(document(body.replace(SLOT_MARK, SLOT_SHAPE)), "reference")
                 }
@@ -56,15 +56,15 @@ class SlotOnElementTest {
             }
         }
 
-    /** R10: `TopOfGroup` and `Above` on a single element are one place, so `order` decides, then the declaration. */
+    /** `TopOfGroup` and `Above` on a single element are one place, so `order` decides, then the declaration. */
     @Test
     fun two_slots_on_one_element_follow_order() =
         runComposeUiTest {
             var topOrder by mutableStateOf(1)
             setContent {
                 Canvas100(document(ELEMENTS.getValue("masked rect").replace(SLOT_MARK, ""))) {
-                    Slot("top", SlotPlacement.TopOfGroup("photo"), geometry = { SLOT_BOX }, order = topOrder) { Fill(SlotBlue) }
-                    Slot("above", SlotPlacement.Above("photo"), geometry = { SLOT_BOX }) { Fill(Color.Yellow) }
+                    Slot("top", SlotPlacement.TopOfGroup("tile"), geometry = { SLOT_BOX }, order = topOrder) { Fill(SlotBlue) }
+                    Slot("above", SlotPlacement.Above("tile"), geometry = { SLOT_BOX }) { Fill(Color.Yellow) }
                 }
             }
             val expected = mapOf(1 to SlotBlue, 0 to Color.Yellow, -1 to Color.Yellow)
@@ -79,7 +79,7 @@ class SlotOnElementTest {
         }
 
     /**
-     * R24: the slot takes the taps on its whole box, the element's own clip included; the
+     * the slot takes the taps on its whole box, the element's own clip included; the
      * element painted over it takes its own, and a tap beside it reaches the slot below.
      */
     @Test
@@ -95,7 +95,7 @@ class SlotOnElementTest {
                         onInputTarget = { tap -> taps += tap.id },
                     ) {
                         Slot("under", SlotPlacement.Element("under")) { Box(Modifier.fillMaxSize().clickable { taps += "under" }) }
-                        Slot("s", SlotPlacement.TopOfGroup("photo"), geometry = { SLOT_BOX }) {
+                        Slot("s", SlotPlacement.TopOfGroup("tile"), geometry = { SLOT_BOX }) {
                             Box(Modifier.fillMaxSize().clickable { taps += "slot" })
                         }
                     }
@@ -206,23 +206,23 @@ private val SLOT_BOX = SlotGeometry(Rect(20f, 20f, 40f, 40f))
 private const val PNG =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC"
 
-/** Elements with the id `photo`, by name, each with [SLOT_MARK] where its slot is painted. */
+/** Elements with the id `tile`, by name, each with [SLOT_MARK] where its slot is painted. */
 private val ELEMENTS: Map<String, String> =
     mapOf(
-        "rect" to """<rect id="photo" x="10" y="10" width="40" height="40" fill="#ff0000" stroke="#000000" stroke-width="4"/>{slot}""",
-        "masked rect" to """<rect id="photo" x="10" y="10" width="40" height="40" fill="#ff0000" mask="url(#fade)"/>{slot}""",
+        "rect" to """<rect id="tile" x="10" y="10" width="40" height="40" fill="#ff0000" stroke="#000000" stroke-width="4"/>{slot}""",
+        "masked rect" to """<rect id="tile" x="10" y="10" width="40" height="40" fill="#ff0000" mask="url(#fade)"/>{slot}""",
         "rect with every effect" to
-            """<rect id="photo" x="10" y="10" width="40" height="40" fill="#ff0000" mask="url(#fade)" filter="url(#blur)"
+            """<rect id="tile" x="10" y="10" width="40" height="40" fill="#ff0000" mask="url(#fade)" filter="url(#blur)"
                 clip-path="url(#left)" opacity="0.4" transform="rotate(10)" style="mix-blend-mode:multiply"/>{slot}""",
         "path with markers" to
-            """<path id="photo" d="M10 10H50V50" fill="#ff0000" stroke="#000000" stroke-width="4" marker-end="url(#dot)"/>{slot}""",
-        "image" to """<image id="photo" x="10" y="10" width="40" height="40" href="$PNG"/>{slot}""",
+            """<path id="tile" d="M10 10H50V50" fill="#ff0000" stroke="#000000" stroke-width="4" marker-end="url(#dot)"/>{slot}""",
+        "image" to """<image id="tile" x="10" y="10" width="40" height="40" href="$PNG"/>{slot}""",
         "blended image" to
-            """<image id="photo" x="10" y="10" width="40" height="40" href="$PNG" style="mix-blend-mode:multiply"/>{slot}""",
-        "text" to """<text id="photo" x="10" y="40" font-size="30">Ab<tspan fill="#ff0000">cd</tspan></text>{slot}""",
-        "group" to """<g id="photo"><rect x="10" y="10" width="50" height="50" fill="#ff0000"/>{slot}</g>""",
+            """<image id="tile" x="10" y="10" width="40" height="40" href="$PNG" style="mix-blend-mode:multiply"/>{slot}""",
+        "text" to """<text id="tile" x="10" y="40" font-size="30">Ab<tspan fill="#ff0000">cd</tspan></text>{slot}""",
+        "group" to """<g id="tile"><rect x="10" y="10" width="50" height="50" fill="#ff0000"/>{slot}</g>""",
         "group with every effect" to
-            """<g id="photo" mask="url(#fade)" clip-path="url(#left)" opacity="0.4" transform="translate(3 3)"><rect
+            """<g id="tile" mask="url(#fade)" clip-path="url(#left)" opacity="0.4" transform="translate(3 3)"><rect
                 x="10" y="10" width="50" height="50" fill="#ff0000"/>{slot}</g>""",
     )
 
@@ -250,12 +250,12 @@ private fun document(body: String): String =
     </svg>
     """
 
-/** `photo`, clipped to a circle, over `under`, with the disc `next` painted after it. */
+/** `tile`, clipped to a circle, over `under`, with the disc `next` painted after it. */
 private const val TAPPED =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <clipPath id="round"><circle cx="40" cy="40" r="20"/></clipPath>
   <rect id="under" width="100" height="100" fill="#888888"/>
-  <rect id="photo" x="20" y="20" width="40" height="40" fill="#ff0000" clip-path="url(#round)"/>
+  <rect id="tile" x="20" y="20" width="40" height="40" fill="#ff0000" clip-path="url(#round)"/>
   <circle id="next" cx="55" cy="55" r="5" fill="#00ff00"/>
 </svg>"""
 

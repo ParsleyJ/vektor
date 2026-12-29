@@ -190,7 +190,7 @@ target. Both were reverted. They ran before test 4 existed.
 
 ### `SlotTextRunTest` (`:vektor-compose`, `commonTest`, composition)
 
-A real `<text id="photo">` run is replaced by a slot, in each of five layouts:
+A real `<text id="tile">` run is replaced by a slot, in each of five layouts:
 horizontal (a plain `Label`, with no bold `tspan`), vertical, `textPath`,
 right to left, and missing font. Placement is checked against the slot's
 projected box from `VektorViewState.slotBounds`, not against the pixels it
@@ -265,7 +265,7 @@ iOS test compilation failed before this step. The comma is dropped.
 | A | `apiCheck :vektor-konsist:test (67) :vektor-conformance:test (16)` | Green, no `.api` diff |
 | C | `:vektor-render:jvmTest` (404) | Green |
 | D | `-Pcomposition :vektor-compose:jvmTest (172) :vektor-samples:jvmTest (108)` | Green |
-| S | `*SlotSpliceTest`, `*SlotGeometryTest`, `*SlotInputTest`, `*SlotRecompositionTest`, `*SlotsReferenceSpreadTest`, plus `*SlotTextRunTest` | Green |
+| S | `*SlotSpliceTest`, `*SlotGeometryTest`, `*SlotInputTest`, `*SlotRecompositionTest`, `*SlotsReferenceBoardTest`, plus `*SlotTextRunTest` | Green |
 | Formatting | `spotlessCheck`, run alone | Green |
 | Platform compiles | `:vektor-render` and `:vektor-compose`: Android, iOS simulator arm64, JS, Wasm | Green |
 | Non-JVM tests | see Per-target outcomes | As listed |

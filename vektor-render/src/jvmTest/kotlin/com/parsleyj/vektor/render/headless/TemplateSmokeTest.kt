@@ -41,7 +41,7 @@ import com.parsleyj.vektor.core.paint.Color as PaintColor
  * a plain SVG whose editable parts are tagged by id convention and whose
  * metadata rides in `data-*` (ADR-0025). The test parses the template, reads
  * the data map back, swaps the title text, the background colour and the
- * photo through the `set()` lens API, and rasterizes the result with a
+ * image through the `set()` lens API, and rasterizes the result with a
  * [FontResolver] over the bundled OFL Noto fonts (ADR-0026) so the text is
  * deterministic. The post-swap render is compared to one stored golden PNG
  * via the suite's SSIM mechanism, and the swapped content is also asserted
@@ -51,13 +51,13 @@ internal class TemplateSmokeTest {
     @Test
     public fun `data attributes survive parsing on every tagged node`() {
         val doc = parseCard()
-        assertEquals(mapOf("template" to "card", "page" to "1"), doc.root.data)
+        assertEquals(mapOf("template" to "card", "panel" to "1"), doc.root.data)
         assertEquals(mapOf("slot" to "background", "theme" to "dark"), assertNotNull(doc.getElementById("color-bg")).data)
-        assertEquals(mapOf("slot" to "photo", "page" to "1"), assertNotNull(doc.getElementById("photo-main")).data)
+        assertEquals(mapOf("slot" to "image", "panel" to "1"), assertNotNull(doc.getElementById("hero-image")).data)
         assertEquals(mapOf("slot" to "title"), assertNotNull(doc.getElementById("text-title")).data)
-        assertEquals("1", doc.get("photo-main", Attributes.data("page")))
+        assertEquals("1", doc.get("hero-image", Attributes.data("panel")))
         assertEquals("title", doc.get("text-title", Attributes.data("slot")))
-        assertNull(doc.get("text-title", Attributes.data("page")))
+        assertNull(doc.get("text-title", Attributes.data("panel")))
     }
 
     @Test
@@ -72,13 +72,13 @@ internal class TemplateSmokeTest {
         assertChannelClose(0.65f, corner.green, message = "swapped bg green channel; got $corner")
         assertChannelClose(0.35f, corner.blue, message = "swapped bg blue channel; got $corner")
 
-        // The image swap: (200, 60) is inside the photo's top half — red in
+        // The image swap: (200, 60) is inside the image's top half — red in
         // the original PNG, yellow in the swapped one.
-        assertTrue(before[200, 60].green < 0.2f, "pre-swap photo top half is red; got ${before[200, 60]}")
-        val photo = after[200, 60]
-        assertChannelClose(1f, photo.red, message = "swapped photo red channel; got $photo")
-        assertChannelClose(1f, photo.green, message = "swapped photo green channel; got $photo")
-        assertChannelClose(0f, photo.blue, message = "swapped photo blue channel; got $photo")
+        assertTrue(before[200, 60].green < 0.2f, "pre-swap image top half is red; got ${before[200, 60]}")
+        val image = after[200, 60]
+        assertChannelClose(1f, image.red, message = "swapped image red channel; got $image")
+        assertChannelClose(1f, image.green, message = "swapped image green channel; got $image")
+        assertChannelClose(0f, image.blue, message = "swapped image blue channel; got $image")
 
         // The text swap: against a control with only colour and image swapped
         // the title band must differ (the title is white on a mid-tone green,
@@ -123,9 +123,9 @@ private const val YELLOW_PNG_DATA_URI: String =
 
 /** The card template as a design editor would ship it. */
 private val TEMPLATE_SVG: String =
-    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" data-template="card" data-page="1">
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" data-template="card" data-panel="1">
   <rect id="color-bg" x="0" y="0" width="400" height="300" fill="#1b2a4a" data-slot="background" data-theme="dark"/>
-  <image id="photo-main" x="20" y="20" width="360" height="200" href="$RED_BLUE_PNG_DATA_URI" data-slot="photo" data-page="1"/>
+  <image id="hero-image" x="20" y="20" width="360" height="200" href="$RED_BLUE_PNG_DATA_URI" data-slot="image" data-panel="1"/>
   <text id="text-title" x="20" y="260" font-family="Noto Sans" font-size="28" fill="#ffffff" data-slot="title">Original Title</text>
 </svg>"""
 
@@ -134,7 +134,7 @@ private fun parseCard(): SvgDocument = runBlocking { VektorParser.parse(TEMPLATE
 
 /**
  * Apply the three template edits through the `set()` lens API: the title
- * text, the background colour of `color-bg`, and the photo of `photo-main`.
+ * text, the background colour of `color-bg`, and the image of `hero-image`.
  */
 private fun swapTemplate(
     doc: SvgDocument,
@@ -148,7 +148,7 @@ private fun swapTemplate(
         }
     val bgStyle = newTitle.get("color-bg", Attributes.Style)
     val newColor = newTitle.set("color-bg", Attributes.Style, bgStyle.copy(fill = Paint.Solid(PaintColor.Resolved(0.2f, 0.65f, 0.35f, 1f))))
-    return newColor.set("photo-main", SvgImage.Href, ImageRef.Unresolved(YELLOW_PNG_DATA_URI))
+    return newColor.set("hero-image", SvgImage.Href, ImageRef.Unresolved(YELLOW_PNG_DATA_URI))
 }
 
 /** A [FontResolver] over the bundled OFL Noto Sans face, as FontResolverRenderTest builds it. */

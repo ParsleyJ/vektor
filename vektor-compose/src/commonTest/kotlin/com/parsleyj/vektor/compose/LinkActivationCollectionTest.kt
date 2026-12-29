@@ -157,7 +157,7 @@ class LinkActivationCollectionTest {
         assertEquals(
             textBounds,
             link.bounds,
-            "text hit-testing is coarse (R5, no glyph measurement in core): the region is the whole " +
+            "text hit-testing is coarse (no glyph measurement in core): the region is the whole " +
                 "<text> element's bounds, not a per-glyph rect",
         )
     }

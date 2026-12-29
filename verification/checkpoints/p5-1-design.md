@@ -26,14 +26,14 @@ stay in `Slot.kt` until their own decision (see "Two declarations that stay").
   `FontResolverRenderTest`).
 - **D**: `-Pcomposition :vektor-compose:jvmTest :vektor-samples:jvmTest`.
 - **S**: `*SlotSpliceTest` (core), `*SlotGeometryTest *SlotInputTest *SlotRecompositionTest` (compose,
-  `-Pcomposition`), `*SlotsReferenceSpreadTest` (samples).
+  `-Pcomposition`), `*SlotsReferenceBoardTest` (samples).
 
 ### Runs on this head (JVM)
 | Run | Result |
 |---|---|
 | `:vektor-konsist:finalGateTest` | fails by design: **194 declarations / 5 packages**. All 5 packages are core and render. **53 of the 194 declarations are vektor-compose.** |
 | `-Pcomposition :vektor-compose:jvmTest` (full) | pass, 172 tests in 35 classes, 0 failures/skips |
-| `-Pcomposition :vektor-samples:jvmTest --tests '*SlotsReferenceSpreadTest'` | pass, 4/4 |
+| `-Pcomposition :vektor-samples:jvmTest --tests '*SlotsReferenceBoardTest'` | pass, 4/4 |
 
 What the scope names, and where it lives (all in `vektor-compose/src/commonTest/.../compose/composition/`
 unless noted):
@@ -41,9 +41,9 @@ unless noted):
 |---|---|---|
 | Complete slot matrix | `SlotDispatchTest` 9, `SlotGeometryTest` 6, `SlotPaintOrderTest` 9, `SlotClipTest` 9, `SlotInputTest` 5, `SlotAnimationTest` 1, `SlotLifecycleTest` 8, `SlotTextTest` 2, `SlotRecompositionTest` 2, plus `SlotTextRunTest` 5 | all pass |
 | `OnIssueLivenessTest` | 2 (`in_flight_load_routes_to_live_onIssue` :89, `mount_load_warning_routes_to_onIssue` :144) | pass |
-| VektorViewState queries | no file of their own. `SlotGeometryTest.slot_bounds_and_transform_match_pixels` :139, `point_mapping_round_trips` :171, `zoom_pan_keeps_content_aligned` :197; `SlotsReferenceSpreadTest.load_proxy` :132 (`slotBounds` of eight slots) | pass; gaps below |
+| VektorViewState queries | no file of their own. `SlotGeometryTest.slot_bounds_and_transform_match_pixels` :139, `point_mapping_round_trips` :171, `zoom_pan_keeps_content_aligned` :197; `SlotsReferenceBoardTest.load_proxy` :132 (`slotBounds` of eight slots) | pass; gaps below |
 | SlotHitShapes invalidation | no test names `SlotHitShapes`. One clipped hit shape is exercised statically by `SlotInputTest.top_first_then_fallthrough` :177 (clipped corner falls through, :210–211) | **not pinned** |
-| Eight-element parity | `vektor-samples/.../SlotsReferenceSpreadTest.parity_slots_vs_flattened` :203 (six photo and two text-box slots against a flattened document), plus `drag_proxy` :75 (120 frames, no template draw), `load_proxy`, `memory_proxy` :162 | pass |
+| Eight-element parity | `vektor-samples/.../SlotsReferenceBoardTest.parity_slots_vs_flattened` :203 (six tile and two text-box slots against a flattened document), plus `drag_proxy` :75 (120 frames, no template draw), `load_proxy`, `memory_proxy` :162 | pass |
 | Memo reuse ("content-only change must not re-splice") | `SlotRecompositionTest.content_and_geometry_change_do_not_redraw_template` :34 asserts equal `templateDraws`, `projections` and `splices` across content and geometry changes (:65–67) | pass |
 | Prepared state | `PreparedSvgReplacementTest` 3, `PreparedSvgCancellationTest` 1 | pass |
 | Pointer | `PointerCaptureTest` 8, `PointerConsumptionTest` 6, `PointerToDocumentTest` 10 (plain unit tests, no Compose UI), `PointerDispatchTest` 9 | pass |
@@ -58,7 +58,7 @@ The draw and raster workloads go through render's Compose canvas with `CanvasDra
 `Vektor`. Nothing measures layout with memo reuse, slot placement, hit shapes or pointer dispatch in
 nanoseconds. The only quantitative evidence is the work counters in `VektorInstrumentation`
 (`VektorInstrumentation.kt:11–35`: template draws, projections, splices), asserted by
-`SlotRecompositionTest` :65–67, `SlotLifecycleTest` :138 and `SlotsReferenceSpreadTest.drag_proxy`
+`SlotRecompositionTest` :65–67, `SlotLifecycleTest` :138 and `SlotsReferenceBoardTest.drag_proxy`
 :116. The slices below change no logic, so these counters are enough. No non-gating benchmark is
 proposed. For nanoseconds, see D4.
 
@@ -260,7 +260,7 @@ independently of the vektor-compose share, so S2 and S3 ended at other totals (s
 
 ### Per-slice evidence
 - **S0:** gate 1, then `./gradlew -q --no-watch-fs
-  -Pcomposition :vektor-compose:jvmTest :vektor-samples:jvmTest --tests '*SlotsReferenceSpreadTest'`, then
+  -Pcomposition :vektor-compose:jvmTest :vektor-samples:jvmTest --tests '*SlotsReferenceBoardTest'`, then
   `spotlessCheck` alone. The new tests must pass on today's code (characterization, not intent).
 - **S1–S3:** the same, plus `verification/replay.sh compare $PWD` and
   `verification/negative-controls.sh $PWD`, because main sources change. Gate 1 already includes

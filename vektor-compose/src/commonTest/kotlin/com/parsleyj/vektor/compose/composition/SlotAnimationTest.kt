@@ -15,7 +15,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class SlotAnimationTest {
     /**
-     * R31: with the clock driven by hand, at five sampled frames the slot's pixels are at the
+     * with the clock driven by hand, at five sampled frames the slot's pixels are at the
      * interpolated position, the template overlay above still covers them, and the element's clip
      * edges hold while the slot slides through them.
      */
@@ -26,7 +26,7 @@ class SlotAnimationTest {
             mainClock.autoAdvance = false
             setContent {
                 Canvas100(TEMPLATE) {
-                    Slot("slide", SlotPlacement.Element("photo"), geometry = { SlotGeometry(Rect(x, BOX_Y, BOX_SIZE, BOX_SIZE)) }) {
+                    Slot("slide", SlotPlacement.Element("tile"), geometry = { SlotGeometry(Rect(x, BOX_Y, BOX_SIZE, BOX_SIZE)) }) {
                         Fill(SlotBlue)
                     }
                 }
@@ -77,5 +77,5 @@ private const val TEMPLATE: String =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">""" +
         """<defs><clipPath id="window"><rect x="20" y="0" width="60" height="100"/></clipPath></defs>""" +
         """<rect id="base" x="0" y="0" width="100" height="100" fill="#00ff00"/>""" +
-        """<rect id="photo" x="0" y="40" width="20" height="20" fill="#ff0000" clip-path="url(#window)"/>""" +
+        """<rect id="tile" x="0" y="40" width="20" height="20" fill="#ff0000" clip-path="url(#window)"/>""" +
         """<rect id="overlay" x="40" y="0" width="10" height="100" fill="#ff0000"/></svg>"""

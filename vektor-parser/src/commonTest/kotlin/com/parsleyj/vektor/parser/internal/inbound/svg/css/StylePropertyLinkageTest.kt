@@ -9,7 +9,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * AC5 — bidirectional linkage between the core presentation-property table
+ * bidirectional linkage between the core presentation-property table
  * ([Style.presentationPropertyNames]) and the parser's style-handler table
  * (reachable here only through
  * [StyleAttributeReader.lookupStyleHandler]).

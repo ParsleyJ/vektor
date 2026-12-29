@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * AC4 — row/field bijection for [presentationProps]: the descriptor table
+ * row/field bijection for [presentationProps]: the descriptor table
  * must have exactly one row per [Style] constructor parameter, no more and
  * no fewer, with unique CSS names. Also pins the read-time defaults: every
  * [ResolvedStyle] accessor on an all-null [Style] returns its row's

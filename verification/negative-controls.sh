@@ -10,7 +10,7 @@ REPLAY="$HERE/replay.sh"
 DEFAULT_BASELINE="aa76c5de8d4ead2c012dad72cab88598a65c22eb"
 CASE="slots/replacement-box"
 OUTCOMES="$CASE/outcomes.jsonl"
-SPREAD_ROW_PREFIX='"step":"spread","kind":"element-box","payload":"slot:'
+BOARD_ROW_PREFIX='"step":"board","kind":"element-box","payload":"slot:'
 GROUP_ROW_PREFIX='"step":"groups","kind":"element-box","payload":"slot:'
 GROUP_SLOT="frames"
 FAIL_LINE="FAIL    $CASE"
@@ -99,9 +99,9 @@ mv "$TMP/widened/$OUTCOMES.new" "$TMP/widened/$OUTCOMES"
 compare_with "$TMP/widened"
 report corrupted-extent 1
 
-# 2. Omitted spread text box: drop the element-box row of slot:textbox1.
+# 2. Omitted board text box: drop the element-box row of slot:textbox1.
 cp -R "$ORACLE" "$TMP/dropped"
-awk -v needle="${SPREAD_ROW_PREFIX}textbox1 " '
+awk -v needle="${BOARD_ROW_PREFIX}textbox1 " '
     index($0, needle) { dropped++; next }
     { print }
     END { exit (dropped == 1 ? 0 : 1) }

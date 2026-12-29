@@ -26,13 +26,13 @@ The refactor's acceptance commands use these letters:
   :vektor-parser:jvmTest`.
 - **S**, targeted upstream guards: `*SlotSpliceTest` (core), `*SlotGeometryTest`,
   `*SlotInputTest` and `*SlotRecompositionTest` (compose, `-Pcomposition`), and
-  `*SlotsReferenceSpreadTest` (samples). S is a focused selection within B and D.
+  `*SlotsReferenceBoardTest` (samples). S is a focused selection within B and D.
 
 **Measured on `5a3148bc`** (some tasks
 came from the Gradle build cache, which reuses a result only when the inputs
 are the same). B: core 1108, build 115, parser 897 tests, 0 skipped, 0
 failed. S: `SlotSpliceTest` 14, `SlotGeometryTest` 6, `SlotInputTest` 5,
-`SlotRecompositionTest` 2 and `SlotsReferenceSpreadTest` 4 (all four spread
+`SlotRecompositionTest` 2 and `SlotsReferenceBoardTest` 4 (all four board
 tests), plus `SlotClipTest` 9 and `SlotPaintOrderTest` 9, which the run added. All pass.
 
 ### Group and splice costs
@@ -81,7 +81,7 @@ measures the group box over 64–256 descendants, nested up to five levels, on
 two shapes, and its checksum includes every element box and frame
 (`spliceChecksum`, `SlotMatrix.kt:138–166`). Replay `slotsReplacementBox`
 (`consumers/replay/.../SlotCases.kt:77–96`) pins the boxes of real SVG leaf,
-spread and group targets. The "5217aff3 envelope calculation" (path
+board and group targets. The "5217aff3 envelope calculation" (path
 envelope = geometry box :277–286; group copy keeps `node.bounds`, and only the
 marker gets `geometryBox` :268–271) has not changed and does not regress. Its
 restore clause has nothing to trigger.
@@ -195,8 +195,8 @@ contract of `spliceSlots` in one place.
 | Runtime frames; no element box | :133 |
 | Clip lift, clip chain order, unliftable under a filter | :173, :195, :210 |
 | Missing anchor, fit on root markers, paint index | :226, :237, :254 |
-| Real-SVG boxes, frames, paint order, envelopes | replay `SlotCases.kt:77–130` (leaf, spread, 3 groups, a missing target) |
-| Pixel parity of the spread boxes (8 entries) | `SlotsReferenceSpreadTest` |
+| Real-SVG boxes, frames, paint order, envelopes | replay `SlotCases.kt:77–130` (leaf, board, 3 groups, a missing target) |
+| Pixel parity of the board boxes (8 entries) | `SlotsReferenceBoardTest` |
 | Ancestor clip and mask; filter blocking the lift; mask over the slot | `SlotClipTest.kt:25–45, :199`; `SlotPaintOrderTest.kt:81–102` |
 | Group cost, checksum over boxes and frames | `splice/*` (above) |
 

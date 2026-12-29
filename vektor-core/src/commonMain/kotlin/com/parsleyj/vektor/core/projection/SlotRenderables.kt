@@ -25,7 +25,7 @@ import com.parsleyj.vektor.core.model.SvgNode
  *   placement is `fit · …ancestors… · ctm`.
  * - [bounds] is the node-local AABB the slot sizes and clips to — exact
  *   geometry for shapes/images/containers, the estimated box of the
- *   letters for `<text>` (core cannot measure glyphs — R5).
+ *   letters for `<text>` (core cannot measure glyphs).
  * - [node] is the POST-EXPANSION source node, carried directly so the
  *   resolver matches against it without an id round-trip (a `<use>`-cloned
  *   slot node has a fresh [NodeId] that no document lookup could resolve);

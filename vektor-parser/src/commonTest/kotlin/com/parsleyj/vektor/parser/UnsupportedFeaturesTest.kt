@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
  */
 class UnsupportedFeaturesTest {
     // -----------------------------------------------------------------------
-    // AC2 — aggregates distinct unsupported features
+    // aggregates distinct unsupported features
     // -----------------------------------------------------------------------
 
     /**
@@ -59,7 +59,7 @@ class UnsupportedFeaturesTest {
         }
 
     // -----------------------------------------------------------------------
-    // AC3 — deduplication
+    // deduplication
     // -----------------------------------------------------------------------
 
     /**
@@ -76,7 +76,7 @@ class UnsupportedFeaturesTest {
         }
 
     // -----------------------------------------------------------------------
-    // AC4 — empty set when no unsupported features (two fixtures)
+    // empty set when no unsupported features (two fixtures)
     // -----------------------------------------------------------------------
 
     /**
@@ -102,7 +102,7 @@ class UnsupportedFeaturesTest {
         }
 
     // -----------------------------------------------------------------------
-    // AC4 / AC5 — bad-value warnings are excluded
+    // bad-value warnings are excluded
     // -----------------------------------------------------------------------
 
     /**

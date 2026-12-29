@@ -54,7 +54,7 @@ internal data class TextBounds(
 }
 
 /**
- * The boxes of a text with these [runs]. Core cannot measure letters (R5), so both boxes count each as one
+ * The boxes of a text with these [runs]. Core cannot measure letters, so both boxes count each as one
  * font size wide; they follow the pen as the renderer does with measured letters.
  *
  * [TextBounds.layer] is for places where a box too small cuts letters off, which is worse than one too large. It

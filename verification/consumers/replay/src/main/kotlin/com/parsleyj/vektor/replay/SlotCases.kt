@@ -14,8 +14,8 @@ import java.io.File
 
 private const val LEAF_CANVAS_WIDTH: Float = 80f
 private const val LEAF_CANVAS_HEIGHT: Float = 40f
-private const val SPREAD_CANVAS_WIDTH: Float = 400f
-private const val SPREAD_CANVAS_HEIGHT: Float = 200f
+private const val BOARD_CANVAS_WIDTH: Float = 400f
+private const val BOARD_CANVAS_HEIGHT: Float = 200f
 private const val MISSING_TARGET: String = "no-such-element"
 private const val TEMPLATE_UNITS: String = "template units"
 private const val CANVAS_PX: String = "canvas px"
@@ -23,21 +23,21 @@ private const val CANVAS_PX: String = "canvas px"
 private const val TARGET_LEAF: String = "leaf"
 private const val TARGET_MOVED: String = "moved"
 private const val TARGET_SCALED: String = "scaled"
-private const val TARGET_PHOTO_1: String = "photo1"
-private const val TARGET_PHOTO_2: String = "photo2"
-private const val TARGET_PHOTO_3: String = "photo3"
-private const val TARGET_PHOTO_4: String = "photo4"
-private const val TARGET_PHOTO_5: String = "photo5"
-private const val TARGET_PHOTO_6: String = "photo6"
+private const val TARGET_TILE_1: String = "tile1"
+private const val TARGET_TILE_2: String = "tile2"
+private const val TARGET_TILE_3: String = "tile3"
+private const val TARGET_TILE_4: String = "tile4"
+private const val TARGET_TILE_5: String = "tile5"
+private const val TARGET_TILE_6: String = "tile6"
 private const val TARGET_TEXTBOX_1: String = "textbox1"
 private const val TARGET_TEXTBOX_2: String = "textbox2"
 private const val TARGET_GROUP_DECOR: String = "decor"
-private const val TARGET_GROUP_FRAMES: String = "frames"
+private const val TARGET_GROUP_OUTLINES: String = "outlines"
 private const val TARGET_GROUP_OVERLAY: String = "overlay"
 
 private const val LEAF_FIXTURE: String = "leaf.svg"
-private const val SPREAD_FIXTURE: String = "spread.svg"
-private const val STEP_SPREAD: String = "spread"
+private const val BOARD_FIXTURE: String = "board.svg"
+private const val STEP_BOARD: String = "board"
 private const val STEP_GROUPS: String = "groups"
 private const val KEY_FIT: String = "fit"
 private const val KIND_SLOT: String = "slot"
@@ -57,21 +57,21 @@ private const val FRAME_PREFIX: String = " frame="
 private const val TREE_SUFFIX: String = ".tree"
 
 private val LEAF_TARGETS: List<String> = listOf(TARGET_LEAF, TARGET_MOVED, TARGET_SCALED, MISSING_TARGET)
-private val SPREAD_TARGETS: List<String> =
+private val BOARD_TARGETS: List<String> =
     listOf(
-        TARGET_PHOTO_1,
-        TARGET_PHOTO_2,
-        TARGET_PHOTO_3,
-        TARGET_PHOTO_4,
-        TARGET_PHOTO_5,
-        TARGET_PHOTO_6,
+        TARGET_TILE_1,
+        TARGET_TILE_2,
+        TARGET_TILE_3,
+        TARGET_TILE_4,
+        TARGET_TILE_5,
+        TARGET_TILE_6,
         TARGET_TEXTBOX_1,
         TARGET_TEXTBOX_2,
         MISSING_TARGET,
     )
 
-// Group slots: the box is the children's geometry box, so the stroked `frames` group excludes its stroke.
-private val GROUP_TARGETS: List<String> = listOf(TARGET_GROUP_DECOR, TARGET_GROUP_FRAMES, TARGET_GROUP_OVERLAY)
+// Group slots: the box is the children's geometry box, so the stroked `outlines` group excludes its stroke.
+private val GROUP_TARGETS: List<String> = listOf(TARGET_GROUP_DECOR, TARGET_GROUP_OUTLINES, TARGET_GROUP_OVERLAY)
 
 /** Replacement boxes, frames, paint order and spliced envelopes, with units on every geometric row. */
 internal suspend fun slotsReplacementBox(
@@ -81,16 +81,16 @@ internal suspend fun slotsReplacementBox(
     spliceFixture(trace, TARGET_LEAF, parseFixture(fixture, LEAF_FIXTURE), Size(LEAF_CANVAS_WIDTH, LEAF_CANVAS_HEIGHT), LEAF_TARGETS)
     spliceFixture(
         trace,
-        STEP_SPREAD,
-        parseFixture(fixture, SPREAD_FIXTURE),
-        Size(SPREAD_CANVAS_WIDTH, SPREAD_CANVAS_HEIGHT),
-        SPREAD_TARGETS,
+        STEP_BOARD,
+        parseFixture(fixture, BOARD_FIXTURE),
+        Size(BOARD_CANVAS_WIDTH, BOARD_CANVAS_HEIGHT),
+        BOARD_TARGETS,
     )
     spliceFixture(
         trace,
         STEP_GROUPS,
-        parseFixture(fixture, SPREAD_FIXTURE),
-        Size(SPREAD_CANVAS_WIDTH, SPREAD_CANVAS_HEIGHT),
+        parseFixture(fixture, BOARD_FIXTURE),
+        Size(BOARD_CANVAS_WIDTH, BOARD_CANVAS_HEIGHT),
         GROUP_TARGETS,
     )
 }

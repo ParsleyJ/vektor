@@ -57,7 +57,7 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             var document by mutableStateOf(parse("""<rect width="100" height="100" fill="#ff0000"/>"""))
-            val next = parse("""<rect width="100" height="100" fill="#00ff00"/>$PHOTO""")
+            val next = parse("""<rect width="100" height="100" fill="#00ff00"/>$PICTURE""")
             setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = assets) } }
             waitForIdle()
             pixels(CANVAS).assertColorAt(50f, 50f, Color.Red, TOLERANCE, "first document")
@@ -76,8 +76,8 @@ internal class DocumentChangeTest {
     fun `no composition gets the drawing of another document`() =
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
-            val narrow = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">$PHOTO</svg>""").doc
-            val wide = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10">$PHOTO</svg>""").doc
+            val narrow = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">$PICTURE</svg>""").doc
+            val wide = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10">$PICTURE</svg>""").doc
             var document by mutableStateOf(narrow)
             val seen = mutableListOf<String>()
             setContent {
@@ -101,7 +101,7 @@ internal class DocumentChangeTest {
     fun `a change back and forth that is faster than the load shows each document and loads the last`() =
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
-            val red = parse("""<rect y="50" width="100" height="50" fill="#ff0000"/>$PHOTO""")
+            val red = parse("""<rect y="50" width="100" height="50" fill="#ff0000"/>$PICTURE""")
             val green = parse("""<rect y="50" width="100" height="50" fill="#00ff00"/>""")
             var document by mutableStateOf(red)
             setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = assets) } }
@@ -129,7 +129,7 @@ internal class DocumentChangeTest {
     @Test
     fun `recompositions while a picture loads do not project again`() =
         runComposeUiTest {
-            assertEquals(1, projectionsOver(parse(BOX + PHOTO), GatedAssets(isOpen = false)), "a document whose picture is loading")
+            assertEquals(1, projectionsOver(parse(BOX + PICTURE), GatedAssets(isOpen = false)), "a document whose picture is loading")
         }
 
     @Test
@@ -138,7 +138,7 @@ internal class DocumentChangeTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
             var document by mutableStateOf(parse(BOX))
-            val next = parse(BOX + PHOTO)
+            val next = parse(BOX + PICTURE)
             setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) } }
             waitForIdle()
             document = next
@@ -215,7 +215,7 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            val document = parse("""<g><rect width="7" height="7" filter="url(#lost)"/>$PHOTO</g>""")
+            val document = parse("""<g><rect width="7" height="7" filter="url(#lost)"/>$PICTURE</g>""")
             setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) } }
             waitForIdle()
             val early = issues.toList()
@@ -226,7 +226,7 @@ internal class DocumentChangeTest {
         }
 
     @Test
-    fun `an edit keeps a raster picture on screen`() = runComposeUiTest { assertPictureKeptByEdit(PHOTO) }
+    fun `an edit keeps a raster picture on screen`() = runComposeUiTest { assertPictureKeptByEdit(PICTURE) }
 
     @Test
     fun `an edit keeps a nested SVG picture on screen`() =
@@ -241,7 +241,7 @@ internal class DocumentChangeTest {
     fun `an edit keeps a picture in a pattern on screen`() =
         runComposeUiTest {
             assertPictureKeptByEdit(
-                """<pattern id="tile" width="40" height="40" patternUnits="userSpaceOnUse">$PHOTO</pattern>""" +
+                """<pattern id="tile" width="40" height="40" patternUnits="userSpaceOnUse">$PICTURE</pattern>""" +
                     """<rect width="40" height="40" fill="url(#tile)"/>""",
             )
         }
@@ -259,7 +259,7 @@ internal class DocumentChangeTest {
     fun `an edit keeps the pictures when each composition creates its resolver`() =
         runComposeUiTest {
             val assets = GatedAssets(isOpen = true)
-            assertPictureKeptByEdit(PHOTO, assets) { newResolver(assets) }
+            assertPictureKeptByEdit(PICTURE, assets) { newResolver(assets) }
         }
 
     @Test
@@ -282,8 +282,8 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val firstAssets = GatedAssets(isOpen = true)
             val nextAssets = GatedAssets(isOpen = false)
-            val first = parse(BOX + PHOTO)
-            val next = parse(BOX + PHOTO)
+            val first = parse(BOX + PICTURE)
+            val next = parse(BOX + PICTURE)
             val resolvers = mapOf(first to firstAssets, next to nextAssets)
             var document by mutableStateOf(first)
             setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = resolvers.getValue(document)) } }
@@ -322,7 +322,7 @@ internal class DocumentChangeTest {
                     reads++
                     assets.resolve(href)
                 }
-            val document = parse(PHOTO)
+            val document = parse(PICTURE)
             var limit by mutableIntStateOf(64)
             var tick by mutableIntStateOf(0)
             setContent {
@@ -361,7 +361,7 @@ internal class DocumentChangeTest {
                 VektorParser
                     .parse(
                         """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">""" +
-                            """<rect id="box" width="200" height="100" fill="#00ff00"/>$PHOTO</svg>""",
+                            """<rect id="box" width="200" height="100" fill="#00ff00"/>$PICTURE</svg>""",
                     ).doc
             var document by mutableStateOf(first)
             var intrinsicSize = Size.Unspecified
@@ -400,7 +400,7 @@ internal class DocumentChangeTest {
             val target = """<rect id="target" x="70" y="70" width="20" height="20"/>"""
             val other = """<rect width="20" height="20"/>"""
             var document by mutableStateOf(parse(other + target))
-            val next = parse(other + other + other + target + PHOTO)
+            val next = parse(other + other + other + target + PICTURE)
             val hidden = parse("""$other<g display="none">$target</g>""")
             val assets = GatedAssets(isOpen = false)
             setContent {
@@ -453,7 +453,7 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            val document = parse(BOX + PHOTO)
+            val document = parse(BOX + PICTURE)
             setContent {
                 Canvas {
                     Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) {
@@ -486,7 +486,7 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            val document = parse(BOX + PHOTO)
+            val document = parse(BOX + PICTURE)
             setContent {
                 Canvas {
                     Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) {
@@ -506,7 +506,7 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
             val assets = GatedAssets(isOpen = false)
-            var document by mutableStateOf(parse(BOX + PHOTO))
+            var document by mutableStateOf(parse(BOX + PICTURE))
             setContent {
                 Canvas {
                     Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) {
@@ -527,7 +527,7 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            val document = parse(BOX + PHOTO)
+            val document = parse(BOX + PICTURE)
             var isDeclared by mutableStateOf(value = true)
             setContent {
                 Canvas {
@@ -688,7 +688,7 @@ private const val TOLERANCE = 0.05f
 private const val WRONG_ID_WARNING = "slot 's' names element id 'wrong', which does not exist; it places nothing"
 
 /** A picture over (0, 0) to (40, 40). */
-private const val PHOTO = """<image href="pic:red" width="40" height="40" preserveAspectRatio="none"/>"""
+private const val PICTURE = """<image href="pic:red" width="40" height="40" preserveAspectRatio="none"/>"""
 
 /** A green shape to edit, away from the picture. */
 private const val BOX = """<rect id="box" x="50" y="50" width="20" height="20" fill="#00ff00"/>"""

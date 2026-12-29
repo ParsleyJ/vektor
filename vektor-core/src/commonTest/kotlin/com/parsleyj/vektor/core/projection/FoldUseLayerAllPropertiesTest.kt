@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * AC1 — `<use>` fold preserves every one of [Style]'s presentation
+ * `<use>` fold preserves every one of [Style]'s presentation
  * properties.
  *
  * [Style.foldUseLayer] is the layer [com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses] folds a `<use>`

@@ -51,7 +51,7 @@ class RememberSvgIssuesTest {
      * "did not resolve" Warning to appear in `issues.issues` after the load
      * completes.
      *
-     * Verifies AC2: the [SvgIssues] handle receives issues through the
+     * Verifies that the [SvgIssues] handle receives issues through the
      * `onIssue` seam, making them observable in composition.
      */
     @Test

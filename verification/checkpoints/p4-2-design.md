@@ -153,7 +153,7 @@ should change.
 | `withCtm` copies keep every other field | `RenderableWithCtmTest` |
 | Cascade rules | 23 `*CascadeTest` files in `core.style`, `CascadeStyleTest` |
 | Filter graph | `FilterGraphResolutionTest`, `Fe*ProjectionTest`, `FilterProjectionTest` |
-| Whole pipeline through public API | replay `DocumentCases` and `SlotCases`; the S group (`SlotSpliceTest`, `SlotGeometryTest`, `SlotInputTest`, `SlotRecompositionTest`, `SlotsReferenceSpreadTest`) |
+| Whole pipeline through public API | replay `DocumentCases` and `SlotCases`; the S group (`SlotSpliceTest`, `SlotGeometryTest`, `SlotInputTest`, `SlotRecompositionTest`, `SlotsReferenceBoardTest`) |
 
 The cache key leaves out the parent CTM, and two projection inputs depend on
 it:
@@ -255,7 +255,7 @@ style model (D5).
 | API and Konsist | `apiCheck` with no `.api` diff; `:vektor-konsist:test` (role rules, K-07, K-11, no new exemptions or baseline rows); `:vektor-conformance:test` |
 | JVM tests | `:vektor-core:jvmTest` (`StageOrderContractTest`, `IncrementalProjectionTest`, `DataCacheTest`, `ViewportCulledProjectionTest`, `VisibilityProjectionTest`, the S0 tests); `:vektor-build:jvmTest`; `:vektor-parser:jvmTest` |
 | Render | `:vektor-render:jvmTest`, then a focused rerun of `*TextLayoutTest`, `*TextPathPlacementTest` and `*FontResolverRenderTest` |
-| Slot set, after S3 and S4 | `:vektor-core:jvmTest --tests '*SlotSpliceTest'`; `-Pcomposition :vektor-compose:jvmTest --tests '*SlotGeometryTest' '*SlotInputTest' '*SlotRecompositionTest'`; `-Pcomposition :vektor-samples:jvmTest --tests '*SlotsReferenceSpreadTest'` |
+| Slot set, after S3 and S4 | `:vektor-core:jvmTest --tests '*SlotSpliceTest'`; `-Pcomposition :vektor-compose:jvmTest --tests '*SlotGeometryTest' '*SlotInputTest' '*SlotRecompositionTest'`; `-Pcomposition :vektor-samples:jvmTest --tests '*SlotsReferenceBoardTest'` |
 | Platform compiles, core | JVM, Android, iOS simulator arm64, JS, Wasm |
 | Formatting | `spotlessCheck` |
 | Replay | `replay.sh compare` (`DocumentCases`, `SlotCases`) |

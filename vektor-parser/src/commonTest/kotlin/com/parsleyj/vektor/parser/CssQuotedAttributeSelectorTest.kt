@@ -24,8 +24,8 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind="photo"]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
+                    """<svg><style>rect[data-kind="image"]{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
                         """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -38,8 +38,8 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind='photo']{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
+                    """<svg><style>rect[data-kind='image']{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
                         """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -52,8 +52,8 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind=photo]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/></svg>""",
+                    """<svg><style>rect[data-kind=image]{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/></svg>""",
                     css = CssPolicy.Inline,
                 )
             assertEquals(RED, solidFillOf(result.doc, "p"))
@@ -64,9 +64,9 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind="photo"]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
-                        """<rect id="q" width="1" height="1" data-kind="&quot;photo&quot;"/></svg>""",
+                    """<svg><style>rect[data-kind="image"]{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
+                        """<rect id="q" width="1" height="1" data-kind="&quot;image&quot;"/></svg>""",
                     css = CssPolicy.Inline,
                 )
             assertEquals(RED, solidFillOf(result.doc, "p"))

@@ -34,8 +34,7 @@ import kotlin.test.assertTrue
  * every issue-emitting site reads the LIVE value.
  *
  * CALIBRATION (measured in a throwaway worktree on BOTH the current code
- * and the planned-green `rememberUpdatedState` code — see the issue-50
- * plan §4 R2/R3) determined that there is **no public-`Vektor`-surface
+ * and the planned-green `rememberUpdatedState` code) determined that there is **no public-`Vektor`-surface
  * assertion that flips RED→GREEN** for this fix under the desktop
  * `runComposeUiTest` runner:
  *

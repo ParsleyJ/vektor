@@ -137,7 +137,7 @@ are pure functions too. To drive an edit from a Compose animation, see
 ### Data attributes
 
 Every parsed node keeps its `data-*` attributes as `SvgNode.data`, keyed without
-the `data-` prefix (`data-page="2"` is `data["page"] == "2"`). Read and edit them
+the `data-` prefix (`data-panel="2"` is `data["panel"] == "2"`). Read and edit them
 with the same `get` / `set`, through `Attributes.data(name)`:
 
 ```kotlin
@@ -145,7 +145,7 @@ import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.set
 
-val page: String? = doc.get("photo-main", Attributes.data("page"))
+val panel: String? = doc.get("hero-image", Attributes.data("panel"))
 val next: SvgDocument = doc.set("color-bg", Attributes.data("theme"), "light")
 ```
 

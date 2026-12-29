@@ -520,7 +520,7 @@ private fun projectLeaf(
  * into the [TextLike] the renderer consumes.
  *
  * Bounds are the construction-time, glyph-less estimates of [estimatedTextBounds]:
- * core cannot measure glyphs (R5), which is why `<text>` cannot go through
+ * core cannot measure glyphs, which is why `<text>` cannot go through
  * [ShapeProjection]'s `pathLike` assembler and why the viewport cull declines to
  * cull it. The clip takes the geometry box, [TextLike.localBounds] the layer box.
  *

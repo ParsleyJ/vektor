@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pixel evidence for `<filter>` rendering — subset:
- * `feGaussianBlur` (AC6) and `feDropShadow` (AC7).
+ * `feGaussianBlur` and `feDropShadow`.
  *
  * All docs use a 64×64 viewBox rasterized 1:1 over a white background
  * via [RenderTestSupport.rasterizeToPixels]. Fixtures mirror
@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
  * "MEASURE DURING GREEN" — do not tighten them before verifying.
  */
 class FilterRenderTest {
-    // ---- AC6: blur spreads colour beyond the sharp edge ----------------------
+    // ---- blur spreads colour beyond the sharp edge ----------------------
 
     /**
      * A red filled circle at (32,32) r=12 on a white 64×64 canvas,
@@ -126,7 +126,7 @@ class FilterRenderTest {
         )
     }
 
-    // ---- AC7: drop-shadow adds dark pixels at the offset --------------------
+    // ---- drop-shadow adds dark pixels at the offset --------------------
 
     /**
      * A red square (20×20 at (12,12)) with feDropShadow dx=8 dy=8

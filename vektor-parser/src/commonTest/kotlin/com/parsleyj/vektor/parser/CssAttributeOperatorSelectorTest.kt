@@ -50,28 +50,28 @@ class CssAttributeOperatorSelectorTest {
     @Test
     fun `caret equals matches a prefix`() =
         runTest {
-            assertTrue(matches("""[data-k^="ph"]""", "photo"))
-            assertTrue(matches("""[data-k^=ph]""", "ph"))
-            assertFalse(matches("""[data-k^="ph"]""", "aphoto"))
-            assertFalse(matches("""[data-k^=""]""", "photo"))
+            assertTrue(matches("""[data-k^="im"]""", "image"))
+            assertTrue(matches("""[data-k^=im]""", "im"))
+            assertFalse(matches("""[data-k^="im"]""", "aimage"))
+            assertFalse(matches("""[data-k^=""]""", "image"))
         }
 
     @Test
     fun `dollar equals matches a suffix`() =
         runTest {
-            assertTrue(matches("""[data-k$="to"]""", "photo"))
-            assertTrue(matches("""[data-k${'$'}='to']""", "to"))
-            assertFalse(matches("""[data-k$="to"]""", "photos"))
-            assertFalse(matches("""[data-k$=""]""", "photo"))
+            assertTrue(matches("""[data-k$="ge"]""", "image"))
+            assertTrue(matches("""[data-k${'$'}='ge']""", "ge"))
+            assertFalse(matches("""[data-k$="ge"]""", "images"))
+            assertFalse(matches("""[data-k$=""]""", "image"))
         }
 
     @Test
     fun `star equals matches a substring`() =
         runTest {
-            assertTrue(matches("""[data-k*="ot"]""", "photo"))
-            assertTrue(matches("""[data-k*=ot]""", "ot"))
-            assertFalse(matches("""[data-k*="xy"]""", "photo"))
-            assertFalse(matches("""[data-k*=""]""", "photo"))
+            assertTrue(matches("""[data-k*="ag"]""", "image"))
+            assertTrue(matches("""[data-k*=ag]""", "ag"))
+            assertFalse(matches("""[data-k*="xy"]""", "image"))
+            assertFalse(matches("""[data-k*=""]""", "image"))
         }
 
     @Test

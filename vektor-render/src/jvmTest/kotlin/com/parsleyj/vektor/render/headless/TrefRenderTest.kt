@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
  */
 class TrefRenderTest {
     // -------------------------------------------------------------------------
-    // R1 — tref renders the referenced text glyphs
+    // tref renders the referenced text glyphs
     // -------------------------------------------------------------------------
 
     /**
@@ -78,7 +78,7 @@ class TrefRenderTest {
     }
 
     // -------------------------------------------------------------------------
-    // R2 — tref ink is comparable to inline text
+    // tref ink is comparable to inline text
     // -------------------------------------------------------------------------
 
     /**

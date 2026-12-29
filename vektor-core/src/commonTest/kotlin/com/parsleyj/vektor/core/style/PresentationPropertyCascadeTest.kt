@@ -23,7 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.fail
 
 /**
- * AC2/AC3 — the table drives both the cascade merge's inherit-vs-own-only
+ * the table drives both the cascade merge's inherit-vs-own-only
  * split and [Style.INITIAL]'s seeded rows. Every table-driven assertion
  * here is gated behind an explicit `assertEquals(53, ...)` /
  * `assertEquals(21, ...)` row-count check, so an empty or partial table
@@ -104,7 +104,7 @@ class PresentationPropertyCascadeTest {
         )
     }
 
-    // ---- AC2: every row, table-driven -----------------------------------------
+    // ---- every row, table-driven -----------------------------------------
 
     @Test
     fun `exactly 21 rows are seeded into INITIAL`() {
@@ -116,7 +116,7 @@ class PresentationPropertyCascadeTest {
         )
     }
 
-    // ---- AC3: Style.INITIAL is exactly the table's seeded rows -----------------
+    // ---- Style.INITIAL is exactly the table's seeded rows -----------------
 
     @Test
     fun `writingMode is inherited - unset child picks up the parent's value`() {
@@ -140,7 +140,7 @@ class PresentationPropertyCascadeTest {
         assertEquals(DominantBaseline.HANGING, child.style.resolved().dominantBaseline)
     }
 
-    // ---- AC2: named coverage for the six previously-untested fields ------------
+    // ---- named coverage for the six previously-untested fields ------------
 
     @Test
     fun `alignmentBaseline is NOT inherited - unset child resolves to the initial`() {

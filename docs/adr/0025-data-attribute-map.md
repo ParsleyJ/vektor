@@ -8,8 +8,8 @@
 ## Context
 
 A design-editor SDK built on VeKTor ships templates as plain SVGs. Their
-editable parts are found by id convention (`photo-…`, `text-…`, `color-…`), and
-the metadata rides in `data-*` attributes (`data-page`, slot hints, …). The app
+editable parts are found by id convention (`image-…`, `text-…`, `color-…`), and
+the metadata rides in `data-*` attributes (`data-panel`, slot hints, …). The app
 has to read that metadata from the parsed `SvgDocument`, and it has to set or
 remove one attribute through the edit API, without re-parsing.
 
@@ -62,7 +62,7 @@ through every existing rewriter, the cascade and conditional pruning for free.
   and a `<use>` clone has a fresh `NodeId` that no document table knows. Data
   that lives on the node travels wherever the node goes.
 - **Keys** are stored **without** the `data-` prefix and **case-preserved**:
-  `data-page` becomes `"page"`, and `data-slotHint` becomes `"slotHint"`. The
+  `data-panel` becomes `"panel"`, and `data-slotHint` becomes `"slotHint"`. The
   HTML dataset camel-casing is not applied, because SVG is XML and its
   attribute names are case-sensitive.
   - Only attributes with no namespace prefix whose raw name starts with `data-`
@@ -97,14 +97,14 @@ An app reads and writes through the public `vektor-build` edit API it already
 uses, with both the `NodeId` and the svg-`id` overloads:
 
 ```kotlin
-doc.get("photo-1", Attributes.data("page"))        // "2" or null
-val next = doc.set("photo-1", Attributes.data("page"), "3")
-val gone = next.set("photo-1", Attributes.data("page"), null)  // removes
-node.data["page"]                                   // direct read on a node
+doc.get("image-1", Attributes.data("panel"))        // "2" or null
+val next = doc.set("image-1", Attributes.data("panel"), "3")
+val gone = next.set("image-1", Attributes.data("panel"), null)  // removes
+node.data["panel"]                                   // direct read on a node
 ```
 
 - `data(name)` calls `require(name.isNotEmpty())`. It takes the suffix only,
-  so `data("data-page")` addresses `data-data-page`, which is what the KDoc
+  so `data("data-panel")` addresses `data-data-panel`, which is what the KDoc
   says.
 - The one-key setter returns the **same node instance** when the map would not
   change: a remove of an absent key, or a put of the same value. A no-op edit
@@ -323,7 +323,7 @@ module and the compose module expose nothing new.
 `when`, no local functions)
 
 - `vektor-parser/.../DataAttributeRetentionTest.kt`:
-  - `data-page="2"` on `<rect>` gives `data == {"page": "2"}`.
+  - `data-panel="2"` on `<rect>` gives `data == {"panel": "2"}`.
   - The prefix is stripped, and case is preserved (`data-slotHint` gives the
     key `"slotHint"`).
   - The data is retained on the root `<svg>`, on `<g>`, on `<a>` (which becomes
@@ -353,7 +353,7 @@ module and the compose module expose nothing new.
   - A cloned `<g>` child keeps its own data.
   - The document's referent keeps `{"slot": "b"}`.
 - `vektor-parser/.../DataSelectorParityTest.kt`:
-  - `[data-kind]` and `[data-kind="photo"]` rules still apply (the style is
+  - `[data-kind]` and `[data-kind="image"]` rules still apply (the style is
     resolved).
   - The matched node carries `data["kind"]` equal to the value that the
     selector matched.

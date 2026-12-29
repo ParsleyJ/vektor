@@ -765,26 +765,45 @@ private fun blockFinding(
 // more hex digits follow (hex colours). The remaining numeric forms are matched by their context words.
 private const val TRACKER_REFERENCE_PATTERN =
     "(?<![&\\w\"'(])#\\d{1,5}(?![0-9a-fA-F])|(?<![&\\w\"'(])#\\d{1,3}[a-z]\\b|\\bissues? #\\d+|\\barch-review\\b|\\bMSK-\\d|\\bgotcha #\\d|\\b(TXT|STR|PAI|FLT)-\\d"
+private const val REQUIREMENT_REFERENCE_PATTERN = "\\b(?:AC|R)\\d+\\b"
 private const val COLOUR_CONTEXT_PATTERN = "colou?r|fill|stroke|background|hex|rgb"
 
-private val trackerReference: Regex = Regex(TRACKER_REFERENCE_PATTERN)
+private val trackerReference: Regex = Regex("$TRACKER_REFERENCE_PATTERN|$REQUIREMENT_REFERENCE_PATTERN")
+private val requirementReference: Regex = Regex(REQUIREMENT_REFERENCE_PATTERN)
 private val colourContext: Regex = Regex(COLOUR_CONTEXT_PATTERN, RegexOption.IGNORE_CASE)
 
 // K-18 (VeKTor extension): comments state facts; history lives in the changelog, ADRs and git.
 // Limitation: a bare all-digit "#222" after a colour word on the same line is read as a colour.
-internal fun trackerReferences(source: Source): List<Finding> =
-    source.psi.collectDescendantsOfType<PsiComment>().flatMap { comment ->
-        trackerReference
-            .findAll(comment.text)
-            .mapNotNull { match ->
-                val lineStart = comment.text.lastIndexOf('\n', match.range.first) + 1
-                val isColour =
-                    match.value.startsWith("#") && colourContext.containsMatchIn(comment.text.substring(lineStart, match.range.first))
-                val site = source.psi.findElementAt(comment.textRange.startOffset + match.range.first)
-                if (isColour || site == null) {
-                    null
-                } else {
-                    Finding(site, "tracker-reference:${match.value}", match.value)
+internal fun trackerReferences(source: Source): List<Finding> {
+    val comments =
+        source.psi.collectDescendantsOfType<PsiComment>().flatMap { comment ->
+            trackerReference
+                .findAll(comment.text)
+                .mapNotNull { match ->
+                    val lineStart = comment.text.lastIndexOf('\n', match.range.first) + 1
+                    val isColour =
+                        match.value.startsWith("#") && colourContext.containsMatchIn(comment.text.substring(lineStart, match.range.first))
+                    val site = source.psi.findElementAt(comment.textRange.startOffset + match.range.first)
+                    if (isColour || site == null) {
+                        null
+                    } else {
+                        Finding(site, "tracker-reference:${match.value}", match.value)
+                    }
+                }.toList()
+        }
+    val strings =
+        if (source.isTestSource) {
+            emptyList()
+        } else {
+            source.psi.collectDescendantsOfType<KtStringTemplateExpression>().flatMap { literal ->
+                literal.entries.filterIsInstance<KtLiteralStringTemplateEntry>().flatMap { entry ->
+                    requirementReference
+                        .findAll(entry.text)
+                        .map { match ->
+                            Finding(entry, "tracker-reference:${match.value}", match.value)
+                        }.toList()
                 }
-            }.toList()
-    }
+            }
+        }
+    return comments + strings
+}
