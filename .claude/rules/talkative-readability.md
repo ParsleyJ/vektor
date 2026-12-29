@@ -5,7 +5,7 @@
 - **G-09 / K-09:** Use positive Boolean names; avoid `takeIf` and `takeUnless`. Enforcement: K-09.
 - **G-10 / K-10:** Use multiline braces for every if, else, for and while body. Enforcement: K-10.
 - **G-11 / K-11:** Avoid custom operators and infix functions. Keep standard equality, hashing and ordering; allow same-type `plus`, `minus`, `times`, `div` and `unaryMinus` members on data or value classes, and `operator fun invoke` on a stateless class whose only function member it is. Enforcement: K-11.
-- **K-18 (VeKTor extension):** No issue/ticket references (`#123`, `issue #N`, `arch-review`, `MSK-n`, `TXT-n`/`STR-n`/`PAI-n`/`FLT-n`, `AC<n>` or `R<n>`) in comments; no `AC<n>` or `R<n>` in main-source strings. State the fact; history lives in the changelog, ADRs and git. Enforcement: K-18.
+- **K-18 (VeKTor extension):** No issue/ticket references (`#123`, `issue #N`, `arch-review`, `MSK-n`, `TXT-n`/`STR-n`/`PAI-n`/`FLT-n`, `AC<n>`, `AC-<n>`, `R<n>` or `R<n><letter>`) in comments; no `AC<n>`, `AC-<n>`, `R<n>` or `R<n><letter>` in main-source strings. State the fact; history lives in the changelog, ADRs and git. Enforcement: K-18.
 
 ```kotlin
 // K-07 Bad: attempts < 3

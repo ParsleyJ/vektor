@@ -127,11 +127,14 @@ with a warning, like any other invalid value.
 - **Exhaustive dispatch:** because `FilterValue` is a sealed interface, every
   projection and cascade site branches exhaustively with `when` and no `else` —
   adding a new arm breaks all sites at compile time.
-- **Known limitation — multi-function chains (FLT-1, deferred):**
+- **Known limitation — multi-function chains (deferred):**
   Only the first primitive of a CSS function chain renders. Fixture pairs
   that exercise multi-function composition (`grayscale-and-opacity.svg`)
   remain deferred pending the multi-primitive DAG compositor.
-- **Known limitation — mixed `url()` + function (FLT-1, deferred):**
+  *Amendment:* CSS function chains are projected as an ordered filter graph and
+  rendered in full on Skiko. Android still applies only the final graph node.
+  `grayscale-and-opacity.svg` has a passing floor of 99.
+- **Known limitation — mixed `url()` + function (deferred):**
   Values such as `url(#f) blur(2px)` are not composited; the whole value is
   ignored with a warning.
 - **Known limitation — two-value blur:**
