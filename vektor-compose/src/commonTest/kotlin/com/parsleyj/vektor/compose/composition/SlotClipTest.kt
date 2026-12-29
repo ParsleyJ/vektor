@@ -22,7 +22,7 @@ import kotlin.test.assertEquals
 /** With [com.parsleyj.vektor.compose.SlotClipping.Template] the template clips a slot like a raster image there. */
 @OptIn(ExperimentalTestApi::class)
 class SlotClipTest {
-    /** the element's clip path, an ancestor clip path and an ancestor mask all clip the slot. */
+    /** The element's clip path, an ancestor clip path and an ancestor mask all clip the slot. */
     @Test
     fun element_and_ancestor_clip_and_mask_apply() =
         runComposeUiTest {
@@ -46,7 +46,7 @@ class SlotClipTest {
             slotted.assertColorAt(18f, 30f, Color.White, TOLERANCE, "outside the element clip")
         }
 
-    /** along a diagonal clip edge the slot's anti-aliasing matches a template shape under the same clip. */
+    /** Along a diagonal clip edge the slot's anti-aliasing matches a template shape under the same clip. */
     @Test
     fun clip_edge_aa_matches_template() =
         runComposeUiTest {
@@ -58,7 +58,7 @@ class SlotClipTest {
             assertParity(pixels("slotted"), pixels("reference"), "diagonal clip edge")
         }
 
-    /** with only a rectangular clip the box corner is fully slot-coloured; no rounding of its own. */
+    /** With only a rectangular clip the box corner is fully slot-coloured; no rounding of its own. */
     @Test
     fun no_own_rounding() =
         runComposeUiTest {
@@ -70,7 +70,7 @@ class SlotClipTest {
             px.assertColorAt(9.5f, 9.5f, Color.White, TOLERANCE, "just outside the corner")
         }
 
-    /** a clip with one rounded corner, one notch and two square corners shapes the slot exactly like a template shape. */
+    /** A clip with one rounded corner, one notch and two square corners shapes the slot exactly like a template shape. */
     @Test
     fun irregular_corners_exact() =
         runComposeUiTest {
@@ -91,7 +91,7 @@ class SlotClipTest {
             slotted.assertColorAt(88f, 12f, SlotBlue, TOLERANCE, "square corner")
         }
 
-    /** content larger than the box is clipped to the box. */
+    /** Content larger than the box is clipped to the box. */
     @Test
     fun oversized_content_is_clipped_to_the_box() =
         runComposeUiTest {
@@ -108,7 +108,7 @@ class SlotClipTest {
             px.assertColorAt(5f, 5f, Color.White, TOLERANCE, "oversized content outside the box")
         }
 
-    /** with `None` the element's clip is lifted and the box clip is gone, so the slot shows past both. */
+    /** With `None` the element's clip is lifted and the box clip is gone, so the slot shows past both. */
     @Test
     fun clipping_none_shows_overflow() =
         runComposeUiTest {
@@ -128,7 +128,7 @@ class SlotClipTest {
         }
 
     /**
-     * beside an unclipped slot, a `Template` slot keeps its clip. `Vektor` does not clip
+     * Beside an unclipped slot, a `Template` slot keeps its clip. `Vektor` does not clip
      * its drawing to its own bounds, for template content and `None` slots alike, so overflow
      * that should stay inside the canvas needs a host `clipToBounds`; inside it the overflow
      * still shows.
@@ -160,7 +160,7 @@ class SlotClipTest {
             none.assertColorAt(5f, 5f, SlotBlue, TOLERANCE, "None has no box clip")
         }
 
-    /** lifting an ancestor clip frees the slot and keeps clipping its siblings. */
+    /** Lifting an ancestor clip frees the slot and keeps clipping its siblings. */
     @Test
     fun clipping_none_keeps_clipping_siblings() =
         runComposeUiTest {
@@ -180,7 +180,7 @@ class SlotClipTest {
             px.assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "slot over the sibling")
         }
 
-    /** a filter around the clip makes it unliftable; one warning, and the clip stays. */
+    /** A filter around the clip makes it unliftable; one warning, and the clip stays. */
     @Test
     fun unliftable_clip_warns_once() =
         runComposeUiTest {

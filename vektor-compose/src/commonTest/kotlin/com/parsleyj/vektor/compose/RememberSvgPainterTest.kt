@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
  *     layout" sentinel — NOT Size.Zero, which would collapse layout).
  */
 class IntrinsicSizeOfTest {
-    // happy path: viewBox with zero origin
+    // Happy path: viewBox with zero origin
     @Test
     fun `zero-origin viewBox yields Size of width and height`() {
         val result = intrinsicSizeOf(Rect(x = 0f, y = 0f, width = 120f, height = 80f))
@@ -40,7 +40,7 @@ class IntrinsicSizeOfTest {
         )
     }
 
-    // non-zero origin: x/y origin must NOT appear in the size
+    // Non-zero origin: x/y origin must NOT appear in the size
     @Test
     fun `non-zero-origin viewBox yields extent only origin must not leak in`() {
         val result = intrinsicSizeOf(Rect(x = 10f, y = 20f, width = 120f, height = 80f))
@@ -54,7 +54,7 @@ class IntrinsicSizeOfTest {
         )
     }
 
-    // null viewBox must yield Size.Unspecified, not Size.Zero
+    // Null viewBox must yield Size.Unspecified, not Size.Zero
     @Test
     fun `null viewBox yields Size dot Unspecified`() {
         val result = intrinsicSizeOf(null)

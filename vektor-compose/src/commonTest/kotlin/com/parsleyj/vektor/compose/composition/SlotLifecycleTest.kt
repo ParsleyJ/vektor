@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 /** Slot identity, add and remove, reorder and warnings for runtime slots. */
 @OptIn(ExperimentalTestApi::class)
 class SlotLifecycleTest {
-    /** under Compose's `key`, a slot keeps its content state when the declarations are reordered. */
+    /** Under Compose's `key`, a slot keeps its content state when the declarations are reordered. */
     @Test
     fun state_survives_reorder() =
         runComposeUiTest {
@@ -56,7 +56,7 @@ class SlotLifecycleTest {
             assertEquals(2, identities.size)
         }
 
-    /** a slot keeps its content state when its placement and order change, a new key gets fresh state. */
+    /** A slot keeps its content state when its placement and order change, a new key gets fresh state. */
     @Test
     fun state_survives_placement_change() =
         runComposeUiTest {
@@ -79,7 +79,7 @@ class SlotLifecycleTest {
             assertEquals(setOf("a", "b", "fresh"), identities.keys)
         }
 
-    /** emitting a slot adds it and stopping removes it. */
+    /** Emitting a slot adds it and stopping removes it. */
     @Test
     fun add_and_remove() =
         runComposeUiTest {
@@ -102,7 +102,7 @@ class SlotLifecycleTest {
         }
 
     /**
-     * sixty-four runtime slots in an 8×8 grid all paint their own colour, and changing one
+     * Sixty-four runtime slots in an 8×8 grid all paint their own colour, and changing one
      * slot's content draws the template at most once.
      */
     @Test
@@ -141,7 +141,7 @@ class SlotLifecycleTest {
         }
 
     /**
-     * swapping the `order` of two slots at one placement swaps which paints on top,
+     * Swapping the `order` of two slots at one placement swaps which paints on top,
      * without re-projecting the template.
      */
     @Test

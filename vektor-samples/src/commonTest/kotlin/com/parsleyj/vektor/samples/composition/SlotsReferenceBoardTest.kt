@@ -67,7 +67,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class SlotsReferenceBoardTest {
     /**
-     * over 120 drag frames on one tile, the template is not drawn again, no slot content
+     * Over 120 drag frames on one tile, the template is not drawn again, no slot content
      * recomposes (the dragged one included), and the tile follows the pointer. A zoom change at the
      * end proves the draw counter does count template draws.
      */
@@ -125,7 +125,7 @@ class SlotsReferenceBoardTest {
         }
 
     /**
-     * the eight slots of the board are composed and have a pose within two frames of mount;
+     * The eight slots of the board are composed and have a pose within two frames of mount;
      * wall time is left to the device benchmark. Image decode is not involved: the content is flat colour.
      */
     @Test
@@ -154,7 +154,7 @@ class SlotsReferenceBoardTest {
         }
 
     /**
-     * a pager over 60 boards is scrolled there and back twice. After each step the
+     * A pager over 60 boards is scrolled there and back twice. After each step the
      * live slot contents number at most (visible + beyond-bounds boards) x 8, and the second pass
      * ends no higher than the first.
      */
@@ -195,7 +195,7 @@ class SlotsReferenceBoardTest {
         }
 
     /**
-     * the board with every slot element drawn by `Image(bitmap)` slots matches the same
+     * The board with every slot element drawn by `Image(bitmap)` slots matches the same
      * template with those elements flattened to `<image>` of the same bitmap: max channel delta
      * 3/255 on at least 99.5 % of pixels, 32/255 on the rest.
      */

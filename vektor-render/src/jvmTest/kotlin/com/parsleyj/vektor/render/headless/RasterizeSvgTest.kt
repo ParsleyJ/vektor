@@ -38,7 +38,7 @@ import kotlin.test.assertTrue
  */
 class RasterizeSvgTest {
     // ------------------------------------------------------------------
-    // valid SVG string → correct pixels
+    // Valid SVG string → correct pixels
     // ------------------------------------------------------------------
 
     /**
@@ -81,7 +81,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // clean SVG → empty issues (no false positives from prepend)
+    // Clean SVG → empty issues (no false positives from prepend)
     // ------------------------------------------------------------------
 
     /**
@@ -305,7 +305,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // pure parse determinism (precondition for memoization)
+    // Pure parse determinism (precondition for memoization)
     // ------------------------------------------------------------------
 
     /**

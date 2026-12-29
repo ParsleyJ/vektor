@@ -26,7 +26,7 @@ import kotlin.test.Test
 /** An element slot paints at the element's place in the template's paint order. */
 @OptIn(ExperimentalTestApi::class)
 class SlotPaintOrderTest {
-    /** the slot colour fills the element box, the element's own fill is absent, outside is untouched. */
+    /** The slot colour fills the element box, the element's own fill is absent, outside is untouched. */
     @Test
     fun element_slot_paints_in_element_box() =
         runComposeUiTest {
@@ -39,7 +39,7 @@ class SlotPaintOrderTest {
             px.assertColorAt(65f, 50f, Color.White, TOLERANCE, "just right of the box")
         }
 
-    /** a template element painted earlier is under the slot, one painted later is over it. */
+    /** A template element painted earlier is under the slot, one painted later is over it. */
     @Test
     fun earlier_below_later_above() =
         runComposeUiTest {
@@ -59,7 +59,7 @@ class SlotPaintOrderTest {
             px.assertColorAt(50f, 50f, Color.Magenta, TOLERANCE, "later rect over the slot")
         }
 
-    /** a ring painted after the tile is drawn over the tile slot. */
+    /** A ring painted after the tile is drawn over the tile slot. */
     @Test
     fun ring_over_tile() =
         runComposeUiTest {
@@ -78,7 +78,7 @@ class SlotPaintOrderTest {
         }
 
     /**
-     * opacity, a gradient fill with multiply blend, and a mask over the slot act on it as
+     * Opacity, a gradient fill with multiply blend, and a mask over the slot act on it as
      * on a template shape of the slot's colour in its place.
      */
     @Test
@@ -103,7 +103,7 @@ class SlotPaintOrderTest {
         }
 
     /**
-     * a badge below group `overlay` is under the group's content and over every
+     * A badge below group `overlay` is under the group's content and over every
      * other template element; a slot on top of the group and one on top of the document are
      * over it.
      */
@@ -140,7 +140,7 @@ class SlotPaintOrderTest {
             px.assertColorAt(5f, 95f, Color.Yellow, TOLERANCE, "top slot over everything")
         }
 
-    /** a runtime slot follows the state its geometry reads, and a null geometry hides it. */
+    /** A runtime slot follows the state its geometry reads, and a null geometry hides it. */
     @Test
     fun runtime_slot_follows_geometry() =
         runComposeUiTest {
@@ -163,7 +163,7 @@ class SlotPaintOrderTest {
             moved.assertColorAt(70f, 50f, SlotBlue, TOLERANCE, "slot at its new position")
         }
 
-    /** slots at one placement paint by ascending order, ties by declaration, across recompositions. */
+    /** Slots at one placement paint by ascending order, ties by declaration, across recompositions. */
     @Test
     fun ties_by_order_then_declaration_stable_across_recomposition() =
         runComposeUiTest {
@@ -184,7 +184,7 @@ class SlotPaintOrderTest {
             pixels("c").assertColorAt(50f, 50f, Color.Red, TOLERANCE, "unchanged after recomposition")
         }
 
-    /** with equal orders the later declaration paints over the earlier one. */
+    /** With equal orders the later declaration paints over the earlier one. */
     @Test
     fun equal_order_keeps_declaration_order() =
         runComposeUiTest {

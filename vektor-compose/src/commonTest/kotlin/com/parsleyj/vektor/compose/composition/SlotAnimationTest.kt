@@ -15,7 +15,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class SlotAnimationTest {
     /**
-     * with the clock driven by hand, at five sampled frames the slot's pixels are at the
+     * With the clock driven by hand, at five sampled frames the slot's pixels are at the
      * interpolated position, the template overlay above still covers them, and the element's clip
      * edges hold while the slot slides through them.
      */

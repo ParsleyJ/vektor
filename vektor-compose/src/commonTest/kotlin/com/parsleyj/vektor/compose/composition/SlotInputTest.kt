@@ -47,7 +47,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class SlotInputTest {
-    /** a decorative ring painted over the tile slot does not block its taps. */
+    /** A decorative ring painted over the tile slot does not block its taps. */
     @Test
     fun decor_above_does_not_block() =
         runComposeUiTest {
@@ -68,7 +68,7 @@ class SlotInputTest {
         }
 
     /**
-     * a tap on an input target's shape reports its id and template position and does not
+     * A tap on an input target's shape reports its id and template position and does not
      * reach the slot below; a tap inside its bounding box but off its shape reaches the slot.
      */
     @Test
@@ -131,7 +131,7 @@ class SlotInputTest {
         }
 
     /**
-     * a drag that leaves the slot keeps delivering deltas to it; double tap, long press and
+     * A drag that leaves the slot keeps delivering deltas to it; double tap, long press and
      * a pinch that spreads past the slot reach the slots' standard detectors.
      */
     @Test
@@ -194,7 +194,7 @@ class SlotInputTest {
         }
 
     /**
-     * the upper of two overlapping slots gets the tap; when it only observes, the tap
+     * The upper of two overlapping slots gets the tap; when it only observes, the tap
      * falls through to the slot below; a tap in the upper slot's clipped-away corner falls
      * through as well.
      */
@@ -244,7 +244,7 @@ class SlotInputTest {
         }
 
     /**
-     * with a host `transformable` around `Vektor`, a one-finger drag on a slot moves the
+     * With a host `transformable` around `Vektor`, a one-finger drag on a slot moves the
      * slot and the host sees it consumed; a two-finger pinch over the slot zooms the host.
      */
     @Test

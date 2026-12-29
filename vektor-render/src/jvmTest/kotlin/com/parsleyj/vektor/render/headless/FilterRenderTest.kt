@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
  * "MEASURE DURING GREEN" — do not tighten them before verifying.
  */
 class FilterRenderTest {
-    // ---- blur spreads colour beyond the sharp edge ----------------------
+    // ---- Blur spreads colour beyond the sharp edge ----------------------
 
     /**
      * A red filled circle at (32,32) r=12 on a white 64×64 canvas,
@@ -126,7 +126,7 @@ class FilterRenderTest {
         )
     }
 
-    // ---- drop-shadow adds dark pixels at the offset --------------------
+    // ---- Drop-shadow adds dark pixels at the offset --------------------
 
     /**
      * A red square (20×20 at (12,12)) with feDropShadow dx=8 dy=8

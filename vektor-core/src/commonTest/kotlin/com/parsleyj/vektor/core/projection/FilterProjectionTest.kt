@@ -36,7 +36,7 @@ import kotlin.test.assertTrue
  * Projection contracts for `<filter>` / `filter="url(#id)"` (subset:
  * feGaussianBlur / feDropShadow).
  *
- * container and leaf elements referencing a defined filter
+ * Container and leaf elements referencing a defined filter
  * project to a [Renderable.Container] whose [Container.effect] is the
  * expected [RenderEffectSpec.Blur] or [RenderEffectSpec.DropShadow].
  *
@@ -99,7 +99,7 @@ class FilterProjectionTest {
         assertEquals(3f, blur.radius, "blur radius must equal stdDeviation")
     }
 
-    // ---- container carries the blur effect ------------------------------
+    // ---- Container carries the blur effect ------------------------------
 
     @Test
     fun `g without filter has null effect`() {
@@ -150,7 +150,7 @@ class FilterProjectionTest {
         assertEquals(0.8f, shadow.color.a, absoluteTolerance = 0.01f)
     }
 
-    // ---- container carries the drop-shadow effect ----------------------
+    // ---- Container carries the drop-shadow effect ----------------------
 
     /** @covers SVG11.15.4.01 */
     @Test

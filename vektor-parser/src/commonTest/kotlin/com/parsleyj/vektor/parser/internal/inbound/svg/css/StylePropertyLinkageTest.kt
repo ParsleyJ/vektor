@@ -8,7 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * bidirectional linkage between the core presentation-property table
+ * Bidirectional linkage between the core presentation-property table
  * ([Style.presentationPropertyNames]) and the parser's style-handler table
  * ([StyleAttributeReader.styleHandlers], reachable here only through
  * [StyleAttributeReader.lookupStyleHandler]).
