@@ -149,6 +149,9 @@ private class RecordingRenderer : TreeRenderer {
         fontResolver: FontResolver?,
         slotPainter: SlotPainter?,
         initialAmbientScale: Float,
+        effects: ShaderEffects,
+        onIssue: (com.parsleyj.vektor.core.SvgIssue) -> Unit,
+        canvasToDocument: Affine,
     ) {
         measurers += textMeasurer
         fontResolvers += fontResolver

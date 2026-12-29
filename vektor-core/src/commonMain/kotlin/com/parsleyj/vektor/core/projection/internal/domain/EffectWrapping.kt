@@ -13,6 +13,7 @@ import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.BlendMode
@@ -236,7 +237,9 @@ internal object EffectWrapping {
         // registered in the SvgDocument (unlike ExpandUses pre-pass nodes).
         return syntheticNodes.mapNotNull { instance ->
             val renderable =
-                scope.inside(instance.viewport).lower(instance.node, scope.visited + instance.markerId, ProjectionMode.Rendered)
+                scope.inside(instance.viewport)
+                    .lower(instance.node, scope.visited + instance.markerId, ProjectionMode.Rendered)
+                    ?.withoutMarkerShaders()
             val clipBox = instance.clipBox
             if (clipBox != null && renderable is Container) {
                 val clipChild =
@@ -252,6 +255,24 @@ internal object EffectWrapping {
         }
     }
 }
+
+/** Marker content keeps filters, but does not run app-registered shaders. */
+private fun Renderable.withoutMarkerShaders(): Renderable =
+    when (this) {
+        is Container -> {
+            val graph = effect
+            val remaining = graph?.nodes?.dropLastWhile { it.op is RenderEffectSpec.Shader }
+            val filtered =
+                if (graph == null || remaining == null || remaining.isEmpty()) {
+                    null
+                } else {
+                    graph.copy(nodes = remaining.toPersistentList())
+                }
+            copy(children = children.map { it.withoutMarkerShaders() }.toPersistentList(), effect = filtered)
+        }
+
+        is PathLike, is ImageLike, is TextLike, is SlotMarker -> this
+    }
 
 /** This shape reduced to the paints of [slots], or `null` when there are none. */
 private fun PathLike.painting(slots: List<PaintOrderSlot>): PathLike? =

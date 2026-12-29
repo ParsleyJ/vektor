@@ -556,8 +556,8 @@ public sealed interface RenderEffectSpec {
      * functions use): it outsets nothing, and `color-interpolation-filters`
      * does not apply to it.
      *
-     * Until the render seam's registry lands, every platform lowers this op
-     * as a PASS-THROUGH of its input — the node draws WITHOUT the effect.
+     * The renderer resolves [effect] in the app's registry; an unavailable or
+     * invalid program passes its input through and reports an issue.
      */
     public data class Shader(
         /** The registered effect name, as written in `vk:effect`. */

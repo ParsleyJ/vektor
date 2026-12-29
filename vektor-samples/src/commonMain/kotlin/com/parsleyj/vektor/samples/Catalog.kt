@@ -435,6 +435,11 @@ internal object Catalog {
                             content = { PainterApiDemo() },
                         ),
                         CustomExample(
+                            title = "Shader tint",
+                            description = "An app-registered shader tints an SVG shape using a draw-time slider value.",
+                            content = { ShaderEffectDemo() },
+                        ),
+                        CustomExample(
                             title = "Slot dispatch",
                             description =
                                 "An id=\"slotButton\" <rect> replaced by a real Material Button via " +

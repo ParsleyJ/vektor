@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.render.internal.domain.inverseFit
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -50,14 +52,20 @@ public class PreparedSvg internal constructor(
      * Map the viewBox-space [tree] into canvas space via [fit] and draw it into
      * [scope] — the fast path (no slots): one `toCanvas` allocation per call.
      * [fontResolver] supplies fonts by family name during layout.
+     * [effects] resolves named shaders; [onIssue] receives failures as the tree draws.
      */
     public fun draw(
         scope: DrawScope,
         fit: Affine,
         textMeasurer: TextMeasurer?,
         fontResolver: FontResolver? = null,
+        effects: ShaderEffects = shaderEffectsOf(),
+        onIssue: (SvgIssue) -> Unit = {},
     ) {
-        rasterizer.draw(scope, rasterizer.pipeline.toCanvas(tree, fit), textMeasurer, fontResolver)
+        rasterizer.draw(
+            scope, rasterizer.pipeline.toCanvas(tree, fit), textMeasurer, fontResolver,
+            effects = effects, onIssue = onIssue, canvasToDocument = inverseFit(fit),
+        )
     }
 
     /**
@@ -66,6 +74,8 @@ public class PreparedSvg internal constructor(
      * instance here rather than re-fitting. [slotPainter] and [initialAmbientScale] are as in
      * [TreeRenderer.draw].
      * [fontResolver] supplies fonts by family name during layout.
+     * [effects] resolves named shaders, and [onIssue] receives failures during drawing.
+     * Pass the [fit] used to make [canvasTree] so uniform scopes expose document-space bounds.
      */
     public fun drawCanvasTree(
         scope: DrawScope,
@@ -74,8 +84,11 @@ public class PreparedSvg internal constructor(
         fontResolver: FontResolver? = null,
         slotPainter: SlotPainter? = null,
         initialAmbientScale: Float = 1f,
+        effects: ShaderEffects = shaderEffectsOf(),
+        onIssue: (SvgIssue) -> Unit = {},
+        fit: Affine = Affine.identity(),
     ) {
-        rasterizer.draw(scope, canvasTree, textMeasurer, fontResolver, slotPainter, initialAmbientScale)
+        rasterizer.draw(scope, canvasTree, textMeasurer, fontResolver, slotPainter, initialAmbientScale, effects, onIssue, inverseFit(fit))
     }
 
     /**

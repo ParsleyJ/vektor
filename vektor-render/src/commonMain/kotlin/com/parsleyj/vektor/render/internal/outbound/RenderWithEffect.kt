@@ -4,6 +4,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
 
 /**
@@ -58,5 +61,8 @@ internal expect fun renderWithEffect(
     effect: FilterGraphSpec,
     opacity: Float,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
+    effects: ShaderEffects = shaderEffectsOf(),
+    onIssue: (SvgIssue) -> Unit = {},
+    documentBounds: Rect = bounds,
     drawChildren: DrawScope.() -> Unit,
 )

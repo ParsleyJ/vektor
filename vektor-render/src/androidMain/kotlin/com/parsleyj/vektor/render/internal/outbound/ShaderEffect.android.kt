@@ -1,0 +1,130 @@
+package com.parsleyj.vektor.render.internal.outbound
+
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.RenderEffect
+import android.graphics.RenderNode
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import androidx.annotation.RequiresApi
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.render.ShaderEffect
+import com.parsleyj.vektor.render.ShaderUniformScope
+import kotlin.math.sqrt
+
+private const val MIN_SHADER_API: Int = 33
+private const val SHADER_NODE_NAME: String = "vektor-shader"
+private const val CONTENT: String = "content"
+private const val BACKDROP: String = "backdrop"
+private const val BOX: String = "vkBox"
+private const val PIXEL_RATIO: String = "vkPixelRatio"
+
+@RequiresApi(MIN_SHADER_API)
+internal fun renderAndroidShader(
+    scope: DrawScope,
+    bounds: Rect,
+    documentBounds: Rect,
+    effect: ShaderEffect,
+    opacity: Float,
+    onIssue: (SvgIssue) -> Unit,
+    drawChildren: DrawScope.() -> Unit,
+): Boolean {
+    val compiled =
+        try {
+            synchronized(shaderCache) {
+                shaderCache.getOrPut(effect.program) { compileShader(effect.program) }
+            }
+        } catch (failure: IllegalArgumentException) {
+            onIssue(SvgIssue(Severity.Warning, "shader compile error: ${failure.message}", null))
+            return false
+        }
+    val geometry = deviceEffectLayerGeometry(scope, bounds)
+    synchronized(compiled) {
+        val shader = compiled.shader
+        val node = RenderNode(SHADER_NODE_NAME)
+        node.setPosition(0, 0, geometry.bitmapWidth, geometry.bitmapHeight)
+        node.alpha = opacity
+        val recording = node.beginRecording()
+        try {
+            drawEffectLayerContent(scope, geometry, Canvas(recording), drawChildren)
+        } finally {
+            node.endRecording()
+        }
+        if (compiled.hasBox) {
+            shader.setFloatUniform(
+                BOX,
+                (bounds.x + geometry.recordDx) * geometry.scaleX,
+                (bounds.y + geometry.recordDy) * geometry.scaleY,
+                bounds.width * geometry.scaleX,
+                bounds.height * geometry.scaleY,
+            )
+        }
+        if (compiled.hasPixelRatio) {
+            shader.setFloatUniform(PIXEL_RATIO, sqrt(geometry.scaleX * geometry.scaleY))
+        }
+        effect.uniforms(AndroidUniformScope(documentBounds, shader))
+        val filter =
+            try {
+                RenderEffect.createRuntimeShaderEffect(shader, CONTENT)
+            } catch (failure: IllegalArgumentException) {
+                onIssue(SvgIssue(Severity.Warning, "shader effect cannot bind content: ${failure.message}", null))
+                return false
+            }
+        node.setRenderEffect(filter)
+        drawEffectLayer(scope, geometry) { canvas -> canvas.drawRenderNode(node) }
+    }
+    return true
+}
+
+@RequiresApi(MIN_SHADER_API)
+private fun compileShader(program: String): CompiledShader {
+    val shader = RuntimeShader(program)
+    val hasBox =
+        try {
+            shader.setFloatUniform(BOX, 0f, 0f, 1f, 1f)
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    val hasPixelRatio =
+        try {
+            shader.setFloatUniform(PIXEL_RATIO, 1f)
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    try {
+        shader.setInputShader(
+            BACKDROP,
+            LinearGradient(0f, 0f, 1f, 0f, Color.TRANSPARENT, Color.TRANSPARENT, Shader.TileMode.CLAMP),
+        )
+    } catch (_: IllegalArgumentException) {
+        Unit // The shader does not declare a backdrop input.
+    }
+    return CompiledShader(shader, hasBox, hasPixelRatio)
+}
+
+@RequiresApi(MIN_SHADER_API)
+private class CompiledShader(
+    val shader: RuntimeShader,
+    val hasBox: Boolean,
+    val hasPixelRatio: Boolean,
+)
+
+@RequiresApi(MIN_SHADER_API)
+private class AndroidUniformScope(
+    override val bounds: Rect,
+    private val shader: RuntimeShader,
+) : ShaderUniformScope {
+    override fun uniform(name: String, value: Float) = shader.setFloatUniform(name, value)
+    override fun uniform(name: String, x: Float, y: Float) = shader.setFloatUniform(name, x, y)
+    override fun uniform(name: String, x: Float, y: Float, z: Float) = shader.setFloatUniform(name, x, y, z)
+    override fun uniform(name: String, x: Float, y: Float, z: Float, w: Float) = shader.setFloatUniform(name, x, y, z, w)
+    override fun uniform(name: String, value: Int) = shader.setIntUniform(name, value)
+}
+
+private val shaderCache = mutableMapOf<String, CompiledShader>()

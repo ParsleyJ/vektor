@@ -46,6 +46,9 @@ import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.SlotPainter
+import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.render.internal.domain.inverseFit
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.imageDecoder
 import com.parsleyj.vektor.render.internal.di.RenderKoin
@@ -156,6 +159,7 @@ public open class VektorRasterizer internal constructor(
      *   [com.parsleyj.vektor.compose.rememberSvgIssues].
      * @param imageDecoder null, [DefaultImageDecoder] or `withMaxPixels` keeps SVG pictures and warnings; any other decoder replaces them.
      *   Pass a stable decoder: one that is not equal misses the projection cache, and equal decoders must decode alike.
+     * @param effects named app-provided shader programs. The default has none; missing or invalid effects report an issue.
      * @return a [RasterizeResult] carrying the `size.width × size.height` pixel
      *   bitmap and the issues emitted during the render.
      */
@@ -171,6 +175,7 @@ public open class VektorRasterizer internal constructor(
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
         imageDecoder: ImageDecoder? = null,
+        effects: ShaderEffects = shaderEffectsOf(),
     ): RasterizeResult {
         val budget = sharedBudget ?: CreationBudget(maxCreatedElements)
         val collector = IssueCollector(onIssue)
@@ -263,7 +268,10 @@ public open class VektorRasterizer internal constructor(
             canvas = canvas,
             size = Size(geo.pixelWidth.toFloat(), geo.pixelHeight.toFloat()),
         ) {
-            this@VektorRasterizer.draw(this, pipeline.toCanvas(tree, fit), measurer, fontResolver)
+            this@VektorRasterizer.draw(
+                this, pipeline.toCanvas(tree, fit), measurer, fontResolver,
+                effects = effects, onIssue = collector::report, canvasToDocument = inverseFit(fit),
+            )
         }
         return RasterizeResult(bitmap, collector.issues)
     }
@@ -295,6 +303,7 @@ public open class VektorRasterizer internal constructor(
         fontResolver: FontResolver? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
+        effects: ShaderEffects = shaderEffectsOf(),
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterize(
@@ -308,6 +317,7 @@ public open class VektorRasterizer internal constructor(
             maxCreatedElements = maxCreatedElements,
             onIssue = onIssue,
             imageDecoder = imageDecoder,
+            effects = effects,
         ).bitmap.encode(format, quality)
 
     /**
@@ -335,6 +345,7 @@ public open class VektorRasterizer internal constructor(
         fontResolver: FontResolver? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
+        effects: ShaderEffects = shaderEffectsOf(),
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterize(
@@ -348,6 +359,7 @@ public open class VektorRasterizer internal constructor(
             maxCreatedElements = maxCreatedElements,
             onIssue = onIssue,
             imageDecoder = imageDecoder,
+            effects = effects,
         ).bitmap.encode(ImageFormat.PNG)
 
     /**
@@ -403,6 +415,7 @@ public open class VektorRasterizer internal constructor(
         unknown: UnknownPolicy = UnknownPolicy.Drop,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
+        effects: ShaderEffects = shaderEffectsOf(),
         onIssue: (SvgIssue) -> Unit = {},
     ): RasterizeResult {
         val parsed = parser.parse(xml, strict = strict, unknown = unknown)
@@ -422,6 +435,7 @@ public open class VektorRasterizer internal constructor(
                 maxCreatedElements = maxCreatedElements,
                 onIssue = onIssue,
                 imageDecoder = imageDecoder,
+                effects = effects,
             )
         // Parse issues prepend render issues (causal order).
         return RasterizeResult(rendered.bitmap, parsed.issues + rendered.issues)
@@ -477,6 +491,7 @@ public open class VektorRasterizer internal constructor(
         unknown: UnknownPolicy = UnknownPolicy.Drop,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
+        effects: ShaderEffects = shaderEffectsOf(),
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterizeSvg(
@@ -492,6 +507,7 @@ public open class VektorRasterizer internal constructor(
             maxCreatedElements = maxCreatedElements,
             onIssue = onIssue,
             imageDecoder = imageDecoder,
+            effects = effects,
         ).bitmap.encode(format, quality)
 
     /**
@@ -584,6 +600,8 @@ public open class VektorRasterizer internal constructor(
      * With a `null` measurer text nodes draw nothing.
      * [fontResolver] supplies fonts by family name during layout.
      * [slotPainter] and [initialAmbientScale] are as in [TreeRenderer.draw].
+     * [effects], [onIssue] and [canvasToDocument] are as in [TreeRenderer.draw]; when [tree] has a fit
+     * folded into its roots, supply that fit's inverse for document-space shader bounds.
      */
     public fun draw(
         scope: DrawScope,
@@ -592,8 +610,11 @@ public open class VektorRasterizer internal constructor(
         fontResolver: FontResolver? = null,
         slotPainter: SlotPainter? = null,
         initialAmbientScale: Float = 1f,
+        effects: ShaderEffects = shaderEffectsOf(),
+        onIssue: (SvgIssue) -> Unit = {},
+        canvasToDocument: Affine = Affine.identity(),
     ) {
-        treeRenderer.draw(scope, tree, textMeasurer, fontResolver, slotPainter, initialAmbientScale)
+        treeRenderer.draw(scope, tree, textMeasurer, fontResolver, slotPainter, initialAmbientScale, effects, onIssue, canvasToDocument)
     }
 
     /** This rasterizer for the pictures inside a document: they use up its [budget], whatever limit a call names, and are not cached. */

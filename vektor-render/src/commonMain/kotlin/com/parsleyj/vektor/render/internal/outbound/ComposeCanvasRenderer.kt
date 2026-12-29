@@ -32,6 +32,10 @@ import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.render.SlotPainter
+import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.render.internal.domain.withoutShaderSteps
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.domain.largePatternCells
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -97,8 +101,13 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         fontResolver: FontResolver?,
         slotPainter: SlotPainter?,
         initialAmbientScale: Float,
+        effects: ShaderEffects,
+        onIssue: (SvgIssue) -> Unit,
+        canvasToDocument: Affine,
     ) {
-        val session = CanvasDrawSession(textMeasurer, fontResolver, slotPainter)
+        val session = CanvasDrawSession(
+            textMeasurer, fontResolver, slotPainter, effects = effects, onIssue = onIssue, documentTransform = canvasToDocument,
+        )
         // The root fit is already composed into each root Renderable's own ctm
         // by `toCanvas` (see ToCanvas.kt), so drawNode's node.ctm handling picks
         // it up; initialAmbientScale carries any scale the caller applies on the
@@ -114,33 +123,39 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         session: CanvasDrawSession,
         ambientScale: Float,
     ) {
-        when (node) {
-            is PathLike -> {
-                drawPath(scope, node, session, ambientScale)
-            }
+        val parentTransform = session.documentTransform
+        session.documentTransform = parentTransform * node.ctm
+        try {
+            when (node) {
+                is PathLike -> {
+                    drawPath(scope, node, session, ambientScale)
+                }
 
-            is Container -> {
-                drawContainer(scope, node, session, ambientScale)
-            }
+                is Container -> {
+                    drawContainer(scope, node, session, ambientScale)
+                }
 
-            is ImageLike -> {
-                drawImage(scope, node, session.paths)
-            }
+                is ImageLike -> {
+                    drawImage(scope, node, session.paths)
+                }
 
-            is TextLike -> {
-                val renderScale = ambientScale * node.ctm.scaleFactor()
-                synchronized(textLock) {
-                    drawTextNode(scope, node, session) { paint, area ->
-                        paintPath(Path().apply { addRect(area.toComposeRect()) }, paint, Fill, renderScale, session, ComposeBlendMode.SrcIn)
+                is TextLike -> {
+                    val renderScale = ambientScale * node.ctm.scaleFactor()
+                    synchronized(textLock) {
+                        drawTextNode(scope, node, session) { paint, area ->
+                            paintPath(Path().apply { addRect(area.toComposeRect()) }, paint, Fill, renderScale, session, ComposeBlendMode.SrcIn)
+                        }
                     }
                 }
-            }
 
-            // A slot draws only when the caller supplies a painter; headless
-            // rendering passes none and the marker draws nothing.
-            is SlotMarker -> {
-                session.slotPainter?.let { painter -> drawSlot(scope, node, painter) }
+                // A slot draws only when the caller supplies a painter; headless
+                // rendering passes none and the marker draws nothing.
+                is SlotMarker -> {
+                    session.slotPainter?.let { painter -> drawSlot(scope, node, painter) }
+                }
             }
+        } finally {
+            session.documentTransform = parentTransform
         }
     }
 
@@ -369,10 +384,16 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 region = region,
                 maskType = mask.maskType,
                 drawMaskContent = {
-                    withLayerSampling(session, parentMatrix) {
-                        for (maskChild in mask.content) {
-                            drawNode(this, maskChild, session, ambientScale)
+                    val previous = session.suppressShaders
+                    session.suppressShaders = true
+                    try {
+                        withLayerSampling(session, parentMatrix) {
+                            for (maskChild in mask.content) {
+                                drawNode(this, maskChild, session, ambientScale)
+                            }
                         }
+                    } finally {
+                        session.suppressShaders = previous
                     }
                 },
                 drawMaskedContent =
@@ -704,6 +725,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             withCompositingLayer(opacity, bounds, blendMode, isolated, block)
             return
         }
+        val activeEffect =
+            if (session.suppressShaders) {
+                effect.withoutShaderSteps()
+            } else {
+                effect
+            }
         withinRegion(effect.region) {
             val parentMatrix = drawContext.canvas.deviceMatrix()
             val layerNodes: DrawScope.(List<Renderable>) -> Unit =
@@ -719,10 +746,10 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     { withLayerSampling(session, parentMatrix, block) }
                 }
             if (blendMode == BlendMode.Normal) {
-                renderWithEffect(this, bounds, effect, opacity, layerNodes, layerBlock)
+                renderWithEffect(this, bounds, activeEffect, opacity, layerNodes, session.effects, session::reportIssue, session.documentTransform.apply(bounds), layerBlock)
             } else {
                 withCompositingLayer(opacity, UNBOUNDED, blendMode, isolated) {
-                    renderWithEffect(this, bounds, effect, opacity = 1f, layerNodes, layerBlock)
+                    renderWithEffect(this, bounds, activeEffect, opacity = 1f, layerNodes, session.effects, session::reportIssue, session.documentTransform.apply(bounds), layerBlock)
                 }
             }
         }
@@ -844,9 +871,20 @@ internal class CanvasDrawSession(
     internal val fontResolver: FontResolver?,
     internal val slotPainter: SlotPainter?,
     internal var samplingAdjustment: Affine? = null,
+    internal val effects: ShaderEffects = shaderEffectsOf(),
+    private val onIssue: (SvgIssue) -> Unit = {},
+    internal var documentTransform: Affine = Affine.identity(),
+    internal var suppressShaders: Boolean = false,
 ) {
+    private val reportedIssues: MutableSet<SvgIssue> = mutableSetOf()
     internal val paths: PathTranslator = PathTranslator()
     internal val lineMeasurer: LineMeasurer? = textMeasurer?.let(::LineMeasurer)
+
+    internal fun reportIssue(issue: SvgIssue) {
+        if (reportedIssues.add(issue)) {
+            onIssue(issue)
+        }
+    }
 }
 
 /**

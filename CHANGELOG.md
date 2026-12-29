@@ -69,6 +69,9 @@ any artifact publishing happen separately.
 - **`SvgIssue.unsupportedFeature`** — the stable name of the feature an issue reports as not
   supported, such as `element:foreignObject`, or `null`. `unsupportedFeatures()` reads it
   instead of the message, whose wording may change between releases.
+- App-registered SkSL/AGSL shader effects selected by `vk:effect`, with draw-time
+  uniforms and a sample tint. Invalid or unavailable effects preserve their input
+  and report an issue. Backdrop is transparent until backdrop roots land.
 
 ### Added — SVG features
 

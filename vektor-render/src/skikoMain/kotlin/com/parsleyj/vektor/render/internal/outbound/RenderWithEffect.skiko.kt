@@ -9,18 +9,31 @@ import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.render.ShaderUniformScope
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
 import com.parsleyj.vektor.render.internal.domain.sanitizeEffectScale
 import com.parsleyj.vektor.render.internal.domain.triageEffect
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.Matrix33
+import org.jetbrains.skia.RuntimeEffect
+import org.jetbrains.skia.RuntimeShaderBuilder
 import org.jetbrains.skia.impl.use
 import org.jetbrains.skia.Paint as SkiaPaint
 import org.jetbrains.skia.Rect as SkiaRect
+import kotlin.math.sqrt
+
+private const val SHADER_BOX: String = "vkBox"
+private const val SHADER_PIXEL_RATIO: String = "vkPixelRatio"
+private const val SHADER_CONTENT: String = "content"
 
 /**
  * {@inheritDoc}
@@ -62,6 +75,9 @@ internal actual fun renderWithEffect(
     effect: FilterGraphSpec,
     opacity: Float,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
+    effects: ShaderEffects,
+    onIssue: (SvgIssue) -> Unit,
+    documentBounds: Rect,
     drawChildren: DrawScope.() -> Unit,
 ) {
     val skiaRect =
@@ -99,7 +115,7 @@ internal actual fun renderWithEffect(
         return
     }
 
-    val composed = composedFilter(scope, bounds, effect, drawNodes)
+    val composed = composedFilter(scope, bounds, effect, drawNodes, effects, onIssue, documentBounds)
     if (composed == null) {
         // The whole chain lowered to a pass-through (e.g. a single disabled
         // blur/morphology reading SourceGraphic): draw unfiltered, preserving
@@ -169,6 +185,9 @@ private fun composedFilter(
     bounds: Rect,
     effect: FilterGraphSpec,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
+    effects: ShaderEffects,
+    onIssue: (SvgIssue) -> Unit,
+    documentBounds: Rect,
 ): ImageFilter? {
     val nodes = effect.nodes
     // Lower the graph: memoize each node's composed ImageFilter, front-to-back.
@@ -213,15 +232,19 @@ private fun composedFilter(
             }
         val region = effect.region ?: bounds
         val lowered =
-            skiaImageFilterFor(
-                op,
-                inputFilters,
-                node.subregion,
-                tileSource(node, nodes, region),
-                region,
-                fragmentRasterizer,
-                localToDevice,
-            )
+            if (op is RenderEffectSpec.Shader) {
+                shaderFilter(op, inputFilters.firstOrNull(), effects, bounds, localToDevice, onIssue, documentBounds)
+            } else {
+                skiaImageFilterFor(
+                    op,
+                    inputFilters,
+                    node.subregion,
+                    tileSource(node, nodes, region),
+                    region,
+                    fragmentRasterizer,
+                    localToDevice,
+                )
+            }
         if (mixes) {
             closeFilters(inputFilters)
         }
@@ -236,6 +259,59 @@ private fun composedFilter(
     // A node that changes nothing shares the filter of its input.
     closeFilters(memo.toSet() - composed)
     return composed
+}
+
+private fun shaderFilter(
+    op: RenderEffectSpec.Shader,
+    input: ImageFilter?,
+    effects: ShaderEffects,
+    bounds: Rect,
+    localToDevice: Matrix33,
+    onIssue: (SvgIssue) -> Unit,
+    documentBounds: Rect,
+): ImageFilter? {
+    val effect = effects.entries[op.effect]
+    if (effect == null) {
+        onIssue(SvgIssue(Severity.Warning, "unknown shader effect '${op.effect}'", null))
+        return input
+    }
+    val runtimeEffect =
+        try {
+            synchronized(shaderCacheLock) {
+                shaderCache.getOrPut(effect.program) { RuntimeEffect.makeForShader(effect.program) }
+            }
+        } catch (failure: RuntimeException) {
+            onIssue(SvgIssue(Severity.Warning, "shader compile error: ${failure.message}", null))
+            return input
+        }
+    return RuntimeShaderBuilder(runtimeEffect).use { builder ->
+        builder.uniform(SHADER_BOX, bounds.x, bounds.y, bounds.width, bounds.height)
+        val matrix = localToDevice.mat
+        val xScale = canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX])
+        val yScale = canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX])
+        builder.uniform(SHADER_PIXEL_RATIO, sqrt(xScale * yScale))
+        effect.uniforms(SkikoUniformScope(documentBounds, builder))
+        try {
+            ImageFilter.makeRuntimeShader(builder, SHADER_CONTENT, input)
+        } catch (failure: RuntimeException) {
+            onIssue(SvgIssue(Severity.Warning, "shader effect cannot bind content: ${failure.message}", null))
+            input
+        }
+    }
+}
+
+private val shaderCacheLock = SynchronizedObject()
+private val shaderCache = mutableMapOf<String, RuntimeEffect>()
+
+private class SkikoUniformScope(
+    override val bounds: Rect,
+    private val builder: RuntimeShaderBuilder,
+) : ShaderUniformScope {
+    override fun uniform(name: String, value: Float) = builder.uniform(name, value)
+    override fun uniform(name: String, x: Float, y: Float) = builder.uniform(name, x, y)
+    override fun uniform(name: String, x: Float, y: Float, z: Float) = builder.uniform(name, x, y, z)
+    override fun uniform(name: String, x: Float, y: Float, z: Float, w: Float) = builder.uniform(name, x, y, z, w)
+    override fun uniform(name: String, value: Int) = builder.uniform(name, value)
 }
 
 /** Drops this side's references: a filter made from [filters] keeps its own. */

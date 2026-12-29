@@ -227,6 +227,14 @@ CSS `[data-x]` selectors still match the raw attributes at parse time, so a
 post-parse data edit does not restyle. A `<use>` clone takes the use's data.
 The defs epoch ignores a definition's own data. Full decision: **ADR-0025**.
 
+### Shader effects (ADR-0037)
+
+A drawing names an app-registered effect with `vk:effect`; it never supplies GPU
+code. The effect consumes the node's content after its filter, in encoded sRGB.
+The app's uniform block runs at draw time and sees the node's document-space
+bounds. Unsupported or invalid programs draw their input and report an issue.
+Backdrop sampling and animation are later steps.
+
 ### Slots (ADR-0034)
 
 - **Slot**: a Compose composable declared in `Vektor(...) { Slot(key, placement) { … } }`

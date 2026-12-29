@@ -47,11 +47,8 @@ internal const val RENDER_EFFECT_MIN_API: Int = 31
 /**
  * [this] graph without its trailing shader steps (`vk:effect`, ADR-0037).
  *
- * Every platform lowers a shader step as a pass-through of its input until
- * the effect registry lands, so the Android seam plans and reports the graph
- * as if the step were absent: the filter before it keeps its existing route
- * and its existing degradation report, and an effect-only graph draws
- * unfiltered with no issue. Only TRAILING steps are dropped — the projection
+ * Android plans and reports the filter independently of its shader, so the
+ * filter before it keeps its existing route and degradation report. Only TRAILING steps are dropped — the projection
  * appends the step last, and dropping a middle node would renumber the
  * [FilterInputSpec.Node] indices the remaining nodes reference.
  */
@@ -219,8 +216,7 @@ internal fun finalNodeRendersUnfiltered(op: RenderEffectSpec): Boolean =
         is RenderEffectSpec.ImageFragment,
         -> true
 
-        // A pass-through for now (no registry yet); trailing steps are
-        // stripped before this is consulted, so this arm is defensive.
+        // Shader execution is planned separately; this arm is defensive.
         is RenderEffectSpec.Shader -> true
     }
 
