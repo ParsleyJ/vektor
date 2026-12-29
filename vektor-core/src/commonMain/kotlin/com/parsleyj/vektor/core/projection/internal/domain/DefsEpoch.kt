@@ -352,11 +352,18 @@ private class DefsEpochAccumulator(
             } else {
                 node.withData(persistentMapOf())
             }
-        val frames =
-            doc.pathFromRoot(node.nodeId).orEmpty().drop(1).mapNotNull { id ->
-                val ancestor = doc.findById(id)?.asGroupOrNull()
-                ancestor?.viewport?.let { frame -> ReadFrame(frame, ancestor.style.overflow) }
+        val chain = doc.pathFromRoot(node.nodeId).orEmpty()
+        val frames = mutableListOf<ReadFrame>()
+        var ancestor: SvgNode = doc.root
+        for (i in chain.lastIndex downTo 1) {
+            val group = ancestor.asGroupOrNull()
+            group?.viewport?.let { frame -> frames.add(ReadFrame(frame, group.style.overflow)) }
+            if (i > 1) {
+                val container = ancestor.asContainerOrNull() ?: break
+                val index = doc.childIndexOf[chain[i - 1]] ?: break
+                ancestor = container.children.getOrNull(index) ?: break
             }
-        nodes += ReadNode(read, viewport, frames)
+        }
+        nodes += ReadNode(read, viewport, frames.asReversed())
     }
 }
