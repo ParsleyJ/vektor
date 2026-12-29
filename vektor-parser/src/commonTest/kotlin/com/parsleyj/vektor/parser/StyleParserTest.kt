@@ -293,6 +293,11 @@ class StyleParserTest {
     }
 
     @Test
+    fun `capitalized Round is parsed to StrokeLineCap Round`() {
+        assertEquals(StrokeLineCap.Round, parseSvgLineCap("Round"))
+    }
+
+    @Test
     fun `square is parsed to StrokeLineCap Square`() {
         assertEquals(StrokeLineCap.Square, parseSvgLineCap("square"))
     }
@@ -309,6 +314,11 @@ class StyleParserTest {
     @Test
     fun `miter is parsed to StrokeLineJoin Miter`() {
         assertEquals(StrokeLineJoin.Miter, parseSvgLineJoin("miter"))
+    }
+
+    @Test
+    fun `capitalized Miter is parsed to StrokeLineJoin Miter`() {
+        assertEquals(StrokeLineJoin.Miter, parseSvgLineJoin("Miter"))
     }
 
     @Test
@@ -334,6 +344,11 @@ class StyleParserTest {
     @Test
     fun `nonzero is parsed to FillRule NonZero`() {
         assertEquals(FillRule.NonZero, parseSvgFillRule("nonzero"))
+    }
+
+    @Test
+    fun `capitalized NonZero is parsed to FillRule NonZero`() {
+        assertEquals(FillRule.NonZero, parseSvgFillRule("NonZero"))
     }
 
     @Test
