@@ -17,6 +17,7 @@ import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.abs
 
 /** Gaussian blur extent in standard deviations: the blur reaches three sigma on each side. */
@@ -185,6 +186,43 @@ internal object FilterProjection {
     }
 
     /**
+     * Append the shader step of an element that names an effect (`vk:effect`,
+     * ADR-0037) to [graph]: a one-step graph reading
+     * [FilterInputSpec.SourceGraphic] when the element has no `filter`, or
+     * one more node reading the filter's last node when it does. Returns
+     * [graph] unchanged when [effect] is `null`.
+     *
+     * The step's region is the element's rendered bounds: the graph keeps
+     * the filter's region when there is one and stays region-less (like the
+     * CSS filter functions) otherwise, so [outsetBounds] leaves the bounds
+     * alone — [spreadPadding] of [RenderEffectSpec.Shader] is zero.
+     */
+    internal fun appendShaderStep(
+        graph: FilterGraphSpec?,
+        effect: String?,
+    ): FilterGraphSpec? {
+        if (effect == null) {
+            return graph
+        }
+        val input =
+            if (graph == null) {
+                FilterInputSpec.SourceGraphic
+            } else {
+                FilterInputSpec.Node(graph.nodes.lastIndex)
+            }
+        val step =
+            FilterNodeSpec(
+                op = RenderEffectSpec.Shader(effect),
+                inputs = persistentListOf(input),
+            )
+        return if (graph == null) {
+            FilterGraphSpec(nodes = persistentListOf(step))
+        } else {
+            graph.copy(nodes = (graph.nodes + step).toPersistentList())
+        }
+    }
+
+    /**
      * The bounds of an element with [bounds] once [graph] has filtered it, for
      * [Container.bounds] and the layer the renderer draws the filter in.
      *
@@ -349,6 +387,12 @@ internal object FilterProjection {
             // feTile fills its own subregion; the explicit region (which every
             // tile fixture authors) bounds the graph, so no extra outset.
             RenderEffectSpec.Tile -> {
+                Pair(0f, 0f)
+            }
+
+            // The shader step's region is the element's rendered bounds
+            // (ADR-0037 Decision 3): it outsets nothing.
+            is RenderEffectSpec.Shader -> {
                 Pair(0f, 0f)
             }
         }

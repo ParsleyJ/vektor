@@ -35,6 +35,7 @@ import com.parsleyj.vektor.render.internal.domain.gaussianBlur
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
 import com.parsleyj.vektor.render.internal.domain.planAndroidEffect
 import com.parsleyj.vektor.render.internal.domain.triageEffect
+import com.parsleyj.vektor.render.internal.domain.withoutShaderSteps
 import java.nio.IntBuffer
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -83,7 +84,11 @@ internal actual fun renderWithEffect(
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    when (triageEffect(effect)) {
+    // Shader steps (`vk:effect`) are pass-throughs until the effect registry
+    // lands: plan the graph without them, so the filter before a step keeps
+    // its existing route and an effect-only graph draws unfiltered.
+    val planned = effect.withoutShaderSteps()
+    when (triageEffect(planned)) {
         EffectTriage.Unfiltered -> {
             drawUnfiltered(scope, bounds, opacity, drawChildren)
         }
@@ -94,7 +99,7 @@ internal actual fun renderWithEffect(
         }
 
         EffectTriage.Filtered -> {
-            renderCropped(scope, bounds, effect, opacity, drawChildren)
+            renderCropped(scope, bounds, planned, opacity, drawChildren)
         }
     }
 }

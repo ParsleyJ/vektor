@@ -52,6 +52,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.elementFeature
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
 import com.parsleyj.vektor.parser.internal.inbound.svg.readDataAttributes
+import com.parsleyj.vektor.parser.internal.inbound.svg.readEffectAttribute
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.SourceMap
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
@@ -210,6 +211,7 @@ internal class ParseContext(
 
     private val capturedConditionals: MutableMap<NodeId, ConditionalProcessing> = mutableMapOf()
     private val capturedDataAttrs: MutableMap<NodeId, ImmutableMap<String, String>> = mutableMapOf()
+    private val capturedEffectAttrs: MutableMap<NodeId, String> = mutableMapOf()
     private val capturedSwitchGroups: MutableSet<NodeId> = mutableSetOf()
 
     /**
@@ -227,6 +229,15 @@ internal class ParseContext(
      * `applyDataAttributes` before the CSS cascade.
      */
     internal val dataAttrs: Map<NodeId, ImmutableMap<String, String>> get() = capturedDataAttrs
+
+    /**
+     * Per-node shader-effect names (`vk:effect`, ADR-0037), keyed by [NodeId],
+     * captured while each element's START event is current. Sparse: only
+     * elements whose effect attribute's prefix is bound to the VeKTor
+     * namespace are recorded. Applied to the built root by
+     * `applyEffectAttributes` before the CSS cascade.
+     */
+    internal val effectAttrs: Map<NodeId, String> get() = capturedEffectAttrs
 
     /**
      * The [NodeId]s of transparent groups that were lowered from a `<switch>`
@@ -250,6 +261,14 @@ internal class ParseContext(
         attributes: ImmutableMap<String, String>,
     ) {
         capturedDataAttrs[nodeId] = attributes
+    }
+
+    /** Record the authored shader-effect name for a parsed node. */
+    internal fun recordEffectAttr(
+        nodeId: NodeId,
+        effect: String,
+    ) {
+        capturedEffectAttrs[nodeId] = effect
     }
 
     /**
@@ -922,9 +941,13 @@ internal class ParseContext(
         }
         val handler = elementHandlers[pull.name] ?: return handleUnknownStart()
         val data = readDataAttributes()
+        val effect = readEffectAttribute()
         val nodes = handler.handle(this, handler.name)
         if (data.isNotEmpty()) {
             nodes.forEach { recordDataAttrs(it.nodeId, data) }
+        }
+        if (effect != null) {
+            nodes.forEach { recordEffectAttr(it.nodeId, effect) }
         }
         return nodes
     }

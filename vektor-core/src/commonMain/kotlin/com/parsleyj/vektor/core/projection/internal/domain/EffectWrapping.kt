@@ -92,10 +92,14 @@ internal object EffectWrapping {
      * So alpha-sensitive filter primitives read the element's own alpha, and the clip cuts the
      * filter's result.
      *
+     * [effectName] is the element's `vk:effect` name (ADR-0037): its shader step joins the
+     * filter graph — on [FilterInputSpec.SourceGraphic] alone, or appended after the filter's
+     * last node when the element also has `filter`.
+     *
      * An element that is a group already, because of its markers ([withMarkers]), takes the mask
      * and the filter itself. [raw] is returned unchanged when it needs no group:
-     *   - with neither a filter nor a mask, unless it is an image or a text with a blend mode,
-     *     which only a group can carry; one that can't be resolved counts as absent;
+     *   - with neither a filter, nor a mask, nor an effect, unless it is an image or a text with
+     *     a blend mode, which only a group can carry; one that can't be resolved counts as absent;
      *   - in [ProjectionMode.ClipSilhouette] (see [ProjectionScope.lower] for the rule).
      *
      * Returns `null` when [raw] is `null` (degenerate / culled shape) and when the mask is empty:
@@ -109,13 +113,14 @@ internal object EffectWrapping {
         raw: Renderable?,
         scope: ProjectionScope,
         mode: ProjectionMode,
+        effectName: String?,
     ): Renderable? {
         if (raw == null || mode == ProjectionMode.ClipSilhouette) {
             return raw
         }
-        val hasEffect = style.filter != null || style.mask != null
+        val hasEffect = style.filter != null || style.mask != null || effectName != null
         return if (hasEffect || raw.needsGroupToBlend(style)) {
-            withEffects(style, raw, scope)
+            withEffects(style, raw, scope, effectName)
         } else {
             raw
         }
@@ -164,20 +169,24 @@ internal object EffectWrapping {
         )
     }
 
-    /** The rest of [wrap], for an element with a filter, a mask or a blend mode it cannot hold. */
+    /** The rest of [wrap], for an element with a filter, a mask, an effect or a blend mode it cannot hold. */
     private fun withEffects(
         style: Style,
         raw: Renderable,
         scope: ProjectionScope,
+        effectName: String?,
     ): Renderable? {
         val resolved = style.resolved()
         val referenceBounds = raw.objectBoundingBox() ?: raw.localBounds
         val effect =
-            FilterProjection.project(
-                scope,
-                style.filter,
-                subjectBounds = referenceBounds,
-                currentColor = PaintProjection.projectColorForCurrentColor(resolved),
+            FilterProjection.appendShaderStep(
+                FilterProjection.project(
+                    scope,
+                    style.filter,
+                    subjectBounds = referenceBounds,
+                    currentColor = PaintProjection.projectColorForCurrentColor(resolved),
+                ),
+                effectName,
             )
         val mask =
             when (val resolution = MaskProjection.project(scope, style.mask, referenceBounds, fontSize = resolved.fontSize)) {

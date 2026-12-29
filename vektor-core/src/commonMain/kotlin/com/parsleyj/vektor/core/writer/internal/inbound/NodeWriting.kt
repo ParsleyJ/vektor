@@ -26,10 +26,12 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.model.internal.domain.asStylableOrNull
 import com.parsleyj.vektor.core.style.Style
 
 private const val SVG_NS = "http://www.w3.org/2000/svg"
 private const val XLINK_NS = "http://www.w3.org/1999/xlink"
+private const val VEKTOR_NS = "https://github.com/ParsleyJ/vektor"
 private const val METADATA_ELEMENT = "metadata"
 
 /** The root `<svg>`, with the namespace declarations (ADR-0027 §3). */
@@ -38,8 +40,60 @@ internal fun rootElement(
     scope: WriteScope,
 ): XmlNode.Element {
     val svg = containerElement(withStatedOrigin(root), scope)
-    return svg.copy(attributes = listOf(XmlAttribute("xmlns", SVG_NS), XmlAttribute("xmlns:xlink", XLINK_NS)) + svg.attributes)
+    val namespaces = buildList {
+        add(XmlAttribute("xmlns", SVG_NS))
+        add(XmlAttribute("xmlns:xlink", XLINK_NS))
+        if (subtreeCarriesEffect(root)) {
+            add(XmlAttribute("xmlns:vk", VEKTOR_NS))
+        }
+    }
+    return svg.copy(attributes = namespaces + svg.attributes)
 }
+
+/**
+ * Whether [node] or anything the writer emits inside it carries a
+ * `vk:effect` — the root declares `xmlns:vk` exactly then, so a written
+ * `vk:effect` never has an unbound prefix.
+ */
+private fun subtreeCarriesEffect(node: SvgNode): Boolean =
+    node.asStylableOrNull()?.effect != null || node.writtenChildren().any(::subtreeCarriesEffect)
+
+/**
+ * The child nodes the writer emits inside [this] node: a container's
+ * children, or a pattern's tile ([SvgPattern] is no [SvgContainer], but
+ * [patternElement] writes its tile). Every other node writes no child
+ * elements, so nothing inside it can carry a `vk:effect`.
+ */
+private fun SvgNode.writtenChildren(): List<SvgNode> =
+    when (this) {
+        is SvgSvg -> children
+        is SvgG -> children
+        is SvgDefs -> children
+        is SvgSymbol -> children
+        is SvgClipPath -> children
+        is SvgMask -> children
+        is SvgMarker -> children
+        is SvgPattern -> tile
+
+        is SvgCircle,
+        is SvgRect,
+        is SvgEllipse,
+        is SvgLine,
+        is SvgPolygon,
+        is SvgPolyline,
+        is SvgPath,
+        is SvgImage,
+        is SvgText,
+        is SvgUse,
+        is SvgFilter,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        is SvgGradient,
+        is SvgSolidColor,
+        is SvgView,
+        -> emptyList()
+    }
 
 private fun svgElement(
     svg: SvgSvg,
@@ -203,8 +257,8 @@ internal fun children(
 
 /**
  * Assemble an element in the ADR-0027 §4 attribute order: `id`, the
- * element's own [attributes], `transform`, the [style] properties, then
- * `data-*` in document order.
+ * element's own [attributes], `transform`, `vk:effect`, the [style]
+ * properties, then `data-*` in document order.
  */
 internal fun element(
     name: String,
@@ -219,6 +273,7 @@ internal fun element(
             attr(ID_ATTRIBUTE, node.id)
             addAll(attributes)
             attr("transform", transform(node.transform))
+            attr("vk:effect", node.asStylableOrNull()?.effect)
             style?.let { addAll(styleAttributes(it) { what -> scope.unsupported(name, node.id, what) }) }
             node.data.forEach { attr("$DATA_ATTRIBUTE_PREFIX${it.key}", it.value) }
         }

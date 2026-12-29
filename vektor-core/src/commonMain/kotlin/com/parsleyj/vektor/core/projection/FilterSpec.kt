@@ -540,4 +540,27 @@ public sealed interface RenderEffectSpec {
         /** Y translation from an AUTHORED subregion `y`, else 0. */
         val dy: Float = 0f,
     ) : RenderEffectSpec
+
+    /**
+     * An app-registered custom shader effect (`vk:effect`, ADR-0037): the
+     * node's rendered output runs through the program the app registered
+     * under [effect]. A drawing names effects; it never carries program
+     * source, so this is the registered NAME, resolved against the app's
+     * registry at draw time.
+     *
+     * The projection lowers an element that names an effect to a one-step
+     * graph with this op reading [FilterInputSpec.SourceGraphic]; on an
+     * element that also has `filter`, the step is appended after the
+     * filter's last node and reads that node's output. The step's region is
+     * the element's rendered bounds ([Container.bounds], as the CSS filter
+     * functions use): it outsets nothing, and `color-interpolation-filters`
+     * does not apply to it.
+     *
+     * Until the render seam's registry lands, every platform lowers this op
+     * as a PASS-THROUGH of its input — the node draws WITHOUT the effect.
+     */
+    public data class Shader(
+        /** The registered effect name, as written in `vk:effect`. */
+        val effect: String,
+    ) : RenderEffectSpec
 }

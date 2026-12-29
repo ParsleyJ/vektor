@@ -3,6 +3,7 @@ package com.parsleyj.vektor.parser.internal.inbound.svg.xml
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 
 private const val INITIAL_ATTRIBUTE_CAPACITY = 8
+private const val XMLNS_DECLARATION_PREFIX = "xmlns:"
 private const val CLOSING_TAG_OPEN = "</"
 private const val DOCTYPE_OPEN = "<!DOCTYPE"
 private const val DECLARATION_OPEN = "<!"
@@ -100,6 +101,17 @@ internal class XmlPull(
     internal val scanOffset: Int get() = pos
 
     private val attrList = ArrayList<XmlAttr>(INITIAL_ATTRIBUTE_CAPACITY)
+
+    /**
+     * The in-scope `xmlns:prefix` bindings, one entry per open start tag,
+     * innermost last. An entry is pushed for every START (self-closing
+     * included, whose bindings apply to its own attributes) and popped when
+     * that element's END arrives — or at the next [next] call for a
+     * self-closing START, which gets no END. [TagMatcher] emits exactly one
+     * END per non-self-closing START, innermost first, so the stack stays
+     * aligned with the element nesting even in a file whose tags mismatch.
+     */
+    private val namespaceScopes = mutableListOf<Map<String, String>>()
     internal val attributeCount: Int get() = attrList.size
 
     private var pos: Int = 0
@@ -120,6 +132,10 @@ internal class XmlPull(
 
     internal fun attributeValue(i: Int): String = attrList[i].value
 
+    /** Resolve a prefix in the scope of the current start element, or `null` when unbound. */
+    internal fun namespaceUri(prefix: String): String? =
+        namespaceScopes.asReversed().firstNotNullOfOrNull { it[prefix] }
+
     /** Look up an attribute by name on the current START event. */
     internal fun attribute(name: String): String? {
         for (i in 0 until attrList.size) {
@@ -131,9 +147,22 @@ internal class XmlPull(
     }
 
     internal fun next(): XmlEvent {
+        // The previous event closed its element (an END, or a self-closing
+        // START that gets no END): its namespace scope goes out of scope
+        // before the next tag is read.
+        if ((event == XmlEvent.END || (event == XmlEvent.START && selfClose)) && namespaceScopes.isNotEmpty()) {
+            namespaceScopes.removeAt(namespaceScopes.lastIndex)
+        }
         attrList.clear()
         selfClose = false
-        return tags.next()
+        val next = tags.next()
+        if (next == XmlEvent.START) {
+            namespaceScopes.add(
+                attrList.filter { it.name.startsWith(XMLNS_DECLARATION_PREFIX) }
+                    .associate { it.name.removePrefix(XMLNS_DECLARATION_PREFIX) to it.value },
+            )
+        }
+        return next
     }
 
     private fun skipUntil(needle: String) {

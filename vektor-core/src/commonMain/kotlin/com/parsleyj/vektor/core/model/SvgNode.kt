@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
 import com.parsleyj.vektor.core.model.internal.domain.attribute
 import com.parsleyj.vektor.core.model.internal.domain.withData
+import com.parsleyj.vektor.core.model.internal.domain.withEffect
 import com.parsleyj.vektor.core.model.internal.domain.withStyle
 import com.parsleyj.vektor.core.model.internal.domain.withTransform
 import com.parsleyj.vektor.core.style.Style
@@ -76,6 +77,13 @@ public val SvgNode.childNodes: List<SvgNode>
 public sealed interface SvgStylable : SvgNode {
     /** Presentation attributes as written on this element; unset fields inherit. */
     public val style: Style
+
+    /**
+     * Name of the app-registered shader effect (`vk:effect`, ADR-0037), or
+     * `null` when none is specified. A drawing names effects; the app
+     * registers the programs, so this is a name, never source.
+     */
+    public val effect: String?
 }
 
 /**
@@ -142,6 +150,7 @@ public data class SvgSvg internal constructor(
     /** Authored root `height`, or `null`. */
     val height: Length? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -197,6 +206,7 @@ public data class SvgG internal constructor(
     /** The `<a>` hyperlink target (`href`, after `xlink:href` fallback), or `null`. */
     val href: String? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
     /**
      * The frame of a nested `<svg>` with a resolvable size, else `null`.
      * Its children are the element's authored children.
@@ -259,6 +269,7 @@ public data class SvgClipPath internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -399,6 +410,7 @@ public data class SvgMask internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
 ) : SvgContainer {
     /**
      * Typed [Attribute] lenses over this node's fields, used by the
@@ -447,6 +459,7 @@ public data class SvgDefs internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
 ) : SvgContainer
 
 /**
@@ -477,6 +490,7 @@ public data class SvgUse internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
 ) : SvgStylable {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -542,6 +556,7 @@ public data class SvgSymbol internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -667,6 +682,7 @@ public data class SvgMarker internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -827,6 +843,7 @@ public data class SvgCircle internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -877,6 +894,7 @@ public data class SvgImage internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -928,6 +946,13 @@ public data class SvgImage internal constructor(
  * still live on their own companions.
  */
 public object Attributes {
+    /** The app-registered shader effect name on a stylable node, or null to remove it. */
+    public val Effect: Attribute<SvgStylable, String?> =
+        attribute(
+            get = { it.effect },
+            set = { node, value -> node.withEffect(value) },
+        )
+
     /**
      * The presentation-attribute bundle (`style`) on any stylable node.
      *

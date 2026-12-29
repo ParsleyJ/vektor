@@ -188,6 +188,7 @@ public data class SvgText internal constructor(
     /** How the [textLength] delta is absorbed; [LengthAdjust.SPACING] lacuna. */
     val lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    override val effect: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {

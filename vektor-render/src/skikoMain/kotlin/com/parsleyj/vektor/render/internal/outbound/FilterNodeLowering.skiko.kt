@@ -435,6 +435,14 @@ internal fun skiaImageFilterFor(
                 rasterized.use { generatorOf(it, region, crop) }
             }
         }
+
+        is RenderEffectSpec.Shader -> {
+            // `vk:effect` (ADR-0037): no effect registry yet, so the step
+            // draws the node WITHOUT the effect — a pass-through of its
+            // input, like the SVG disable cases above. The later registry
+            // step replaces this arm with the RuntimeEffect lowering.
+            input
+        }
     }
 }
 

@@ -268,7 +268,13 @@ internal class InliningExpandUses : ExpandUses {
                 expansion.doc.nodeById(refId)
             }
         val box = viewportBox(use, place.viewport)
-        if (!expansion.admits(replacementExtent(use, target, box), place.level)) {
+        val shapeUse =
+            if (place.isClipChild) {
+                use.copy(effect = null)
+            } else {
+                use
+            }
+        if (!expansion.admits(replacementExtent(shapeUse, target, box), place.level)) {
             return null
         }
         if (refId in place.enclosing) {
@@ -296,7 +302,7 @@ internal class InliningExpandUses : ExpandUses {
         val outerTransform = use.transform * Affine.translate(use.x, use.y)
         return when (target) {
             is SvgGraphic -> {
-                copyOfShape(use, target, outerTransform)
+                copyOfShape(shapeUse, target, outerTransform)
             }
 
             is SvgG -> {
@@ -343,6 +349,7 @@ internal class InliningExpandUses : ExpandUses {
                         style = target.style.withoutTransformOrigin(),
                         transform = fit,
                         data = symbolContentData(target.viewBox?.width ?: use.width, target.viewBox?.height ?: use.height),
+                        effect = target.effect,
                     )
                 // A symbol establishes a VIEWPORT: content outside the
                 // (width × height) box is clipped unless overflow:visible.
@@ -366,6 +373,7 @@ internal class InliningExpandUses : ExpandUses {
                             transform = outerTransform,
                             id = use.id,
                             data = use.data,
+                            effect = use.effect,
                         )
                     } else {
                         val clip = viewportClipPath(clipId, clipBox, Style(), fit.inverse())
@@ -415,11 +423,34 @@ internal class InliningExpandUses : ExpandUses {
                     is SvgSolidColor,
                     is SvgView,
                     -> {
-                        copyOfShapeCopy(use, expanded, outerTransform) ?: useWrapper(
-                            use,
-                            outerTransform,
-                            listOf(substituteContextPaint(reidentNode(expanded), use.style.fill, use.style.stroke)),
-                        )
+                        val innerUse =
+                            if (use.effect != null) {
+                                use.copy(id = null, data = persistentMapOf(), effect = null, style = Style())
+                            } else {
+                                use
+                            }
+                        val innerTransform =
+                            if (use.effect != null) {
+                                Affine.identity()
+                            } else {
+                                outerTransform
+                            }
+                        val copy = copyOfShapeCopy(innerUse, expanded, innerTransform)
+                        if (copy == null) {
+                            useWrapper(
+                                use,
+                                outerTransform,
+                                listOf(substituteContextPaint(reidentNode(expanded), use.style.fill, use.style.stroke)),
+                            )
+                        } else if (use.effect != null) {
+                            if (expansion.admits(Extent(1, extentOf(copy).levelsBelow + 1), place.level)) {
+                                useWrapper(use.copy(nodeId = NodeId.mint()), outerTransform, listOf(copy))
+                            } else {
+                                null
+                            }
+                        } else {
+                            copy
+                        }
                     }
                 }
             }
@@ -468,6 +499,7 @@ internal class InliningExpandUses : ExpandUses {
             transform = outerTransform,
             id = use.id,
             data = use.data,
+            effect = use.effect,
         )
 
     /**
@@ -481,6 +513,20 @@ internal class InliningExpandUses : ExpandUses {
         target: SvgGraphic,
         outerTransform: Affine,
     ): SvgNode {
+        if (use.effect != null && target.effect != null) {
+            val innerUse = use.copy(id = null, data = persistentMapOf(), effect = null)
+            return useWrapper(
+                use.copy(nodeId = NodeId.mint()),
+                outerTransform,
+                listOf(
+                    substituteContextPaint(
+                        inlineShape(innerUse, target, target.transform, target.style),
+                        use.style.fill,
+                        use.style.stroke,
+                    ),
+                ),
+            )
+        }
         val style = target.style.foldUseLayer(use.style)
         return if (use.style.transformOrigin == null && target.style.transformOrigin == null) {
             inlineShape(use, target, outerTransform * target.transform, style)
@@ -510,6 +556,7 @@ internal class InliningExpandUses : ExpandUses {
                     data = use.data,
                     transform = transform,
                     style = style,
+                    effect = target.effect ?: use.effect,
                 )
             }
 
@@ -520,6 +567,7 @@ internal class InliningExpandUses : ExpandUses {
                     data = use.data,
                     transform = transform,
                     style = style,
+                    effect = target.effect ?: use.effect,
                 )
             }
 
@@ -530,6 +578,7 @@ internal class InliningExpandUses : ExpandUses {
                     data = use.data,
                     transform = transform,
                     style = style,
+                    effect = target.effect ?: use.effect,
                 )
             }
 
@@ -540,6 +589,7 @@ internal class InliningExpandUses : ExpandUses {
                     data = use.data,
                     transform = transform,
                     style = style,
+                    effect = target.effect ?: use.effect,
                 )
             }
 
@@ -550,6 +600,7 @@ internal class InliningExpandUses : ExpandUses {
                     data = use.data,
                     transform = transform,
                     style = style,
+                    effect = target.effect ?: use.effect,
                 )
             }
 
@@ -560,6 +611,7 @@ internal class InliningExpandUses : ExpandUses {
                     data = use.data,
                     transform = transform,
                     style = style,
+                    effect = target.effect ?: use.effect,
                 )
             }
 
@@ -570,6 +622,7 @@ internal class InliningExpandUses : ExpandUses {
                     data = use.data,
                     transform = transform,
                     style = style,
+                    effect = target.effect ?: use.effect,
                 )
             }
 
@@ -580,6 +633,7 @@ internal class InliningExpandUses : ExpandUses {
                     data = use.data,
                     transform = transform,
                     style = style,
+                    effect = target.effect ?: use.effect,
                 )
             }
 
@@ -590,6 +644,7 @@ internal class InliningExpandUses : ExpandUses {
                     data = use.data,
                     transform = transform,
                     style = style,
+                    effect = target.effect ?: use.effect,
                 )
             }
         }

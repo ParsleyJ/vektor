@@ -103,6 +103,7 @@ public data class SvgPattern internal constructor(
     override val transform: Affine = Affine.identity(),
     override val data: ImmutableMap<String, String> = persistentMapOf(),
     override val style: Style = Style(),
+    override val effect: String? = null,
 ) : SvgStylable {
     /** Typed attribute lenses for rewriting an [SvgPattern] through the document API. */
     public companion object {

@@ -21,6 +21,7 @@ import com.parsleyj.vektor.render.internal.domain.androidDroppedPrimitiveIssue
 import com.parsleyj.vektor.render.internal.domain.collectAndroidDroppedFilterPrimitives
 import com.parsleyj.vektor.render.internal.domain.finalNodeReadsSourceAlpha
 import com.parsleyj.vektor.render.internal.domain.reportAndroidDroppedFilterPrimitives
+import com.parsleyj.vektor.render.internal.domain.withoutShaderSteps
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
@@ -254,6 +255,48 @@ class AndroidEffectGapsTest {
             onIssue = issues::add,
         )
         assertEquals(emptyList(), issues)
+    }
+
+    // -------------------------------------------------------------------------
+    // T7 — Shader steps (`vk:effect`, ADR-0037): pass-throughs, stripped
+    // before planning so they add no issue and cost the filter nothing.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `T7a an effect-only graph strips to zero nodes and reports nothing`() {
+        val graph = graphOf(RenderEffectSpec.Shader("tint"))
+        assertEquals(emptyList(), graph.withoutShaderSteps().nodes, "the only node is a trailing shader step")
+        assertEquals(
+            emptyList(),
+            androidDroppedFilterPrimitives(graph),
+            "the stripped graph triages as Unfiltered, so no nodes.last() reader is ever reached",
+        )
+    }
+
+    @Test
+    fun `T7b a filter followed by a shader step reports exactly what the filter alone reports`() {
+        val filterOnly = graphOf(RenderEffectSpec.Offset(1f, 1f), RenderEffectSpec.Blur(3f))
+        val withStep =
+            graphOf(RenderEffectSpec.Offset(1f, 1f), RenderEffectSpec.Blur(3f), RenderEffectSpec.Shader("tint"))
+        assertEquals(listOf("feOffset"), androidDroppedFilterPrimitives(filterOnly))
+        assertEquals(
+            androidDroppedFilterPrimitives(filterOnly),
+            androidDroppedFilterPrimitives(withStep),
+            "the step is stripped before planning: the filter keeps its route and its report",
+        )
+    }
+
+    @Test
+    fun `T7c only trailing shader steps are stripped`() {
+        val middle = graphOf(RenderEffectSpec.Shader("a"), RenderEffectSpec.Blur(3f))
+        assertEquals(
+            2,
+            middle.withoutShaderSteps().nodes.size,
+            "a middle step stays: dropping it would renumber the Node indices later nodes reference",
+        )
+        val trailing =
+            graphOf(RenderEffectSpec.Blur(3f), RenderEffectSpec.Shader("a"), RenderEffectSpec.Shader("b"))
+        assertEquals(1, trailing.withoutShaderSteps().nodes.size, "all trailing steps go")
     }
 }
 

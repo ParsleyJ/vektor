@@ -375,7 +375,7 @@ internal class BasicShapesProjectGeometry(
                     }
                 }
                 if (group != null && frame != null &&
-                    (group.style.filter != null || group.style.clipPath != null || group.style.mask != null)
+                    (group.style.filter != null || group.style.clipPath != null || group.style.mask != null || group.effect != null)
                 ) {
                     nestedSvgWithEffects(group, frame, projectedChildren, scope)
                 } else {
@@ -393,19 +393,19 @@ internal class BasicShapesProjectGeometry(
             // builder produces their geometry; the wrap-and-marker tail is
             // shared, in projectShapeLeaf.
             is SvgCircle -> {
-                projectShapeLeaf(node.style, ShapeProjection.circle(node, scope), scope, mode)
+                projectShapeLeaf(node.style, ShapeProjection.circle(node, scope), scope, mode, node.effect)
             }
 
             is SvgRect -> {
-                projectShapeLeaf(node.style, ShapeProjection.rect(node, scope), scope, mode)
+                projectShapeLeaf(node.style, ShapeProjection.rect(node, scope), scope, mode, node.effect)
             }
 
             is SvgEllipse -> {
-                projectShapeLeaf(node.style, ShapeProjection.ellipse(node, scope), scope, mode)
+                projectShapeLeaf(node.style, ShapeProjection.ellipse(node, scope), scope, mode, node.effect)
             }
 
             is SvgLine -> {
-                projectShapeLeaf(node.style, ShapeProjection.line(node, scope), scope, mode)
+                projectShapeLeaf(node.style, ShapeProjection.line(node, scope), scope, mode, node.effect)
             }
 
             is SvgPolygon -> {
@@ -414,6 +414,7 @@ internal class BasicShapesProjectGeometry(
                     ShapeProjection.pointChain(node, node.points, node.style, closed = true, scope),
                     scope,
                     mode,
+                    node.effect,
                 )
             }
 
@@ -423,21 +424,22 @@ internal class BasicShapesProjectGeometry(
                     ShapeProjection.pointChain(node, node.points, node.style, closed = false, scope),
                     scope,
                     mode,
+                    node.effect,
                 )
             }
 
             is SvgPath -> {
-                projectShapeLeaf(node.style, ShapeProjection.path(node, scope), scope, mode)
+                projectShapeLeaf(node.style, ShapeProjection.path(node, scope), scope, mode, node.effect)
             }
 
             // <image> and <text> take the same post-effects wrap but carry no
             // path geometry, so no marker expansion applies to them.
             is SvgImage -> {
-                projectLeaf(node.style, ImageProjection.image(node, scope), scope, mode)
+                projectLeaf(node.style, ImageProjection.image(node, scope), scope, mode, node.effect)
             }
 
             is SvgText -> {
-                projectLeaf(node.style, projectText(node, scope), scope, mode)
+                projectLeaf(node.style, projectText(node, scope), scope, mode, node.effect)
             }
 
             // A11y nodes never render — parse-only, reachable via walk().
@@ -485,6 +487,7 @@ private fun projectShapeLeaf(
     geometry: ProjectedLeaf<PathLike>?,
     scope: ProjectionScope,
     mode: ProjectionMode,
+    effectName: String?,
 ): Renderable? {
     if (geometry == null) {
         return null
@@ -495,6 +498,7 @@ private fun projectShapeLeaf(
             raw = EffectWrapping.withMarkers(geometry.node, style, scope, mode),
             scope = scope,
             mode = mode,
+            effectName = effectName,
         )
     return EffectWrapping.withGlyphClip(rendered, geometry.clipMask, style)
 }
@@ -504,11 +508,16 @@ private fun projectLeaf(
     geometry: ProjectedLeaf<out Renderable>?,
     scope: ProjectionScope,
     mode: ProjectionMode,
+    effectName: String?,
 ): Renderable? {
     if (geometry == null) {
         return null
     }
-    return EffectWrapping.withGlyphClip(EffectWrapping.wrap(style, geometry.node, scope, mode), geometry.clipMask, style)
+    return EffectWrapping.withGlyphClip(
+        EffectWrapping.wrap(style, geometry.node, scope, mode, effectName),
+        geometry.clipMask,
+        style,
+    )
 }
 
 /**

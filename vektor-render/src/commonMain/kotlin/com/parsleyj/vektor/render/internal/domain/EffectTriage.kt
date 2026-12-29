@@ -35,13 +35,17 @@ internal fun triageEffect(effect: FilterGraphSpec): EffectTriage {
  * Whether [op] passes its input through unchanged, so dropping it loses no
  * output: a blur with σ ≤ 0, or a morphology with any radius ≤ 0. A zero
  * radius disables the primitive per SVG 1.1; a negative one is an error in
- * SVG 1.1, which VeKTor also treats as pass-through.
+ * SVG 1.1, which VeKTor also treats as pass-through. A shader step
+ * (`vk:effect`, ADR-0037) is a pass-through too: every platform draws the
+ * node without the effect until the effect registry lands.
  */
 internal fun isDisabledPassThrough(op: RenderEffectSpec): Boolean =
     when (op) {
         is RenderEffectSpec.Blur -> op.radius <= 0f
 
         is RenderEffectSpec.Morphology -> op.rx <= 0f || op.ry <= 0f
+
+        is RenderEffectSpec.Shader -> true
 
         is RenderEffectSpec.DropShadow,
         is RenderEffectSpec.Flood,
@@ -68,6 +72,7 @@ private fun isInError(op: RenderEffectSpec): Boolean =
 
         is RenderEffectSpec.Blur,
         is RenderEffectSpec.Morphology,
+        is RenderEffectSpec.Shader,
         is RenderEffectSpec.DropShadow,
         is RenderEffectSpec.Flood,
         is RenderEffectSpec.ColorMatrix,

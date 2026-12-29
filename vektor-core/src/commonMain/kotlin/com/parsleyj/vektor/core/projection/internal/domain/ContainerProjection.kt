@@ -158,16 +158,19 @@ private fun resolveLayers(
     scope: ProjectionScope,
 ): ContainerLayers? {
     val childBounds = unionMappedBounds(children)
-    if (node.style.filter == null && node.style.clipPath == null && node.style.mask == null) {
+    if (node.style.filter == null && node.style.clipPath == null && node.style.mask == null && node.effect == null) {
         return ContainerLayers(bounds = childBounds, clip = null, effect = null, mask = null)
     }
     val referenceBounds = objectBoundingBoxOf(children) ?: childBounds
     val effect =
-        FilterProjection.project(
-            scope,
-            node.style.filter,
-            subjectBounds = referenceBounds,
-            currentColor = PaintProjection.projectColorForCurrentColor(node.style.resolved()),
+        FilterProjection.appendShaderStep(
+            FilterProjection.project(
+                scope,
+                node.style.filter,
+                subjectBounds = referenceBounds,
+                currentColor = PaintProjection.projectColorForCurrentColor(node.style.resolved()),
+            ),
+            node.effect,
         )
     val clip = ClipProjection.project(scope, node.style.clipPath, referenceBounds, fontSize = fontSize)
     if (clip == ClipProjection.ClipResolution.Hidden) {

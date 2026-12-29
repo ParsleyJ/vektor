@@ -1,22 +1,32 @@
 package com.parsleyj.vektor.core.model.internal.domain
 
 import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgContainer
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgDesc
+import com.parsleyj.vektor.core.model.SvgEllipse
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgGraphic
+import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgPolygon
+import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
@@ -80,6 +90,46 @@ internal fun SvgNode.asGroupOrNull(): SvgG? =
         is SvgMarker,
         null,
         -> null
+    }
+
+/**
+ * Narrow [this] node to [SvgStylable], or `null` on the nodes that carry no
+ * style surface — the a11y nodes (`<title>`, `<desc>`, `<metadata>`), the
+ * paint servers, `<filter>` and `<view>`.
+ *
+ * The exhaustive `when` over the concrete subtypes (no `else`, no
+ * capability-interface `is` check) flags every newly-added node subtype at
+ * compile time, so a new stylable node cannot silently miss the narrowing.
+ */
+internal fun SvgNode.asStylableOrNull(): SvgStylable? =
+    when (this) {
+        is SvgSvg -> this
+        is SvgG -> this
+        is SvgDefs -> this
+        is SvgSymbol -> this
+        is SvgClipPath -> this
+        is SvgMask -> this
+        is SvgMarker -> this
+        is SvgPattern -> this
+        is SvgUse -> this
+        is SvgCircle -> this
+        is SvgRect -> this
+        is SvgEllipse -> this
+        is SvgLine -> this
+        is SvgPolygon -> this
+        is SvgPolyline -> this
+        is SvgPath -> this
+        is SvgImage -> this
+        is SvgText -> this
+
+        is SvgFilter -> null
+        is SvgTitle -> null
+        is SvgDesc -> null
+        is SvgMetadata -> null
+        is SvgLinearGradient -> null
+        is SvgRadialGradient -> null
+        is SvgSolidColor -> null
+        is SvgView -> null
     }
 
 /**
