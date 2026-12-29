@@ -435,6 +435,5 @@ private fun <T> changeWith(
     value: T?,
 ): DeclaredValue.StyleChange = DeclaredValue.StyleChange { set(it, value) }
 
-/** The keywords besides `inherit` that CSS has for every property. */
 private const val SRGB_KEYWORD = "srgb"
 private const val LINEAR_RGB_KEYWORD = "linearrgb"

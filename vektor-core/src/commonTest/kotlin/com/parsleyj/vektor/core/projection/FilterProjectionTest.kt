@@ -192,7 +192,7 @@ class FilterProjectionTest {
         assertIs<PathLike>(wrapper.children.single())
     }
 
-    // ---- AC5b: filtered leaf wraps in a Container ---------------------------
+    // ---- Filtered leaf wraps in a Container ---------------------------------
 
     @Test
     fun `unresolvable filter ref leaves effect null and reports an issue`() {

@@ -31,7 +31,7 @@ internal val REFERENCE_BOARD_SVG: String =
       <rect id="tile4" x="8" y="52" width="40" height="40" fill="#c47a8a" clip-path="url(#clip4)"/>
       <rect id="tile5" x="120" y="8" width="34" height="36" fill="#9a8cc4" clip-path="url(#clip5)"/>
       <rect id="tile6" x="158" y="8" width="34" height="40" fill="#5fb3b3" clip-path="url(#clip6)"/>
-      <rect id="band" x="0" y="30" width="200" height="12" fill="url(#bandShade)" mix-blend-mode="multiply"/>
+      <rect id="band" x="0" y="30" width="200" height="12" fill="url(#bandShade)" style="mix-blend-mode:multiply"/>
       <g id="frames" fill="none" stroke="#64748b" stroke-width="1.5">
         <rect x="6" y="6" width="44" height="40"/>
         <rect x="50" y="6" width="34" height="40"/>

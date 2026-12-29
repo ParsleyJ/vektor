@@ -16,7 +16,7 @@ internal const val BYTES_PER_PIXEL: Int = 4
 
 /**
  * The built-in renderer's own [ImageRef.CustomKey], minted by
- * [DefaultImageDecoder] (D18): the decoded bitmap and its sampling resources ride inside it, and
+ * [DefaultImageDecoder]: the decoded bitmap and its sampling resources ride inside it, and
  * [ComposeCanvasRenderer] pulls it back out at draw time — it is the one
  * `CustomKey` the renderer recognises and draws. Core never sees the type.
  */

@@ -226,7 +226,7 @@ internal object Catalog {
                             title = "Blend modes & isolation",
                             description =
                                 "mix-blend-mode multiply/screen/overlay over a gradient backdrop, and " +
-                                    "isolation=\"isolate\" creating a fresh backdrop so the same circles " +
+                                    "isolation:isolate creating a fresh backdrop so the same circles " +
                                     "blend against each other instead of the background.",
                             svg = BLEND_MODE_SVG,
                         ),

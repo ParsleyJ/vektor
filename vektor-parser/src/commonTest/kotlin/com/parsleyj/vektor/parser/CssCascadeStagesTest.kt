@@ -340,7 +340,7 @@ class CssCascadeStagesTest {
         }
 
     // --------------------------------------------------------------------------
-    // S2-T11d: a geometry value that cannot be read is ignored and reported
+    // A geometry value that cannot be read is ignored and reported
     //   once; the earlier valid declaration stays.
     // --------------------------------------------------------------------------
 

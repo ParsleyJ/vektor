@@ -765,7 +765,7 @@ private fun blockFinding(
 // more hex digits follow (hex colours). The remaining numeric forms are matched by their context words.
 private const val TRACKER_REFERENCE_PATTERN =
     "(?<![&\\w\"'(])#\\d{1,5}(?![0-9a-fA-F])|(?<![&\\w\"'(])#\\d{1,3}[a-z]\\b|\\bissues? #\\d+|\\barch-review\\b|\\bMSK-\\d|\\bgotcha #\\d|\\b(TXT|STR|PAI|FLT)-\\d"
-private const val REQUIREMENT_REFERENCE_PATTERN = "\\b(?:AC|R)\\d+\\b"
+private const val REQUIREMENT_REFERENCE_PATTERN = "\\b(?:AC|R)-?\\d+[a-z]?\\b"
 private const val COLOUR_CONTEXT_PATTERN = "colou?r|fill|stroke|background|hex|rgb"
 
 private val trackerReference: Regex = Regex("$TRACKER_REFERENCE_PATTERN|$REQUIREMENT_REFERENCE_PATTERN")
