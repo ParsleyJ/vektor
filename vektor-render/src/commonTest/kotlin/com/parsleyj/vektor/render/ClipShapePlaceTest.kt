@@ -6,17 +6,39 @@ import com.parsleyj.vektor.VektorRasterizer
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 private const val SIDE = 100
 
 /** A square from 30 to 70 with a stroke of 8, clipped by a CSS shape and by a `<clipPath>` that says the same in user space. */
 class ClipShapePlaceTest {
     @Test
+    fun `edge tolerance is bounded and excludes interior differences`() {
+        val expected = List(SIDE) { ".".repeat(SIDE / 2) + "f".repeat(SIDE / 2) }.joinToString("\n")
+        val actual = expected.toCharArray()
+        val edgeX = SIDE / 2
+        actual[edgeX] = '.'
+        actual[SIDE + 1 + edgeX] = '.'
+        compareWithEdgeTolerance(expected, actual.concatToString(), "two edge differences")
+        actual[2 * (SIDE + 1) + edgeX] = '.'
+        assertFailsWith<AssertionError> {
+            compareWithEdgeTolerance(expected, actual.concatToString(), "three edge differences")
+        }
+        actual[2 * (SIDE + 1) + edgeX] = 'f'
+        actual[SIDE + 1 + edgeX] = 'f'
+        actual[SIDE / 4] = 'f'
+        assertFailsWith<AssertionError> {
+            compareWithEdgeTolerance(expected, actual.concatToString(), "interior difference")
+        }
+    }
+
+    @Test
     fun `four elliptical corners clip their own regions`() =
         compare(
             "inset(0 round 16px 12px 8px 4px / 8px 16px 12px 4px) fill-box" to
                 """<path d="M46 30 H58 A12 16 0 0 1 70 46 V58 A8 12 0 0 1 62 70 H34 A4 4 0 0 1 30 66 V38 A16 8 0 0 1 46 30 Z"/>""",
-            ignoreAntialiasedEdges = true,
+            allowAntialiasedEdgeDifferences = true,
         )
 
     @Test
@@ -79,42 +101,51 @@ class ClipShapePlaceTest {
 
     private fun compare(
         vararg shapes: Pair<String, String>,
-        ignoreAntialiasedEdges: Boolean = false,
+        allowAntialiasedEdgeDifferences: Boolean = false,
     ) = runTest {
         awaitSkiaRuntime()
         for (shape in shapes) {
             val expected = pixels("url(#c)", """<clipPath id="c">${shape.second}</clipPath>""")
             val actual = pixels(shape.first, "")
-            if (ignoreAntialiasedEdges) {
-                compareAwayFromEdges(expected, actual, shape.first)
+            if (allowAntialiasedEdgeDifferences) {
+                compareWithEdgeTolerance(expected, actual, shape.first)
             } else {
                 assertEquals(expected, actual, shape.first)
             }
         }
     }
 
-    private fun compareAwayFromEdges(
+    private fun compareWithEdgeTolerance(
         expected: String,
         actual: String,
         shape: String,
     ) {
         val expectedRows = expected.lines()
         val actualRows = actual.lines()
+        val differences = mutableListOf<String>()
+        val interiorDifferences = mutableListOf<String>()
         for (y in 0 until SIDE) {
             for (x in 0 until SIDE) {
                 val pixel = expectedRows[y][x]
-                // Rasterizers can classify pixels on the same antialiased edge differently.
-                val awayFromEdge =
-                    (maxOf(0, y - 1)..minOf(SIDE - 1, y + 1)).all { neighborY ->
-                        (maxOf(0, x - 1)..minOf(SIDE - 1, x + 1)).all { neighborX ->
-                            expectedRows[neighborY][neighborX] == pixel
+                if (pixel != actualRows[y][x]) {
+                    val coordinate = "($x, $y)"
+                    differences.add(coordinate)
+                    val awayFromEdge =
+                        (maxOf(0, y - 1)..minOf(SIDE - 1, y + 1)).all { neighborY ->
+                            (maxOf(0, x - 1)..minOf(SIDE - 1, x + 1)).all { neighborX ->
+                                expectedRows[neighborY][neighborX] == pixel
+                            }
                         }
+                    if (awayFromEdge) {
+                        interiorDifferences.add(coordinate)
                     }
-                if (awayFromEdge) {
-                    assertEquals(pixel, actualRows[y][x], "$shape at ($x, $y)")
                 }
             }
         }
+        assertTrue(
+            differences.size <= MAX_EDGE_DIFFERENCES && interiorDifferences.isEmpty(),
+            "$shape: ${differences.size} differing pixels: $differences; interior: $interiorDifferences",
+        )
     }
 
     /** The drawn pixels as text, one sign each, so that a difference can be read. */
@@ -141,5 +172,6 @@ class ClipShapePlaceTest {
         const val ALPHA_SHIFT = 24
         const val HALF = 128
         const val BLUE = 0xFF
+        const val MAX_EDGE_DIFFERENCES = 2
     }
 }
