@@ -12,7 +12,7 @@ CASE="slots/replacement-box"
 OUTCOMES="$CASE/outcomes.jsonl"
 BOARD_ROW_PREFIX='"step":"board","kind":"element-box","payload":"slot:'
 GROUP_ROW_PREFIX='"step":"groups","kind":"element-box","payload":"slot:'
-GROUP_SLOT="frames"
+GROUP_SLOT="outlines"
 FAIL_LINE="FAIL    $CASE"
 
 usage() {
