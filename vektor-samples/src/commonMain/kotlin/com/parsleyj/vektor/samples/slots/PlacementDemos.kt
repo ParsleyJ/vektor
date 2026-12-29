@@ -29,11 +29,11 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberVektorViewState
 import com.parsleyj.vektor.core.geometry.Rect
 
-private const val STICKER_X: Float = 90f
-private const val STICKER_Y: Float = 76f
-private const val STICKER_SIZE: Float = 22f
-private const val STICKER_CORNER_DP: Int = 6
-private val StickerColor: Color = Color(0xFFFF00AA)
+private const val RUNTIME_BADGE_X: Float = 90f
+private const val RUNTIME_BADGE_Y: Float = 76f
+private const val RUNTIME_BADGE_SIZE: Float = 22f
+private const val RUNTIME_BADGE_CORNER_DP: Int = 6
+private val RuntimeBadgeColor: Color = Color(0xFFFF00AA)
 
 private const val CARD_SIZE: Float = 34f
 private const val CARD_A_X: Float = 112f
@@ -46,41 +46,45 @@ private const val LOG_LINES: Int = 6
 private val CardAColor: Color = Color(0xCC1E88E5)
 private val CardBColor: Color = Color(0xCCE53935)
 
-/** A sticker's placement choice: its chip [label] and where it goes in the template's paint order. */
-private class StickerChoice(
+/** A badge's placement choice: its chip [label] and where it goes in the template's paint order. */
+private class RuntimeBadgeChoice(
     val label: String,
     val placement: SlotPlacement,
 )
 
-private val STICKER_CHOICES: List<StickerChoice> =
+private val RUNTIME_BADGE_CHOICES: List<RuntimeBadgeChoice> =
     listOf(
-        StickerChoice("Top", SlotPlacement.Top),
-        StickerChoice("Below overlay", SlotPlacement.Below(OVERLAY_GROUP_ID)),
-        StickerChoice("Above bg", SlotPlacement.Above(PAPER_ID)),
-        StickerChoice("Top of decor", SlotPlacement.TopOfGroup(DECOR_GROUP_ID)),
+        RuntimeBadgeChoice("Top", SlotPlacement.Top),
+        RuntimeBadgeChoice("Below overlay", SlotPlacement.Below(OVERLAY_GROUP_ID)),
+        RuntimeBadgeChoice("Above bg", SlotPlacement.Above(BACKGROUND_ID)),
+        RuntimeBadgeChoice("Top of decor", SlotPlacement.TopOfGroup(DECOR_GROUP_ID)),
     )
 
 /** A runtime slot with no template element: it is dragged, and its placement is switched live. */
 @Composable
-internal fun RuntimeStickerDemo() {
+internal fun RuntimeBadgeDemo() {
     var choice by remember { mutableIntStateOf(0) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     val viewState = rememberVektorViewState()
     DemoColumn(
-        "Drag the pink sticker over the red badge and the spine, then pick a chip: " +
-            "it moves above or below the template layers (below the badge, below the spine, below the ruled line).",
+        "Drag the pink badge over the red badge and the bar, then pick a chip: " +
+            "it moves above or below the template layers (below the badge, below the bar, below the ruled line).",
     ) {
-        ChoiceRow(STICKER_CHOICES.map { it.label }, choice) { choice = it }
-        Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.spreadFrame(), viewState = viewState) {
+        ChoiceRow(RUNTIME_BADGE_CHOICES.map { it.label }, choice) { choice = it }
+        Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.boardFrame(), viewState = viewState) {
             Slot(
-                key = "sticker",
-                placement = STICKER_CHOICES[choice].placement,
-                geometry = { SlotGeometry(Rect(STICKER_X + offset.x, STICKER_Y + offset.y, STICKER_SIZE, STICKER_SIZE)) },
+                key = "runtimeBadge",
+                placement = RUNTIME_BADGE_CHOICES[choice].placement,
+                geometry = {
+                    SlotGeometry(
+                        Rect(RUNTIME_BADGE_X + offset.x, RUNTIME_BADGE_Y + offset.y, RUNTIME_BADGE_SIZE, RUNTIME_BADGE_SIZE),
+                    )
+                },
             ) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(StickerColor, RoundedCornerShape(STICKER_CORNER_DP.dp))
+                        .background(RuntimeBadgeColor, RoundedCornerShape(RUNTIME_BADGE_CORNER_DP.dp))
                         .pointerInput(viewState) {
                             detectDragGestures { change, drag ->
                                 change.consume()
@@ -99,10 +103,10 @@ internal fun RuntimeStickerDemo() {
 internal fun ReorderDemo() {
     var swapped by remember { mutableStateOf(value = false) }
     val reloads = remember { Counter() }
-    remember(REFERENCE_SPREAD_SVG) { reloads.value++ }
+    remember(REFERENCE_BOARD_SVG) { reloads.value++ }
     DemoColumn("Press Swap: the blue and red cards trade places in the stack, and 'template loads' stays at 1.") {
         Button(onClick = { swapped = !swapped }) { Text("Swap") }
-        Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.spreadFrame()) {
+        Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.boardFrame()) {
             Slot(
                 key = "a",
                 placement = SlotPlacement.Top,
@@ -135,8 +139,8 @@ internal fun OverlapInputDemo() {
     ) {
         LabeledSwitch("Red card (top) consumes taps", topConsumes) { topConsumes = it }
         Vektor(
-            svg = REFERENCE_SPREAD_SVG,
-            modifier = Modifier.spreadFrame(),
+            svg = REFERENCE_BOARD_SVG,
+            modifier = Modifier.boardFrame(),
             inputTargets = setOf(PLACEHOLDER_ID),
             onInputTarget = { tap -> log.record("input target ${tap.id}") },
         ) {
