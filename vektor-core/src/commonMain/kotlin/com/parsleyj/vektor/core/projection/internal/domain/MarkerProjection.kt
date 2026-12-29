@@ -367,21 +367,9 @@ private fun viewportClipBoxInContentSpace(
  */
 private fun buildMarkerPlacementPairs(resolvedStyle: ResolvedStyle): List<Pair<MarkerPlacement, String>> =
     buildList {
-        resolvedStyle.markerStart?.let {
-            if (it.isNotEmpty()) {
-                add(MarkerPlacement.START to it)
-            }
-        }
-        resolvedStyle.markerMid?.let {
-            if (it.isNotEmpty()) {
-                add(MarkerPlacement.MID to it)
-            }
-        }
-        resolvedStyle.markerEnd?.let {
-            if (it.isNotEmpty()) {
-                add(MarkerPlacement.END to it)
-            }
-        }
+        resolvedStyle.markerStart?.ifEmpty { null }?.let { add(MarkerPlacement.START to it) }
+        resolvedStyle.markerMid?.ifEmpty { null }?.let { add(MarkerPlacement.MID to it) }
+        resolvedStyle.markerEnd?.ifEmpty { null }?.let { add(MarkerPlacement.END to it) }
     }
 
 /**
@@ -416,7 +404,7 @@ private fun selectVerticesForPlacement(
         }
     }
 
-/** Whether any `marker-*` property is set, so the shape may carry markers. */
+/** Whether any `marker-*` property names a marker, so the shape may carry markers. */
 internal val Style.hasMarkers: Boolean
     get() = !markerStart.isNullOrEmpty() || !markerMid.isNullOrEmpty() || !markerEnd.isNullOrEmpty()
 

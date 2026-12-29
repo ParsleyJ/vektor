@@ -535,7 +535,7 @@ public data class Style(
      * Mid-vertex marker reference (`marker-mid`): the bare fragment id
      * of a `<marker>` painted at every interior vertex, `""` for none, or `null` for unset.
      * **Inherited** (replacement), **NOT seeded in [INITIAL]** — see [markerStart]
-     * for the full contract and gotchas.
+     * for the full contract.
      *
      * @see markerStart
      * @see markerEnd
@@ -545,7 +545,7 @@ public data class Style(
      * End-vertex marker reference (`marker-end`): the bare fragment id
      * of a `<marker>` painted at the final vertex, `""` for none, or `null` for unset.
      * **Inherited** (replacement), **NOT seeded in [INITIAL]** — see [markerStart]
-     * for the full contract and gotchas.
+     * for the full contract.
      *
      * @see markerStart
      * @see markerMid

@@ -65,6 +65,9 @@ class MarkerGroupProjectionTest {
             val count = case.second
             val doc = markedDoc(style = style, groupStyle = inherited)
             assertEquals(count, markerLeaves(doc).size, "$style")
+            val issues = IssueRecorder()
+            VektorPipeline.renderTree(doc, onIssue = issues::report)
+            issues.assertNone()
         }
         assertEquals(0, markerLeaves(markedDoc(style = Style(markerEnd = ""))).size)
         val issues = IssueRecorder()
@@ -89,6 +92,9 @@ class MarkerGroupProjectionTest {
                     ),
                 )
             assertEquals(count, markerLeaves(doc).size)
+            val issues = IssueRecorder()
+            VektorPipeline.renderTree(doc, onIssue = issues::report)
+            issues.assertNone()
         }
     }
 

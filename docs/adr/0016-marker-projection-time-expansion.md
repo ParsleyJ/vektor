@@ -132,12 +132,11 @@ mask) have no effect.
 
 `marker-start`, `marker-mid`, `marker-end`, and the `marker` shorthand cascade as
 **inherited** properties (replacement semantics — a descendant value replaces the
-ancestor's). They are stored as bare fragment ids (`String?`) on `Style`.
-The resolved boundary (`ResolvedStyle.markerStart/Mid/End`) passes
+ancestor's). They are stored as bare fragment ids (`String?`) on `Style`; `null`
+encodes both "unset" and the SVG initial `none` — there is no explicit-none vs
+unset distinction, following the `clipPath`/`filter`/`mask` null-is-initial
+convention. The resolved boundary (`ResolvedStyle.markerStart/Mid/End`) passes
 them through nullable unchanged.
-
-**Amendment 2026-12-28:** `null` means unset; an empty string means explicit
-`none` and overrides an inherited marker. Both render without a marker.
 
 The `marker` shorthand is expanded by the CSS cascade (or the parser) into the
 three longhand properties before the model is constructed; there is no `marker`
@@ -158,8 +157,10 @@ field on `Style`.
 - **`markerUnits` unknown values fall back to `STROKE_WIDTH`**, not to
   `USER_SPACE_ON_USE`. A zero-width-stroke shape with the default `markerUnits`
   renders no marker content (scale collapses to 0).
-- **`marker-*` distinguishes explicit none from unset.** An empty string
-  suppresses inherited markers; `null` leaves the property unset.
+- **`marker-*` stores no explicit-none.** `null` means both "unset" and
+  `marker-*: none`; there is no runtime distinction. This is consistent with
+  `clipPath`/`filter` but differs from `mask`, which uses a `MaskValue.None`
+  sentinel to distinguish the two states.
 - **MID vertices at a two-vertex path are empty.** `markerVertices()` returns no
   MID entries for a two-point path (indices 1..size-2 is empty when size ≤ 2).
 
@@ -178,3 +179,10 @@ its markers belong together:
   of a slot leave the markers out.
 - **A hidden shape draws no markers.** `visibility` hidden or collapse, its own or
   inherited, hides the markers with the shape, whatever the marker's content says.
+
+## Amendment — 2026-12-29
+
+Marker properties on `Style` now distinguish unset (`null`) from explicit `none`
+(`""`). Unset inherits the parent's value; explicit `none` suppresses an inherited
+marker and is itself inherited. At the `ResolvedStyle` boundary, both `null` and
+`""` render without a marker.

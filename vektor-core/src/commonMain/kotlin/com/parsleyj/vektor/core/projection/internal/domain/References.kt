@@ -1,18 +1,5 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgGraphic
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgRadialGradient
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FilterValue
@@ -52,43 +39,6 @@ internal data class Reference(
     public val times: Int = 1,
 )
 
-/** The vertices of the shapes at or below [node] that have markers, their own or, with [inheritsMarkers], those of a parent. */
-internal fun markedVertices(
-    node: SvgNode,
-    inheritsMarkers: Boolean,
-): Long =
-    when (node) {
-        is SvgContainer -> {
-            val hasMarkers = inheritsMarkers || hasMarkers(node.style)
-            node.children.sumOf { markedVertices(it, hasMarkers) }
-        }
-
-        is SvgGraphic -> {
-            if (inheritsMarkers || hasMarkers(node.style)) {
-                verticesOf(node).toLong()
-            } else {
-                0L
-            }
-        }
-
-        is SvgUse,
-        is SvgFilter,
-        is SvgSolidColor,
-        is SvgView,
-        is SvgTitle,
-        is SvgDesc,
-        is SvgMetadata,
-        is SvgLinearGradient,
-        is SvgRadialGradient,
-        is SvgPattern,
-        -> {
-            0L
-        }
-    }
-
-private fun hasMarkers(style: Style): Boolean =
-    !style.markerStart.isNullOrEmpty() || !style.markerMid.isNullOrEmpty() || !style.markerEnd.isNullOrEmpty()
-
 /**
  * What a drawn element refers to through its cascaded style, in the order it is
  * charged. Only a shape, with its [vertices], has paints and markers; those of a
@@ -103,23 +53,11 @@ internal fun Style.references(vertices: Int): List<Reference> =
             serverId(viewportFill)?.let { add(Reference(ReferenceKind.VIEWPORT_FILL, it)) }
         } else {
             addAll(paintReferences())
-            markerStart?.let {
-                if (it.isNotEmpty()) {
-                    add(Reference(ReferenceKind.MARKER_START, it))
-                }
-            }
-            markerEnd?.let {
-                if (it.isNotEmpty()) {
-                    add(Reference(ReferenceKind.MARKER_END, it))
-                }
-            }
+            markerStart?.ifEmpty { null }?.let { add(Reference(ReferenceKind.MARKER_START, it)) }
+            markerEnd?.ifEmpty { null }?.let { add(Reference(ReferenceKind.MARKER_END, it)) }
         }
         if (vertices > END_VERTICES) {
-            markerMid?.let {
-                if (it.isNotEmpty()) {
-                    add(Reference(ReferenceKind.MARKER_MID, it, vertices - END_VERTICES))
-                }
-            }
+            markerMid?.ifEmpty { null }?.let { add(Reference(ReferenceKind.MARKER_MID, it, vertices - END_VERTICES)) }
         }
     }
 
