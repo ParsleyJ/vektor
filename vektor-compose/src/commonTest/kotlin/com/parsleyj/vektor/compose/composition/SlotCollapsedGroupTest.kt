@@ -54,10 +54,10 @@ class SlotCollapsedGroupTest {
             // Each placement, also the key of its slot, with the id it names.
             val placements =
                 mapOf(
-                    SlotPlacement.Element("photo") to "photo",
-                    SlotPlacement.Below("photo") to "photo",
-                    SlotPlacement.Above("photo") to "photo",
-                    SlotPlacement.TopOfGroup("photo") to "photo",
+                    SlotPlacement.Element("tile") to "tile",
+                    SlotPlacement.Below("tile") to "tile",
+                    SlotPlacement.Above("tile") to "tile",
+                    SlotPlacement.TopOfGroup("tile") to "tile",
                     SlotPlacement.TopOfGroup("flat") to "flat",
                 )
             setContent {
@@ -110,7 +110,7 @@ class SlotCollapsedGroupTest {
             setContent {
                 Box(Modifier.size(100.dp).testTag("c")) {
                     Vektor(document = document, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        Slot("photo", SlotPlacement.Element("photo")) {
+                        Slot("tile", SlotPlacement.Element("tile")) {
                             states += remember { Any() }
                             Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { taps++ }) { Fill(SlotBlue) }
                         }
@@ -142,9 +142,9 @@ class SlotCollapsedGroupTest {
         runComposeUiTest {
             assertEquals(
                 listOf(
-                    "slot 'photo' names element id 'photo', but inside an element without an id the transform has no inverse; it places nothing",
+                    "slot 'tile' names element id 'tile', but inside an element without an id the transform has no inverse; it places nothing",
                 ),
-                messagesFor("""<g transform="rotate(30) scale(1 0) rotate(20)"><g id="inner">$PHOTO</g></g>""", SlotClipping.Template),
+                messagesFor("""<g transform="rotate(30) scale(1 0) rotate(20)"><g id="inner">$PICTURE</g></g>""", SlotClipping.Template),
             )
         }
 
@@ -154,9 +154,9 @@ class SlotCollapsedGroupTest {
         runComposeUiTest {
             assertEquals(
                 listOf(
-                    "slot 'photo' names element id 'photo', but inside element id 'tiny' the transform has no inverse; it places nothing",
+                    "slot 'tile' names element id 'tile', but inside element id 'tiny' the transform has no inverse; it places nothing",
                 ),
-                messagesFor("""<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PHOTO</g>""", SlotClipping.Template),
+                messagesFor("""<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PICTURE</g>""", SlotClipping.Template),
             )
         }
 
@@ -168,11 +168,11 @@ class SlotCollapsedGroupTest {
                 CompositionLocalProvider(LocalDensity provides Density(3f)) {
                     Box(Modifier.size(100.dp)) {
                         Vektor(
-                            svg = document("""<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PHOTO</g>"""),
+                            svg = document("""<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PICTURE</g>"""),
                             modifier = Modifier.fillMaxSize(),
                             onIssue = { issues += it },
                         ) {
-                            Slot("photo", SlotPlacement.Element("photo")) { Fill(SlotBlue) }
+                            Slot("tile", SlotPlacement.Element("tile")) { Fill(SlotBlue) }
                         }
                     }
                 }
@@ -180,7 +180,7 @@ class SlotCollapsedGroupTest {
             waitForIdle()
             assertEquals(
                 listOf(
-                    "slot 'photo' names element id 'photo', but inside element id 'tiny' the transform has no inverse; it places nothing",
+                    "slot 'tile' names element id 'tile', but inside element id 'tiny' the transform has no inverse; it places nothing",
                 ),
                 issues.map { it.message },
             )
@@ -193,7 +193,7 @@ class SlotCollapsedGroupTest {
             val messages =
                 messagesFor(
                     """<filter id="blur"><feGaussianBlur stdDeviation="2"/></filter><clipPath id="c"><rect width="50" height="50"/></clipPath>
-                    <g id="flat" transform="scale(0)" filter="url(#blur)" clip-path="url(#c)">$PHOTO<rect width="9" height="9"/></g>""",
+                    <g id="flat" transform="scale(0)" filter="url(#blur)" clip-path="url(#c)">$PICTURE<rect width="9" height="9"/></g>""",
                     SlotClipping.None,
                 )
             assertTrue("no inverse" in messages.single(), "$messages")
@@ -208,8 +208,8 @@ class SlotCollapsedGroupTest {
             val viewState = VektorViewState()
             setContent {
                 Box(Modifier.size(side)) {
-                    Vektor(svg = document(PHOTO), modifier = Modifier.fillMaxSize(), viewState = viewState, onIssue = { issues += it }) {
-                        Slot("photo", SlotPlacement.Element("photo")) { Fill(SlotBlue) }
+                    Vektor(svg = document(PICTURE), modifier = Modifier.fillMaxSize(), viewState = viewState, onIssue = { issues += it }) {
+                        Slot("tile", SlotPlacement.Element("tile")) { Fill(SlotBlue) }
                     }
                 }
             }
@@ -217,20 +217,20 @@ class SlotCollapsedGroupTest {
             assertEquals(emptyList(), issues)
             side = 100.dp
             waitForIdle()
-            assertNotNull(viewState.slotBounds("photo"))
+            assertNotNull(viewState.slotBounds("tile"))
             assertEquals(emptyList(), issues)
         }
 }
 
 private const val TOLERANCE: Float = 3f / 255f
-private const val PHOTO = """<rect id="photo" x="20" y="20" width="60" height="60" fill="#ff0000"/>"""
+private const val PICTURE = """<rect id="tile" x="20" y="20" width="60" height="60" fill="#ff0000"/>"""
 private const val COLLAPSED =
-    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g id="flat" transform="scale(0)">$PHOTO</g></svg>"""
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g id="flat" transform="scale(0)">$PICTURE</g></svg>"""
 private val SLOT_BOX = SlotGeometry(Rect(20f, 20f, 60f, 60f))
 
 private fun document(body: String): String = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>"""
 
-/** The messages of the issues that a slot replacing `photo` in [body] reports. */
+/** The messages of the issues that a slot replacing `tile` in [body] reports. */
 @OptIn(ExperimentalTestApi::class)
 private fun ComposeUiTest.messagesFor(
     body: String,
@@ -240,7 +240,7 @@ private fun ComposeUiTest.messagesFor(
     setContent {
         Box(Modifier.size(100.dp)) {
             Vektor(svg = document(body), modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                Slot("photo", SlotPlacement.Element("photo"), clipping = clipping) { Fill(SlotBlue) }
+                Slot("tile", SlotPlacement.Element("tile"), clipping = clipping) { Fill(SlotBlue) }
             }
         }
     }

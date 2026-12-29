@@ -50,7 +50,6 @@ class SlotPainterRenderTest {
     private val green = Color(0f, 0.6f, 0f, 1f)
     private val fillPainter = SlotPainter { scope, marker -> scope.drawRectOf(marker.bounds, green) }
 
-    /** R6 */
     @Test
     fun `marker_painted_in_document_order`() {
         val tree: List<Renderable> =
@@ -85,7 +84,6 @@ class SlotPainterRenderTest {
         assertClose(Color.White, px[5, 5], "outside the translated box")
     }
 
-    /** R7 */
     @Test
     fun `overlap_like_raster_image`() {
         val backdrop = rectPath(Rect(0f, 0f, 64f, 64f), RED)
@@ -123,7 +121,6 @@ class SlotPainterRenderTest {
         }
     }
 
-    /** R19 */
     @Test
     fun `clip_edge_aa_matches_template`() {
         val diagonal =

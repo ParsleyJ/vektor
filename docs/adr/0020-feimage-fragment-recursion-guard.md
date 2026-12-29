@@ -53,7 +53,7 @@ The projection stores the projected fragment (`ImmutableList<Renderable>`)
 on `RenderEffectSpec.ImageFragment`; the renderer rasterizes it into an
 offscreen over the filter region — at the canvas's current device scale so
 the root viewBox fit does not blur it — and feeds it to the graph as
-`ImageFilter.makeImage`. Core stays measurement-free (R5); the offscreen
+`ImageFilter.makeImage`. Core stays measurement-free; the offscreen
 is a render-only concern, mirroring how `MaskSpec.content` is drawn. The
 `renderWithEffect` seam gained a `drawNodes` callback so the platform
 actual can draw projected nodes through the renderer's normal dispatch.

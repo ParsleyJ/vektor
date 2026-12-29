@@ -36,24 +36,24 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class SlotTextRunTest {
     @Test
-    fun horizontal_run_slot() = assertRunReplaced("""<text id="photo" x="10" y="70" font-size="16">Label</text>""")
+    fun horizontal_run_slot() = assertRunReplaced("""<text id="tile" x="10" y="70" font-size="16">Label</text>""")
 
     @Test
-    fun vertical_run_slot() = assertRunReplaced("""<text id="photo" x="80" y="35" writing-mode="tb" font-size="12">Vert</text>""")
+    fun vertical_run_slot() = assertRunReplaced("""<text id="tile" x="80" y="35" writing-mode="tb" font-size="12">Vert</text>""")
 
     @Test
     fun path_run_slot() =
         assertRunReplaced(
             """<defs><path id="curve" d="M10 90 Q50 55 90 90"/></defs>""" +
-                """<text id="photo" font-size="10"><textPath xlink:href="#curve">On the curve</textPath></text>""",
+                """<text id="tile" font-size="10"><textPath xlink:href="#curve">On the curve</textPath></text>""",
         )
 
     @Test
-    fun rtl_run_slot() = assertRunReplaced("""<text id="photo" x="90" y="70" direction="rtl" font-size="16">שלום abc</text>""")
+    fun rtl_run_slot() = assertRunReplaced("""<text id="tile" x="90" y="70" direction="rtl" font-size="16">שלום abc</text>""")
 
     @Test
     fun missing_font_run_slot() =
-        assertRunReplaced("""<text id="photo" x="10" y="70" font-family="NoSuchFace" font-size="16">Label</text>""")
+        assertRunReplaced("""<text id="tile" x="10" y="70" font-family="NoSuchFace" font-size="16">Label</text>""")
 
     private fun assertRunReplaced(run: String) =
         runComposeUiTest {
@@ -69,7 +69,7 @@ class SlotTextRunTest {
             val slotted = pixels("slotted")
             val transparent = pixels("transparent")
             val withoutRun = pixels("without-run")
-            val box = viewState.slotBounds("photo").let(::assertNotNull)
+            val box = viewState.slotBounds("tile").let(::assertNotNull)
 
             assertSamePixels(withoutRun, transparent)
             var blueInBox = 0
@@ -100,7 +100,7 @@ class SlotTextRunTest {
         }
 }
 
-/** A white 100.dp canvas tagged [tag] showing [svg], with `photo` replaced by [content] when given. */
+/** A white 100.dp canvas tagged [tag] showing [svg], with `tile` replaced by [content] when given. */
 @Composable
 private fun RunCanvas(
     svg: String,
@@ -111,7 +111,7 @@ private fun RunCanvas(
     Box(Modifier.size(CANVAS_DP.dp).testTag(tag).background(Color.White)) {
         Vektor(svg = svg, modifier = Modifier.fillMaxSize(), viewState = viewState) {
             if (content != null) {
-                Slot(key = "photo", placement = SlotPlacement.Element("photo"), content = content)
+                Slot(key = "tile", placement = SlotPlacement.Element("tile"), content = content)
             }
         }
     }

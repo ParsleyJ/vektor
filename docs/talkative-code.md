@@ -204,9 +204,10 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
 - **K-18 (VeKTor extension beyond G-01..G-17):** No comment (`//`, `/* */` or
   KDoc) may carry an issue/ticket reference: `#<digits>` (also `#184a`), `issue #N`,
   `gotcha #N`, `arch-review`, `MSK-<n>` or a finding code `TXT-n`, `STR-n`, `PAI-n`,
-  `FLT-n`. Comments state the fact; history lives in the changelog, ADRs and git.
-  Only comments are scanned, never string literals, so `"&#13;"` and `"#fff"` stay
-  legal. Bare `#N` is skipped after `&`, a word character, a quote or `(` (entities,
+  `FLT-n`, or an internal requirement tag `AC<n>` or `R<n>`. Comments state the fact;
+  history lives in the changelog, ADRs and git. Main-source strings are also scanned for
+  requirement tags only, so `"&#13;"` and `"#fff"` stay legal.
+  Bare `#N` is skipped after `&`, a word character, a quote or `(` (entities,
   `url(#id)`) and when more hex digits follow (`#008000`, `#3366cc`).
   Limitation: a bare all-digit `#222` or `#080` is read as a colour when a colour
   word (colour, fill, stroke, background, hex, rgb) precedes it on the same line;

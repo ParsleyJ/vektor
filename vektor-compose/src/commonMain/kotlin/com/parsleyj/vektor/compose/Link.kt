@@ -16,7 +16,7 @@ import com.parsleyj.vektor.core.projection.TextLike
  * element's generous, glyph-less estimate ([TextLike.localBounds]) for an
  * inline anchor ([com.parsleyj.vektor.core.projection.ResolvedTextRun.href]).
  * Text hit-testing is therefore coarser than shape hit-testing today: core
- * cannot measure glyphs (R5), so a `<text>` with only PART of its content
+ * cannot measure glyphs, so a `<text>` with only PART of its content
  * wrapped in an inline `<a>` reports the WHOLE element's bounds as the
  * activatable region, not just the linked run's glyphs. Inside [bounds] a
  * tap activates the link only on the estimated box of the text's letters,

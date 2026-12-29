@@ -75,7 +75,7 @@ shows one file: `BuildTwinsProcessor.kt`, 3 lines added and 2 removed.
 
 | Area | Today | Already satisfied | Left |
 |---|---|---|---|
-| Samples (`vektor-samples`, 62 main and 22 test files) | Depends on compose and build only (`vektor-samples/build.gradle.kts:25–26`) | No `.internal.` import anywhere; no friend grant, so the compiler enforces it. 108 tests, with the reference spread among them. | Nothing in code |
+| Samples (`vektor-samples`, 62 main and 22 test files) | Depends on compose and build only (`vektor-samples/build.gradle.kts:25–26`) | No `.internal.` import anywhere; no friend grant, so the compiler enforces it. 108 tests, with the reference board among them. | Nothing in code |
 | Hosts (`androidApp`, `desktopApp`, `webApp`, `iosApp`) | One entry file each, over `vektor-samples` | Same. No prior wiring to restore: it never changed. | Launch evidence. No earlier checkpoint records a started host; the web and iOS simulator starts above are the first. |
 | Conventions (`build-logic/…/convention.kmp-library.gradle.kts`) | Targets, `explicitApi()`, composition filter, per-module detekt | Unchanged; gate 1 covers it | Nothing |
 | Conformance | `ConformanceTraceabilityTest` over `docs/conformance/` | Green at every step | Nothing |
@@ -202,7 +202,7 @@ the code is final. Times come from logs where there is one, otherwise the cell s
 | 5 | Gate 1: unit tests, Konsist with the final gate, detekt, conformance | As in "Per-slice evidence" | Yes | — | 0.3–1.5 min warm |
 | 6 | Full check | `check -Pcomposition` | Yes, with one known failure: Compose on JS in Karma (106 of 172 in compose, 9 of 108 in samples) because Skia is not loaded | — (D8: item 12 stands in, the Karma failure is a recorded exception) | 1.5–3.5 min warm, 23 min cold |
 | 7 | JVM replay, headless | `replay.sh compare`, 7 cases, 9,403 corpus rows | Yes | — | About 20 s |
-| 8 | Slot suites and group stress | `*SlotSpliceTest`, `*SlotGeometryTest *SlotInputTest *SlotRecompositionTest`, `*SlotsReferenceSpreadTest`; the eight `splice/*` workloads | Yes | Layout with memo reuse has a benchmark only once P5.1's is merged; paint and input have counters, not times | Tests seconds; workloads in item 9 |
+| 8 | Slot suites and group stress | `*SlotSpliceTest`, `*SlotGeometryTest *SlotInputTest *SlotRecompositionTest`, `*SlotsReferenceBoardTest`; the eight `splice/*` workloads | Yes | Layout with memo reuse has a benchmark only once P5.1's is merged; paint and input have counters, not times | Tests seconds; workloads in item 9 |
 | 9 | JVM performance | `verification/perf.sh`; `edit-bench.sh`; `RUN_PERF=1` `*PerfProbe*` | Yes, on an idle host | — | 4–4.5 min per run |
 | 10 | iOS simulator | `iosSimulatorArm64Test` for every module, inside item 6; build, launch and screenshot of `iosApp` | Tests yes. Host app: **yes, tried** on this head, up to the catalog screen | A way to tap into a demo: the simulator command line cannot | In item 6; app about 1 min warm |
 | 11 | iOS device: launch, fonts, clipping, touch, frame times | `iosApp` on a device | **Possible, not tried.** An iPad mini (6th generation) is paired and available, one signing identity is valid and the project names a team | Someone to unlock it and accept the install; no automated test task exists for a device | No log |

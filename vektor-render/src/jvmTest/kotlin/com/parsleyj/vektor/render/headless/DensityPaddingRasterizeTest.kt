@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
  */
 class DensityPaddingRasterizeTest {
     // ------------------------------------------------------------------
-    // T1 — padding leaves a background ring (AC1)
+    // T1 — padding leaves a background ring
     //
     // Rasterize the green-circle doc (viewBox 0 0 100 100, circle cx=50
     // cy=50 r=30) at IntSize(100, 100) with padding=PaddingValues(20.dp).
@@ -112,7 +112,7 @@ class DensityPaddingRasterizeTest {
     }
 
     // ------------------------------------------------------------------
-    // T2 — density doubles output dimensions and scales content (AC2)
+    // T2 — density doubles output dimensions and scales content
     //
     // Rasterize the half-rect doc (viewBox 0 0 64 64, red rect x=0 y=0
     // width=32 height=64 — left half) at IntSize(64, 64) with
@@ -167,7 +167,7 @@ class DensityPaddingRasterizeTest {
 
     // ------------------------------------------------------------------
     // T3 — regression: density=1, padding=0 is pixel-identical to defaults
-    // (AC3)
+    //
     //
     // An explicit pin so that changes to the density/padding path cannot
     // accidentally regress the defaults.
@@ -226,7 +226,7 @@ class DensityPaddingRasterizeTest {
     }
 
     // ------------------------------------------------------------------
-    // T4 — encoder seam honours density (AC5)
+    // T4 — encoder seam honours density
     //
     // `rasterizeToPng` must forward density through its call to `rasterize`
     // and `encode`. With density=2f on a 50×50 request, the encoded PNG

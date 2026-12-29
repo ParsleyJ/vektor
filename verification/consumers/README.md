@@ -108,7 +108,7 @@ are labelled by SVG id.
 comparator catches real regressions in the recorded evidence, not just in its
 unit tests: it copies the oracle to a temp dir, first compares it unmutated
 (must PASS), then widens the `groups` element box of the stroked `frames` group
-slot by 1.0 and drops the spread's
+slot by 1.0 and drops the board's
 `slot:textbox1` element box, each on a fresh copy, and requires exit code 1
 with the mutated case named. The original oracle is never touched (its digest
 is checked before and after); it prints one `OK`/`BAD` line per control and

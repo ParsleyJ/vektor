@@ -25,7 +25,7 @@ import kotlin.test.assertNotEquals
 @OptIn(ExperimentalTestApi::class)
 class SlotRecompositionTest {
     /**
-     * R26: 60 frames of animated slot content, then 60 frames of a moving slot, draw the
+     * 60 frames of animated slot content, then 60 frames of a moving slot, draw the
      * template 0 times and run no projection and no splice. The slot pixels still follow both
      * changes, captures included, so on this platform a layer's content and property changes
      * refresh without a parent redraw.
@@ -68,7 +68,7 @@ class SlotRecompositionTest {
         }
 
     /**
-     * R27: changing slot A's content recomposes A and not B; changing A's geometry recomposes
+     * changing slot A's content recomposes A and not B; changing A's geometry recomposes
      * neither.
      */
     @Test

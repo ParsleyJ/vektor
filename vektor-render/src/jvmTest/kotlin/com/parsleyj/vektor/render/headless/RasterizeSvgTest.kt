@@ -31,14 +31,14 @@ import kotlin.test.assertTrue
  *
  * ## Flags for GREEN
  *
- * R1/R2 pixel thresholds: use the same eps=0.15 as [RenderTestSupport.DEFAULT_EPS].
+ * Pixel thresholds: use the same eps=0.15 as [RenderTestSupport.DEFAULT_EPS].
  * The centre-pixel green assertion (`green > 0.5f`) and corner-white assertion
  * (`> 0.95f`) match [RasterizeResultTest.T2] — confirm empirically during GREEN
  * if the Skia premultiple lands outside these thresholds.
  */
 class RasterizeSvgTest {
     // ------------------------------------------------------------------
-    // R1 — valid SVG string → correct pixels
+    // valid SVG string → correct pixels
     // ------------------------------------------------------------------
 
     /**
@@ -81,7 +81,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R2 — clean SVG → empty issues (no false positives from prepend)
+    // clean SVG → empty issues (no false positives from prepend)
     // ------------------------------------------------------------------
 
     /**
@@ -109,7 +109,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R3 — SVG with unknown element → parse Info issue surfaces in result
+    // SVG with unknown element → parse Info issue surfaces in result
     // ------------------------------------------------------------------
 
     /**
@@ -204,7 +204,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R4 — onIssue co-fires for parse issues (same count, parse-first)
+    // onIssue co-fires for parse issues (same count, parse-first)
     // ------------------------------------------------------------------
 
     /**
@@ -305,7 +305,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R5 — pure parse determinism (precondition for memoization in AC2)
+    // pure parse determinism (precondition for memoization)
     // ------------------------------------------------------------------
 
     /**
@@ -368,7 +368,7 @@ class RasterizeSvgTest {
 
 /**
  * A green-circle SVG string: viewBox 0 0 100 100, circle cx=50 cy=50 r=30
- * (fill #00ff00). Used by R1, R2, and R5. Matches the pixel assertion thresholds
+ * (fill #00ff00). Used by the valid SVG, clean SVG and parse determinism tests. Matches the pixel assertion thresholds
  * in [RasterizeResultTest.T2].
  */
 private val GREEN_CIRCLE_SVG: String =
@@ -378,7 +378,7 @@ private val GREEN_CIRCLE_SVG: String =
  * An SVG string containing a `<foreignObject>` element — the canonical unknown
  * element outside the supported set. Under [UnknownPolicy.Drop] (the default),
  * the parser emits an Info issue mentioning `"foreignObject"`. The outer circle
- * is valid and renders normally. Used by R3 and R4.
+ * is valid and renders normally. Used by the unknown-element and issue-callback tests.
  */
 private val SVG_WITH_UNKNOWN_FOREIGNOBJECT: String =
     """<svg viewBox="0 0 100 100">""" +

@@ -129,7 +129,7 @@ class RasterizeResultTest {
     }
 
     // ------------------------------------------------------------------
-    // T4 — onIssue callback co-fires with collection (AC4)
+    // T4 — onIssue callback co-fires with collection
     // ------------------------------------------------------------------
 
     /**

@@ -32,13 +32,13 @@ class TopOfNestedSvgTest {
             val issues = mutableListOf<SvgIssue>()
             setContent {
                 Vektor(svg = document(CASES.getValue("svg with viewBox").replace(MARK, "")), onIssue = { issues += it }) {
-                    Slot("a", SlotPlacement.Element("photo")) { Fill(SlotBlue) }
-                    Slot("top", SlotPlacement.TopOfGroup("photo"), geometry = { BOX }) { Fill(SlotBlue) }
+                    Slot("a", SlotPlacement.Element("tile")) { Fill(SlotBlue) }
+                    Slot("top", SlotPlacement.TopOfGroup("tile"), geometry = { BOX }) { Fill(SlotBlue) }
                 }
             }
             waitForIdle()
             assertEquals(
-                listOf("slot 'top' names element id 'photo', which is replaced by slot 'a'; it places nothing"),
+                listOf("slot 'top' names element id 'tile', which is replaced by slot 'a'; it places nothing"),
                 issues.map { it.message },
             )
         }
@@ -49,11 +49,11 @@ class TopOfNestedSvgTest {
         runComposeUiTest {
             val template =
                 """<symbol id="sym" viewBox="0 0 20 20"><rect width="1" height="1" fill="#ff0000"/></symbol>""" +
-                    """<use id="photo" href="#sym" x="10" y="10" width="9" height="9"/>"""
+                    """<use id="tile" href="#sym" x="10" y="10" width="9" height="9"/>"""
             setContent {
                 Row {
                     Canvas100(document(template)) {
-                        Slot("s", SlotPlacement.TopOfGroup("photo"), geometry = { BOX }) { Fill(SlotBlue) }
+                        Slot("s", SlotPlacement.TopOfGroup("tile"), geometry = { BOX }) { Fill(SlotBlue) }
                     }
                     TemplateCanvas(document("""$template<rect x="14" y="14" width="5" height="5" fill="$SLOT_HEX"/>"""), "reference")
                 }
@@ -68,7 +68,7 @@ class TopOfNestedSvgTest {
             setContent {
                 Row {
                     Canvas100(document(shown.replace(MARK, ""))) {
-                        Slot("s", SlotPlacement.TopOfGroup("photo"), geometry = { BOX }) { Fill(SlotBlue) }
+                        Slot("s", SlotPlacement.TopOfGroup("tile"), geometry = { BOX }) { Fill(SlotBlue) }
                     }
                     TemplateCanvas(document(shown.replace(MARK, SHAPE)), "reference")
                 }
@@ -84,11 +84,11 @@ private val BOX = SlotGeometry(Rect(4f, 4f, 10f, 10f))
 
 private val CASES: Map<String, String> =
     mapOf(
-        "svg" to """<svg id="photo" x="10" y="10" width="80" height="80"><rect width="18" height="18" fill="#ff0000"/>{slot}</svg>""",
+        "svg" to """<svg id="tile" x="10" y="10" width="80" height="80"><rect width="18" height="18" fill="#ff0000"/>{slot}</svg>""",
         "svg with viewBox" to
-            """<svg id="photo" x="10" y="10" width="80" height="80" viewBox="0 0 20 20"><rect width="18" height="18" fill="#ff0000"/>{slot}</svg>""",
+            """<svg id="tile" x="10" y="10" width="80" height="80" viewBox="0 0 20 20"><rect width="18" height="18" fill="#ff0000"/>{slot}</svg>""",
         "svg that clips" to
-            """<svg id="photo" x="10" y="10" width="9" height="9"><rect width="18" height="18" fill="#ff0000"/>{slot}</svg>""",
+            """<svg id="tile" x="10" y="10" width="9" height="9"><rect width="18" height="18" fill="#ff0000"/>{slot}</svg>""",
     )
 
 private fun document(body: String): String = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>"""

@@ -768,7 +768,7 @@ private fun resolveViewById(
 
 /**
  * Accumulates [SvgIssue]s emitted during a [rasterize] call while simultaneously
- * forwarding each to the caller's [forward] callback (co-fire, AC4).
+ * forwarding each to the caller's [forward] callback (co-fire).
  *
  * Holds the mutable list as instance state — no closure over a mutable `var`.
  */

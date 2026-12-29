@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class SlotTextTest {
     /**
-     * R33: `BasicText` in a slot is measured with fixed constraints of the box's on-screen
+     * `BasicText` in a slot is measured with fixed constraints of the box's on-screen
      * pixel size, whatever the slot's rotation; it paints; and vektor asks the font resolver
      * for nothing on its behalf (same lookups as without the slot).
      */
@@ -54,7 +54,7 @@ class SlotTextTest {
                         Vektor(svg = TEMPLATE, modifier = Modifier.fillMaxSize(), viewState = viewState, fontResolver = slotted) {
                             Slot(
                                 key = "text",
-                                placement = SlotPlacement.Element("photo"),
+                                placement = SlotPlacement.Element("tile"),
                                 geometry = { SlotGeometry(BOX, rotationDegrees = ROTATION_DEGREES) },
                             ) {
                                 BasicText(
@@ -89,7 +89,7 @@ class SlotTextTest {
         }
 
     /**
-     * R34: pixels of the template outside the slot's region are bit-identical with and without
+     * pixels of the template outside the slot's region are bit-identical with and without
      * the slot, template text included.
      */
     @Test
@@ -100,7 +100,7 @@ class SlotTextTest {
                 PixelRow {
                     Box(Modifier.size(CANVAS_DP.dp).testTag("slotted").background(Color.White)) {
                         Vektor(svg = TEMPLATE, modifier = Modifier.fillMaxSize(), fontResolver = resolver) {
-                            Slot("text", SlotPlacement.Element("photo")) { Fill(SlotBlue) }
+                            Slot("text", SlotPlacement.Element("tile")) { Fill(SlotBlue) }
                         }
                     }
                     Box(Modifier.size(CANVAS_DP.dp).testTag("bare").background(Color.White)) {
@@ -159,4 +159,4 @@ private const val TEMPLATE: String =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">""" +
         """<rect x="0" y="0" width="100" height="100" fill="#ffffff"/>""" +
         """<text x="5" y="25" font-family="Brand" font-size="14" fill="#000000">Hello</text>""" +
-        """<rect id="photo" x="50" y="50" width="40" height="30" fill="#ff0000"/></svg>"""
+        """<rect id="tile" x="50" y="50" width="40" height="30" fill="#ff0000"/></svg>"""

@@ -52,7 +52,7 @@ VeKTor's premise is **zero platform-specific demo code**: a single Compose
 `App()` in `:vektor-samples` (`commonMain`) is the only demo surface, and every
 KMP target — Android, Desktop (JVM), iOS, Web (Wasm + JS) — hosts it through a
 thin platform entry point. (This premise held so well that iOS and Web went
-live *ahead* of the phased plan: PRD R9's "stubbed until Phase 12" was
+live *ahead* of the phased plan: the plan’s "stubbed until Phase 12" was
 superseded — no stub was ever needed.)
 
 Build-wiring facts, detailed in `ARCHITECTURE.md` §Modules and §4:
@@ -216,16 +216,16 @@ click-catcher (`LinkOverlayBox`) is laid over each region to dispatch a tap/clic
 to `onLinkActivate` — without replacing the canvas-drawn content the way a
 slot does. Text hit-testing is coarse by construction — an inline anchor's
 region is the whole enclosing `<text>` element's bounds, not the linked run's
-glyph extent (core cannot measure glyphs, R5); per-run/per-glyph precision
+glyph extent (core cannot measure glyphs); per-run/per-glyph precision
 remains a tracked follow-up. Full decision and scope boundary: **ADR-0024**.
 
 ### `data-*` attribute map (ADR-0025)
 
 Every `SvgNode` carries `data: ImmutableMap<String, String>`. Its keys drop
-the `data-` prefix and keep their case (`data-page` becomes `"page"`), and the
+the `data-` prefix and keep their case (`data-panel` becomes `"panel"`), and the
 values are the raw strings. Reads and edits go through the existing lens API:
-`doc.get(id, Attributes.data("page"))`, and
-`doc.set(id, Attributes.data("page"), v)`, where `v = null` removes the entry.
+`doc.get(id, Attributes.data("panel"))`, and
+`doc.set(id, Attributes.data("panel"), v)`, where `v = null` removes the entry.
 CSS `[data-x]` selectors still match the raw attributes at parse time, so a
 post-parse data edit does not restyle. A `<use>` clone takes the use's data.
 The defs epoch ignores a definition's own data. Full decision: **ADR-0025**.
