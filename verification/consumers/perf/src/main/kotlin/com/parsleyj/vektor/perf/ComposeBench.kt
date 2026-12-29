@@ -33,25 +33,25 @@ private const val SLOT_COLUMNS: Int = 4
 private const val SLOT_SIDE: Float = 40f
 private const val SLOT_STEP: Float = 50f
 private const val SLOT_MOVE: Float = 5f
-private const val SPREAD_WIDTH: Float = 200f
-private const val SPREAD_HEIGHT: Float = 100f
+private const val BOARD_WIDTH: Float = 200f
+private const val BOARD_HEIGHT: Float = 100f
 private const val SCENE_WIDTH_PX: Int = 400
 private const val SCENE_HEIGHT_PX: Int = 200
 private const val SCENE_DENSITY: Float = 1f
 private const val FRAME_NANOS: Long = 16_666_667L
 private const val MOVED_SLOT: Int = 0
 private const val ANCHOR_ID_PREFIX: String = "s"
-private const val TARGET_ID: String = "page"
+private const val TARGET_ID: String = "panel"
 private const val CASE_MEMO_HIT: String = "compose-memo-hit"
 private const val CASE_GEOMETRY_MOVE: String = "compose-geometry-move"
 private const val CASE_RESPLICE: String = "compose-resplice"
 
-// The spread's markup: every rect sits in one group whose clip cuts the outer slots, so each slot has a hit shape.
-private const val SPREAD_OPEN: String =
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 $SPREAD_WIDTH $SPREAD_HEIGHT\">" +
+// The board's markup: every rect sits in one group whose clip cuts the outer slots, so each slot has a hit shape.
+private const val BOARD_OPEN: String =
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 $BOARD_WIDTH $BOARD_HEIGHT\">" +
         "<clipPath id=\"trim\"><rect x=\"5\" y=\"5\" width=\"180\" height=\"80\"/></clipPath><g clip-path=\"url(#trim)\">"
-private const val SPREAD_RECT: String = "<rect id=\"%s\" x=\"%s\" y=\"%s\" width=\"%s\" height=\"%s\" fill=\"#3366cc\"/>"
-private const val SPREAD_CLOSE: String = "</g></svg>"
+private const val BOARD_RECT: String = "<rect id=\"%s\" x=\"%s\" y=\"%s\" width=\"%s\" height=\"%s\" fill=\"#3366cc\"/>"
+private const val BOARD_CLOSE: String = "</g></svg>"
 
 private val INPUT_TARGETS: Set<String> = setOf(TARGET_ID)
 private val IGNORE_TAP: (InputTargetTap) -> Unit = {}
@@ -63,7 +63,7 @@ internal class ComposeCaseSamples(
 )
 
 /** Observable inputs of the fixture; each case writes one of them per op. */
-private class SpreadInputs {
+private class BoardInputs {
     /** Read by every slot's geometry lambda; bumping it relayouts with equal inputs. */
     val layoutTick: MutableState<Int> = mutableIntStateOf(0)
     val movedBox: MutableState<Rect> = mutableStateOf(slotRect(MOVED_SLOT))
@@ -77,11 +77,11 @@ private class SpreadInputs {
 private class ComposeCase(
     val name: String,
     val movesSlot: Boolean,
-    val write: (SpreadInputs, Int) -> Unit,
+    val write: (BoardInputs, Int) -> Unit,
 )
 
 /**
- * Times each compose case for [rounds] ops after [COMPOSE_WARMUP_FRAMES] ops, on a synthetic spread: a page rect
+ * Times each compose case for [rounds] ops after [COMPOSE_WARMUP_FRAMES] ops, on a synthetic board: a panel rect
  * that is an input target under eight rects with ids `s0`..`s7`, all in one clipped group. Each of the eight
  * is replaced by an [SlotPlacement.Element] slot with explicit geometry.
  */
@@ -89,7 +89,7 @@ internal suspend fun runComposeCases(
     rounds: Int,
     clock: MonotonicClock,
 ): List<ComposeCaseSamples> {
-    val doc = VektorParser.parse(spreadSvg()).doc
+    val doc = VektorParser.parse(boardSvg()).doc
     return composeCases().map { case -> ComposeCaseSamples(case.name, runComposeCase(case, doc, rounds, clock).sorted()) }
 }
 
@@ -123,10 +123,10 @@ private fun runComposeCase(
     rounds: Int,
     clock: MonotonicClock,
 ): List<Double> {
-    val inputs = SpreadInputs()
+    val inputs = BoardInputs()
     val scene =
         ImageComposeScene(SCENE_WIDTH_PX, SCENE_HEIGHT_PX, Density(SCENE_DENSITY)) {
-            Spread(doc, inputs)
+            Board(doc, inputs)
         }
     try {
         scene.render(0L).close()
@@ -152,13 +152,13 @@ private fun runComposeCase(
 }
 
 /** The pixels slot [MOVED_SLOT] was laid out at. Not `slotBounds`, which reads the geometry again and so moves without a layout. */
-private fun movedSlotBounds(inputs: SpreadInputs): PixelRect =
+private fun movedSlotBounds(inputs: BoardInputs): PixelRect =
     checkNotNull(inputs.movedContent) { "slot $MOVED_SLOT was not placed" }.boundsInRoot()
 
 private fun frameOnce(
     scene: ImageComposeScene,
     case: ComposeCase,
-    inputs: SpreadInputs,
+    inputs: BoardInputs,
     frame: Int,
 ) {
     case.write(inputs, frame)
@@ -167,9 +167,9 @@ private fun frameOnce(
 }
 
 @Composable
-private fun Spread(
+private fun Board(
     doc: SvgDocument,
-    inputs: SpreadInputs,
+    inputs: BoardInputs,
 ) {
     Vektor(document = doc, modifier = Modifier.fillMaxSize(), inputTargets = INPUT_TARGETS, onInputTarget = IGNORE_TAP) {
         for (index in 0 until SLOT_COUNT) {
@@ -197,7 +197,7 @@ private fun Spread(
 }
 
 private fun slotGeometry(
-    inputs: SpreadInputs,
+    inputs: BoardInputs,
     index: Int,
 ): SlotGeometry {
     inputs.layoutTick.value
@@ -214,17 +214,17 @@ private fun anchorId(index: Int): String = ANCHOR_ID_PREFIX + index
 
 private fun slotRect(index: Int): Rect = Rect((index % SLOT_COLUMNS) * SLOT_STEP, (index / SLOT_COLUMNS) * SLOT_STEP, SLOT_SIDE, SLOT_SIDE)
 
-private fun spreadSvg(): String =
+private fun boardSvg(): String =
     buildString {
-        append(SPREAD_OPEN)
-        append(rectMarkup(TARGET_ID, Rect(0f, 0f, SPREAD_WIDTH, SPREAD_HEIGHT)))
+        append(BOARD_OPEN)
+        append(rectMarkup(TARGET_ID, Rect(0f, 0f, BOARD_WIDTH, BOARD_HEIGHT)))
         for (index in 0 until SLOT_COUNT) {
             append(rectMarkup(anchorId(index), slotRect(index)))
         }
-        append(SPREAD_CLOSE)
+        append(BOARD_CLOSE)
     }
 
 private fun rectMarkup(
     id: String,
     box: Rect,
-): String = SPREAD_RECT.format(id, box.x, box.y, box.width, box.height)
+): String = BOARD_RECT.format(id, box.x, box.y, box.width, box.height)

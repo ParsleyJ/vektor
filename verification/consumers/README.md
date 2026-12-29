@@ -132,8 +132,8 @@ Cases:
   a replacement load.
 - `slots/replacement-box`: `spliceSlots` element boxes, frames, paint order,
   clip chains, missing anchors and the spliced tree on a small template and on
-  the reference spread, plus group slots on the spread (`decor`, the stroked
-  `frames`, `overlay`); geometric rows name their unit (template units or
+  the reference board, plus group slots on the board (`decor`, the stroked
+  `outlines`, `overlay`); geometric rows name their unit (template units or
   canvas px).
 - `text/default-and-explicit`: headless default measurer vs explicit
   instance vs explicit `null`, with and without text.

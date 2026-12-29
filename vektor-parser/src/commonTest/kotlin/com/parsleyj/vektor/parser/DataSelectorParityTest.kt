@@ -36,8 +36,8 @@ class DataSelectorParityTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>[data-kind=photo]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
+                    """<svg><style>[data-kind=image]{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
                         """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -50,11 +50,11 @@ class DataSelectorParityTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>[data-kind=photo]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/></svg>""",
+                    """<svg><style>[data-kind=image]{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            assertEquals("photo", assertNotNull(result.doc.getElementById("p")).data["kind"])
+            assertEquals("image", assertNotNull(result.doc.getElementById("p")).data["kind"])
         }
 
     @Test
@@ -62,8 +62,8 @@ class DataSelectorParityTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>[data-kind=photo]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/></svg>""",
+                    """<svg><style>[data-kind=image]{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/></svg>""",
                     css = CssPolicy.Inline,
                 )
             val edited = result.doc.set("p", Attributes.data("kind"), "other")

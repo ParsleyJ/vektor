@@ -50,16 +50,16 @@ private val TEMPLATE =
         <mask id="m" maskUnits="userSpaceOnUse" x="-10%" width="120%"><circle cx="5" cy="5" r="5" fill="white"/></mask>
         <symbol id="sym" viewBox="0 0 10 10"><path d="M0 0 L10 10 Q5 5 0 10 A 2 3 30 1 0 4 4 C1 2 3 4 5 6 Z"/></symbol>
       </defs>
-      <g id="layer" transform="translate(10 20) scale(2)" opacity="0.5" data-page="1">
-        <rect id="photo-1" class="accent" x="1" y="2" width="30" height="40" rx="4"
-              fill="url(#grad) #ff0000" clip-path="url(#clip)" data-slot="photo" data-hint="fill &quot;all&quot;"/>
+      <g id="layer" transform="translate(10 20) scale(2)" opacity="0.5" data-panel="1">
+        <rect id="image-1" class="accent" x="1" y="2" width="30" height="40" rx="4"
+              fill="url(#grad) #ff0000" clip-path="url(#clip)" data-slot="image" data-hint="fill &quot;all&quot;"/>
         <circle cx="5" cy="6" r="7" fill="currentColor" color="#123456" stroke-dasharray="1 2 3" mask="url(#m)"/>
         <ellipse cx="1" cy="2" rx="3" fill-rule="evenodd" visibility="hidden"/>
         <line x1="0" y1="0" x2="1.5" y2="-2.25" stroke="black" stroke-linecap="round" stroke-linejoin="bevel"/>
         <polygon points="0,0 10,0 5,8" fill="none" display="none"/>
         <polyline points="1,1 2,3" shape-rendering="crispEdges" stroke-opacity="0.75"/>
         <use id="u" xlink:href="#sym" x="3" y="4" width="10" height="10"/>
-        <image xlink:href="photo.png" x="1" y="1" width="20" height="10" preserveAspectRatio="none"/>
+        <image xlink:href="image.png" x="1" y="1" width="20" height="10" preserveAspectRatio="none"/>
         <a xlink:href="https://example.com/?a=1&amp;b=2"><rect width="1" height="1"/></a>
       </g>
       <text id="text-title" x="10 20 30" y="50" font-family="Inter, sans-serif" font-size="12" font-weight="bold"
@@ -85,10 +85,10 @@ class SvgWriterTest {
     @Test
     fun `a data attribute set through the edit API is written`() =
         runTest {
-            val doc = VektorParser.parse("""<svg><rect id="photo-1" width="1" height="1" data-page="1"/></svg>""").doc
-            val edited = doc.set("photo-1", Attributes.data("page"), "4")
+            val doc = VektorParser.parse("""<svg><rect id="image-1" width="1" height="1" data-panel="1"/></svg>""").doc
+            val edited = doc.set("image-1", Attributes.data("panel"), "4")
             val written = writeSvg(edited).svg
-            assertTrue("""data-page="4"""" in written, written)
+            assertTrue("""data-panel="4"""" in written, written)
             assertEquals(edited.structure(), VektorParser.parse(written).doc.structure())
         }
 
