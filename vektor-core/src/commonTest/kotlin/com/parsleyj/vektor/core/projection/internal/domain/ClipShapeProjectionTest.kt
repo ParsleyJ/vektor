@@ -86,20 +86,32 @@ class ClipShapeProjectionTest {
                 .children
                 .single()
                 .path.commands
-        assertEquals(PathCommand.MoveTo(100f, 20f), commands[0])
-        assertEquals(PathCommand.LineTo(100f, 20f), commands[1])
+        // JS does not round every Float arithmetic operation to 32 bits.
+        val tolerance = 0.00002f
+        val move = assertIs<PathCommand.MoveTo>(commands[0])
+        assertEquals(100f, move.x, tolerance)
+        assertEquals(20f, move.y, tolerance)
+        val top = assertIs<PathCommand.LineTo>(commands[1])
+        assertEquals(100f, top.x, tolerance)
+        assertEquals(20f, top.y, tolerance)
         val topRight = assertIs<PathCommand.CubicTo>(commands[2])
-        assertEquals(180f, topRight.x)
-        assertEquals(52f, topRight.y)
-        assertEquals(PathCommand.LineTo(180f, 180f), commands[3])
+        assertEquals(180f, topRight.x, tolerance)
+        assertEquals(52f, topRight.y, tolerance)
+        val right = assertIs<PathCommand.LineTo>(commands[3])
+        assertEquals(180f, right.x, tolerance)
+        assertEquals(180f, right.y, tolerance)
         val bottomRight = assertIs<PathCommand.CubicTo>(commands[4])
-        assertEquals(180f, bottomRight.x)
-        assertEquals(180f, bottomRight.y)
-        assertEquals(PathCommand.LineTo(52f, 180f), commands[5])
+        assertEquals(180f, bottomRight.x, tolerance)
+        assertEquals(180f, bottomRight.y, tolerance)
+        val bottom = assertIs<PathCommand.LineTo>(commands[5])
+        assertEquals(52f, bottom.x, tolerance)
+        assertEquals(180f, bottom.y, tolerance)
         val bottomLeft = assertIs<PathCommand.CubicTo>(commands[6])
-        assertEquals(20f, bottomLeft.x)
-        assertEquals(116f, bottomLeft.y)
-        assertEquals(PathCommand.LineTo(20f, 36f), commands[7])
+        assertEquals(20f, bottomLeft.x, tolerance)
+        assertEquals(116f, bottomLeft.y, tolerance)
+        val left = assertIs<PathCommand.LineTo>(commands[7])
+        assertEquals(20f, left.x, tolerance)
+        assertEquals(36f, left.y, tolerance)
     }
 
     @Test

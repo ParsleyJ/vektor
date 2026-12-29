@@ -16,6 +16,7 @@ class ClipShapePlaceTest {
         compare(
             "inset(0 round 16px 12px 8px 4px / 8px 16px 12px 4px) fill-box" to
                 """<path d="M46 30 H58 A12 16 0 0 1 70 46 V58 A8 12 0 0 1 62 70 H34 A4 4 0 0 1 30 66 V38 A16 8 0 0 1 46 30 Z"/>""",
+            ignoreAntialiasedEdges = true,
         )
 
     @Test
@@ -76,14 +77,45 @@ class ClipShapePlaceTest {
             "circle(farthest-side at 45px 20px) fill-box" to """<circle cx="75" cy="50" r="45"/>""",
         )
 
-    private fun compare(vararg shapes: Pair<String, String>) =
-        runTest {
-            awaitSkiaRuntime()
-            for (shape in shapes) {
-                val expected = pixels("url(#c)", """<clipPath id="c">${shape.second}</clipPath>""")
-                assertEquals(expected, pixels(shape.first, ""), shape.first)
+    private fun compare(
+        vararg shapes: Pair<String, String>,
+        ignoreAntialiasedEdges: Boolean = false,
+    ) = runTest {
+        awaitSkiaRuntime()
+        for (shape in shapes) {
+            val expected = pixels("url(#c)", """<clipPath id="c">${shape.second}</clipPath>""")
+            val actual = pixels(shape.first, "")
+            if (ignoreAntialiasedEdges) {
+                compareAwayFromEdges(expected, actual, shape.first)
+            } else {
+                assertEquals(expected, actual, shape.first)
             }
         }
+    }
+
+    private fun compareAwayFromEdges(
+        expected: String,
+        actual: String,
+        shape: String,
+    ) {
+        val expectedRows = expected.lines()
+        val actualRows = actual.lines()
+        for (y in 0 until SIDE) {
+            for (x in 0 until SIDE) {
+                val pixel = expectedRows[y][x]
+                // Rasterizers can classify pixels on the same antialiased edge differently.
+                val awayFromEdge =
+                    (maxOf(0, y - 1)..minOf(SIDE - 1, y + 1)).all { neighborY ->
+                        (maxOf(0, x - 1)..minOf(SIDE - 1, x + 1)).all { neighborX ->
+                            expectedRows[neighborY][neighborX] == pixel
+                        }
+                    }
+                if (awayFromEdge) {
+                    assertEquals(pixel, actualRows[y][x], "$shape at ($x, $y)")
+                }
+            }
+        }
+    }
 
     /** The drawn pixels as text, one sign each, so that a difference can be read. */
     private suspend fun pixels(
