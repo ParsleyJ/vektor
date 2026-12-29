@@ -5,12 +5,13 @@ import com.parsleyj.vektor.core.style.presentationPropertyNames
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
  * AC5 — bidirectional linkage between the core presentation-property table
  * ([Style.presentationPropertyNames]) and the parser's style-handler table
- * ([StyleAttributeReader.styleHandlers], reachable here only through
+ * (reachable here only through
  * [StyleAttributeReader.lookupStyleHandler]).
  *
  * Two failure modes this guards against:
@@ -30,6 +31,13 @@ import kotlin.test.assertTrue
  */
 class StylePropertyLinkageTest {
     private val reader = StyleAttributeReader(attribute = { null }, warn = {})
+
+    @Test
+    fun `readers share handler instances`() {
+        val otherReader = StyleAttributeReader(attribute = { "different" }, warn = { error(it) })
+        val fill = assertNotNull(reader.lookupStyleHandler("fill"))
+        assertSame(fill, otherReader.lookupStyleHandler("fill"))
+    }
 
     @Test
     fun `every core table css name resolves to a parser style handler`() {
@@ -73,10 +81,10 @@ class StylePropertyLinkageTest {
 /**
  * Every CSS name registered in [StyleAttributeReader]'s `styleHandlers`
  * table EXCEPT the `marker` shorthand (see the class doc). Hardcoded here
- * because the production class exposes lookup-by-name
+ * because the reader exposes lookup-by-name
  * ([StyleAttributeReader.lookupStyleHandler]) but no enumeration of the
  * full handler list — this is the test's own reference enumeration, kept
- * in sync with `StyleAttributeReader.styleHandlers` by hand.
+ * in sync with the shared handler table by hand.
  */
 private val PARSER_HANDLER_CSS_NAMES_EXCLUDING_MARKER_SHORTHAND: Set<String> =
     setOf(

@@ -214,7 +214,7 @@ private fun isParserNameArgument(
     }
     return argument.isArgument(
         call,
-        if (file == "css/StyleAttributeReader") {
+        if (file == "css/StyleHandlerTable") {
             "cssName"
         } else {
             "name"
@@ -231,8 +231,8 @@ private fun isParserNameArgument(
                     callee == "FilterPrimitiveHandler"
             }
 
-            "css/StyleAttributeReader" -> {
-                !property.isLocal && property.name == "styleHandlers" && callee in styleRows
+            "css/StyleHandlerTable" -> {
+                property.isTopLevel && property.name == "styleHandlers" && callee in styleRows
             }
 
             else -> {
