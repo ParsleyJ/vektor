@@ -1,6 +1,8 @@
 # ADR-0017 — `enable-background` / `BackgroundImage` inputs: wontfix
 
-- Status: Accepted (2026-07-02)
+- Status: Accepted (2026-07-02); amended by [ADR-0037](0037-custom-shaders-and-backdrop-roots.md):
+  `enable-background="new"` marks backdrop roots for shader effects; the filter inputs stay
+  wontfix
 - Deciders: ParsleyJ
 - Related: issue #216 (FLT-17), issue #196 (FLT-1 filter graph)
 

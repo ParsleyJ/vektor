@@ -68,6 +68,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   `enable-background` / `BackgroundImage` filter inputs
 - [0018](0018-filter-graph-model-and-color-interpolation.md) — Filter graph
   model and the two-step color-interpolation rollout
+- [0037](0037-custom-shaders-and-backdrop-roots.md) — Custom shaders:
+  app-registered effects and backdrop roots
 - [0020](0020-feimage-fragment-recursion-guard.md) — feImage fragment lowering
   and the shared recursion-guard policy
 - [0021](0021-feconvolvematrix-bias-premultiplied-wontfix.md) — **wontfix**:
