@@ -78,7 +78,7 @@ Text now hits inside the estimated box of its letters, the one that bounding-box
 units and slots measure. The ceiling stays: text is glyph-less, so a hit is a hit
 on an estimate, one font size for each letter, not on the drawn glyphs.
 
-## Amendment — text clips
+## Amendment — 2026-12-28 — text clips
 
 Text clips gate hits using the estimated text box, together with the other
 clip silhouettes and intersections. Authored masks and filters remain ignored.

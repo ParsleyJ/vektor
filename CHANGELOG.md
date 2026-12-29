@@ -13,7 +13,16 @@ any artifact publishing happen separately.
 
 - `BasicShape.Inset` replaces `rx` and `ry` with `radii`, an `InsetRadii` of four `InsetCorner` values.
   Code that builds `Inset` or reads `rx` or `ry` must be edited.
-- Nested `<svg>` parses to one group with direct children; `SvgG.Viewport` edits its frame and `childFrame()` is removed.
+- Nested `<svg>` parses to one group with direct children; `SvgG.Viewport` edits its frame.
+- **Parameters before `onIssue` changed** — `maxCreatedElements` precedes `onIssue` in both `Vektor`
+  overloads, `rememberSvgPainter`, `VektorRasterizer.rasterize`, `rasterizeTo`, `rasterizeToPng`,
+  `rasterizeSvg`, `rasterizeSvgTo` and `prepareSvgUnloaded`, and `VektorPipeline.renderTree`.
+  `imageDecoder` also precedes `onIssue` in `rememberSvgPainter` and the rasterization functions;
+  in `Vektor` it precedes the trailing `slots` parameter instead. Pass `onIssue` by name rather
+  than by position. Where `onIssue` is last, a trailing lambda still works; a trailing lambda on
+  `Vektor` supplies slots. Named arguments are unaffected by the insertion.
+- Explicit `none` on marker properties now suppresses inherited markers. The public `Style` and `ResolvedStyle` marker properties hold `""` for `none` where they previously held `null`, so checks such as `markerEnd != null` change behaviour without a compile error.
+- Pattern tiles inherit their pattern's style, including CSS and `currentColor`. Breaking: `SvgPattern` now implements `SvgStylable`, and it and `Build.pattern` expose `style`; exhaustive `SvgStylable` matches need a pattern branch, and binaries using the changed APIs must be recompiled.
 - **Gradients are darker in the middle** — they mix the colours of their stops as sRGB values, as browsers do and
   SVG asks for: halfway between black and white is 128, no longer 188. `color-interpolation="linearRGB"` on the
   gradient, or on an element around it, gives the old look. The property is new in the model
@@ -28,13 +37,11 @@ any artifact publishing happen separately.
   `Slot(key, placement = SlotPlacement.Element(id)) { … }` replaces element `id`.
   Slot content now paints in the template's paint order, under its clips, masks,
   opacity and blend (ADR-0034).
-- **Projection-time slot dispatch is removed** — the `isSlot` parameter is gone from
-  `VektorPipeline.renderTree`, `VektorRasterizer.prepareSvg` and
-  `VektorRasterizer.prepareSvgUnloaded`, so `renderTree` now takes
+- **Slots are spliced after projection** — `VektorPipeline.renderTree` now takes
   `(document, viewport, maxCreatedElements, onIssue)` and `prepareSvg` takes
-  `(document, resolver, onIssue, fontResolver, maxCreatedElements, imageDecoder)`. Slots are spliced into the canvas
-  tree after projection (ADR-0034); a projected tree never contains a `SlotMarker`,
-  and the projection cache no longer keys on a slot predicate.
+  `(document, resolver, onIssue, fontResolver, maxCreatedElements, imageDecoder)`.
+  Slots are spliced into the canvas tree after projection (ADR-0034); a projected
+  tree never contains a `SlotMarker`.
 - **A slot's box is the element's geometry box** — for a stroked shape, the slot
   covers the shape's `x`/`y`/`width`/`height` (or path extent), no longer half the
   stroke width beyond it, and a group's slot covers the union of its children's
@@ -76,11 +83,13 @@ any artifact publishing happen separately.
   and `prepareSvgUnloaded` functions and the `SvgRenderer` object are removed. Call
   them as methods of `VektorRasterizer` (the `companion object Default`), e.g.
   `VektorRasterizer.rasterizeToPng(doc, size)`; `SvgRenderer.draw` becomes
-  `VektorRasterizer.draw`. Parameters are unchanged. Java callers only: the JVM facade class of `ImageBitmap.encode` moved from `RasterizeKt` to `VektorRasterizerKt` (#272, ADR-0030).
+  `VektorRasterizer.draw`. The rasterization and preparation functions gained `maxCreatedElements`,
+  and those that load pictures gained `imageDecoder`; see the parameter-order change above.
+  Java callers only: the JVM facade class of `ImageBitmap.encode` moved from `RasterizeKt` to `VektorRasterizerKt` (#272, ADR-0030).
 - **Projection moved to `VektorPipeline`** — the `SvgDocument.renderTree(...)` and
   `List<Renderable>.toCanvas(fit)` extensions are removed. Call
   `VektorPipeline.renderTree(document, ...)` and `VektorPipeline.toCanvas(tree, fit)`
-  (the `companion object Default`) instead; the other parameters are unchanged
+  (the `companion object Default`) instead; `renderTree` gained `maxCreatedElements`
   (#272, ADR-0030).
 - **An exception from an `AssetResolver` or `ImageDecoder` no longer comes out of the
   call** — `loadAssets`, `rasterize` and its variants, `prepareSvg`, `Vektor` and
@@ -140,8 +149,10 @@ any artifact publishing happen separately.
       }
   ```
 
-  Code that only builds these primitives stays as it is. Apps and libraries that use them
-  have to be compiled again (ADR-0007).
+  Kotlin code that only builds these primitives stays as it is. Their constructors and `copy`
+  methods changed, as did those of the other `FilterPrimitive` classes, which gained
+  `colorInterpolationLinear`, and `FilterNodeSpec`, which gained `linearRgb`. Apps and
+  libraries that use these constructors or `copy` methods have to be compiled again (ADR-0007).
 - **`ResolvedTextStyle.textDecoration` is a `ResolvedTextDecoration`** — it was a `TextDecoration`. Each line is a
   `TextLinePaint` (fill and stroke) instead of a Boolean; `null` means that the line isn't drawn.
 - **`ResolvedTextStyle.fill` is a `ResolvedPaint`** — it was a `Color.Resolved?`; `null` is
@@ -165,12 +176,10 @@ any artifact publishing happen separately.
 - Masks and filter images on nested SVGs preserve their content under viewport culling, and mask strokes honor non-scaling stroke.
 - Clip paths and masks on nested SVGs now follow their viewBox coordinates.
 - Letters with `letter-spacing` or `word-spacing` on a curved `<textPath>` now turn at their own middle, and the last one is no longer dropped because of the space after it.
-- Explicit `none` on marker properties now suppresses inherited markers. The public `Style` and `ResolvedStyle` marker properties hold `""` for `none` where they previously held `null`, so checks such as `markerEnd != null` change behaviour without a compile error.
 - On Android, a drop shadow without a blur keeps a hard edge on a hardware canvas too.
 - While pictures load, slot warnings keep their declaration order on every platform: the slots after one whose element may be a loading picture wait for the pictures too. A warning about a transform without an inverse names the right element when the canvas is scaled, as on a high-density screen.
 - On JS, a transform whose inverse is too large for a Float now has no inverse, as on the other platforms.
 - Text inside a `clipPath`, including a direct `use` of text, now clips its target.
-- Pattern tiles inherit their pattern's style, including CSS and `currentColor`. Breaking: `SvgPattern` now implements `SvgStylable`, and it and `Build.pattern` expose `style`; exhaustive `SvgStylable` matches need a pattern branch, and binaries using the changed APIs must be recompiled.
 - An inherited `currentColor` takes the `color` of the element that paints, as Chrome does: the
   keyword travels down the tree unchanged and resolves where the fill or stroke is drawn, so a
   child with its own `color` paints in its own colour. Before, the colour was baked where the
@@ -793,7 +802,7 @@ any artifact publishing happen separately.
 - Conditional processing: `<switch>` with `requiredFeatures` /
   `requiredExtensions` / `systemLanguage`.
 - Text on a path: `<textPath>` (`startOffset`, `href`) and `<tref>`.
-- Hyperlinks: `<a>` parsed as a transparent group (link activation deferred).
+- Hyperlinks: `<a>` content participates in hit testing; taps report link activation.
 - SVG Tiny 1.2 extras: `<view>`, `<solidColor>`,
   `vector-effect="non-scaling-stroke"`, and `viewport-fill`.
 
@@ -812,8 +821,8 @@ any artifact publishing happen separately.
 ### Not currently supported
 
 SMIL animation, scripting, `<foreignObject>` (slots replace it), variable fonts,
-ICC color management, `<cursor>`, external stylesheet files. No CLI binary, no
-batch rasterize API, no encoder other than PNG.
+ICC colours in SVG paint (`icc-color()`, `<color-profile>`), `<cursor>`, external
+stylesheet files. No CLI binary, no batch rasterize API.
 
 ### Known limitations
 
