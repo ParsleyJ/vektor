@@ -7,6 +7,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -89,7 +90,7 @@ private fun Modifier.differenceBlend(): Modifier =
 @Composable
 internal fun BoardScrollerDemo() {
     val pagerState = rememberPagerState(pageCount = { BOARD_COUNT })
-    val liveSlots = remember { Counter() }
+    val liveSlots = remember { mutableIntStateOf(0) }
     var loadMillis by remember { mutableLongStateOf(0L) }
     var loadedBoard by remember { mutableIntStateOf(0) }
     DemoColumn(
@@ -105,7 +106,7 @@ internal fun BoardScrollerDemo() {
         }
         Hud {
             listOf(
-                "board ${pagerState.currentPage + 1} of $BOARD_COUNT | live slots ${liveSlots.value}",
+                "board ${pagerState.currentPage + 1} of $BOARD_COUNT | live slots ${liveSlots.intValue}",
                 "last load: board ${loadedBoard + 1} in $loadMillis ms",
             )
         }
@@ -115,7 +116,7 @@ internal fun BoardScrollerDemo() {
 @Composable
 private fun ScrollerBoard(
     board: Int,
-    liveSlots: Counter,
+    liveSlots: MutableIntState,
     onLoaded: (Long) -> Unit,
 ) {
     val viewState = rememberVektorViewState()
