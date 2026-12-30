@@ -61,11 +61,14 @@ internal class ProjectionContext(
 internal class WalkState(
     private val doc: SvgDocument,
     issues: IssueSink,
-    defsEpoch: DefsEpoch,
-    viewportBucket: ViewportBucket,
+    private val defsEpoch: DefsEpoch,
+    private val viewportBucket: ViewportBucket,
 ) : ViewportLookup {
     internal var viewportMemo: ViewportMemo? = null
         private set
+
+    private var cachedReadsParentCtm: Boolean? = null
+    private var cachedPictureParts: PictureParts? = null
 
     /** The walk of a pattern tile belongs to the walk that meets the pattern, so they share what was reported. */
     internal val onIssue: WalkIssues = issues as? WalkIssues ?: WalkIssues(issues)
@@ -86,15 +89,24 @@ internal class WalkState(
      * One early-exit walk of the document per invocation, on the first lookup: a walk
      * that never consults the memo (a pattern tile) does not pay for it.
      */
-    internal val readsParentCtm: Boolean by lazy(LazyThreadSafetyMode.NONE) {
-        when (viewportBucket) {
-            ViewportBucket.None -> containsNonScalingStroke(doc.root)
-            is ViewportBucket.Cell -> true
+    internal val readsParentCtm: Boolean
+        get() {
+            val cached = cachedReadsParentCtm
+            if (cached != null) {
+                return cached
+            }
+            val result =
+                when (viewportBucket) {
+                    ViewportBucket.None -> containsNonScalingStroke(doc.root)
+                    is ViewportBucket.Cell -> true
+                }
+            cachedReadsParentCtm = result
+            return result
         }
-    }
 
     /** The parts whose projection is not kept, because they hold a picture. Asked for only where parts are kept at all. */
-    internal val pictureParts: PictureParts by lazy(LazyThreadSafetyMode.NONE) { PictureParts(doc.root, defsEpoch) }
+    internal val pictureParts: PictureParts
+        get() = cachedPictureParts ?: PictureParts(doc.root, defsEpoch).also { cachedPictureParts = it }
 
     override fun around(nodeId: NodeId): Size? {
         val memo = viewportMemo ?: ViewportMemo(doc).also { viewportMemo = it }
