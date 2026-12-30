@@ -154,12 +154,16 @@ private object ShaderEffectRenderer {
         drawChildren: DrawScope.() -> Unit,
     ): Boolean {
         val effect = pass.effect
-        if (effect.nodes.singleOrNull()?.op is RenderEffectSpec.Shader) {
+        if (effect.nodes
+                .singleOrNull()
+                ?.op
+                ?.shaderStepOrNull() != null
+        ) {
             renderShaderAtDeviceScale(scope, pass, opacity, drawNodes, drawChildren)
             return true
         }
         val lastNode = effect.nodes.last()
-        if (lastNode.op !is RenderEffectSpec.Shader ||
+        if (lastNode.op.shaderStepOrNull() == null ||
             lastNode.inputs.singleOrNull() != FilterInputSpec.Node(effect.nodes.lastIndex - 1)
         ) {
             return false

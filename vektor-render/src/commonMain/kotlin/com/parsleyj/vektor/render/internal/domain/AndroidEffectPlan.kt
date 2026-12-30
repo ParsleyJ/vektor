@@ -310,11 +310,8 @@ internal fun planAndroidEffect(
             return AndroidEffectPlan.Unsupported
         }
 
-        // `vk:effect` (ADR-0037): a pass-through of its input until the
-        // effect registry lands, so the node draws WITHOUT the effect and no
-        // degradation issue. Unreachable from the render seam — the final-node
-        // guard draws a disabled pass-through unfiltered before planning —
-        // but the `when` stays exhaustive.
+        // Android strips the trailing `vk:effect` shader step before planning
+        // and runs it separately. This branch keeps the `when` exhaustive.
         is RenderEffectSpec.Shader -> {
             return AndroidEffectPlan.Unsupported
         }
