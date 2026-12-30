@@ -20,9 +20,9 @@ private const val BYTES_PER_MIB: Long = 1024L * 1024L
 /** Heap in use right now in bytes, or null where the platform exposes no cheap reading. */
 internal expect fun usedHeapBytes(): Long?
 
-/** A plain counter that is not snapshot state: bumping it never recomposes anything. */
+/** A counter whose changes are observable by composition. */
 internal class Counter {
-    internal var value: Int = 0
+    internal var value: Int by mutableIntStateOf(0)
 }
 
 /** Counts every composition of the caller (the first one included) in [counter]. */
@@ -71,7 +71,7 @@ internal fun rememberFrameStats(): FrameStats {
     return stats
 }
 
-/** The heads-up display: fps and heap, then [extraLines] re-read once per second. */
+/** The heads-up display: fps and heap, then observable [extraLines]. */
 @Composable
 internal fun Hud(extraLines: () -> List<String> = { emptyList() }) {
     val stats = rememberFrameStats()

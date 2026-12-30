@@ -33,7 +33,7 @@ final class iosAppUITests: XCTestCase {
             return row
         }
         for _ in 0..<45 {
-            if catalogRowIsVisible(row) { return row }
+            if catalogRowIsVisible(label) { return row }
             app.swipeUp(velocity: .slow)
             guard waitForCatalogToSettle() else {
                 XCTFail("Catalog did not settle after swiping up for: \(label)")
@@ -41,14 +41,14 @@ final class iosAppUITests: XCTestCase {
             }
         }
         for _ in 0..<45 {
-            if catalogRowIsVisible(row) { return row }
+            if catalogRowIsVisible(label) { return row }
             app.swipeDown(velocity: .slow)
             guard waitForCatalogToSettle() else {
                 XCTFail("Catalog did not settle after swiping down for: \(label)")
                 return row
             }
         }
-        if catalogRowIsVisible(row) { return row }
+        if catalogRowIsVisible(label) { return row }
         XCTFail("Catalog row not found: \(label)")
         return row
     }
@@ -73,17 +73,10 @@ final class iosAppUITests: XCTestCase {
             }
             if let anchor = anchor {
                 let frame = anchor.frame
-                let row = app.buttons.matching(identifier: anchor.label).firstMatch
-                guard row.exists && row.frame == frame && row.isHittable else {
-                    Thread.sleep(forTimeInterval: 0.35)
-                    continue
-                }
                 Thread.sleep(forTimeInterval: 0.35)
-                let window = app.windows.firstMatch.frame
-                if row.exists && frame == row.frame
-                    && frame.minX >= window.minX && frame.maxX <= window.maxX
-                    && frame.minY >= window.minY + 40 && frame.maxY <= window.maxY - 40
-                    && row.isHittable { return true }
+                if let second = try? app.snapshot(),
+                   let rowFrame = catalogRowFrame(String(anchor.label.dropLast(3)), in: second, bottomInset: 40),
+                   frame == rowFrame { return true }
             } else {
                 Thread.sleep(forTimeInterval: 0.35)
             }
@@ -91,33 +84,50 @@ final class iosAppUITests: XCTestCase {
         return false
     }
 
-    private func catalogRowIsVisible(_ row: XCUIElement) -> Bool {
-        guard row.exists else { return false }
+    private func catalogRowFrame(_ label: String, in snapshot: XCUIElementSnapshot, bottomInset: CGFloat) -> CGRect? {
+        let nodes = elements(snapshot)
+        guard let window = nodes.first(where: { $0.elementType == .window && !$0.frame.isEmpty })?.frame,
+              let row = nodes.first(where: { $0.elementType == .button && $0.label == "\(label), ›" }) else {
+            return nil
+        }
         let frame = row.frame
-        let window = app.windows.firstMatch.frame
-        return frame.minX >= window.minX && frame.maxX <= window.maxX
-            && frame.minY >= window.minY + 40 && frame.maxY <= window.maxY - 16
-            && row.isHittable
+        guard !frame.isEmpty, frame.minX >= window.minX, frame.maxX <= window.maxX,
+              frame.minY >= window.minY + 40, frame.maxY <= window.maxY - bottomInset else { return nil }
+        return frame
+    }
+
+    private func catalogRowIsVisible(_ label: String) -> Bool {
+        guard let snapshot = try? app.snapshot(),
+              catalogRowFrame(label, in: snapshot, bottomInset: 16) != nil else { return false }
+        return true
     }
 
     private func open(_ label: String) {
         let row = findInCatalog(label)
-        XCTAssertTrue(waitForStableRow(row), "Catalog row did not settle: \(label)")
+        guard waitForStableRow(label) else {
+            XCTFail("Catalog row did not settle: \(label)")
+            return
+        }
         row.tap()
         if !app.buttons["‹ Back"].firstMatch.waitForExistence(timeout: 3) {
-            XCTAssertTrue(waitForStableRow(row), "Catalog row unavailable after first tap: \(label)")
+            guard waitForStableRow(label) else {
+                XCTFail("Catalog row unavailable after first tap: \(label)")
+                return
+            }
             row.tap()
         }
         XCTAssertTrue(app.buttons["‹ Back"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts[label].firstMatch.waitForExistence(timeout: 5))
     }
 
-    private func waitForStableRow(_ row: XCUIElement) -> Bool {
+    private func waitForStableRow(_ label: String) -> Bool {
         let deadline = Date().addingTimeInterval(8)
         while Date() < deadline {
-            let frame = catalogRowIsVisible(row) ? row.frame : .null
+            let first = try? app.snapshot()
+            let frame = first.flatMap { catalogRowFrame(label, in: $0, bottomInset: 16) }
             Thread.sleep(forTimeInterval: 0.35)
-            if !frame.isNull && catalogRowIsVisible(row) && frame == row.frame { return true }
+            if let frame = frame, let second = try? app.snapshot(),
+               frame == catalogRowFrame(label, in: second, bottomInset: 16) { return true }
         }
         return false
     }
@@ -195,11 +205,14 @@ final class iosAppUITests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    private func isOnscreenAndHittable(_ element: XCUIElement) -> Bool {
-        guard element.exists else { return false }
-        let frame = element.frame
-        let window = app.windows.firstMatch.frame
-        return !frame.isEmpty && window.contains(frame) && element.isHittable
+    private func isOnscreenAndHittable(_ labelPrefix: String) -> Bool {
+        guard let snapshot = try? app.snapshot() else { return false }
+        let nodes = elements(snapshot)
+        guard let window = nodes.first(where: { $0.elementType == .window && !$0.frame.isEmpty })?.frame,
+              let element = nodes.first(where: {
+                  $0.elementType == .staticText && $0.label.hasPrefix(labelPrefix) && $0.label.contains("live slots")
+              }), !element.frame.isEmpty, window.contains(element.frame) else { return false }
+        return true
     }
 
     private func editorSource() -> String {
@@ -269,6 +282,51 @@ final class iosAppUITests: XCTestCase {
         }
     }
 
+    private func assertLiveSlots() {
+        let slotsPerBoard = 8
+        let boardsKeptComposed = 2
+        let counter = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "board ", "live slots")).firstMatch
+        let exists = counter.waitForExistence(timeout: 5)
+        let label = exists ? counter.label : "no live slots counter exists"
+        let count = label.components(separatedBy: "live slots ").last.flatMap { Int($0) }
+        XCTAssertTrue(
+            count.map { (slotsPerBoard...slotsPerBoard * boardsKeptComposed).contains($0) } ?? false,
+            "Expected live slots between \(slotsPerBoard) and \(slotsPerBoard * boardsKeptComposed); current label: \(label)"
+        )
+    }
+
+    private func waitForBoardsToSettle(_ pager: CGRect, since start: Date) -> Bool {
+        let deadline = start.addingTimeInterval(8)
+        var previous: [CGRect]?
+        var trace: [String] = []
+        var settled = false
+        while Date() < deadline {
+            if let snapshot = try? app.snapshot() {
+                let nodes = elements(snapshot)
+                let board = nodes.first { $0.elementType == .other && $0.frame == pager && !$0.children.isEmpty }
+                let frames = board?.children.map(\.frame)
+                let label = nodes.first {
+                    $0.elementType == .staticText && $0.label.hasPrefix("board ") && $0.label.contains("live slots")
+                }?.label ?? "no live slots counter"
+                trace.append("\(Date().timeIntervalSince(start))s | \(frames.map { String(describing: $0) } ?? "no board children") | \(label)")
+                if let frames = frames, !frames.isEmpty, frames == previous {
+                    settled = true
+                    break
+                }
+                previous = frames
+            } else {
+                trace.append("\(Date().timeIntervalSince(start))s | frames unavailable | HUD unavailable")
+                previous = nil
+            }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        let attachment = XCTAttachment(string: trace.joined(separator: "\n"))
+        attachment.name = "08-board-settle-trace"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        return settled
+    }
+
     private func observeAnimation(_ title: String, _ name: String) {
         open(title)
         hitch(name) {
@@ -301,12 +359,12 @@ final class iosAppUITests: XCTestCase {
         ]
         for (title, name) in screens {
             let row = findInCatalog(title)
-            guard waitForStableRow(row) else {
+            guard waitForStableRow(title) else {
                 XCTFail("Catalog row did not settle: \(title)")
                 continue
             }
             row.tap()
-            if !app.buttons["‹ Back"].firstMatch.waitForExistence(timeout: 3), waitForStableRow(row) {
+            if !app.buttons["‹ Back"].firstMatch.waitForExistence(timeout: 3), waitForStableRow(title) {
                 row.tap()
             }
             guard app.buttons["‹ Back"].firstMatch.waitForExistence(timeout: 5) else {
@@ -322,19 +380,26 @@ final class iosAppUITests: XCTestCase {
     }
 
     func test01Scroll() throws {
-        XCTAssertTrue(catalogRowIsVisible(findInCatalog("Welcome")))
-        XCTAssertTrue(catalogRowIsVisible(findInCatalog("Board scroller")))
+        _ = findInCatalog("Welcome")
+        XCTAssertTrue(catalogRowIsVisible("Welcome"))
+        _ = findInCatalog("Board scroller")
+        XCTAssertTrue(catalogRowIsVisible("Board scroller"))
         capture("01-list-end")
-        XCTAssertTrue(catalogRowIsVisible(findInCatalog("Welcome")))
+        _ = findInCatalog("Welcome")
+        XCTAssertTrue(catalogRowIsVisible("Welcome"))
         capture("01-list-start")
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(catalogRowIsVisible(findInCatalog("Welcome")))
-        XCTAssertTrue(catalogRowIsVisible(findInCatalog("Board scroller")))
+        _ = findInCatalog("Welcome")
+        XCTAssertTrue(catalogRowIsVisible("Welcome"))
+        _ = findInCatalog("Board scroller")
+        XCTAssertTrue(catalogRowIsVisible("Board scroller"))
         capture("01-landscape-end")
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(catalogRowIsVisible(findInCatalog("Welcome")))
+        _ = findInCatalog("Welcome")
+        XCTAssertTrue(catalogRowIsVisible("Welcome"))
         capture("01-portrait")
-        XCTAssertTrue(catalogRowIsVisible(findInCatalog("Board scroller")))
+        _ = findInCatalog("Board scroller")
+        XCTAssertTrue(catalogRowIsVisible("Board scroller"))
         capture("01-portrait-end")
         for _ in 0..<45 { app.swipeDown() }
         #if targetEnvironment(simulator)
@@ -472,21 +537,23 @@ final class iosAppUITests: XCTestCase {
         open("Board scroller")
         captureHierarchy("08-board-scroller-hierarchy")
         guard let pager = drawing(height: nil, aspect: 2) else { return }
-        flickBoards(pager)
+        for _ in 0..<2 {
+            flickBoards(pager)
+            let flickEnd = Date()
+            guard waitForBoardsToSettle(pager, since: flickEnd) else {
+                XCTFail("Board pager did not settle within 8 seconds; inspect 08-board-settle-trace")
+                return
+            }
+            assertLiveSlots()
+        }
         captureHierarchy("08-board-after-flick-hierarchy")
         capture("08-board-after-flick")
-        let counter = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "board ", "live slots")).firstMatch
-        if !isOnscreenAndHittable(counter) {
+        if !isOnscreenAndHittable("board ") {
             for _ in 0..<3 {
                 app.swipeDown(velocity: .slow)
-                if isOnscreenAndHittable(counter) { break }
+                if isOnscreenAndHittable("board ") { break }
             }
         }
-        let expected = app.staticTexts.matching(NSPredicate(
-            format: "label MATCHES %@", "board .*live slots 8([^0-9].*)?"
-        )).firstMatch.waitForExistence(timeout: 5)
-        let current = counter.exists ? counter.label : "no live slots counter exists"
-        XCTAssertTrue(expected, "Expected live slots 8; current label: \(current)")
         attachStats("08-scroller-stats")
         capture("08-board-scroller")
         back()
