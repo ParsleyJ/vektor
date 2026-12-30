@@ -440,16 +440,9 @@ internal object Catalog {
                             content = { ShaderEffectDemo() },
                         ),
                         CustomExample(
-                            title = "Frosted glass",
-                            description =
-                                "A shader panel blurs what its enable-background backdrop root has drawn " +
-                                    "below it (Android requires API 33 and a hardware canvas).",
-                            content = { FrostedGlassDemo() },
-                        ),
-                        CustomExample(
                             title = "Glass lens",
                             description =
-                                "Drag a magnifying lens over a layered scene. An animated shader reads what its " +
+                                "Drag magnifying, blur, mosaic, and ripple shader tools over a layered scene. Each reads what its " +
                                     "enable-background backdrop root drew below it (Android requires API 33 and a hardware canvas).",
                             content = { GlassLensDemo() },
                         ),

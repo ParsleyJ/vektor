@@ -6,40 +6,129 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.render.ShaderEffect
-import com.parsleyj.vektor.render.ShaderEffectEntry
-import com.parsleyj.vektor.render.shaderEffectsOf
+import kotlin.math.sin
 
 private const val LENS_ASPECT_RATIO: Float = 1.5f
-private const val LENS_EFFECT: String = "lens"
-private const val LENS_CENTER: String = "lensCenter"
-private const val AUTO_DRIFT: String = "autoDrift"
-private const val LENS_CAPTION: String = "Drag the lens"
+private const val LENS_CAPTION: String = "Drag any tool. Later tools see the earlier ones: put the lens over the mosaic."
+private const val LENS_LABEL: String = "Lens: magnifies"
+private const val FROST_LABEL: String = "Frost: blurs"
+private const val MOSAIC_LABEL: String = "Mosaic: pixelates"
+private const val RIPPLE_LABEL: String = "Ripple: waves"
+private const val NANOS_PER_SECOND: Float = 1_000_000_000f
+private const val DRIFT_X_AMPLITUDE: Float = 0.28f
+private const val DRIFT_Y_AMPLITUDE: Float = 0.22f
+private const val DRIFT_X_SPEED: Float = 0.35f
+private const val DRIFT_Y_SPEED: Float = 0.47f
 
-/** Displays an animated backdrop lens which follows a drag after its first gesture. */
+internal const val RIPPLE_TOOL_SHADER: String =
+    """
+    uniform shader content;
+    uniform shader backdrop;
+    uniform float4 vkBox;
+    uniform float vkTime;
+    uniform float2 center;
+    uniform float radius;
+    half4 main(float2 p) {
+        float2 delta = p - (vkBox.xy + center * vkBox.zw);
+        float distance = length(delta);
+        float t = distance / (radius * vkBox.w);
+        if (t >= 1.0) return half4(0.0);
+        float wave = sin(t * 25.0 - vkTime * 4.0) * (1.0 - t);
+        float2 unit = vkBox.zw / float2(360.0, 240.0);
+        half4 sample = backdrop.eval(p + delta / max(distance, 0.001) * wave * 5.0 * unit);
+        float shade = wave * 0.2;
+        half4 tint = half4(half3(max(shade, 0.0) * sample.a), abs(shade) * sample.a);
+        return (sample * (1.0 - abs(shade)) + tint) * content.eval(p).a;
+    }
+    """
+
+internal const val MOSAIC_TOOL_SHADER: String =
+    """
+    uniform shader content;
+    uniform shader backdrop;
+    uniform float4 vkBox;
+    uniform float2 center;
+    uniform float2 halfSize;
+    uniform float cornerRadius;
+    half4 main(float2 p) {
+        float2 delta = p - (vkBox.xy + center * vkBox.zw);
+        float2 halfExtent = halfSize * vkBox.zw;
+        float corner = cornerRadius * vkBox.w;
+        float2 edge = abs(delta);
+        float d = length(max(edge - halfExtent + corner, 0.0)) - corner;
+        if (d > 0.0 || edge.x > halfExtent.x || edge.y > halfExtent.y) return half4(0.0);
+        float cell = vkBox.w * 0.0375;
+        float2 grid = (p - vkBox.xy) / cell;
+        float2 samplePoint = vkBox.xy + (floor(grid) + 0.5) * cell;
+        float2 within = fract(grid);
+        float grout = step(within.x, 0.07) + step(within.y, 0.07);
+        return backdrop.eval(samplePoint) * (1.0 - min(grout, 1.0) * 0.6) * content.eval(p).a;
+    }
+    """
+
+internal const val FROST_TOOL_SHADER: String =
+    """
+    uniform shader content;
+    uniform shader backdrop;
+    uniform float4 vkBox;
+    uniform float2 center;
+    uniform float2 halfSize;
+    uniform float cornerRadius;
+    half4 main(float2 p) {
+        float2 delta = abs(p - (vkBox.xy + center * vkBox.zw));
+        float2 halfExtent = halfSize * vkBox.zw;
+        float2 unit = vkBox.zw / float2(360.0, 240.0);
+        float corner = vkBox.w * cornerRadius;
+        float d = length(max(delta - halfExtent + corner, 0.0)) - corner;
+        if (d > 0.0 || delta.x > halfExtent.x || delta.y > halfExtent.y) return half4(0.0);
+        half4 sum = half4(0.0);
+        for (int i = -4; i <= 4; i++) {
+            for (int j = -4; j <= 4; j++) {
+                sum += backdrop.eval(p + float2(float(i), float(j)) * 1.5 * unit);
+            }
+        }
+        float edge = smoothstep(-3.0 * unit.y, 0.0, d) * 0.25;
+        return (sum * ((0.7 - edge) / 81.0) + half4(1.0) * (0.3 + edge)) * content.eval(p).a;
+    }
+    """
+
+/** Displays four draggable backdrop shaders; the lens drifts until dragged. */
 @Composable
 internal fun GlassLensDemo() {
-    val center = remember { mutableStateOf(Offset(0.5f, 0.5f)) }
-    val autoDrift = remember { mutableFloatStateOf(1f) }
-    val effects =
-        remember {
-            shaderEffectsOf(
-                ShaderEffectEntry(
-                    LENS_EFFECT,
-                    ShaderEffect(GLASS_LENS_SHADER, animated = true) {
-                        uniform(LENS_CENTER, center.value.x, center.value.y)
-                        uniform(AUTO_DRIFT, autoDrift.floatValue)
-                    },
-                ),
-            )
+    val tools = remember { mutableStateListOf(*initialGlassTools().toTypedArray()) }
+    val drifting = remember { mutableStateOf(value = true) }
+    LaunchedEffect(Unit) {
+        var start = 0L
+        while (drifting.value) {
+            withFrameNanos { time ->
+                if (start == 0L) {
+                    start = time
+                }
+                if (drifting.value) {
+                    val seconds = (time - start) / NANOS_PER_SECOND
+                    val index = tools.indexOfFirst { it.effect == LENS_EFFECT }
+                    tools[index] =
+                        tools[index].copy(
+                            center =
+                                Offset(
+                                    0.5f + DRIFT_X_AMPLITUDE * sin(seconds * DRIFT_X_SPEED),
+                                    0.5f + DRIFT_Y_AMPLITUDE * sin(seconds * DRIFT_Y_SPEED),
+                                ),
+                        )
+                }
+            }
         }
+    }
+    val effects = remember { glassToolEffects(tools) }
     Column {
         Vektor(
             GLASS_LENS_DOCUMENT,
@@ -48,20 +137,37 @@ internal fun GlassLensDemo() {
                     .fillMaxWidth()
                     .aspectRatio(LENS_ASPECT_RATIO)
                     .pointerInput(Unit) {
-                        detectDragGestures { change, _ ->
-                            if (size.width > 0 && size.height > 0) {
-                                center.value =
-                                    Offset(
-                                        (change.position.x / size.width).coerceIn(0f, 1f),
-                                        (change.position.y / size.height).coerceIn(0f, 1f),
-                                    )
-                                autoDrift.floatValue = 0f
+                        var selected: String? = null
+                        detectDragGestures(
+                            onDragStart = { point ->
+                                if (size.width > 0 && size.height > 0) {
+                                    selected =
+                                        hitTool(
+                                            tools,
+                                            Offset(point.x / size.width, point.y / size.height),
+                                            size.width.toFloat() / size.height,
+                                        )?.effect
+                                    if (selected == LENS_EFFECT) {
+                                        drifting.value = false
+                                    }
+                                }
+                            },
+                            onDragEnd = { selected = null },
+                            onDragCancel = { selected = null },
+                        ) { change, delta ->
+                            val index = tools.indexOfFirst { it.effect == selected }
+                            if (index >= 0 && size.width > 0 && size.height > 0) {
+                                tools[index] = moveTool(tools[index], Offset(delta.x / size.width, delta.y / size.height))
                                 change.consume()
                             }
                         }
                     },
             effects = effects,
         )
+        Text(LENS_LABEL)
+        Text(FROST_LABEL)
+        Text(MOSAIC_LABEL)
+        Text(RIPPLE_LABEL)
         Text(LENS_CAPTION)
     }
 }
@@ -91,6 +197,9 @@ internal const val GLASS_LENS_DOCUMENT: String =
           <circle cx="30" cy="29" r="2"/><circle cx="82" cy="55" r="1.5"/><circle cx="132" cy="24" r="2"/>
           <circle cx="189" cy="48" r="1.5"/><circle cx="293" cy="32" r="2"/><circle cx="334" cy="70" r="1.5"/>
         </g>
+        <rect width="360" height="240" fill="#ffffff" vk:effect="frost"/>
+        <rect width="360" height="240" fill="#ffffff" vk:effect="mosaic"/>
+        <rect width="360" height="240" fill="#ffffff" vk:effect="ripple"/>
         <rect width="360" height="240" fill="#ffffff" vk:effect="lens"/>
       </g>
     </svg>
@@ -102,22 +211,19 @@ internal const val GLASS_LENS_SHADER: String =
     uniform shader content;
     uniform shader backdrop;
     uniform float4 vkBox;
-    uniform float vkPixelRatio;
     uniform float vkTime;
-    uniform float2 lensCenter;
-    uniform float autoDrift;
+    uniform float2 center;
+    uniform float radius;
     half4 main(float2 p) {
-        float2 drift = float2(0.5 + 0.28 * sin(vkTime * 0.35), 0.5 + 0.22 * sin(vkTime * 0.47));
-        float2 center = vkBox.xy + mix(lensCenter, drift, autoDrift) * vkBox.zw;
-        float radius = vkBox.w * 0.22;
-        float2 delta = p - center;
-        float t = length(delta) / radius;
+        float2 lensCenter = vkBox.xy + center * vkBox.zw;
+        float2 delta = p - lensCenter;
+        float t = length(delta) * 1.16 / (radius * vkBox.w);
         if (t < 1.0) {
             float scale = (1.0 + 0.14 * t * t + 0.01 * sin(vkTime * 2.0 + t * 18.0)) / 1.8;
             float fringe = 0.012 * t * t;
-            half4 r = backdrop.eval(center + delta * (scale + fringe));
-            half4 g = backdrop.eval(center + delta * scale);
-            half4 b = backdrop.eval(center + delta * (scale - fringe));
+            half4 r = backdrop.eval(lensCenter + delta * (scale + fringe));
+            half4 g = backdrop.eval(lensCenter + delta * scale);
+            half4 b = backdrop.eval(lensCenter + delta * (scale - fringe));
             half4 refracted = half4(min(r.r, g.a), g.g, min(b.b, g.a), g.a);
             float rim = smoothstep(0.94, 0.985, t) * 0.75;
             return (refracted * (1.0 - rim) + half4(1.0) * rim) * content.eval(p).a;
