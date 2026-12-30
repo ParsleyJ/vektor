@@ -42,10 +42,14 @@ internal fun renderAndroidShader(
             pass.onIssue(SvgIssue(Severity.Warning, "shader compile error: ${failure.message}", null))
             return false
         }
+    if (!compiled.uniforms.hasShader(CONTENT)) {
+        pass.onIssue(SvgIssue(Severity.Warning, "shader effect cannot bind content: content is not declared as a shader", null))
+        return false
+    }
     val geometry = deviceEffectLayerGeometry(scope, pass.bounds)
     synchronized(compiled) {
         val shader =
-            if (compiled.hasBackdrop) {
+            if (compiled.uniforms.hasShader(BACKDROP)) {
                 RuntimeShader(effect.program)
             } else {
                 compiled.shader
@@ -60,8 +64,8 @@ internal fun renderAndroidShader(
             node.endRecording()
         }
         setBuiltInUniforms(shader, compiled, pass, geometry)
-        effect.uniforms(AndroidUniformScope(pass.documentBounds, shader, pass.timeSeconds, pass.onIssue))
-        if (compiled.hasBackdrop) {
+        effect.uniforms(AndroidUniformScope(pass.documentBounds, shader, compiled.uniforms, pass.timeSeconds, pass.onIssue))
+        if (compiled.uniforms.hasShader(BACKDROP)) {
             shader.setInputShader(
                 BACKDROP,
                 pass.backdrop?.shaderForLayer(
@@ -90,7 +94,7 @@ private fun setBuiltInUniforms(
     pass: EffectPassContext,
     geometry: com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry,
 ) {
-    if (compiled.hasBox) {
+    if (compiled.uniforms.hasFloats(BOX, UniformType.FLOAT4.floatCount)) {
         shader.setFloatUniform(
             BOX,
             (pass.bounds.x + geometry.recordDx) * geometry.scaleX,
@@ -99,10 +103,10 @@ private fun setBuiltInUniforms(
             pass.bounds.height * geometry.scaleY,
         )
     }
-    if (compiled.hasPixelRatio) {
+    if (compiled.uniforms.hasFloats(PIXEL_RATIO, UniformType.FLOAT.floatCount)) {
         shader.setFloatUniform(PIXEL_RATIO, sqrt(geometry.scaleX * geometry.scaleY))
     }
-    if (compiled.hasTime) {
+    if (compiled.uniforms.hasFloats(TIME, UniformType.FLOAT.floatCount)) {
         shader.setFloatUniform(TIME, pass.timeSeconds)
     }
 }
@@ -110,73 +114,40 @@ private fun setBuiltInUniforms(
 @RequiresApi(MIN_SHADER_API)
 private fun compileShader(program: String): CompiledShader {
     val shader = RuntimeShader(program)
-    val hasBox =
-        try {
-            shader.setFloatUniform(BOX, 0f, 0f, 1f, 1f)
-            true
-        } catch (_: IllegalArgumentException) {
-            false
-        }
-    val hasPixelRatio =
-        try {
-            shader.setFloatUniform(PIXEL_RATIO, 1f)
-            true
-        } catch (_: IllegalArgumentException) {
-            false
-        }
-    val hasBackdrop =
-        try {
-            shader.setInputShader(
-                BACKDROP,
-                LinearGradient(0f, 0f, 1f, 0f, Color.TRANSPARENT, Color.TRANSPARENT, Shader.TileMode.CLAMP),
-            )
-            true
-        } catch (_: IllegalArgumentException) {
-            false
-        }
-    val hasTime =
-        try {
-            shader.setFloatUniform(TIME, 0f)
-            true
-        } catch (_: IllegalArgumentException) {
-            false
-        }
-    return CompiledShader(shader, hasBox, hasPixelRatio, hasBackdrop, hasTime)
+    return CompiledShader(shader, scanShaderUniforms(program))
 }
 
 @RequiresApi(MIN_SHADER_API)
 private class CompiledShader(
     val shader: RuntimeShader,
-    val hasBox: Boolean,
-    val hasPixelRatio: Boolean,
-    val hasBackdrop: Boolean,
-    val hasTime: Boolean,
+    val uniforms: ShaderUniformDeclarations,
 )
 
 @RequiresApi(MIN_SHADER_API)
 private class AndroidUniformScope(
     override val bounds: Rect,
     private val shader: RuntimeShader,
+    private val declarations: ShaderUniformDeclarations,
     override val timeSeconds: Float,
     private val onIssue: (SvgIssue) -> Unit,
 ) : ShaderUniformScope {
     override fun uniform(
         name: String,
         value: Float,
-    ) = set(name) { shader.setFloatUniform(name, value) }
+    ) = set(name, declarations.hasFloats(name, UniformType.FLOAT.floatCount)) { shader.setFloatUniform(name, value) }
 
     override fun uniform(
         name: String,
         x: Float,
         y: Float,
-    ) = set(name) { shader.setFloatUniform(name, x, y) }
+    ) = set(name, declarations.hasFloats(name, UniformType.FLOAT2.floatCount)) { shader.setFloatUniform(name, x, y) }
 
     override fun uniform(
         name: String,
         x: Float,
         y: Float,
         z: Float,
-    ) = set(name) { shader.setFloatUniform(name, x, y, z) }
+    ) = set(name, declarations.hasFloats(name, UniformType.FLOAT3.floatCount)) { shader.setFloatUniform(name, x, y, z) }
 
     override fun uniform(
         name: String,
@@ -184,17 +155,22 @@ private class AndroidUniformScope(
         y: Float,
         z: Float,
         w: Float,
-    ) = set(name) { shader.setFloatUniform(name, x, y, z, w) }
+    ) = set(name, declarations.hasFloats(name, UniformType.FLOAT4.floatCount)) { shader.setFloatUniform(name, x, y, z, w) }
 
     override fun uniform(
         name: String,
         value: Int,
-    ) = set(name) { shader.setIntUniform(name, value) }
+    ) = set(name, declarations.hasInt(name)) { shader.setIntUniform(name, value) }
 
     private inline fun set(
         name: String,
+        declared: Boolean,
         setter: () -> Unit,
     ) {
+        if (!declared) {
+            onIssue(SvgIssue(Severity.Warning, "shader uniform '$name' is not declared by the program", null))
+            return
+        }
         try {
             setter()
         } catch (_: IllegalArgumentException) {

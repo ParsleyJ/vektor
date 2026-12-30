@@ -16,6 +16,39 @@ import android.graphics.Color as AndroidColor
 
 class AndroidShaderEffectTest {
     @Test
+    fun `unused built in uniforms draw without crashing`() =
+        runTest {
+            if (Build.VERSION.SDK_INT < 33) {
+                return@runTest
+            }
+            val program =
+                """
+                uniform shader content;
+                uniform float4 vkBox;
+                uniform float vkPixelRatio;
+                half4 main(float2 p) { return content.eval(p); }
+                """.trimIndent()
+            val issues = mutableListOf<com.parsleyj.vektor.core.SvgIssue>()
+            val picture = drawRedWithShader(program, issues)
+            assertTrue(AndroidColor.red(picture.getPixel(100, 100)) > 230)
+            assertTrue(issues.none { it.message.contains("shader") })
+        }
+
+    @Test
+    fun `missing content warns and draws without effect`() =
+        runTest {
+            if (Build.VERSION.SDK_INT < 33) {
+                return@runTest
+            }
+            val program = "half4 main(float2 p) { return half4(0, 0, 1, 1); }"
+            val issues = mutableListOf<com.parsleyj.vektor.core.SvgIssue>()
+            val picture = drawRedWithShader(program, issues)
+            val pixel = picture.getPixel(100, 100)
+            assertTrue(AndroidColor.red(pixel) > 230 && AndroidColor.blue(pixel) < 25)
+            assertTrue(issues.any { it.message.contains("shader effect cannot bind content:") })
+        }
+
+    @Test
     fun `masked shader reports masked limitation`() =
         runTest {
             if (Build.VERSION.SDK_INT < 33) {
@@ -286,4 +319,28 @@ class AndroidShaderEffectTest {
             val pixel = picture.getPixel(HARDWARE_PICTURE_SIDE / 2, HARDWARE_PICTURE_SIDE / 2)
             assertTrue(AndroidColor.blue(pixel) > 230 && AndroidColor.red(pixel) < 25)
         }
+
+    private suspend fun drawRedWithShader(
+        program: String,
+        issues: MutableList<com.parsleyj.vektor.core.SvgIssue>,
+    ): android.graphics.Bitmap {
+        val svg =
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 200 200">
+              <rect width="200" height="200" fill="red" vk:effect="test"/>
+            </svg>
+            """.trimIndent()
+        val effects = shaderEffectsOf(ShaderEffectEntry("test", ShaderEffect(program)))
+        val prepared = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(svg).doc)
+        return hardwarePicture { canvas ->
+            CanvasDrawScope().draw(
+                Density(1f),
+                LayoutDirection.Ltr,
+                Canvas(canvas),
+                Size(HARDWARE_PICTURE_SIDE.toFloat(), HARDWARE_PICTURE_SIDE.toFloat()),
+            ) {
+                prepared.draw(this, Affine.identity(), textMeasurer = null, effects = effects, onIssue = issues::add)
+            }
+        }
+    }
 }
