@@ -443,7 +443,7 @@ internal object Catalog {
                             title = "Frosted glass",
                             description =
                                 "A shader panel blurs what its enable-background backdrop root has drawn " +
-                                    "below it (Skiko; Android keeps a transparent backdrop until its RenderNode step).",
+                                    "below it (Android requires API 33 and a hardware canvas).",
                             content = { FrostedGlassDemo() },
                         ),
                         CustomExample(

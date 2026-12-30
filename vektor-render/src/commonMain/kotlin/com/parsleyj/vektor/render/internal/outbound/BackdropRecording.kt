@@ -6,6 +6,23 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.Renderable
+import kotlin.math.ceil
+import kotlin.math.floor
+
+/** Integer device-pixel extent of a backdrop snapshot. */
+internal class BackdropPixelBounds(
+    internal val left: Int,
+    internal val top: Int,
+    internal val width: Int,
+    internal val height: Int,
+)
+
+/** Covers the clamped device bounds with whole pixels. */
+internal fun backdropPixelBounds(bounds: Rect): BackdropPixelBounds {
+    val left = floor(bounds.x).toInt()
+    val top = floor(bounds.y).toInt()
+    return BackdropPixelBounds(left, top, ceil(bounds.right).toInt() - left, ceil(bounds.bottom).toInt() - top)
+}
 
 // Backdrop roots (ADR-0037, Decision 4): the platform seam a reader's
 // backdrop snapshot crosses, and the per-draw-pass state the canvas walk
@@ -13,8 +30,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 // caller's canvas, so every drawing renders exactly as before. A reader's
 // snapshot is produced on demand by RE-DRAWING the nearest root's subtree
 // into a fresh platform recording, cut off at the reader, and is cached per
-// reader for the pass. Android returns no recorder, so nothing changes
-// there until the RenderNode step lands.
+// reader for the pass.
 
 /**
  * An opaque platform handle to a finished backdrop snapshot (ADR-0037, Decision 4). Common code
@@ -55,8 +71,7 @@ internal class BackdropRequest(
 /**
  * The platform seam for backdrop snapshots (ADR-0037, Decision 4). Skiko re-draws the prefix
  * into a `PictureRecorder` and rasterizes it at device resolution into an image shader;
- * Android returns `null` from [platformBackdropRecorder] until its `RenderNode` step lands,
- * which keeps today's transparent backdrop with no new warning. The walk calls
+ * Android uses a hardware `RenderNode` and rasterizes it into a bitmap shader. The walk calls
  * [recordBackdrop] only for a reader whose program declares a backdrop input and whose
  * nearest root is on the session's stack.
  */
@@ -73,7 +88,7 @@ internal interface BackdropRecorder {
     ): BackdropBinding?
 }
 
-/** The platform's backdrop recorder for this pass, or `null` when the platform records nothing (Android). */
+/** The platform's backdrop recorder for this pass, or `null` when the platform records nothing. */
 internal expect fun platformBackdropRecorder(): BackdropRecorder?
 
 /**

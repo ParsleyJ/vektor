@@ -37,6 +37,7 @@ import com.parsleyj.vektor.render.internal.domain.finalNodeRendersUnfiltered
 import com.parsleyj.vektor.render.internal.domain.gaussianBlur
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
 import com.parsleyj.vektor.render.internal.domain.planAndroidEffect
+import com.parsleyj.vektor.render.internal.domain.shaderStepOrNull
 import com.parsleyj.vektor.render.internal.domain.triageEffect
 import com.parsleyj.vektor.render.internal.domain.withoutShaderSteps
 import com.parsleyj.vektor.render.internal.domain.canRunAndroidShader
@@ -93,7 +94,7 @@ internal actual fun renderWithEffect(
     drawChildren: DrawScope.() -> Unit,
 ) {
     val planned = effect.withoutShaderSteps()
-    val shader = effect.nodes.lastOrNull()?.op as? RenderEffectSpec.Shader
+    val shader = effect.nodes.lastOrNull()?.op?.shaderStepOrNull()
     if (shader != null) {
         val registered = effects.entries[shader.effect]
         if (registered == null) {

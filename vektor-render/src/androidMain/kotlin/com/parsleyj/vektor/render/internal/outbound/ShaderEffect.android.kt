@@ -42,7 +42,12 @@ internal fun renderAndroidShader(
         }
     val geometry = deviceEffectLayerGeometry(scope, pass.bounds)
     synchronized(compiled) {
-        val shader = compiled.shader
+        val shader =
+            if (compiled.hasBackdrop) {
+                RuntimeShader(effect.program)
+            } else {
+                compiled.shader
+            }
         val node = RenderNode(SHADER_NODE_NAME)
         node.setPosition(0, 0, geometry.bitmapWidth, geometry.bitmapHeight)
         node.alpha = opacity
@@ -65,6 +70,13 @@ internal fun renderAndroidShader(
             shader.setFloatUniform(PIXEL_RATIO, sqrt(geometry.scaleX * geometry.scaleY))
         }
         effect.uniforms(AndroidUniformScope(pass.documentBounds, shader))
+        if (compiled.hasBackdrop) {
+            shader.setInputShader(
+                BACKDROP,
+                pass.backdrop?.shader
+                    ?: LinearGradient(0f, 0f, 1f, 0f, Color.TRANSPARENT, Color.TRANSPARENT, Shader.TileMode.CLAMP),
+            )
+        }
         val filter =
             try {
                 RenderEffect.createRuntimeShaderEffect(shader, CONTENT)
@@ -95,15 +107,17 @@ private fun compileShader(program: String): CompiledShader {
         } catch (_: IllegalArgumentException) {
             false
         }
-    try {
-        shader.setInputShader(
-            BACKDROP,
-            LinearGradient(0f, 0f, 1f, 0f, Color.TRANSPARENT, Color.TRANSPARENT, Shader.TileMode.CLAMP),
-        )
-    } catch (_: IllegalArgumentException) {
-        Unit // The shader does not declare a backdrop input.
-    }
-    return CompiledShader(shader, hasBox, hasPixelRatio)
+    val hasBackdrop =
+        try {
+            shader.setInputShader(
+                BACKDROP,
+                LinearGradient(0f, 0f, 1f, 0f, Color.TRANSPARENT, Color.TRANSPARENT, Shader.TileMode.CLAMP),
+            )
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    return CompiledShader(shader, hasBox, hasPixelRatio, hasBackdrop)
 }
 
 @RequiresApi(MIN_SHADER_API)
@@ -111,6 +125,7 @@ private class CompiledShader(
     val shader: RuntimeShader,
     val hasBox: Boolean,
     val hasPixelRatio: Boolean,
+    val hasBackdrop: Boolean,
 )
 
 @RequiresApi(MIN_SHADER_API)

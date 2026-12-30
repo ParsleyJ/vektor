@@ -246,12 +246,12 @@ Animation (`vkTime`) is a later step.
   warn and stay unset. Shader steps inside clip paths, masks, patterns and
   markers are not readers. `BackgroundImage`/`BackgroundAlpha` stay wontfix
   (ADR-0017).
-- **Backdrop sampling (Skiko)**: a reader whose program declares `backdrop`
+- **Backdrop sampling**: a reader whose program declares `backdrop`
   sees what its nearest root has drawn so far, cut off at the reader and
   cropped to the reader's area and the root's region; a later reader sees an
   earlier reader's output. A reader with no root above it reads transparent
-  and warns once; a drawing without a reader renders as before. Android keeps
-  a transparent backdrop until its RenderNode step.
+  and warns once; a drawing without a reader renders as before. Android requires
+  API 33 and a hardware canvas.
 
 ### Slots (ADR-0034)
 

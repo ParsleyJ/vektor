@@ -124,7 +124,7 @@ any artifact publishing happen separately.
   `symbol` factories. On Skiko a reader whose program declares `backdrop` sees a
   snapshot of its nearest root, cropped to the reader's area and the region;
   drawings without a reader render as before, a rootless reader warns once and
-  reads transparent, and Android keeps a transparent backdrop for now.
+  reads transparent. Android backdrop sampling requires API 33 and a hardware canvas.
   `BackgroundImage` / `BackgroundAlpha` stay wontfix (ADR-0017, amended by ADR-0037).
 
 ### Not currently supported
