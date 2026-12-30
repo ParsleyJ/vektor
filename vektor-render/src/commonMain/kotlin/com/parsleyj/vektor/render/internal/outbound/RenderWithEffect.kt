@@ -10,6 +10,25 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
 
 /**
+ * The context one effect-layer render draws from: each platform actual of [renderWithEffect]
+ * builds it from the seam's values and hands it to its helpers, so their parameter lists
+ * stay short.
+ *
+ * @property bounds the element's effect-layer bounds, already outset by the graph's spread.
+ * @property effects the app-registered shader effects the graph's shader steps resolve against.
+ * @property onIssue the draw pass's issue reporter.
+ * @property documentBounds the element's bounds in document space, which shader uniforms read.
+ * @property backdrop the reader's backdrop snapshot, or `null` when there is none.
+ */
+internal class EffectPassContext(
+    internal val bounds: Rect,
+    internal val effects: ShaderEffects,
+    internal val onIssue: (SvgIssue) -> Unit,
+    internal val documentBounds: Rect,
+    internal val backdrop: BackdropBinding?,
+)
+
+/**
  * Render [drawChildren] through an offscreen effect layer applying the filter
  * graph [effect] and composite the result back at [opacity].
  *
@@ -54,6 +73,12 @@ import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
  * [drawNodes] draws a list of projected [Renderable]s through the caller's
  * normal node dispatch — the seam `feImage` fragment nodes use
  * to rasterize their projected content into an offscreen image.
+ *
+ * [backdrop] is the reader's backdrop snapshot (ADR-0037, Decision 4) when this
+ * effect graph carries a shader step that declares a `backdrop` input and a
+ * backdrop root encloses the element; `null` otherwise. The Skiko actual binds
+ * it as the program's `backdrop` child; platforms without a recorder never
+ * receive one. The session owns the binding — implementations must not close it.
  */
 internal expect fun renderWithEffect(
     scope: DrawScope,
@@ -64,5 +89,6 @@ internal expect fun renderWithEffect(
     effects: ShaderEffects = shaderEffectsOf(),
     onIssue: (SvgIssue) -> Unit = {},
     documentBounds: Rect = bounds,
+    backdrop: BackdropBinding? = null,
     drawChildren: DrawScope.() -> Unit,
 )

@@ -111,8 +111,9 @@ public data class PathLike(
  * container, never the container itself.
  *
  * `null` on [Container.backdropRoot] means "not a backdrop root" — the
- * common case, and the renderer's fast path (nothing is recorded yet:
- * vektor-render ignores this field until the recording step lands).
+ * common case, and the renderer's fast path: with no root on the draw
+ * session's stack nothing records and every drawing renders exactly as
+ * before.
  */
 public data class BackdropRoot(
     /**
@@ -261,8 +262,9 @@ public data class Container(
      * container's user space.
      *
      * Defaulted, so [withCtm] and `copy` preserve it without a signature
-     * change. The renderer ignores this field for now (nothing records
-     * yet), so every drawing renders exactly as before.
+     * change. On Skiko the renderer builds a reader's `backdrop` snapshot
+     * from this root (ADR-0037, Decision 4); with no reader below, nothing
+     * records and every drawing renders exactly as before.
      */
     val backdropRoot: BackdropRoot? = null,
 ) : Renderable {

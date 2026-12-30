@@ -3,6 +3,7 @@ package com.parsleyj.vektor.render.internal.outbound
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.skiaCanvas
 import com.parsleyj.vektor.core.geometry.Affine
+import org.jetbrains.skia.Matrix33
 
 // Places in Skia's 3x3 matrix, which is stored row by row.
 private const val SCALE_X = 0
@@ -23,3 +24,6 @@ internal actual fun Canvas.deviceMatrix(): Affine {
         f = values[MOVE_Y],
     )
 }
+
+/** Row-major 3×3 from the affine `[a c e; b d f; 0 0 1]` ([Affine] stores columns, Matrix33's vararg is row-major). */
+internal fun Affine.toMatrix33(): Matrix33 = Matrix33(a, c, e, b, d, f, 0f, 0f, 1f)

@@ -233,7 +233,7 @@ A drawing names an app-registered effect with `vk:effect`; it never supplies GPU
 code. The effect consumes the node's content after its filter, in encoded sRGB.
 The app's uniform block runs at draw time and sees the node's document-space
 bounds. Unsupported or invalid programs draw their input and report an issue.
-Backdrop sampling and animation are later steps.
+Animation (`vkTime`) is a later step.
 
 - **Backdrop root**: a container whose resolved `enable-background` is `new`
   (optionally `new x y w h`, the region in the container's user space) AND
@@ -244,9 +244,14 @@ Backdrop sampling and animation are later steps.
   `null` otherwise. `enable-background` is parsed as a presentation attribute
   and via CSS, is not inherited, and defaults to `accumulate`; invalid values
   warn and stay unset. Shader steps inside clip paths, masks, patterns and
-  markers are not readers. The renderer ignores `backdropRoot` until the
-  recording step lands, so every drawing renders exactly as before.
-  `BackgroundImage`/`BackgroundAlpha` stay wontfix (ADR-0017).
+  markers are not readers. `BackgroundImage`/`BackgroundAlpha` stay wontfix
+  (ADR-0017).
+- **Backdrop sampling (Skiko)**: a reader whose program declares `backdrop`
+  sees what its nearest root has drawn so far, cut off at the reader and
+  cropped to the reader's area and the root's region; a later reader sees an
+  earlier reader's output. A reader with no root above it reads transparent
+  and warns once; a drawing without a reader renders as before. Android keeps
+  a transparent backdrop until its RenderNode step.
 
 ### Slots (ADR-0034)
 

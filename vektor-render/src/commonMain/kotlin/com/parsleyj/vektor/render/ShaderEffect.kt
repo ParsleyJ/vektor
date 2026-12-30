@@ -6,9 +6,11 @@ import com.parsleyj.vektor.core.geometry.Rect
  * An app-supplied SkSL/AGSL [program] and its draw-time [uniforms].
  *
  * The program takes the node's pixels through `uniform shader content`. It may use
- * `vkBox` and `vkPixelRatio`; colours are encoded sRGB. The block runs on every
- * draw, so state read in it can invalidate drawing without a new projection.
- * Compilation is platform-specific; a failure reports an issue and keeps the input.
+ * `vkBox` and `vkPixelRatio`; colours are encoded sRGB. Samples from `content.eval`
+ * and `backdrop.eval`, and the colour `main` returns, are premultiplied by alpha.
+ * The block runs on every draw, so state read in it can invalidate drawing without
+ * a new projection. Compilation is platform-specific; a failure reports an issue
+ * and keeps the input.
  */
 public class ShaderEffect(
     /** SkSL/AGSL source, supplied by the app rather than the document. */

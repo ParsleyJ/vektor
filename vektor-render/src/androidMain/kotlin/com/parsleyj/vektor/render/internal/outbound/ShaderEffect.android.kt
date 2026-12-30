@@ -26,11 +26,9 @@ private const val PIXEL_RATIO: String = "vkPixelRatio"
 @RequiresApi(MIN_SHADER_API)
 internal fun renderAndroidShader(
     scope: DrawScope,
-    bounds: Rect,
-    documentBounds: Rect,
     effect: ShaderEffect,
     opacity: Float,
-    onIssue: (SvgIssue) -> Unit,
+    pass: EffectPassContext,
     drawChildren: DrawScope.() -> Unit,
 ): Boolean {
     val compiled =
@@ -39,10 +37,10 @@ internal fun renderAndroidShader(
                 shaderCache.getOrPut(effect.program) { compileShader(effect.program) }
             }
         } catch (failure: IllegalArgumentException) {
-            onIssue(SvgIssue(Severity.Warning, "shader compile error: ${failure.message}", null))
+            pass.onIssue(SvgIssue(Severity.Warning, "shader compile error: ${failure.message}", null))
             return false
         }
-    val geometry = deviceEffectLayerGeometry(scope, bounds)
+    val geometry = deviceEffectLayerGeometry(scope, pass.bounds)
     synchronized(compiled) {
         val shader = compiled.shader
         val node = RenderNode(SHADER_NODE_NAME)
@@ -57,21 +55,21 @@ internal fun renderAndroidShader(
         if (compiled.hasBox) {
             shader.setFloatUniform(
                 BOX,
-                (bounds.x + geometry.recordDx) * geometry.scaleX,
-                (bounds.y + geometry.recordDy) * geometry.scaleY,
-                bounds.width * geometry.scaleX,
-                bounds.height * geometry.scaleY,
+                (pass.bounds.x + geometry.recordDx) * geometry.scaleX,
+                (pass.bounds.y + geometry.recordDy) * geometry.scaleY,
+                pass.bounds.width * geometry.scaleX,
+                pass.bounds.height * geometry.scaleY,
             )
         }
         if (compiled.hasPixelRatio) {
             shader.setFloatUniform(PIXEL_RATIO, sqrt(geometry.scaleX * geometry.scaleY))
         }
-        effect.uniforms(AndroidUniformScope(documentBounds, shader))
+        effect.uniforms(AndroidUniformScope(pass.documentBounds, shader))
         val filter =
             try {
                 RenderEffect.createRuntimeShaderEffect(shader, CONTENT)
             } catch (failure: IllegalArgumentException) {
-                onIssue(SvgIssue(Severity.Warning, "shader effect cannot bind content: ${failure.message}", null))
+                pass.onIssue(SvgIssue(Severity.Warning, "shader effect cannot bind content: ${failure.message}", null))
                 return false
             }
         node.setRenderEffect(filter)

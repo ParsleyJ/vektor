@@ -440,6 +440,13 @@ internal object Catalog {
                             content = { ShaderEffectDemo() },
                         ),
                         CustomExample(
+                            title = "Frosted glass",
+                            description =
+                                "A shader panel blurs what its enable-background backdrop root has drawn " +
+                                    "below it (Skiko; Android keeps a transparent backdrop until its RenderNode step).",
+                            content = { FrostedGlassDemo() },
+                        ),
+                        CustomExample(
                             title = "Slot dispatch",
                             description =
                                 "An id=\"slotButton\" <rect> replaced by a real Material Button via " +

@@ -89,6 +89,7 @@ internal actual fun renderWithEffect(
     effects: ShaderEffects,
     onIssue: (SvgIssue) -> Unit,
     documentBounds: Rect,
+    backdrop: BackdropBinding?,
     drawChildren: DrawScope.() -> Unit,
 ) {
     val planned = effect.withoutShaderSteps()
@@ -100,7 +101,8 @@ internal actual fun renderWithEffect(
         } else if (!canRunAndroidShader(Build.VERSION.SDK_INT, scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated)) {
             onIssue(SvgIssue(Severity.Warning, "shader effects require API 33 and a hardware canvas", null))
         } else {
-            val drawn = renderAndroidShader(scope, bounds, documentBounds, registered, opacity, onIssue) {
+            val pass = EffectPassContext(bounds, effects, onIssue, documentBounds, backdrop)
+            val drawn = renderAndroidShader(scope, registered, opacity, pass) {
                 when (triageEffect(planned)) {
                     EffectTriage.Unfiltered -> drawChildren()
                     EffectTriage.Suppressed -> Unit

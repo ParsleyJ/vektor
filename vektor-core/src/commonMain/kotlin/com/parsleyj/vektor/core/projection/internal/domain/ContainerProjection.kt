@@ -161,7 +161,7 @@ private fun hasPendingReader(node: Renderable): Boolean =
     }
 
 /** Whether this container's effect graph carries a shader step — a possible backdrop reader. */
-private fun Container.carriesShaderStep(): Boolean = effect?.nodes?.any { node -> node.op is RenderEffectSpec.Shader } == true
+private fun Container.carriesShaderStep(): Boolean = effect?.nodes?.any { node -> node.op.shaderStepOrNull() != null } == true
 
 /**
  * The `<a>` hyperlink target carried by [node], or `null` for

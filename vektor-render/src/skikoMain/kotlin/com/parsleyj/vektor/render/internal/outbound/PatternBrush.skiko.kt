@@ -12,7 +12,6 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.render.internal.domain.patternTileGeometry
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Image
-import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.impl.use
 
@@ -56,15 +55,3 @@ internal actual fun patternBrush(
 internal actual fun Canvas.release() {
     skiaCanvas.close()
 }
-
-/**
- * Row-major 3×3 from the affine `[a c e; b d f; 0 0 1]`.
- *
- * **Gotcha:** [Affine] stores columns `(a b)`, `(c d)`, `(e f)`;
- * Matrix33's vararg is row-major — the interleave below is deliberate.
- *
- * Mirrors the identical private helper in `GradientBrush.skiko.kt`; kept
- * separate so each file is self-contained.
- * TODO(follow-up): consolidate into a shared internal extension.
- */
-private fun Affine.toMatrix33(): Matrix33 = Matrix33(a, c, e, b, d, f, 0f, 0f, 1f)

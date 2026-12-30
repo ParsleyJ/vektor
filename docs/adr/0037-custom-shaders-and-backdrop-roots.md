@@ -46,7 +46,9 @@ degradations. Compiled programs are cached by source text.
 Built-in uniforms are set only when the program declares them. `(p - vkBox.xy) / vkBox.zw` is
 the node-relative position on every platform, whatever space a platform hands `p` in. Colours
 are encoded sRGB, unconverted, on every platform (as gradients, ADR-0036, and as Android's
-filters already are); `color-interpolation-filters` does not apply to a shader step.
+filters already are); `color-interpolation-filters` does not apply to a shader step. Samples
+from `content.eval` and `backdrop.eval`, and the colour `main` returns, are premultiplied by
+alpha.
 
 ### 3. How a drawing names an effect (app-registered, the default)
 

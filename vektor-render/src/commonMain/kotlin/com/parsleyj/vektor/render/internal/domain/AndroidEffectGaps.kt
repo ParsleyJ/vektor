@@ -53,7 +53,7 @@ internal const val RENDER_EFFECT_MIN_API: Int = 31
  * [FilterInputSpec.Node] indices the remaining nodes reference.
  */
 internal fun FilterGraphSpec.withoutShaderSteps(): FilterGraphSpec {
-    val kept = nodes.dropLastWhile { node -> isShaderStep(node.op) }
+    val kept = nodes.dropLastWhile { node -> node.op.shaderStepOrNull() != null }
     return if (kept.size == nodes.size) {
         this
     } else {
@@ -62,13 +62,13 @@ internal fun FilterGraphSpec.withoutShaderSteps(): FilterGraphSpec {
 }
 
 /**
- * Whether [op] is a shader step (`vk:effect`). An exhaustive `when` with no
- * `else`, so a new [RenderEffectSpec] subtype forces a decision here
- * instead of silently counting as a filter primitive.
+ * [this] op as a shader step (`vk:effect`, ADR-0037), or `null` for every filter
+ * primitive. An exhaustive `when` with no `else`, so a new [RenderEffectSpec]
+ * subtype forces a decision here instead of silently counting as a filter primitive.
  */
-private fun isShaderStep(op: RenderEffectSpec): Boolean =
-    when (op) {
-        is RenderEffectSpec.Shader -> true
+internal fun RenderEffectSpec.shaderStepOrNull(): RenderEffectSpec.Shader? =
+    when (this) {
+        is RenderEffectSpec.Shader -> this
 
         is RenderEffectSpec.Blur,
         is RenderEffectSpec.DropShadow,
@@ -88,7 +88,7 @@ private fun isShaderStep(op: RenderEffectSpec): Boolean =
         is RenderEffectSpec.Turbulence,
         is RenderEffectSpec.ImageRaster,
         is RenderEffectSpec.ImageFragment,
-        -> false
+        -> null
     }
 
 /**

@@ -17,6 +17,7 @@ import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
 import com.parsleyj.vektor.render.internal.domain.sanitizeEffectScale
+import com.parsleyj.vektor.render.internal.domain.shaderStepOrNull
 import com.parsleyj.vektor.render.internal.domain.triageEffect
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -34,6 +35,9 @@ import kotlin.math.sqrt
 private const val SHADER_BOX: String = "vkBox"
 private const val SHADER_PIXEL_RATIO: String = "vkPixelRatio"
 private const val SHADER_CONTENT: String = "content"
+
+/** The program child name a backdrop snapshot binds to (ADR-0037, Decision 2). */
+private const val SHADER_BACKDROP: String = "backdrop"
 
 /**
  * {@inheritDoc}
@@ -78,6 +82,7 @@ internal actual fun renderWithEffect(
     effects: ShaderEffects,
     onIssue: (SvgIssue) -> Unit,
     documentBounds: Rect,
+    backdrop: BackdropBinding?,
     drawChildren: DrawScope.() -> Unit,
 ) {
     val skiaRect =
@@ -115,7 +120,8 @@ internal actual fun renderWithEffect(
         return
     }
 
-    val composed = composedFilter(scope, bounds, effect, drawNodes, effects, onIssue, documentBounds)
+    val pass = EffectPassContext(bounds, effects, onIssue, documentBounds, backdrop)
+    val composed = composedFilter(scope, effect, drawNodes, pass)
     if (composed == null) {
         // The whole chain lowered to a pass-through (e.g. a single disabled
         // blur/morphology reading SourceGraphic): draw unfiltered, preserving
@@ -182,12 +188,9 @@ private fun worksInLinearRgb(
  */
 private fun composedFilter(
     scope: DrawScope,
-    bounds: Rect,
     effect: FilterGraphSpec,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
-    effects: ShaderEffects,
-    onIssue: (SvgIssue) -> Unit,
-    documentBounds: Rect,
+    pass: EffectPassContext,
 ): ImageFilter? {
     val nodes = effect.nodes
     // Lower the graph: memoize each node's composed ImageFilter, front-to-back.
@@ -230,10 +233,11 @@ private fun composedFilter(
             } else {
                 node.op
             }
-        val region = effect.region ?: bounds
+        val region = effect.region ?: pass.bounds
+        val shader = op.shaderStepOrNull()
         val lowered =
-            if (op is RenderEffectSpec.Shader) {
-                shaderFilter(op, inputFilters.firstOrNull(), effects, bounds, localToDevice, onIssue, documentBounds)
+            if (shader != null) {
+                shaderFilter(shader, inputFilters.firstOrNull(), localToDevice, pass)
             } else {
                 skiaImageFilterFor(
                     op,
@@ -264,15 +268,12 @@ private fun composedFilter(
 private fun shaderFilter(
     op: RenderEffectSpec.Shader,
     input: ImageFilter?,
-    effects: ShaderEffects,
-    bounds: Rect,
     localToDevice: Matrix33,
-    onIssue: (SvgIssue) -> Unit,
-    documentBounds: Rect,
+    pass: EffectPassContext,
 ): ImageFilter? {
-    val effect = effects.entries[op.effect]
+    val effect = pass.effects.entries[op.effect]
     if (effect == null) {
-        onIssue(SvgIssue(Severity.Warning, "unknown shader effect '${op.effect}'", null))
+        pass.onIssue(SvgIssue(Severity.Warning, "unknown shader effect '${op.effect}'", null))
         return input
     }
     val runtimeEffect =
@@ -281,20 +282,28 @@ private fun shaderFilter(
                 shaderCache.getOrPut(effect.program) { RuntimeEffect.makeForShader(effect.program) }
             }
         } catch (failure: RuntimeException) {
-            onIssue(SvgIssue(Severity.Warning, "shader compile error: ${failure.message}", null))
+            pass.onIssue(SvgIssue(Severity.Warning, "shader compile error: ${failure.message}", null))
             return input
         }
     return RuntimeShaderBuilder(runtimeEffect).use { builder ->
-        builder.uniform(SHADER_BOX, bounds.x, bounds.y, bounds.width, bounds.height)
+        builder.uniform(SHADER_BOX, pass.bounds.x, pass.bounds.y, pass.bounds.width, pass.bounds.height)
         val matrix = localToDevice.mat
         val xScale = canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX])
         val yScale = canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX])
         builder.uniform(SHADER_PIXEL_RATIO, sqrt(xScale * yScale))
-        effect.uniforms(SkikoUniformScope(documentBounds, builder))
+        effect.uniforms(SkikoUniformScope(pass.documentBounds, builder))
+        // The backdrop child binds only when the program declares it AND a
+        // root's snapshot reached this reader; otherwise it stays unbound and
+        // evaluates as transparent, exactly as before backdrop roots landed.
+        val backdropFilter = pass.backdrop?.filter
         try {
-            ImageFilter.makeRuntimeShader(builder, SHADER_CONTENT, input)
+            if (backdropFilter != null && declaresBackdrop(effect.program)) {
+                ImageFilter.makeRuntimeShader(builder, arrayOf(SHADER_CONTENT, SHADER_BACKDROP), arrayOf(input, backdropFilter))
+            } else {
+                ImageFilter.makeRuntimeShader(builder, SHADER_CONTENT, input)
+            }
         } catch (failure: RuntimeException) {
-            onIssue(SvgIssue(Severity.Warning, "shader effect cannot bind content: ${failure.message}", null))
+            pass.onIssue(SvgIssue(Severity.Warning, "shader effect cannot bind its inputs: ${failure.message}", null))
             input
         }
     }

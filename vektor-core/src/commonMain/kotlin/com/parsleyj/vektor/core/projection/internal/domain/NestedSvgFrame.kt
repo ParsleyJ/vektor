@@ -12,6 +12,7 @@ import com.parsleyj.vektor.core.projection.ClipChild
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.style.EnableBackground
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
@@ -92,6 +93,18 @@ internal fun nestedSvgContent(
 }
 
 /**
+ * The candidate re-expressed in the content space behind [fit]: a `new` region authored in
+ * the element's user space maps back through the viewBox fit, so the root lands in the same
+ * place as on the no-effects path, where the candidate rides the outer container. A singular
+ * fit leaves the region unclipped — nothing renders under a singular fit anyway.
+ */
+private fun EnableBackground.inContentSpace(fit: Affine): EnableBackground =
+    when (this) {
+        is EnableBackground.New -> EnableBackground.New(region?.let { box -> fit.inverseOrNull()?.apply(box) })
+        EnableBackground.Accumulate -> EnableBackground.Accumulate
+    }
+
+/**
  * The filter, clip path and mask measure in content space. The viewport clip is
  * applied before them so a filter shadow can extend beyond it.
  */
@@ -137,7 +150,12 @@ internal fun nestedSvgWithEffects(
                     // the one that also carries the element's own shader
                     // step: a container's own step must not make it a root,
                     // and here candidate and reader are the same container.
-                    enableBackground = node.style.enableBackground,
+                    // The region is authored in the element's user space,
+                    // but the inner container's user space is the content
+                    // space BEHIND the viewBox fit, so the region is mapped
+                    // back through the fit to land where the no-effects path
+                    // (root on the outer container) puts it.
+                    enableBackground = node.style.enableBackground?.inContentSpace(frame.fit),
                 ),
         )
     val viewport = nestedViewportOf(node)

@@ -261,7 +261,7 @@ private fun Renderable.withoutMarkerShaders(): Renderable =
     when (this) {
         is Container -> {
             val graph = effect
-            val remaining = graph?.nodes?.dropLastWhile { it.op is RenderEffectSpec.Shader }
+            val remaining = graph?.nodes?.dropLastWhile { it.op.shaderStepOrNull() != null }
             val filtered =
                 if (graph == null || remaining == null || remaining.isEmpty()) {
                     null

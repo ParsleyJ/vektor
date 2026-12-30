@@ -5,14 +5,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeShader
-import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import org.jetbrains.skia.Color4f
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Gradient
-import org.jetbrains.skia.Matrix33
 
 /**
  * Skia-backed gradients: exact `localMatrix` support and exact focal
@@ -120,11 +118,3 @@ private fun SpreadMethod.toSkiaTileMode(): FilterTileMode =
         SpreadMethod.REFLECT -> FilterTileMode.MIRROR
         SpreadMethod.REPEAT -> FilterTileMode.REPEAT
     }
-
-/**
- * Row-major 3×3 from the affine `[a c e; b d f; 0 0 1]`.
- *
- * **Gotcha:** [Affine] stores columns `(a b)`, `(c d)`, `(e f)`;
- * Matrix33's vararg is row-major — the interleave below is deliberate.
- */
-private fun Affine.toMatrix33(): Matrix33 = Matrix33(a, c, e, b, d, f, 0f, 0f, 1f)

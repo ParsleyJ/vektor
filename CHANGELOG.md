@@ -71,7 +71,8 @@ any artifact publishing happen separately.
   instead of the message, whose wording may change between releases.
 - App-registered SkSL/AGSL shader effects selected by `vk:effect`, with draw-time
   uniforms and a sample tint. Invalid or unavailable effects preserve their input
-  and report an issue. Backdrop is transparent until backdrop roots land.
+  and report an issue. A program may declare a `uniform shader backdrop` child
+  that reads what its nearest backdrop root has drawn so far (below).
 
 ### Added — SVG features
 
@@ -120,9 +121,11 @@ any artifact publishing happen separately.
   backdrop root (`Container.backdropRoot`, region in the container's user space)
   only when a possible shader reader sits below it, belonging to its nearest root.
   The build DSL takes an `enableBackground` attribute on the `g`, `svg` and
-  `symbol` factories. The renderer ignores the field for now (nothing records
-  yet), so every drawing renders exactly as before; `BackgroundImage` /
-  `BackgroundAlpha` stay wontfix (ADR-0017, amended by ADR-0037).
+  `symbol` factories. On Skiko a reader whose program declares `backdrop` sees a
+  snapshot of its nearest root, cropped to the reader's area and the region;
+  drawings without a reader render as before, a rootless reader warns once and
+  reads transparent, and Android keeps a transparent backdrop for now.
+  `BackgroundImage` / `BackgroundAlpha` stay wontfix (ADR-0017, amended by ADR-0037).
 
 ### Not currently supported
 
