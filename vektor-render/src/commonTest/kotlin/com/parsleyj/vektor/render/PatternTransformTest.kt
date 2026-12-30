@@ -369,10 +369,13 @@ class PatternTransformTest {
     fun scalingAPatternWithViewBoxMatchesScalingItsGeometry() =
         runTest {
             awaitSkiaRuntime()
-            // Compare equivalent transforms with a viewBox present. The parser
-            // currently ignores the pattern's inner viewport in both documents.
-            val expected = pattern(48, 48, """viewBox="0 0 40 40"""")
-            val actual = pattern(24, 24, """viewBox="0 0 20 20" patternTransform="scale(2)"""")
+            val content = quadrants(20f, 20f)
+            val expected =
+                """<pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse" """ +
+                    """viewBox="0 0 20 20">$content</pattern>"""
+            val actual =
+                """<pattern id="p" width="24" height="24" patternUnits="userSpaceOnUse" """ +
+                    """viewBox="0 0 20 20" patternTransform="scale(2)">$content</pattern>"""
             assertPixels(render(expected), render(actual), "viewBox")
         }
 

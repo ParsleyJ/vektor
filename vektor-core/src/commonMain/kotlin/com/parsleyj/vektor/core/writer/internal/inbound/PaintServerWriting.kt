@@ -77,12 +77,16 @@ internal fun patternElement(
             attr("patternUnits", p.patternUnits?.let(::patternUnits))
             attr("patternContentUnits", p.patternContentUnits?.let(::patternContentUnits))
             attr("patternTransform", p.patternTransform?.let(::matrix))
+            attr("viewBox", p.viewBox?.let(::viewBox))
+            attr("preserveAspectRatio", p.preserveAspectRatio?.let { preserveAspectRatio(it) ?: DEFAULT_PATTERN_ASPECT_RATIO })
             attr(XLINK_HREF_ATTRIBUTE, p.href?.let { "$FRAGMENT_PREFIX$it" })
         },
         p.style,
         // Without children the pattern would take the tile of its href, so an empty group stands for one that isn't written.
         children(p.tile, scope).ifEmpty { p.tile.take(1).map { XmlNode.Element("g", emptyList(), emptyList()) } },
     )
+
+private const val DEFAULT_PATTERN_ASPECT_RATIO = "xMidYMid meet"
 
 internal fun solidColorElement(
     s: SvgSolidColor,
