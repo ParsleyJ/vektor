@@ -265,7 +265,7 @@ dedups by the key above, and calls the §3 walk per distinct key.
 The decision above is kept as written. In `Vektor()` and `rememberSvgPainter`
 the report now projects the source of the drawing on screen,
 `prepareSvgUnloaded(preparation.source).tree`: the document with its loaded
-  pictures, or with a stand-in for each picture still loading.
+pictures, or with a stand-in for each picture still loading.
 
 - **Why the old reason no longer holds.** The state that `producePreparedSvg`
   returns is remembered per document. It belongs to the document given from

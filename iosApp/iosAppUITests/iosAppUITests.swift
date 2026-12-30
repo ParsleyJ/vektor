@@ -205,7 +205,7 @@ final class iosAppUITests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    private func isOnscreenAndHittable(_ labelPrefix: String) -> Bool {
+    private func isOnscreen(_ labelPrefix: String) -> Bool {
         guard let snapshot = try? app.snapshot() else { return false }
         let nodes = elements(snapshot)
         guard let window = nodes.first(where: { $0.elementType == .window && !$0.frame.isEmpty })?.frame,
@@ -548,10 +548,10 @@ final class iosAppUITests: XCTestCase {
         }
         captureHierarchy("08-board-after-flick-hierarchy")
         capture("08-board-after-flick")
-        if !isOnscreenAndHittable("board ") {
+        if !isOnscreen("board ") {
             for _ in 0..<3 {
                 app.swipeDown(velocity: .slow)
-                if isOnscreenAndHittable("board ") { break }
+                if isOnscreen("board ") { break }
             }
         }
         attachStats("08-scroller-stats")

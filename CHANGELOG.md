@@ -19,7 +19,7 @@ any artifact publishing happen separately.
   document point to the topmost node under it, or to every node under it, topmost first
   (ADR-0032). Clips gate hits; the viewport does not.
 - **Move and reorder** — move and reorder primitives plus `parentOf`, `indexInParent` and
-  `childNodes` for typed child access (#396, ADR-0031).
+  `childNodes` for typed child access (ADR-0031).
 - **Pointer events in Compose** — `Vektor` accepts `onPointerEvent` and reports
   `SvgPointerEvent`s (`Down`, `Move`, `Up`, `Cancel`, `Scroll`) in document coordinates,
   with pointer capture per pointer id (ADR-0033). Each event carries the `viewBox` its
@@ -34,8 +34,8 @@ any artifact publishing happen separately.
   the list is walked past named families to the first generic keyword
   (`"Arial, serif"` renders as `serif`). Text inside nested-SVG `<image>`s uses the
   resolver too; for documents with such images a new resolver instance re-loads
-  their assets, so pass a stable one (#342). `prepareSvg` gained a trailing
-  `fontResolver` parameter (a trailing lambda after `onIssue` binds to it). New public `PreparedSvg.dependsOnFontResolver` reports whether the load rasterized
+  their assets, so pass a stable one. `prepareSvg` takes a `fontResolver`
+  parameter. `PreparedSvg.dependsOnFontResolver` reports whether the load rasterized
   a nested SVG, so the resolver affects the loaded tree.
 - **Data attribute map** — every node retains its `data-*` attributes (keys without
   the prefix, case-preserved) as `SvgNode.data`; read or swap one entry through
@@ -61,6 +61,8 @@ any artifact publishing happen separately.
 - **Headless rasterization** — `VektorRasterizer.rasterize(...)` → `ImageBitmap` and
   `rasterizeToPng(...)` → `ByteArray`, callable from a plain `main()` with no
   Compose runtime.
+- **SVG writing** — `writeSvg` serializes a document to normalized SVG text, retaining
+  supported model content and reporting omissions (ADR-0027).
 - **Lenient runtime** — unresolved `<use>`/paint references and undecodable images
   degrade gracefully and are reported through an observable issue sink instead of
   throwing.
@@ -83,6 +85,8 @@ any artifact publishing happen separately.
 - Clipping: `<clipPath>`.
 - References: `<use>` expansion (incl. `<symbol>` / `<defs>`).
 - Text: `<text>` + `<tspan>` (pen controls, `text-anchor`).
+- Vertical text: `writing-mode` lays out text vertically.
+- Compositing: CSS `mix-blend-mode` and `isolation` control blending and isolated groups.
 - Images: `<image>` — built-in `data:` resolver; bring-your-own `AssetResolver`
   for `https://` / `file://` / platform resources (platform recipes included).
 - Viewport: `viewBox` + `preserveAspectRatio` (all align × meet/slice).
@@ -92,10 +96,12 @@ any artifact publishing happen separately.
   `href` inheritance).
 - Markers: `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`,
   `refX`/`refY`, and `overflow` clip.
-- Filters: `<filter>` applying a single primitive — `feGaussianBlur`,
-  `feDropShadow`, `feFlood`, `feOffset`, `feColorMatrix`, `feComponentTransfer`,
-  `feMorphology`, `feConvolveMatrix` (Android applies the last primitive only, and
-  draws `feOffset` and the last three unfiltered).
+- Filters: `<filter>` graphs of `feGaussianBlur`, `feDropShadow`, `feFlood`,
+  `feOffset`, `feColorMatrix`, `feComponentTransfer`, `feMorphology`,
+  `feConvolveMatrix`, `feBlend`, `feComposite`, `feMerge`, `feDisplacementMap`,
+  `feDiffuseLighting`, `feSpecularLighting`, `feTurbulence`, `feImage` and `feTile`.
+  Skiko applies the graph; Android applies only the final primitive, with degraded
+  or no-op support for many primitives. See [filter support](docs/filters.md).
 - CSS: the `<style>` element + selector cascade (type/class/id/attribute/pseudo,
   specificity) — enabled by default. `@media` and `<style media>` for screen, print,
   size, orientation and dark mode.
