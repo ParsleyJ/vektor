@@ -72,7 +72,8 @@ internal fun rememberFrameStats(): FrameStats {
     return stats
 }
 
-/** The heads-up display: fps and heap, then observable [extraLines]. */
+/** Displays fps, heap and [extraLines], re-reading them on recomposition from fps or snapshot-state changes.
+ * A plain [Counter] is not snapshot state, so its displayed value can lag. */
 @Composable
 internal fun Hud(extraLines: () -> List<String> = { emptyList() }) {
     val stats = rememberFrameStats()
