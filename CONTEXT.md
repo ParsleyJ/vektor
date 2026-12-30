@@ -227,6 +227,35 @@ CSS `[data-x]` selectors still match the raw attributes at parse time, so a
 post-parse data edit does not restyle. A `<use>` clone takes the use's data.
 The defs epoch ignores a definition's own data. Full decision: **ADR-0025**.
 
+### Shader effects (ADR-0037)
+
+A drawing names an app-registered effect with `vk:effect`; it never supplies GPU
+code. The effect consumes the node's content after its filter, in encoded sRGB.
+The app's uniform block runs at draw time and sees the node's document-space
+bounds. Unsupported or invalid programs draw their input and report an issue.
+An animated effect requests frames from the view's frame clock; `vkTime` and
+the uniform scope's `timeSeconds` give shared seconds since its frame loop began.
+Effects appearing later read the same time. Headless callers supply
+time explicitly (default zero); the renderer never reads a clock.
+
+- **Backdrop root**: a container whose resolved `enable-background` is `new`
+  (optionally `new x y w h`, the region in the container's user space) AND
+  that has a possible reader — a `RenderEffectSpec.Shader` step — below it.
+  A reader belongs to its NEAREST root above it; a container's own shader
+  step reads the root above that container, never itself. The projected
+  container carries the root as `Container.backdropRoot` (region included);
+  `null` otherwise. `enable-background` is parsed as a presentation attribute
+  and via CSS, is not inherited, and defaults to `accumulate`; invalid values
+  warn and stay unset. Shader steps inside clip paths, masks, patterns and
+  markers are not readers. `BackgroundImage`/`BackgroundAlpha` stay wontfix
+  (ADR-0017).
+- **Backdrop sampling**: a reader whose program declares `backdrop`
+  sees what its nearest root has drawn so far, cut off at the reader and
+  cropped to the reader's area and the root's region; a later reader sees an
+  earlier reader's output. A reader with no root above it reads transparent
+  and warns once; a drawing without a reader renders as before. Android requires
+  API 33 and a hardware canvas.
+
 ### Slots (ADR-0034)
 
 - **Slot**: a Compose composable declared in `Vektor(...) { Slot(key, placement) { … } }`

@@ -52,6 +52,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.elementFeature
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueValue
 import com.parsleyj.vektor.parser.internal.inbound.svg.readDataAttributes
+import com.parsleyj.vektor.parser.internal.inbound.svg.readEffectAttribute
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.SourceMap
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlPull
@@ -210,6 +211,7 @@ internal class ParseContext(
 
     private val capturedConditionals: MutableMap<NodeId, ConditionalProcessing> = mutableMapOf()
     private val capturedDataAttrs: MutableMap<NodeId, ImmutableMap<String, String>> = mutableMapOf()
+    private val capturedEffectAttrs: MutableMap<NodeId, String> = mutableMapOf()
     private val capturedSwitchGroups: MutableSet<NodeId> = mutableSetOf()
 
     /**
@@ -227,6 +229,15 @@ internal class ParseContext(
      * `applyDataAttributes` before the CSS cascade.
      */
     internal val dataAttrs: Map<NodeId, ImmutableMap<String, String>> get() = capturedDataAttrs
+
+    /**
+     * Per-node shader-effect names (`vk:effect`, ADR-0037), keyed by [NodeId],
+     * captured while each element's START event is current. Sparse: only
+     * elements whose effect attribute's prefix is bound to the VeKTor
+     * namespace are recorded. Applied to the built root by
+     * `applyEffectAttributes` before the CSS cascade.
+     */
+    internal val effectAttrs: Map<NodeId, String> get() = capturedEffectAttrs
 
     /**
      * The [NodeId]s of transparent groups that were lowered from a `<switch>`
@@ -250,6 +261,14 @@ internal class ParseContext(
         attributes: ImmutableMap<String, String>,
     ) {
         capturedDataAttrs[nodeId] = attributes
+    }
+
+    /** Record the authored shader-effect name for a parsed node. */
+    internal fun recordEffectAttr(
+        nodeId: NodeId,
+        effect: String,
+    ) {
+        capturedEffectAttrs[nodeId] = effect
     }
 
     /**
@@ -486,92 +505,6 @@ internal class ParseContext(
             COLOR_INTERPOLATION_PROPERTY,
             declarations,
         ) { declaration -> parseSvgColorInterpolation(declaration.value) }
-
-    /**
-     * Read a presentation attribute by [name], apply [parse], and warn on failure.
-     * Returns `null` when the attribute is absent, when the value [clearsProperty], or
-     * when [parse] returns `null` (the last case records a `Warning` with the
-     * canonical phrasing `could not parse $name="$raw"; treating as unset`, [raw] bounded by [issueValue]).
-     *
-     * This is the single funnel for every NON-style attribute read — geometry/float,
-     * length, viewBox, preserveAspectRatio, clipPathUnits, gradientTransform,
-     * gradientUnits, spreadMethod, color, text coords, and stop offset/color/opacity
-     * all route through here. Callers keep their own `?: DEFAULT` fallback; the
-     * funnel never substitutes a default itself.
-     *
-     * Gotcha: a keyword that [clearsProperty] short-circuits BEFORE [parse] and unsets WITHOUT a warning;
-     * only a genuine parse failure warns. A property that declarations can set too
-     * goes through [readColor] or [readOpacity]; `transform` ([readTransformAttr]) and the valid-prefix
-     * readers ([readPathDataAttr]) deliberately do not use this contract.
-     */
-    internal fun <T> readAttr(
-        name: String,
-        parse: (String) -> T?,
-    ): T? {
-        val raw = pull.attribute(name) ?: return null
-        if (clearsProperty(raw)) {
-            return null
-        }
-        return parse(raw) ?: run {
-            recordIssue(
-                Severity.Warning,
-                "could not parse $name=\"${raw.issueValue()}\"; treating as unset",
-                source = currentLoc(),
-            )
-            null
-        }
-    }
-
-    /**
-     * Read the `transform` attribute of the current element. Returns
-     * [Affine.identity] when absent. On a parse error the WHOLE
-     * attribute is ignored with a warning (no valid-prefix recovery —
-     * see `parseSvgTransform`), so the element renders untransformed.
-     */
-    internal fun readTransformAttr(): Affine {
-        val raw = pull.attribute("transform") ?: return Affine.identity()
-        return parseSvgTransform(raw) ?: run {
-            recordIssue(
-                Severity.Warning,
-                "could not parse transform=\"${raw.issueValue()}\"; ignoring the attribute",
-                source = currentLoc(),
-            )
-            Affine.identity()
-        }
-    }
-
-    /**
-     * Read the SVG `id=` attribute of the current element verbatim.
-     * Any non-empty string is a legal id at this layer; uniqueness is
-     * resolved at lookup (first occurrence wins).
-     */
-    internal fun readIdAttr(): String? = pull.attribute("id")
-
-    /**
-     * Read the current element's `class` attribute as its whitespace-separated
-     * tokens, in source order. Returns an empty list when the attribute is
-     * absent or blank. Used to build an [ElementMatchKey] for author-CSS matching.
-     */
-    internal fun readClassAttr(): List<String> =
-        pull
-            .attribute("class")
-            ?.split(WHITESPACE_RUN)
-            ?.filter { it.isNotEmpty() }
-            ?: emptyList()
-
-    /**
-     * Collect all raw attribute name→value pairs from the current START event
-     * into a map. Used to populate [ElementMatchKey.rawAttributes] so attribute
-     * selectors (`[attr]`, `[attr=value]`) can match against the element's
-     * actual attributes at cascade time.
-     */
-    internal fun readRawAttributes(): Map<String, String> {
-        val result = mutableMapOf<String, String>()
-        for (i in 0 until pull.attributeCount) {
-            result[pull.attributeName(i)] = pull.attributeValue(i)
-        }
-        return result
-    }
 
     /**
      * Read the common id/style/transform of the current element's START.
@@ -922,9 +855,13 @@ internal class ParseContext(
         }
         val handler = elementHandlers[pull.name] ?: return handleUnknownStart()
         val data = readDataAttributes()
+        val effect = readEffectAttribute()
         val nodes = handler.handle(this, handler.name)
         if (data.isNotEmpty()) {
             nodes.forEach { recordDataAttrs(it.nodeId, data) }
+        }
+        if (effect != null) {
+            nodes.forEach { recordEffectAttr(it.nodeId, effect) }
         }
         return nodes
     }

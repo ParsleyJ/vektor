@@ -64,9 +64,12 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
+import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.render.shaderEffectsOf
 
 /**
  * Compose entry point — draw [document] into a [Canvas].
@@ -191,6 +194,8 @@ import com.parsleyj.vektor.parser.UnknownPolicy
  *   opacity and blend apply to it, while its input and semantics stay live.
  *   The default declares none and keeps the canvas-only fast path (resize
  *   repaints without recomposing).
+ * @param effects app-registered shader effects; their uniform blocks run during draw.
+ *   Used animated effects repaint on the composition frame clock without recomposition.
  */
 @Composable
 public fun Vektor(
@@ -210,6 +215,7 @@ public fun Vektor(
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
     imageDecoder: ImageDecoder? = null,
+    effects: ShaderEffects = shaderEffectsOf(),
     slots: @Composable VektorSlotScope.() -> Unit = NoSlots,
 ) {
     val eff: String? =
@@ -242,6 +248,7 @@ public fun Vektor(
     // would still emit to A — so every emitting path below gets liveOnIssue,
     // a stable wrapper that re-reads the state at EMISSION time.
     val currentOnIssue by rememberUpdatedState(onIssue)
+    val reportedDrawIssues = remember(document, effects) { mutableSetOf<SvgIssue>() }
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
     // One seam: project + load. The projection always belongs to `document`: it is made in the
     // composition that brings the document, without the pictures that are still loading, and
@@ -250,6 +257,16 @@ public fun Vektor(
     val preparationState = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue, imageDecoder)
     val preparation by preparationState
     val prepared = preparation.prepared
+    val animated = remember(prepared, effects) { effects.hasAnimatedEffect(prepared.tree) }
+    val shaderTime = remember(animated) { mutableLongStateOf(0L) }
+    LaunchedEffect(animated) {
+        if (animated) {
+            val start = withFrameNanos { it }
+            while (true) {
+                withFrameNanos { shaderTime.longValue = it - start }
+            }
+        }
+    }
     val viewBox = prepared.viewBox
     if (fontResolver != null) {
         ReportUnresolvedFonts(document, preparationState, fontResolver, maxCreatedElements, liveOnIssue)
@@ -357,15 +374,20 @@ public fun Vektor(
                         layoutDirection = layoutDirection,
                     )
                 val view = viewState.viewTransform
-                withView(view) {
-                    prepared.drawCanvasTree(
-                        this,
-                        prepared.canvasTree(fit),
-                        textMeasurer,
-                        fontResolver,
-                        initialAmbientScale = viewZoom(view),
-                    )
-                }
+                prepared.drawCanvasTree(
+                    this,
+                    prepared.canvasTree(view * fit),
+                    textMeasurer,
+                    fontResolver,
+                    effects = effects,
+                    timeSeconds = shaderTime.longValue / NANOS_PER_SECOND,
+                    fit = view * fit,
+                    onIssue = { issue ->
+                        if (reportedDrawIssues.add(issue)) {
+                            currentOnIssue(issue)
+                        }
+                    },
+                )
             }
             if (debug != null) {
                 if (debug.flash != null) {
@@ -485,16 +507,22 @@ public fun Vektor(
                     instrumentation?.countTemplateDraw()
                     val frame = publishedFrame(viewState.slotHost, hasSlots)
                     val view = viewState.viewTransform
-                    withView(view) {
-                        prepared.drawCanvasTree(
-                            this,
-                            frame?.spliced?.tree ?: canvasTree,
-                            textMeasurer,
-                            fontResolver,
-                            frame?.painter,
-                            initialAmbientScale = viewZoom(view),
-                        )
-                    }
+                    val viewTree = (frame?.spliced?.tree ?: canvasTree).map { node -> node.withCtm(view * node.ctm) }
+                    prepared.drawCanvasTree(
+                        this,
+                        viewTree,
+                        textMeasurer,
+                        fontResolver,
+                        frame?.painter,
+                        effects = effects,
+                        timeSeconds = shaderTime.longValue / NANOS_PER_SECOND,
+                        fit = view * fit,
+                        onIssue = { issue ->
+                            if (reportedDrawIssues.add(issue)) {
+                                currentOnIssue(issue)
+                            }
+                        },
+                    )
                 }
                 if (debug != null) {
                     if (debug.flash != null) {
@@ -613,6 +641,7 @@ public fun Vektor(
  * @param maxCreatedElements how many elements references may create; see [Vektor] document overload.
  * @param onIssue receiver for parse and render [SvgIssue]s. Defaults to dropping them.
  *   Use [rememberSvgIssues] to collect into an observable list.
+ * @param effects app-registered shader effects; their uniform blocks run during draw.
  * @param debug overlays a debug/inspector layer when non-`null`; forwarded to the
  *   [Vektor] document overload, see there.
  * @param onLinkActivate receiver for `<a>` hyperlink activation;
@@ -648,6 +677,7 @@ public fun Vektor(
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
     imageDecoder: ImageDecoder? = null,
+    effects: ShaderEffects = shaderEffectsOf(),
     slots: @Composable VektorSlotScope.() -> Unit = NoSlots,
 ) {
     val currentOnIssue by rememberUpdatedState(onIssue)
@@ -691,6 +721,7 @@ public fun Vektor(
                     onLinkActivate = onLinkActivate,
                     onPointerEvent = onPointerEvent,
                     imageDecoder = imageDecoder,
+                    effects = effects,
                     slots = slots,
                 )
             }
@@ -721,6 +752,8 @@ private object DefaultVektorSlotScope : VektorSlotScope {
 
 /** The default `slots` lambda: declares nothing, so [Vektor] keeps its canvas-only path. */
 private val NoSlots: @Composable VektorSlotScope.() -> Unit = {}
+
+private const val NANOS_PER_SECOND: Float = 1_000_000_000f
 
 /** The [result] of parsing [svg] with [strict] and [unknown]. */
 private class ParsedText(

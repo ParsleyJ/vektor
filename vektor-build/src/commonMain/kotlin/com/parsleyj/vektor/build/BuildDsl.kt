@@ -19,6 +19,7 @@ import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.style.EnableBackground
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
@@ -50,6 +51,10 @@ public class DocumentScope internal constructor() {
  * @param transform Node-local affine applied before the canvas-fit transform.
  * @param preserveAspectRatio Fit policy applied by [viewBoxFit] when [viewBox]
  *   is non-null. Defaults to [PreserveAspectRatio.DEFAULT] (`xMidYMid meet`).
+ * @param effect The app-registered shader effect name (`vk:effect`), or `null`.
+ * @param enableBackground The `enable-background` attribute — [EnableBackground.New]
+ *   marks a candidate backdrop root for shader effects (ADR-0037, Decision 4);
+ *   folded into [style], the parameter wins when both are given.
  * @param block DSL block that appends child nodes to this `<svg>`.
  *
  * @throws IllegalStateException if called more than once within the same
@@ -62,6 +67,8 @@ public fun svg(
     transform: Affine = Affine.identity(),
     preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
     id: String? = null,
+    effect: String? = null,
+    enableBackground: EnableBackground? = null,
     block: context(ContainerScope) () -> Unit = {},
 ) {
     check(doc.root == null) { "document supports a single root <svg>" }
@@ -73,9 +80,15 @@ public fun svg(
             viewBox = viewBox,
             children = inner.childrenSnapshot(),
             preserveAspectRatio = preserveAspectRatio,
-            style = style,
+            style =
+                if (enableBackground == null) {
+                    style
+                } else {
+                    style.copy(enableBackground = enableBackground)
+                },
             transform = transform,
             id = id,
+            effect = effect,
         )
 }
 
@@ -111,6 +124,7 @@ public fun image(
     style: Style = Style(),
     transform: Affine = Affine.identity(),
     id: String? = null,
+    effect: String? = null,
 ): SvgImage =
     image(
         ImageRef.Unresolved(href),
@@ -122,6 +136,7 @@ public fun image(
         style,
         transform,
         id,
+        effect,
     )
 
 /**

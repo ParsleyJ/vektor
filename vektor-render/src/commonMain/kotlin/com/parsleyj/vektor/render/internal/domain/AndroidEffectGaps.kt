@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import kotlinx.collections.immutable.toPersistentList
 
 // SVG element names used when reporting filter primitives dropped by the Android backend.
 private const val FE_TURBULENCE: String = "feTurbulence"
@@ -29,6 +30,7 @@ private const val FE_TILE: String = "feTile"
 private const val FE_DIFFUSE_LIGHTING: String = "feDiffuseLighting"
 private const val FE_SPECULAR_LIGHTING: String = "feSpecularLighting"
 private const val FE_IMAGE: String = "feImage"
+private const val VK_EFFECT_STEP: String = "vk:effect"
 
 // Android filter-degradation knowledge, platform-neutral and
 // PURE like its sibling AndroidEffectPlan.kt: which primitives of a lowered
@@ -41,6 +43,53 @@ private const val FE_IMAGE: String = "feImage"
 
 /** First Android API level with `RenderEffect` (`Build.VERSION_CODES.S`). */
 internal const val RENDER_EFFECT_MIN_API: Int = 31
+
+/**
+ * [this] graph without its trailing shader steps (`vk:effect`, ADR-0037).
+ *
+ * Android plans and reports the filter independently of its shader, so the
+ * filter before it keeps its existing route and degradation report. Only TRAILING steps are dropped — the projection
+ * appends the step last, and dropping a middle node would renumber the
+ * [FilterInputSpec.Node] indices the remaining nodes reference.
+ */
+internal fun FilterGraphSpec.withoutShaderSteps(): FilterGraphSpec {
+    val kept = nodes.dropLastWhile { node -> node.op.shaderStepOrNull() != null }
+    return if (kept.size == nodes.size) {
+        this
+    } else {
+        copy(nodes = kept.toPersistentList())
+    }
+}
+
+/**
+ * [this] op as a shader step (`vk:effect`, ADR-0037), or `null` for every filter
+ * primitive. An exhaustive `when` with no `else`, so a new [RenderEffectSpec]
+ * subtype forces a decision here instead of silently counting as a filter primitive.
+ */
+internal fun RenderEffectSpec.shaderStepOrNull(): RenderEffectSpec.Shader? =
+    when (this) {
+        is RenderEffectSpec.Shader -> this
+
+        is RenderEffectSpec.Blur,
+        is RenderEffectSpec.DropShadow,
+        is RenderEffectSpec.Flood,
+        is RenderEffectSpec.ColorMatrix,
+        is RenderEffectSpec.ComponentTransfer,
+        is RenderEffectSpec.Offset,
+        is RenderEffectSpec.Morphology,
+        is RenderEffectSpec.ConvolveMatrix,
+        is RenderEffectSpec.Blend,
+        is RenderEffectSpec.Composite,
+        RenderEffectSpec.Merge,
+        is RenderEffectSpec.DisplacementMap,
+        RenderEffectSpec.Tile,
+        is RenderEffectSpec.DiffuseLighting,
+        is RenderEffectSpec.SpecularLighting,
+        is RenderEffectSpec.Turbulence,
+        is RenderEffectSpec.ImageRaster,
+        is RenderEffectSpec.ImageFragment,
+        -> null
+    }
 
 /**
  * The filter primitives of [effect] that the Android render seam SILENTLY
@@ -63,7 +112,10 @@ internal const val RENDER_EFFECT_MIN_API: Int = 31
  * Pure: no Android runtime types in or out.
  */
 internal fun androidDroppedFilterPrimitives(effect: FilterGraphSpec): List<String> {
-    when (triageEffect(effect)) {
+    // Shader availability is reported at draw time; plan ordinary filter
+    // degradation independently of shader steps.
+    val planned = effect.withoutShaderSteps()
+    when (triageEffect(planned)) {
         // SVG §15.18 in-error: the whole element is suppressed on both platforms —
         // consistent output, nothing silently dropped.
         EffectTriage.Unfiltered,
@@ -76,7 +128,7 @@ internal fun androidDroppedFilterPrimitives(effect: FilterGraphSpec): List<Strin
             Unit
         }
     }
-    val nodes = effect.nodes
+    val nodes = planned.nodes
     val dropped = LinkedHashSet<String>()
     // Non-final nodes: dropped wholesale by the final-node-only collapse.
     for (node in nodes.dropLast(1)) {
@@ -162,6 +214,9 @@ internal fun finalNodeRendersUnfiltered(op: RenderEffectSpec): Boolean =
         is RenderEffectSpec.ImageRaster,
         is RenderEffectSpec.ImageFragment,
         -> true
+
+        // Shader execution is planned separately; this arm is defensive.
+        is RenderEffectSpec.Shader -> true
     }
 
 /**
@@ -230,6 +285,11 @@ private fun primitiveName(op: RenderEffectSpec): String =
         is RenderEffectSpec.ImageRaster,
         is RenderEffectSpec.ImageFragment,
         -> unsupportedPrimitiveName(op)
+
+        // Unreachable: trailing shader steps are stripped before drop
+        // reporting, and a non-final one is a disabled pass-through, which
+        // the reporting loop skips. Named honestly if that ever changes.
+        is RenderEffectSpec.Shader -> VK_EFFECT_STEP
     }
 
 /** Name of an op that [planAndroidEffect] maps to a dedicated [AndroidEffectPlan] arm. */
@@ -261,6 +321,7 @@ private fun plannedPrimitiveName(op: RenderEffectSpec): String =
         is RenderEffectSpec.Turbulence,
         is RenderEffectSpec.ImageRaster,
         is RenderEffectSpec.ImageFragment,
+        is RenderEffectSpec.Shader,
         -> error("unplanned op routed to plannedPrimitiveName: ${op::class}")
     }
 
@@ -295,5 +356,6 @@ private fun unsupportedPrimitiveName(op: RenderEffectSpec): String =
         is RenderEffectSpec.Offset,
         is RenderEffectSpec.Morphology,
         is RenderEffectSpec.ConvolveMatrix,
+        is RenderEffectSpec.Shader,
         -> error("planned op routed to unsupportedPrimitiveName: ${op::class}")
     }

@@ -65,6 +65,7 @@ internal fun styleAttributes(
         directionAndBaseline(style)
         attr(vectorEffectProp.cssName, style.vectorEffect?.name?.let(::keyword))
         viewportFill(style, report)
+        enableBackground(style)
         attr("style", cssDeclarations(style))
     }
 

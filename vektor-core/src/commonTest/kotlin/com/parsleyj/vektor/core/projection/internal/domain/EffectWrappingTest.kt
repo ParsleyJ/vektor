@@ -56,7 +56,7 @@ class EffectWrappingTest {
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
         val scope = projectionTestScope(doc)
 
-        assertSame(raw, EffectWrapping.wrap(style, raw, scope, ProjectionMode.ClipSilhouette))
+        assertSame(raw, EffectWrapping.wrap(style, raw, scope, ProjectionMode.ClipSilhouette, null))
     }
 
     @Test
@@ -64,8 +64,8 @@ class EffectWrappingTest {
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
         val scope = projectionTestScope(doc)
 
-        assertNull(EffectWrapping.wrap(Style(), null, scope, ProjectionMode.Rendered))
-        assertNull(EffectWrapping.wrap(Style(), null, scope, ProjectionMode.ClipSilhouette))
+        assertNull(EffectWrapping.wrap(Style(), null, scope, ProjectionMode.Rendered, null))
+        assertNull(EffectWrapping.wrap(Style(), null, scope, ProjectionMode.ClipSilhouette, null))
     }
 
     @Test
@@ -88,7 +88,7 @@ class EffectWrappingTest {
         val scope = projectionTestScope(doc)
         val raw = stubPathLike(Rect(0f, 0f, 10f, 10f))
 
-        assertSame(raw, EffectWrapping.wrap(Style(), raw, scope, ProjectionMode.Rendered))
+        assertSame(raw, EffectWrapping.wrap(Style(), raw, scope, ProjectionMode.Rendered, null))
     }
 
     @Test
@@ -100,7 +100,7 @@ class EffectWrappingTest {
         val style = Style(mask = MaskValue.Ref("m"))
         val raw = stubPathLike(Rect(0f, 0f, 10f, 10f), ctm = Affine.translate(2f, 3f))
 
-        val result = assertIs<Container>(EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered))
+        val result = assertIs<Container>(EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered, null))
 
         assertNotNull(result.mask, "a resolved mask coverage must be carried on the wrapper container")
         assertEquals(raw.ctm, result.ctm, "the wrapper inherits the child's own ctm")
@@ -117,7 +117,7 @@ class EffectWrappingTest {
         val style = Style(mask = MaskValue.Ref("empty"))
         val raw = stubPathLike(Rect(0f, 0f, 10f, 10f))
 
-        assertNull(EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered))
+        assertNull(EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered, null))
     }
 
     // ---- wrap-filter-hoist ----------------------------------------------------------
@@ -128,7 +128,7 @@ class EffectWrappingTest {
         val scope = projectionTestScope(doc)
         val raw = stubPathLike(Rect(0f, 0f, 10f, 10f))
 
-        assertSame(raw, EffectWrapping.wrap(Style(), raw, scope, ProjectionMode.Rendered))
+        assertSame(raw, EffectWrapping.wrap(Style(), raw, scope, ProjectionMode.Rendered, null))
     }
 
     @Test
@@ -141,7 +141,7 @@ class EffectWrappingTest {
         val style = Style(filter = FilterValue.Inline(persistentListOf()))
         val raw = stubPathLike(Rect(0f, 0f, 10f, 10f))
 
-        assertSame(raw, EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered))
+        assertSame(raw, EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered, null))
     }
 
     @Test
@@ -151,7 +151,7 @@ class EffectWrappingTest {
         val style = Style(filter = FilterValue.Inline(persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 5f))))
         val raw = stubPathLike(Rect(0f, 0f, 100f, 100f)).copy(opacity = 0.5f)
 
-        val result = assertIs<Container>(EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered))
+        val result = assertIs<Container>(EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered, null))
 
         assertNotNull(result.effect, "a resolved filter must be carried on the wrapper")
         assertEquals(0.5f, result.opacity, "the child's sub-1 opacity must hoist onto the wrapper container")

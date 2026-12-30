@@ -2,6 +2,8 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
@@ -9,16 +11,26 @@ import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.ShaderUniformScope
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
 import com.parsleyj.vektor.render.internal.domain.sanitizeEffectScale
+import com.parsleyj.vektor.render.internal.domain.shaderStepOrNull
 import com.parsleyj.vektor.render.internal.domain.triageEffect
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.Matrix33
+import org.jetbrains.skia.RuntimeEffect
+import org.jetbrains.skia.RuntimeShaderBuilder
+import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.impl.use
+import kotlin.math.sqrt
 import org.jetbrains.skia.Paint as SkiaPaint
 import org.jetbrains.skia.Rect as SkiaRect
 
@@ -58,12 +70,13 @@ import org.jetbrains.skia.Rect as SkiaRect
  */
 internal actual fun renderWithEffect(
     scope: DrawScope,
-    bounds: Rect,
-    effect: FilterGraphSpec,
+    pass: EffectPassContext,
     opacity: Float,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
     drawChildren: DrawScope.() -> Unit,
 ) {
+    val bounds = pass.bounds
+    val effect = pass.effect
     val skiaRect =
         SkiaRect.makeLTRB(
             l = bounds.x,
@@ -90,6 +103,9 @@ internal actual fun renderWithEffect(
     // Single-node feFlood fast path: a GENERATOR that paints
     // the bounds rect directly with the flood colour and returns, without a
     // saveLayer and without drawing the source.
+    if (ShaderEffectRenderer.render(scope, pass, opacity, drawNodes, drawChildren)) {
+        return
+    }
     val soleNode = effect.nodes.singleOrNull()
     val soleOp = soleNode?.op
     if (soleOp is RenderEffectSpec.Flood) {
@@ -99,7 +115,7 @@ internal actual fun renderWithEffect(
         return
     }
 
-    val composed = composedFilter(scope, bounds, effect, drawNodes)
+    val composed = composedFilter(scope, effect, drawNodes, pass)
     if (composed == null) {
         // The whole chain lowered to a pass-through (e.g. a single disabled
         // blur/morphology reading SourceGraphic): draw unfiltered, preserving
@@ -125,6 +141,83 @@ internal actual fun renderWithEffect(
             scope.drawChildren()
         } finally {
             skCanvas.restore()
+        }
+    }
+}
+
+private object ShaderEffectRenderer {
+    fun render(
+        scope: DrawScope,
+        pass: EffectPassContext,
+        opacity: Float,
+        drawNodes: DrawScope.(List<Renderable>) -> Unit,
+        drawChildren: DrawScope.() -> Unit,
+    ): Boolean {
+        val effect = pass.effect
+        if (effect.nodes
+                .singleOrNull()
+                ?.op
+                ?.shaderStepOrNull() != null
+        ) {
+            renderShaderAtDeviceScale(scope, pass, opacity, drawNodes, drawChildren)
+            return true
+        }
+        val lastNode = effect.nodes.last()
+        if (lastNode.op.shaderStepOrNull() == null ||
+            lastNode.inputs.singleOrNull() != FilterInputSpec.Node(effect.nodes.lastIndex - 1)
+        ) {
+            return false
+        }
+        val shaderGraph = effect.copy(nodes = persistentListOf(lastNode.copy(inputs = persistentListOf(FilterInputSpec.SourceGraphic))))
+        val filterGraph = effect.copy(nodes = effect.nodes.dropLast(1).toPersistentList())
+        val shaderPass = EffectPassContext(pass.bounds, shaderGraph, pass.inputs, pass.documentBounds, pass.backdrop)
+        val filterPass = EffectPassContext(pass.bounds, filterGraph, pass.inputs, pass.documentBounds, null)
+        renderShaderAtDeviceScale(scope, shaderPass, opacity, drawNodes) {
+            renderWithEffect(this, filterPass, 1f, drawNodes, drawChildren)
+        }
+        return true
+    }
+
+    private fun renderShaderAtDeviceScale(
+        scope: DrawScope,
+        pass: EffectPassContext,
+        opacity: Float,
+        drawNodes: DrawScope.(List<Renderable>) -> Unit,
+        drawChildren: DrawScope.() -> Unit,
+    ) {
+        val canvas = scope.drawContext.canvas.skiaCanvas
+        val matrix = canvas.localToDeviceAsMatrix33.mat
+        val sx = sanitizeEffectScale(canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX]))
+        val sy = sanitizeEffectScale(canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX]))
+        val bounds = pass.bounds
+        val scaled = Rect(bounds.x * sx, bounds.y * sy, bounds.width * sx, bounds.height * sy)
+        val scaledPass = EffectPassContext(scaled, pass.effect, pass.inputs, pass.documentBounds, pass.backdrop)
+        canvas.save()
+        try {
+            canvas.scale(1f / sx, 1f / sy)
+            val filter = composedFilter(scope, pass.effect, drawNodes, scaledPass, sx, sy)
+            if (filter == null) {
+                canvas.scale(sx, sy)
+                withGroupAlphaLayer(scope, null, opacity, drawChildren)
+                return
+            }
+            withGroupAlphaLayer(scope, null, opacity) {
+                SkiaPaint().use { paint ->
+                    filter.use { paint.imageFilter = it }
+                    canvas.saveLayer(
+                        SkiaRect.makeLTRB(scaled.x, scaled.y, scaled.right, scaled.bottom),
+                        paint,
+                    )
+                }
+                try {
+                    canvas.scale(sx, sy)
+                    scope.drawChildren()
+                } finally {
+                    canvas.restore()
+                }
+            }
+        } finally {
+            canvas.restore()
         }
     }
 }
@@ -166,9 +259,11 @@ private fun worksInLinearRgb(
  */
 private fun composedFilter(
     scope: DrawScope,
-    bounds: Rect,
     effect: FilterGraphSpec,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
+    pass: EffectPassContext,
+    shaderScaleX: Float = 1f,
+    shaderScaleY: Float = 1f,
 ): ImageFilter? {
     val nodes = effect.nodes
     // Lower the graph: memoize each node's composed ImageFilter, front-to-back.
@@ -211,17 +306,22 @@ private fun composedFilter(
             } else {
                 node.op
             }
-        val region = effect.region ?: bounds
+        val region = effect.region ?: pass.bounds
+        val shader = op.shaderStepOrNull()
         val lowered =
-            skiaImageFilterFor(
-                op,
-                inputFilters,
-                node.subregion,
-                tileSource(node, nodes, region),
-                region,
-                fragmentRasterizer,
-                localToDevice,
-            )
+            if (shader != null) {
+                shaderFilter(shader, inputFilters.firstOrNull(), localToDevice, pass, ShaderLayerScale(shaderScaleX, shaderScaleY))
+            } else {
+                skiaImageFilterFor(
+                    op,
+                    inputFilters,
+                    node.subregion,
+                    tileSource(node, nodes, region),
+                    region,
+                    fragmentRasterizer,
+                    localToDevice,
+                )
+            }
         if (mixes) {
             closeFilters(inputFilters)
         }

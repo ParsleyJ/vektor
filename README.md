@@ -271,6 +271,7 @@ More: [asset loading](docs/assets.md) for `<image href>` beyond `data:` URIs,
 | Grouping & transforms | `<g>`, `transform=` (`matrix`/`translate`/`scale`/`rotate`/`skewX`/`skewY`) |
 | Styling | presentation attributes + per-element `style="…"`, the inheritance cascade, `currentColor` |
 | Data attributes | `data-*` retained as `SvgNode.data` on every element that parses to a node; read/edit via `doc.get` / `doc.set` with `Attributes.data(...)`. A `<tspan>` keeps its own in `SvgTextRun.Tspan.data` |
+| Shader effects | Namespaced `vk:effect` selects an app-registered SkSL/AGSL shader on a graphic or container; Android requires API 33 and a hardware canvas. Backdrop is transparent until backdrop roots are implemented. |
 | Paint | solid colors (`#hex`, `rgb()/rgba()`, `hsl()/hsla()`, named), fill & stroke, `fill-opacity`/`stroke-opacity`/`opacity`, `fill-rule` |
 | Gradients | `<linearGradient>`, `<radialGradient>` (incl. `spreadMethod`, `gradientUnits`, `href` inheritance) |
 | Clipping | `<clipPath>` |

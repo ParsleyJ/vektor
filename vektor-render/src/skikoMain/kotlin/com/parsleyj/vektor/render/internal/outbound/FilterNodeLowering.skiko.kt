@@ -435,6 +435,10 @@ internal fun skiaImageFilterFor(
                 rasterized.use { generatorOf(it, region, crop) }
             }
         }
+
+        is RenderEffectSpec.Shader -> {
+            error("Shader steps require the draw-time effect registry")
+        }
     }
 }
 

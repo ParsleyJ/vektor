@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
@@ -27,6 +29,7 @@ import com.parsleyj.vektor.render.internal.domain.ShadowGeometry
 import com.parsleyj.vektor.render.internal.domain.blurReach
 import com.parsleyj.vektor.render.internal.domain.blurX
 import com.parsleyj.vektor.render.internal.domain.blurY
+import com.parsleyj.vektor.render.internal.domain.canRunAndroidShader
 import com.parsleyj.vektor.render.internal.domain.deviceX
 import com.parsleyj.vektor.render.internal.domain.deviceY
 import com.parsleyj.vektor.render.internal.domain.finalNodeReadsSourceAlpha
@@ -34,7 +37,9 @@ import com.parsleyj.vektor.render.internal.domain.finalNodeRendersUnfiltered
 import com.parsleyj.vektor.render.internal.domain.gaussianBlur
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough
 import com.parsleyj.vektor.render.internal.domain.planAndroidEffect
+import com.parsleyj.vektor.render.internal.domain.shaderStepOrNull
 import com.parsleyj.vektor.render.internal.domain.triageEffect
+import com.parsleyj.vektor.render.internal.domain.withoutShaderSteps
 import java.nio.IntBuffer
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -77,13 +82,42 @@ private const val MATRIX_ROW: Int = 5
  */
 internal actual fun renderWithEffect(
     scope: DrawScope,
-    bounds: Rect,
-    effect: FilterGraphSpec,
+    pass: EffectPassContext,
     opacity: Float,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    when (triageEffect(effect)) {
+    val bounds = pass.bounds
+    val effect = pass.effect
+    val planned = effect.withoutShaderSteps()
+    val shader =
+        effect.nodes
+            .lastOrNull()
+            ?.op
+            ?.shaderStepOrNull()
+    if (shader != null) {
+        val registered = pass.effects.entries[shader.effect]
+        if (registered == null) {
+            pass.onIssue(SvgIssue(Severity.Warning, "unknown shader effect '${shader.effect}'", null))
+        } else if (pass.inputs.masked && !scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
+            pass.onIssue(SvgIssue(Severity.Warning, "shader effect is masked and cannot run on Android; it draws without the effect", null))
+        } else if (!canRunAndroidShader(Build.VERSION.SDK_INT, scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated)) {
+            pass.onIssue(SvgIssue(Severity.Warning, "shader effects require API 33 and a hardware canvas", null))
+        } else {
+            val drawn =
+                renderAndroidShader(scope, registered, opacity, pass) {
+                    when (triageEffect(planned)) {
+                        EffectTriage.Unfiltered -> drawChildren()
+                        EffectTriage.Suppressed -> Unit
+                        EffectTriage.Filtered -> renderCropped(this, bounds, planned, 1f, drawChildren)
+                    }
+                }
+            if (drawn) {
+                return
+            }
+        }
+    }
+    when (triageEffect(planned)) {
         EffectTriage.Unfiltered -> {
             drawUnfiltered(scope, bounds, opacity, drawChildren)
         }
@@ -94,7 +128,7 @@ internal actual fun renderWithEffect(
         }
 
         EffectTriage.Filtered -> {
-            renderCropped(scope, bounds, effect, opacity, drawChildren)
+            renderCropped(scope, bounds, planned, opacity, drawChildren)
         }
     }
 }

@@ -141,12 +141,12 @@ internal fun viewportClip(
 
 /**
  * Whether the clip of a [symbol] shown by [use] gets a group of its own inside those
- * with their styles: a filter takes what is clipped already.
+ * with their styles: a filter or shader takes what is clipped already.
  */
 internal fun isClippedInside(
     use: SvgUse,
     symbol: SvgSymbol,
-): Boolean = use.style.filter != null || symbol.style.filter != null
+): Boolean = use.style.filter != null || symbol.style.filter != null || use.effect != null || symbol.effect != null
 
 /**
  * What takes the place of [use], a `<use>` of [target], without the references inside
@@ -160,15 +160,27 @@ internal fun replacementExtent(
     box: Size?,
 ): Extent =
     when (target) {
-        null -> ELEMENT
+        null -> {
+            ELEMENT
+        }
 
-        is SvgGraphic -> extentOf(target)
+        is SvgGraphic -> {
+            if (needsShapeEffectWrapper(use, target)) {
+                wrapped(target, WRAPPER_ELEMENTS)
+            } else {
+                extentOf(target)
+            }
+        }
 
         is SvgG,
         is SvgUse,
-        -> wrapped(target, WRAPPER_ELEMENTS)
+        -> {
+            wrapped(target, WRAPPER_ELEMENTS)
+        }
 
-        is SvgSymbol -> symbolExtent(use, target, box)
+        is SvgSymbol -> {
+            symbolExtent(use, target, box)
+        }
 
         is SvgSvg,
         is SvgDefs,
@@ -184,7 +196,9 @@ internal fun replacementExtent(
         is SvgPattern,
         is SvgSolidColor,
         is SvgView,
-        -> ELEMENT
+        -> {
+            ELEMENT
+        }
     }
 
 private fun symbolExtent(

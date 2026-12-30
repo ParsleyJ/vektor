@@ -1,10 +1,43 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.ShaderEffects
 import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
+
+/** The effect registry, issue reporter and animation time for a draw. */
+internal class EffectInputs(
+    internal val effects: ShaderEffects,
+    internal val onIssue: (SvgIssue) -> Unit,
+    internal val timeSeconds: Float,
+    internal val masked: Boolean = false,
+)
+
+/**
+ * The context one effect-layer render draws from: each platform actual of [renderWithEffect]
+ * builds it from the seam's values and hands it to its helpers, so their parameter lists
+ * stay short.
+ *
+ * @property bounds the element's effect-layer bounds, already outset by the graph's spread.
+ * @property effect the filter graph to draw.
+ * @property inputs the registry, issue reporter and time for this draw.
+ * @property documentBounds the element's bounds in document space, which shader uniforms read.
+ * @property backdrop the reader's backdrop snapshot, or `null` when there is none.
+ */
+internal class EffectPassContext(
+    internal val bounds: Rect,
+    internal val effect: FilterGraphSpec,
+    internal val inputs: EffectInputs,
+    internal val documentBounds: Rect,
+    internal val backdrop: BackdropBinding?,
+) {
+    internal val effects: ShaderEffects get() = inputs.effects
+    internal val onIssue: (SvgIssue) -> Unit get() = inputs.onIssue
+    internal val timeSeconds: Float get() = inputs.timeSeconds
+}
 
 /**
  * Render [drawChildren] through an offscreen effect layer applying the filter
@@ -44,18 +77,23 @@ import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
  * into a `RenderNode`, which requires the draw block to be invoked inside the
  * recording session — a layer-open-only seam cannot support that.
  *
- * [bounds] is already outset by the graph's aggregated spread (projection
+ * The pass bounds are already outset by the graph's aggregated spread (projection
  * pre-outsets it), so the effect halo has room without being clipped by the
  * parent layer.
  *
  * [drawNodes] draws a list of projected [Renderable]s through the caller's
  * normal node dispatch — the seam `feImage` fragment nodes use
  * to rasterize their projected content into an offscreen image.
+ *
+ * The pass backdrop is the reader's snapshot (ADR-0037, Decision 4) when this
+ * effect graph carries a shader step that declares a `backdrop` input and a
+ * backdrop root encloses the element; `null` otherwise. The Skiko actual binds
+ * it as the program's `backdrop` child; platforms without a recorder never
+ * receive one. The session owns the binding — implementations must not close it.
  */
 internal expect fun renderWithEffect(
     scope: DrawScope,
-    bounds: Rect,
-    effect: FilterGraphSpec,
+    pass: EffectPassContext,
     opacity: Float,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
     drawChildren: DrawScope.() -> Unit,

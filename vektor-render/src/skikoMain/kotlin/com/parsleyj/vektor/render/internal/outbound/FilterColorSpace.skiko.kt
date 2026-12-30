@@ -42,6 +42,8 @@ internal fun opMixesColor(op: RenderEffectSpec): Boolean =
         // it, so linear and sRGB evaluation agree; skip the LUT round-trip.
         // Offset/Tile move pixels without mixing. Flood/feImage emit sRGB
         // content that downstream linear nodes linearize at their inputs.
+        // The shader step is a pass-through for now and takes no working
+        // space (ADR-0037: color-interpolation-filters does not apply to it).
         is RenderEffectSpec.Morphology,
         is RenderEffectSpec.Offset,
         RenderEffectSpec.Tile,
@@ -51,6 +53,7 @@ internal fun opMixesColor(op: RenderEffectSpec): Boolean =
         is RenderEffectSpec.Turbulence,
         is RenderEffectSpec.DiffuseLighting,
         is RenderEffectSpec.SpecularLighting,
+        is RenderEffectSpec.Shader,
         -> false
     }
 
@@ -98,6 +101,7 @@ internal fun withLinearColor(op: RenderEffectSpec): RenderEffectSpec =
         is RenderEffectSpec.ImageRaster,
         is RenderEffectSpec.ImageFragment,
         is RenderEffectSpec.Turbulence,
+        is RenderEffectSpec.Shader,
         -> op
     }
 

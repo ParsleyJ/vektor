@@ -28,6 +28,7 @@ import com.parsleyj.vektor.parser.internal.domain.NodeCascadeUpdate
 import com.parsleyj.vektor.parser.internal.domain.applyCascadeUpdates
 import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
 import com.parsleyj.vektor.parser.internal.domain.applyDataAttributes
+import com.parsleyj.vektor.parser.internal.domain.applyEffectAttributes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_LANGUAGE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.SVG_ELEMENT
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransformOrigin
@@ -148,9 +149,13 @@ internal class SvgParser(
     private fun buildTree(): SvgSvg {
         // The root's data-* must be read while its START is current, i.e. before parseSvg.
         val rootData = ctx.readDataAttributes()
+        val rootEffect = ctx.readEffectAttribute()
         val root = ctx.readElement { parseSvg(ctx) }
         if (rootData.isNotEmpty()) {
             ctx.recordDataAttrs(root.nodeId, rootData)
+        }
+        if (rootEffect != null) {
+            ctx.recordEffectAttr(root.nodeId, rootEffect)
         }
         return root
     }
@@ -204,18 +209,19 @@ private fun SvgDocument.withRootOrigin(): SvgDocument =
         set(root.nodeId, Attributes.Style, root.style.copy(transformOrigin = parseSvgTransformOrigin(ROOT_ORIGIN)))
     }
 
-/** Write the `data-*` attributes and the winning [rules] onto [root], then prune what its conditional attributes rule out. */
+/** Write the `data-*` attributes, the `vk:effect` names and the winning [rules] onto [root], then prune what its conditional attributes rule out. */
 private fun finishTree(
     ctx: ParseContext,
     root: SvgSvg,
     rules: List<CssRule>,
 ): SvgSvg {
     val withData = applyDataAttributes(ctx.dataAttrs, root)
+    val withEffects = applyEffectAttributes(ctx.effectAttrs, withData)
     val styled =
         if (ctx.css == CssPolicy.None) {
-            withData
+            withEffects
         } else {
-            applyCssCascade(ctx, withData, rules)
+            applyCssCascade(ctx, withEffects, rules)
         }
     // Conditional processing: prune <switch> groups and
     // failing conditional elements AFTER the CSS cascade, BEFORE the document

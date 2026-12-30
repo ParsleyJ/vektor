@@ -145,10 +145,11 @@ private val SAMPLES: Map<String, List<String>> =
         "vector-effect" to listOf("non-scaling-stroke", "none"),
         "viewport-fill" to listOf("#123456", "none", "url(#gradient)"),
         "viewport-fill-opacity" to listOf("0.3"),
+        "enable-background" to listOf("new", "new 1 2 30 40"),
     )
 
 /** The style properties that VeKTor keeps in the document but does not draw. */
-private val NOT_DRAWN: Set<String> = setOf("font-stretch", "font-variant", "font-kerning", "shape-rendering")
+private val NOT_DRAWN: Set<String> = setOf("font-stretch", "font-variant", "font-kerning", "shape-rendering", "enable-background")
 
 /** The elements of [document] that a test can style, by id. */
 private val PLACES: List<String> =

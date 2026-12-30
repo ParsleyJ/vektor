@@ -108,6 +108,7 @@ public data class SvgPattern internal constructor(
     override val style: Style = Style(),
     val viewBox: Rect? = null,
     val preserveAspectRatio: PreserveAspectRatio? = null,
+    override val effect: String? = null,
 ) : SvgStylable {
     /** Typed attribute lenses for rewriting an [SvgPattern] through the document API. */
     public companion object {

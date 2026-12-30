@@ -69,6 +69,12 @@ any artifact publishing happen separately.
 - **`SvgIssue.unsupportedFeature`** — the stable name of the feature an issue reports as not
   supported, such as `element:foreignObject`, or `null`. `unsupportedFeatures()` reads it
   instead of the message, whose wording may change between releases.
+- App-registered SkSL/AGSL shader effects selected by `vk:effect`, with draw-time
+  uniforms and a sample tint. Invalid or unavailable effects preserve their input
+  and report an issue. A program may declare a `uniform shader backdrop` child
+  that reads what its nearest backdrop root has drawn so far (below). An `animated`
+  effect repaints on the view's frame clock without recomposing and reads `vkTime`,
+  the view's shared animation time; headless draws take the time as an input.
 
 ### Added — SVG features
 
@@ -111,6 +117,17 @@ any artifact publishing happen separately.
 - Hyperlinks: `<a>` content participates in hit testing; taps report link activation.
 - SVG Tiny 1.2 extras: `<view>`, `<solidColor>`,
   `vector-effect="non-scaling-stroke"`, and `viewport-fill`.
+- The SVG 1.1 `enable-background` property (`accumulate` | `new` | `new x y w h`),
+  as a presentation attribute and via CSS, not inherited, initial `accumulate`;
+  invalid values warn and stay unset. A container with `new` projects as a
+  backdrop root (`Container.backdropRoot`, region in the container's user space)
+  only when a possible shader reader sits below it, belonging to its nearest root.
+  The build DSL takes an `enableBackground` attribute on the `g`, `svg` and
+  `symbol` factories. On Skiko a reader whose program declares `backdrop` sees a
+  snapshot of its nearest root, cropped to the reader's area and the region;
+  drawings without a reader render as before, a rootless reader warns once and
+  reads transparent. Android backdrop sampling requires API 33 and a hardware canvas.
+  `BackgroundImage` / `BackgroundAlpha` stay wontfix (ADR-0017, amended by ADR-0037).
 
 ### Not currently supported
 
@@ -120,6 +137,8 @@ stylesheet files. No CLI binary, no batch rasterize API.
 
 ### Known limitations
 
+- **Masked shader effects on Android** draw without the shader and report a warning:
+  masks use software bitmaps, while shaders need a hardware canvas.
 - **Large embedded pictures** — the default decoder refuses pictures above 536,870,911 pixels; on iOS, desktop and web, PNGs are decoded in full before reduction and can use several GB. Lower the limit with `DefaultImageDecoder.withMaxPixels`.
 - **Bidirectional text across runs** keeps runs in logical order rather than
   resolving their order across the text chunk.

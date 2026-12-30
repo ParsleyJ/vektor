@@ -12,6 +12,7 @@ import com.parsleyj.vektor.core.style.ClipValue
 import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.DominantBaseline
+import com.parsleyj.vektor.core.style.EnableBackground
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.FontKerning
@@ -618,6 +619,16 @@ internal val colorInterpolationProp: StyleProp<ColorInterpolation, ColorInterpol
         writeInto = { acc, v -> acc.colorInterpolation = v },
     )
 
+internal val enableBackgroundProp: StyleProp<EnableBackground, EnableBackground> =
+    StyleProp(
+        cssName = "enable-background",
+        inherited = false,
+        seededInInitial = false,
+        resolvedDefault = SvgInitialValues.ENABLE_BACKGROUND,
+        get = { it.enableBackground },
+        writeInto = { acc, v -> acc.enableBackground = v },
+    )
+
 /**
  * The presentation-property table: one [StyleProp] row per [Style]
  * constructor parameter, ordered to match that constructor.
@@ -687,6 +698,7 @@ internal val presentationProps: List<StyleProp<*, *>> =
         viewportFillOpacityProp,
         colorInterpolationProp,
         filterColorInterpolationProp,
+        enableBackgroundProp,
     )
 
 /**
@@ -758,6 +770,7 @@ internal class StyleAccumulator {
     internal var viewportFillOpacity: Float? = null
     internal var colorInterpolation: ColorInterpolation? = null
     internal var colorInterpolationLinear: Boolean? = null
+    internal var enableBackground: EnableBackground? = null
 
     /** Materialises the accumulated fields into a single [Style]. */
     internal fun toStyle(): Style =
@@ -815,5 +828,6 @@ internal class StyleAccumulator {
             viewportFillOpacity = viewportFillOpacity,
             colorInterpolation = colorInterpolation,
             colorInterpolationLinear = colorInterpolationLinear,
+            enableBackground = enableBackground,
         )
 }

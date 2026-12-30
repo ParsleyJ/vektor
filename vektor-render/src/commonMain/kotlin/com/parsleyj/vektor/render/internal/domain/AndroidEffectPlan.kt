@@ -309,6 +309,12 @@ internal fun planAndroidEffect(
         -> {
             return AndroidEffectPlan.Unsupported
         }
+
+        // Android strips the trailing `vk:effect` shader step before planning
+        // and runs it separately. This branch keeps the `when` exhaustive.
+        is RenderEffectSpec.Shader -> {
+            return AndroidEffectPlan.Unsupported
+        }
     }
     return if (hardwareAccelerated && apiLevel >= RENDER_EFFECT_MIN_API) {
         AndroidEffectPlan.RenderNode(

@@ -17,6 +17,7 @@ import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.render.awaitSkiaRuntime
+import com.parsleyj.vektor.render.shaderEffectsOf
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
@@ -98,7 +99,9 @@ private fun assertHalfOpacity(
     val size = Size(WIDTH.toFloat(), HEIGHT.toFloat())
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), size) {
         drawRect(Color.White)
-        renderWithEffect(this, Rect(0f, 0f, size.width, size.height), effect, opacity = 0.5f, drawNodes = {}) {
+        val bounds = Rect(0f, 0f, size.width, size.height)
+        val pass = EffectPassContext(bounds, effect, EffectInputs(shaderEffectsOf(), {}, 0f), bounds, null)
+        renderWithEffect(this, pass, opacity = 0.5f, drawNodes = {}) {
             drawRect(Color.Black, size = Size(8f, size.height))
             drawRect(Color.Black, topLeft = Offset(4f, 0f), size = Size(8f, size.height))
         }

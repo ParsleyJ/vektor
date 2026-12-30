@@ -435,6 +435,18 @@ internal object Catalog {
                             content = { PainterApiDemo() },
                         ),
                         CustomExample(
+                            title = "Shader tint",
+                            description = "An app-registered shader tints an SVG shape using a draw-time slider value.",
+                            content = { ShaderEffectDemo() },
+                        ),
+                        CustomExample(
+                            title = "Glass lens",
+                            description =
+                                "Drag magnifying, blur, mosaic, and ripple shader tools over a layered scene. Each reads what its " +
+                                    "enable-background backdrop root drew below it (Android requires API 33 and a hardware canvas).",
+                            content = { GlassLensDemo() },
+                        ),
+                        CustomExample(
                             title = "Slot dispatch",
                             description =
                                 "An id=\"slotButton\" <rect> replaced by a real Material Button via " +

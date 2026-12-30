@@ -12,10 +12,19 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** [triageEffect] and [isDisabledPassThrough] over plain filter graphs. */
 class EffectTriageTest {
+    @Test
+    fun `shader narrowing returns only shader steps`() {
+        val shader = RenderEffectSpec.Shader("tint")
+
+        assertEquals(shader, shader.shaderStepOrNull())
+        assertNull(RenderEffectSpec.Blur(1f).shaderStepOrNull())
+    }
+
     @Test
     fun `an empty graph draws its children unfiltered`() {
         assertEquals(EffectTriage.Unfiltered, triageEffect(graphOf()))

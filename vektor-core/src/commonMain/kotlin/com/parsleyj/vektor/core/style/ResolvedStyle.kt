@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.style.internal.domain.colorProp
 import com.parsleyj.vektor.core.style.internal.domain.directionProp
 import com.parsleyj.vektor.core.style.internal.domain.displayProp
 import com.parsleyj.vektor.core.style.internal.domain.dominantBaselineProp
+import com.parsleyj.vektor.core.style.internal.domain.enableBackgroundProp
 import com.parsleyj.vektor.core.style.internal.domain.fillOpacityProp
 import com.parsleyj.vektor.core.style.internal.domain.fillProp
 import com.parsleyj.vektor.core.style.internal.domain.fillRuleProp
@@ -223,4 +224,7 @@ public value class ResolvedStyle(
 
     /** Nullable BY DESIGN (initial `none` has no non-null encoding); passes [Style.viewportFill] through unchanged. */
     public val viewportFill: Paint? get() = style.viewportFill
+
+    /** Resolved `enable-background` (initial: [EnableBackground.Accumulate]). */
+    public val enableBackground: EnableBackground get() = style.enableBackground ?: enableBackgroundProp.resolvedDefault
 }

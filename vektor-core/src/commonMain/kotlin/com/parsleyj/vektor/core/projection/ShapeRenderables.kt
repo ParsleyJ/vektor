@@ -98,6 +98,33 @@ public data class PathLike(
 }
 
 /**
+ * A **backdrop root** (ADR-0037, Decision 4): a projected container whose
+ * source element carried `enable-background="new"` AND that has a possible
+ * backdrop reader — a [RenderEffectSpec.Shader] step — below it.
+ *
+ * While the renderer draws a backdrop root's children it records them; a
+ * reader inside receives the recording made so far, cropped to its own
+ * area. A container with `new` but no reader below is NOT a root (nothing
+ * records), and a reader belongs to its NEAREST root above it — an outer
+ * candidate whose readers all sit under a nearer root is not a root either.
+ * A container's own shader step reads the nearest root ABOVE that
+ * container, never the container itself.
+ *
+ * `null` on [Container.backdropRoot] means "not a backdrop root" — the
+ * common case, and the renderer's fast path: with no root on the draw
+ * session's stack nothing records and every drawing renders exactly as
+ * before.
+ */
+public data class BackdropRoot(
+    /**
+     * The optional `new x y w h` region, in the container's own user space
+     * (the space its children are expressed in); `null` (bare `new`) leaves
+     * the backdrop unclipped.
+     */
+    val region: Rect?,
+)
+
+/**
  * A group of [Renderable] children produced from an [SvgContainer]
  * source node.
  *
@@ -226,6 +253,20 @@ public data class Container(
      * required.
      */
     val href: String? = null,
+    /**
+     * The backdrop root this container forms (ADR-0037, Decision 4), or
+     * `null` — the common case. Non-null exactly when the source container
+     * carried `enable-background="new"` AND a possible reader (a
+     * [RenderEffectSpec.Shader] step) sits below it, belonging to this
+     * container as its nearest root. Carries the optional region in this
+     * container's user space.
+     *
+     * Defaulted, so [withCtm] and `copy` preserve it without a signature
+     * change. The renderer builds a reader's `backdrop` snapshot
+     * from this root (ADR-0037, Decision 4); with no reader below, nothing
+     * records and every drawing renders exactly as before.
+     */
+    val backdropRoot: BackdropRoot? = null,
 ) : Renderable {
     /** The union of mapped child bounds ([bounds]). */
     override val localBounds: Rect get() = bounds

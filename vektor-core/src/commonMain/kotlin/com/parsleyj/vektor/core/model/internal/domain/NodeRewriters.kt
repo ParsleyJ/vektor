@@ -103,6 +103,46 @@ internal fun SvgStylable.withStyle(style: Style): SvgStylable =
     }
 
 /**
+ * Return a copy of [this] stylable node carrying [effect] in place of its
+ * own. The cross-cutting `effect` rewriter — one member of the rewriter
+ * family alongside [withStyle] and
+ * [withTransform] — backing
+ * [Attributes.Effect][com.parsleyj.vektor.core.model.Attributes.Effect]'s set side. The exhaustive
+ * `when` flags every newly-added stylable subtype at compile time.
+ */
+internal fun SvgStylable.withEffect(effect: String?): SvgStylable =
+    when (this) {
+        is SvgContainer -> withContainerEffect(effect)
+        is SvgGraphic -> withGraphicEffect(effect)
+        is SvgPattern -> copy(effect = effect)
+        is SvgUse -> copy(effect = effect)
+    }
+
+private fun SvgContainer.withContainerEffect(effect: String?): SvgContainer =
+    when (this) {
+        is SvgSvg -> copy(effect = effect)
+        is SvgG -> copy(effect = effect)
+        is SvgDefs -> copy(effect = effect)
+        is SvgSymbol -> copy(effect = effect)
+        is SvgClipPath -> copy(effect = effect)
+        is SvgMask -> copy(effect = effect)
+        is SvgMarker -> copy(effect = effect)
+    }
+
+private fun SvgGraphic.withGraphicEffect(effect: String?): SvgGraphic =
+    when (this) {
+        is SvgCircle -> copy(effect = effect)
+        is SvgRect -> copy(effect = effect)
+        is SvgEllipse -> copy(effect = effect)
+        is SvgLine -> copy(effect = effect)
+        is SvgPolygon -> copy(effect = effect)
+        is SvgPolyline -> copy(effect = effect)
+        is SvgPath -> copy(effect = effect)
+        is SvgImage -> copy(effect = effect)
+        is SvgText -> copy(effect = effect)
+    }
+
+/**
  * Return a copy of [this] node carrying [transform] in place of its own.
  * The cross-cutting `transform` rewriter — one member of the rewriter
  * family alongside [withNodeId], [withChildren][com.parsleyj.vektor.core.model.internal.domain.withChildren], and

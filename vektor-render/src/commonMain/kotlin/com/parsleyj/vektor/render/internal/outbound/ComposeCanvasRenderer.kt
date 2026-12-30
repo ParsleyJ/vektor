@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
@@ -31,9 +33,16 @@ import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
+import com.parsleyj.vektor.render.ShaderEffects
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
+import com.parsleyj.vektor.render.internal.domain.EFFECT_LAYER_MAX_PIXELS
+import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.largePatternCells
+import com.parsleyj.vektor.render.internal.domain.shaderStepOrNull
+import com.parsleyj.vektor.render.internal.domain.triageEffect
+import com.parsleyj.vektor.render.internal.domain.withoutShaderSteps
+import com.parsleyj.vektor.render.shaderEffectsOf
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.math.abs
@@ -63,11 +72,19 @@ private val textLock: SynchronizedObject = SynchronizedObject()
 /** Farther from the origin than any drawing reaches. */
 private const val FAR: Float = 1e9f
 
+private class EffectLayer(
+    val pass: EffectPassContext,
+    val nodes: DrawScope.(List<Renderable>) -> Unit,
+    val block: DrawScope.() -> Unit,
+)
+
 /** Bounds of a layer that only the current clip limits. */
-private val UNBOUNDED: Rect = Rect(-FAR, -FAR, 2 * FAR, 2 * FAR)
+internal val UNBOUNDED: Rect = Rect(-FAR, -FAR, 2 * FAR, 2 * FAR)
+
+private fun Container.containsReader(reader: Renderable): Boolean = children.anyNode { node -> node === reader }
 
 /** An unbounded alpha clip uses the canvas clip rather than an estimate of its glyphs. */
-private val MaskSpec.isGlyphClip: Boolean
+internal val MaskSpec.isGlyphClip: Boolean
     get() =
         region.x == Float.NEGATIVE_INFINITY && region.y == Float.NEGATIVE_INFINITY &&
             region.width == Float.POSITIVE_INFINITY && region.height == Float.POSITIVE_INFINITY
@@ -90,6 +107,9 @@ private val MaskSpec.isGlyphClip: Boolean
  * texts one at a time under [textLock].
  */
 internal class ComposeCanvasRenderer : TreeRenderer {
+    private val backdropRenderer = BackdropReaderRenderer(::drawContainer)
+    private val maskRenderer = MaskRenderer(::drawNode)
+
     override fun draw(
         scope: DrawScope,
         tree: List<Renderable>,
@@ -97,14 +117,39 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         fontResolver: FontResolver?,
         slotPainter: SlotPainter?,
         initialAmbientScale: Float,
+        effects: ShaderEffects,
+        onIssue: (SvgIssue) -> Unit,
+        canvasToDocument: Affine,
+        timeSeconds: Float,
     ) {
-        val session = CanvasDrawSession(textMeasurer, fontResolver, slotPainter)
+        // The drawing surface in device pixels: the visible canvas at entry. A
+        // backdrop snapshot raster never grows past it, which bounds the memory
+        // a reader can make the platform allocate under a view zoom.
+        val surface =
+            scope.drawContext.canvas
+                .deviceMatrix()
+                .apply(Rect(0f, 0f, scope.size.width, scope.size.height))
+        val session =
+            CanvasDrawSession(
+                textMeasurer,
+                fontResolver,
+                slotPainter,
+                effects = effects,
+                onIssue = onIssue,
+                documentTransform = canvasToDocument,
+                backdrops = BackdropSession(platformBackdropRecorder(), surface = surface),
+                timeSeconds = timeSeconds,
+            )
         // The root fit is already composed into each root Renderable's own ctm
         // by `toCanvas` (see ToCanvas.kt), so drawNode's node.ctm handling picks
         // it up; initialAmbientScale carries any scale the caller applies on the
         // scope outside the tree (a view zoom).
-        for (node in tree) {
-            drawNode(scope, node, session, initialAmbientScale)
+        try {
+            for (node in tree) {
+                drawNode(scope, node, session, initialAmbientScale)
+            }
+        } finally {
+            session.backdrops.close()
         }
     }
 
@@ -114,33 +159,55 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         session: CanvasDrawSession,
         ambientScale: Float,
     ) {
-        when (node) {
-            is PathLike -> {
-                drawPath(scope, node, session, ambientScale)
-            }
+        // A prefix re-draw (backdrop snapshot) stops at its reader: the reader
+        // and everything after it in walk order draw nothing.
+        if (session.backdrops.cutoffReached) {
+            return
+        }
+        if (node === session.backdrops.cutoff) {
+            session.backdrops.cutoffReached = true
+            return
+        }
+        val parentTransform = session.documentTransform
+        session.documentTransform = parentTransform * node.ctm
+        try {
+            when (node) {
+                is PathLike -> {
+                    drawPath(scope, node, session, ambientScale)
+                }
 
-            is Container -> {
-                drawContainer(scope, node, session, ambientScale)
-            }
+                is Container -> {
+                    drawContainer(scope, node, session, ambientScale)
+                }
 
-            is ImageLike -> {
-                drawImage(scope, node, session.paths)
-            }
+                is ImageLike -> {
+                    drawImage(scope, node, session.paths)
+                }
 
-            is TextLike -> {
-                val renderScale = ambientScale * node.ctm.scaleFactor()
-                synchronized(textLock) {
-                    drawTextNode(scope, node, session) { paint, area ->
-                        paintPath(Path().apply { addRect(area.toComposeRect()) }, paint, Fill, renderScale, session, ComposeBlendMode.SrcIn)
+                is TextLike -> {
+                    val renderScale = ambientScale * node.ctm.scaleFactor()
+                    synchronized(textLock) {
+                        drawTextNode(scope, node, session) { paint, area ->
+                            paintPath(
+                                Path().apply { addRect(area.toComposeRect()) },
+                                paint,
+                                Fill,
+                                renderScale,
+                                session,
+                                ComposeBlendMode.SrcIn,
+                            )
+                        }
                     }
                 }
-            }
 
-            // A slot draws only when the caller supplies a painter; headless
-            // rendering passes none and the marker draws nothing.
-            is SlotMarker -> {
-                session.slotPainter?.let { painter -> drawSlot(scope, node, painter) }
+                // A slot draws only when the caller supplies a painter; headless
+                // rendering passes none and the marker draws nothing.
+                is SlotMarker -> {
+                    session.slotPainter?.let { painter -> drawSlot(scope, node, painter) }
+                }
             }
+        } finally {
+            session.documentTransform = parentTransform
         }
     }
 
@@ -264,54 +331,127 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         session: CanvasDrawSession,
         ambientScale: Float,
     ) {
-        // The scale a child (or mask content, drawn in the same coordinate
-        // frame — see withMask) sees once container.ctm is applied.
         val childScale = ambientScale * container.ctm.scaleFactor()
-        scope.applyCtm(container.ctm) {
-            withClip(container.clip, session.paths) {
-                val isGlyphClip = container.mask?.isGlyphClip == true
-                withMask(
-                    container = container,
-                    session = session,
-                    ambientScale = childScale,
-                    drawMasked = {
+        val backdrop = readerBackdrop(scope, container, session)
+        var formsRoot = false
+        val canvas = scope.drawContext.canvas
+        canvas.save()
+        try {
+            formsRoot = enterBackdropRoot(scope, container, session, ambientScale)
+            if (container.ctm != Affine.identity()) {
+                canvas.concat(container.ctm.toComposeMatrix())
+            }
+            if (containsCutoff(container, session)) {
+                drawContainerChildren(scope, container, session, childScale)
+            } else {
+                container.clip?.let { canvas.clipPath(session.paths.buildClipRegion(it), ClipOp.Intersect) }
+                val opacity =
+                    if (container.mask?.isGlyphClip == true) {
+                        1f
+                    } else {
+                        container.opacity
+                    }
+                val blend =
+                    if (container.mask == null) {
+                        container.blendMode
+                    } else {
+                        BlendMode.Normal
+                    }
+                with(maskRenderer) {
+                    scope.withMask(container, session, childScale) {
                         withGroupLayer(
-                            if (isGlyphClip) {
-                                1f
-                            } else {
-                                container.opacity
-                            },
-                            layerBounds(container),
-                            container.effect,
-                            if (container.mask == null) {
-                                container.blendMode
-                            } else {
-                                BlendMode.Normal
-                            },
+                            opacity,
+                            container,
+                            blend,
                             container.isolated,
                             session,
-                            drawNodes = { nodes ->
-                                for (n in nodes) {
-                                    drawNode(this, n, session, childScale)
-                                }
-                            },
+                            backdrop,
+                            drawNodes = { nodes -> drawFragmentNodes(this, nodes, session, childScale) },
                         ) {
-                            // Viewport background fill: draw a filled rect
-                            // covering the viewport before any content, when the root
-                            // <svg> carries a `viewport-fill` property. The paint is
-                            // already opacity-folded (viewport-fill-opacity × alpha).
-                            val vFill = container.viewportFill
-                            val vRect = container.viewportRect
-                            if (vFill != null && vRect != null) {
-                                val viewport = Path().apply { addRect(vRect.toComposeRect()) }
-                                paintPath(viewport, vFill, Fill, childScale, session)
-                            }
-                            for (child in container.children) {
-                                drawNode(this, child, session, childScale)
-                            }
+                            drawContainerChildren(this, container, session, childScale)
                         }
-                    },
-                )
+                    }
+                }
+            }
+        } finally {
+            try {
+                canvas.restore()
+            } finally {
+                if (formsRoot) {
+                    session.backdrops.exitRoot()
+                }
+            }
+        }
+    }
+
+    // The reader snapshots the enclosing root before this container enters its own root.
+    private fun readerBackdrop(
+        scope: DrawScope,
+        container: Container,
+        session: CanvasDrawSession,
+    ): BackdropBinding? {
+        val platform = session.backdrops.platform
+        return if (platform != null && !session.suppressShaders) {
+            backdropRenderer.readerBackdrop(scope, container, session, platform)
+        } else {
+            null
+        }
+    }
+
+    private fun enterBackdropRoot(
+        scope: DrawScope,
+        container: Container,
+        session: CanvasDrawSession,
+        ambientScale: Float,
+    ): Boolean {
+        val root = container.backdropRoot ?: return false
+        if (session.backdrops.platform == null) {
+            return false
+        }
+        session.backdrops.enterRoot(
+            BackdropFrame(
+                container = container,
+                documentTransform = session.documentTransform,
+                ambientScale = ambientScale,
+                baseTransform = session.layerToOuter * scope.drawContext.canvas.deviceMatrix(),
+                samplingAdjustment = session.samplingAdjustment,
+                region = root.region,
+            ),
+        )
+        return true
+    }
+
+    private fun containsCutoff(
+        container: Container,
+        session: CanvasDrawSession,
+    ): Boolean = session.backdrops.cutoff?.let(container::containsReader) == true
+
+    private inline fun drawContainerChildren(
+        scope: DrawScope,
+        container: Container,
+        session: CanvasDrawSession,
+        childScale: Float,
+    ) {
+        val fill = container.viewportFill
+        val rect = container.viewportRect
+        if (fill != null && rect != null) {
+            val viewport = Path().apply { addRect(rect.toComposeRect()) }
+            scope.paintPath(viewport, fill, Fill, childScale, session)
+        }
+        for (child in container.children) {
+            drawNode(scope, child, session, childScale)
+        }
+    }
+
+    private fun drawFragmentNodes(
+        scope: DrawScope,
+        nodes: List<Renderable>,
+        session: CanvasDrawSession,
+        childScale: Float,
+    ) {
+        session.withShadersSuppressedAndNoCutoff {
+            for (node in nodes) {
+                drawNode(scope, node, session, childScale)
             }
         }
     }
@@ -323,67 +463,6 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         } else {
             container.bounds
         }
-
-    /**
-     * Route [drawMasked] through [renderWithMask] when [Container.mask] is non-null,
-     * using its content as the mask draw and its region as the clip rect.
-     * The mask content is drawn by walking [MaskSpec.content] through the same
-     * [drawNode] dispatch used for container children. The masked result is
-     * composited with the container's blend mode.
-     *
-     * A `null` mask short-circuits to a plain [drawMasked] call (the fast path
-     * for the overwhelming majority of elements).
-     *
-     * Not inline: [drawMasked] would be copied to both calls, and the frame of
-     * [drawContainer], which is on the stack once for each nested group, would
-     * more than double.
-     */
-    private fun DrawScope.withMask(
-        container: Container,
-        session: CanvasDrawSession,
-        ambientScale: Float,
-        drawMasked: DrawScope.() -> Unit,
-    ) {
-        val mask = container.mask
-        if (mask == null) {
-            drawMasked()
-            return
-        }
-        val isGlyphClip = mask.isGlyphClip
-        val region =
-            if (isGlyphClip) {
-                null
-            } else {
-                mask.region
-            }
-        val opacity =
-            if (isGlyphClip) {
-                container.opacity
-            } else {
-                1f
-            }
-        withCompositingLayer(opacity, region ?: UNBOUNDED, container.blendMode, isolated = false) {
-            val parentMatrix = drawContext.canvas.deviceMatrix()
-            renderWithMask(
-                scope = this,
-                region = region,
-                maskType = mask.maskType,
-                drawMaskContent = {
-                    withLayerSampling(session, parentMatrix) {
-                        for (maskChild in mask.content) {
-                            drawNode(this, maskChild, session, ambientScale)
-                        }
-                    }
-                },
-                drawMaskedContent =
-                    if (session.samplingAdjustment == null) {
-                        drawMasked
-                    } else {
-                        { withLayerSampling(session, parentMatrix, drawMasked) }
-                    },
-            )
-        }
-    }
 
     /**
      * Draws [node]'s fill and stroke onto [scope] in the sequence dictated
@@ -577,98 +656,6 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     }
 
     /**
-     * Composite everything [block] draws as ONE group at [opacity].
-     *
-     * `opacity >= 1` short-circuits to a plain [block] call; `<= 0`
-     * draws nothing (the subtree is invisible). Otherwise the draws go
-     * into an offscreen layer bounded by [bounds] (node-local space —
-     * callers invoke this inside their [applyCtm] scope) and the layer
-     * is composited back at [opacity].
-     *
-     * **Gotcha:** the layer rect also clips: [bounds] must already
-     * cover everything the block draws. [PathLike.bounds] is outset by
-     * half the stroke width, but miter spikes beyond the miter-limit
-     * ratio can still exceed it (documented on [PathLike.bounds]).
-     */
-    private inline fun DrawScope.withGroupAlpha(
-        opacity: Float,
-        bounds: Rect,
-        block: DrawScope.() -> Unit,
-    ) {
-        when {
-            opacity >= 1f -> {
-                block()
-            }
-
-            opacity <= 0f -> {
-                Unit
-            }
-
-            else -> {
-                val canvas = drawContext.canvas
-                canvas.saveLayer(
-                    bounds.toComposeRect(),
-                    ComposePaint().apply { alpha = opacity },
-                )
-                try {
-                    block()
-                } finally {
-                    canvas.restore()
-                }
-            }
-        }
-    }
-
-    /**
-     * Composite everything [block] draws as ONE group, applying [opacity],
-     * [blendMode], and [isolated] compositing semantics.
-     *
-     * A saveLayer is opened when any of the following applies:
-     * - [opacity] is strictly less than `1f` (group-compositing alpha)
-     * - [blendMode] is not [BlendMode.Normal] (non-standard compositing operator)
-     * - [isolated] is `true` (explicit `isolation:isolate` forces an isolated group)
-     *
-     * `opacity <= 0` draws nothing (subtree invisible). When none of the three
-     * conditions holds, [block] draws straight onto the caller's canvas — no
-     * layer, no offscreen buffer, no cost.
-     */
-    private inline fun DrawScope.withCompositingLayer(
-        opacity: Float,
-        bounds: Rect,
-        blendMode: BlendMode,
-        isolated: Boolean,
-        block: DrawScope.() -> Unit,
-    ) {
-        val needsLayer = opacity < 1f || blendMode != BlendMode.Normal || isolated
-        when {
-            opacity <= 0f -> {
-                Unit
-            }
-
-            !needsLayer -> {
-                block()
-            }
-
-            else -> {
-                val composeBlend = blendMode.toComposeBlendMode()
-                val canvas = drawContext.canvas
-                canvas.saveLayer(
-                    bounds.toComposeRect(),
-                    ComposePaint().apply {
-                        alpha = opacity
-                        this.blendMode = composeBlend
-                    },
-                )
-                try {
-                    block()
-                } finally {
-                    canvas.restore()
-                }
-            }
-        }
-    }
-
-    /**
      * Route [block]'s draws through an offscreen layer that composes them
      * at [opacity] with [blendMode] and [isolated] semantics, and, when
      * [effect] is non-null, applies the filter.
@@ -677,7 +664,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      *   no extra saveLayer when opacity is also ≥ 1, blend is Normal, and not
      *   isolated).
      * - `effect != null` → routes [block]'s draws through [renderWithEffect],
-     *   which fully wraps them: it opens an effect layer using [bounds] (already
+     *   which fully wraps them: it opens an effect layer using the container bounds (already
      *   outset by the effect's spread at projection time — see
      *   [FilterProjection.outsetBounds]), runs the children, and composites the
      *   layer back with the filter applied. Skiko attaches the native image-filter;
@@ -685,76 +672,102 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      *   This guarantees the blur halo has room to spread beyond the sharp edge.
      * - `effect != null` with a [blendMode] other than Normal → the filtered
      *   result goes into one more layer, composited at [opacity] with [blendMode].
-     *   That layer is not cut to [bounds]: a filter that paints transparent
+     *   That layer is not cut to the bounds: a filter that paints transparent
      *   black reaches beyond them (see [renderWithEffect]).
      *
      * Nothing is drawn outside the filter's region ([FilterGraphSpec.region]).
      */
     private inline fun DrawScope.withGroupLayer(
         opacity: Float,
-        bounds: Rect,
-        effect: FilterGraphSpec?,
+        container: Container,
         blendMode: BlendMode,
         isolated: Boolean,
         session: CanvasDrawSession,
+        backdrop: BackdropBinding?,
         noinline drawNodes: DrawScope.(List<Renderable>) -> Unit,
         noinline block: DrawScope.() -> Unit,
     ) {
+        val effect = container.effect
         if (effect == null) {
-            withCompositingLayer(opacity, bounds, blendMode, isolated, block)
+            withCompositingLayer(opacity, layerBounds(container), blendMode, isolated, block)
             return
         }
+        val layer = prepareEffectLayer(container, session, backdrop, drawNodes, block)
         withinRegion(effect.region) {
-            val parentMatrix = drawContext.canvas.deviceMatrix()
-            val layerNodes: DrawScope.(List<Renderable>) -> Unit =
-                if (session.samplingAdjustment == null) {
-                    drawNodes
-                } else {
-                    { nodes -> withLayerSampling(session, parentMatrix) { drawNodes(nodes) } }
-                }
-            val layerBlock: DrawScope.() -> Unit =
-                if (session.samplingAdjustment == null) {
-                    block
-                } else {
-                    { withLayerSampling(session, parentMatrix, block) }
-                }
             if (blendMode == BlendMode.Normal) {
-                renderWithEffect(this, bounds, effect, opacity, layerNodes, layerBlock)
+                renderWithEffect(this, layer.pass, opacity, layer.nodes, layer.block)
             } else {
-                withCompositingLayer(opacity, UNBOUNDED, blendMode, isolated) {
-                    renderWithEffect(this, bounds, effect, opacity = 1f, layerNodes, layerBlock)
-                }
+                renderBlendedEffect(layer, opacity, blendMode, isolated)
             }
         }
     }
 
-    /** Keep the tile-axis adjustment aligned when an effect records into another canvas. */
-    private inline fun DrawScope.withLayerSampling(
+    private fun DrawScope.renderBlendedEffect(
+        layer: EffectLayer,
+        opacity: Float,
+        blendMode: BlendMode,
+        isolated: Boolean,
+    ) {
+        withCompositingLayer(opacity, UNBOUNDED, blendMode, isolated) {
+            renderWithEffect(this, layer.pass, opacity = 1f, layer.nodes, layer.block)
+        }
+    }
+
+    private fun DrawScope.prepareEffectLayer(
+        container: Container,
+        session: CanvasDrawSession,
+        backdrop: BackdropBinding?,
+        drawNodes: DrawScope.(List<Renderable>) -> Unit,
+        block: DrawScope.() -> Unit,
+    ): EffectLayer {
+        val effect = requireNotNull(container.effect)
+        val activeEffect =
+            if (session.suppressShaders) {
+                effect.withoutShaderSteps()
+            } else {
+                effect
+            }
+        val parentMatrix = drawContext.canvas.deviceMatrix()
+        val layerNodes: DrawScope.(List<Renderable>) -> Unit =
+            if (session.samplingAdjustment == null) {
+                drawNodes
+            } else {
+                { nodes -> withLayerSampling(session, parentMatrix) { drawNodes(nodes) } }
+            }
+        val layerBlock: DrawScope.() -> Unit =
+            if (!effectLayersChangeCoordinates() && session.samplingAdjustment == null) {
+                block
+            } else {
+                {
+                    withLayerCoordinates(session, parentMatrix) {
+                        if (session.samplingAdjustment == null) {
+                            block()
+                        } else {
+                            withLayerSampling(session, parentMatrix, block)
+                        }
+                    }
+                }
+            }
+        val bounds = layerBounds(container)
+        val inputs = EffectInputs(session.effects, session::reportIssue, session.timeSeconds, session.masked)
+        val pass = EffectPassContext(bounds, activeEffect, inputs, session.documentTransform.apply(bounds), backdrop)
+        return EffectLayer(pass, layerNodes, layerBlock)
+    }
+
+    private inline fun DrawScope.withLayerCoordinates(
         session: CanvasDrawSession,
         parentMatrix: Affine,
         block: DrawScope.() -> Unit,
     ) {
-        val previous = session.samplingAdjustment
-        val matrix = drawContext.canvas.deviceMatrix()
-        if (previous == null || matrix == parentMatrix) {
-            block()
-            return
-        }
-        val linear = Affine(matrix.a, matrix.b, matrix.c, matrix.d, 0f, 0f)
-        val inverse =
-            try {
-                linear.inverse()
-            } catch (_: ArithmeticException) {
-                null
-            }
+        val previous = session.layerToOuter
+        val inverse = drawContext.canvas.deviceMatrix().inverseOrNull()
         if (inverse != null) {
-            val parent = Affine(parentMatrix.a, parentMatrix.b, parentMatrix.c, parentMatrix.d, 0f, 0f)
-            session.samplingAdjustment = previous * parent * inverse
+            session.layerToOuter = previous * parentMatrix * inverse
         }
         try {
             block()
         } finally {
-            session.samplingAdjustment = previous
+            session.layerToOuter = previous
         }
     }
 
@@ -811,25 +824,27 @@ internal class ComposeCanvasRenderer : TreeRenderer {
  * - [BlendMode.SoftLight] → [ComposeBlendMode.Softlight] (lowercase 'l')
  * - [BlendMode.Color] → [ComposeBlendMode.Color] (alias resolves via `ComposeBlendMode`)
  */
-private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
-    when (this) {
-        BlendMode.Normal -> ComposeBlendMode.SrcOver
-        BlendMode.Multiply -> ComposeBlendMode.Multiply
-        BlendMode.Screen -> ComposeBlendMode.Screen
-        BlendMode.Overlay -> ComposeBlendMode.Overlay
-        BlendMode.Darken -> ComposeBlendMode.Darken
-        BlendMode.Lighten -> ComposeBlendMode.Lighten
-        BlendMode.ColorDodge -> ComposeBlendMode.ColorDodge
-        BlendMode.ColorBurn -> ComposeBlendMode.ColorBurn
-        BlendMode.HardLight -> ComposeBlendMode.Hardlight
-        BlendMode.SoftLight -> ComposeBlendMode.Softlight
-        BlendMode.Difference -> ComposeBlendMode.Difference
-        BlendMode.Exclusion -> ComposeBlendMode.Exclusion
-        BlendMode.Hue -> ComposeBlendMode.Hue
-        BlendMode.Saturation -> ComposeBlendMode.Saturation
-        BlendMode.Color -> ComposeBlendMode.Color
-        BlendMode.Luminosity -> ComposeBlendMode.Luminosity
-    }
+internal fun BlendMode.toComposeBlendMode(): ComposeBlendMode = COMPOSE_BLEND_MODES.getValue(this)
+
+private val COMPOSE_BLEND_MODES: Map<BlendMode, ComposeBlendMode> =
+    mapOf(
+        BlendMode.Normal to ComposeBlendMode.SrcOver,
+        BlendMode.Multiply to ComposeBlendMode.Multiply,
+        BlendMode.Screen to ComposeBlendMode.Screen,
+        BlendMode.Overlay to ComposeBlendMode.Overlay,
+        BlendMode.Darken to ComposeBlendMode.Darken,
+        BlendMode.Lighten to ComposeBlendMode.Lighten,
+        BlendMode.ColorDodge to ComposeBlendMode.ColorDodge,
+        BlendMode.ColorBurn to ComposeBlendMode.ColorBurn,
+        BlendMode.HardLight to ComposeBlendMode.Hardlight,
+        BlendMode.SoftLight to ComposeBlendMode.Softlight,
+        BlendMode.Difference to ComposeBlendMode.Difference,
+        BlendMode.Exclusion to ComposeBlendMode.Exclusion,
+        BlendMode.Hue to ComposeBlendMode.Hue,
+        BlendMode.Saturation to ComposeBlendMode.Saturation,
+        BlendMode.Color to ComposeBlendMode.Color,
+        BlendMode.Luminosity to ComposeBlendMode.Luminosity,
+    )
 
 /**
  * One [ComposeCanvasRenderer.draw] pass: the [PathTranslator] and [LineMeasurer] it owns
@@ -844,9 +859,41 @@ internal class CanvasDrawSession(
     internal val fontResolver: FontResolver?,
     internal val slotPainter: SlotPainter?,
     internal var samplingAdjustment: Affine? = null,
+    internal val effects: ShaderEffects = shaderEffectsOf(),
+    private val onIssue: (SvgIssue) -> Unit = {},
+    internal var documentTransform: Affine = Affine.identity(),
+    internal var suppressShaders: Boolean = false,
+    internal var layerToOuter: Affine = Affine.identity(),
+    internal var masked: Boolean = false,
+    internal val backdrops: BackdropSession = BackdropSession(),
+    internal val timeSeconds: Float = 0f,
 ) {
+    private val reportedIssues: MutableSet<SvgIssue> = mutableSetOf()
     internal val paths: PathTranslator = PathTranslator()
     internal val lineMeasurer: LineMeasurer? = textMeasurer?.let(::LineMeasurer)
+
+    /** Draws an auxiliary subtree without shaders or the prefix cutoff, then restores both states. */
+    internal inline fun <T> withShadersSuppressedAndNoCutoff(block: () -> T): T {
+        val previous = suppressShaders
+        val cutoff = backdrops.cutoff
+        val reached = backdrops.cutoffReached
+        suppressShaders = true
+        backdrops.cutoff = null
+        backdrops.cutoffReached = false
+        try {
+            return block()
+        } finally {
+            suppressShaders = previous
+            backdrops.cutoff = cutoff
+            backdrops.cutoffReached = reached
+        }
+    }
+
+    internal fun reportIssue(issue: SvgIssue) {
+        if (reportedIssues.add(issue)) {
+            onIssue(issue)
+        }
+    }
 }
 
 /**

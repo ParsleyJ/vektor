@@ -69,6 +69,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.EnableBackground
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
@@ -117,7 +118,8 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, style, transform, id)
+        effect: String? = null,
+    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, style, transform, id, effect = effect)
 
     /**
      * Mint a fresh [SvgRect] with a new [NodeId]. `null` corner radii
@@ -134,7 +136,8 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgRect = SvgRect(NodeId.mint(), x, y, width, height, rx, ry, style, transform, id)
+        effect: String? = null,
+    ): SvgRect = SvgRect(NodeId.mint(), x, y, width, height, rx, ry, style, transform, id, effect = effect)
 
     /**
      * Mint a fresh [SvgEllipse] with a new [NodeId]. A `null` radius means
@@ -148,7 +151,8 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgEllipse = SvgEllipse(NodeId.mint(), cx, cy, rx, ry, style, transform, id)
+        effect: String? = null,
+    ): SvgEllipse = SvgEllipse(NodeId.mint(), cx, cy, rx, ry, style, transform, id, effect = effect)
 
     /** Mint a fresh [SvgLine] with a new [NodeId]. */
     @DslTwin public fun line(
@@ -159,7 +163,8 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgLine = SvgLine(NodeId.mint(), x1, y1, x2, y2, style, transform, id)
+        effect: String? = null,
+    ): SvgLine = SvgLine(NodeId.mint(), x1, y1, x2, y2, style, transform, id, effect = effect)
 
     /** Mint a fresh [SvgPolygon] with a new [NodeId]. */
     @DslTwin public fun polygon(
@@ -167,7 +172,8 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgPolygon = SvgPolygon(NodeId.mint(), points, style, transform, id)
+        effect: String? = null,
+    ): SvgPolygon = SvgPolygon(NodeId.mint(), points, style, transform, id, effect = effect)
 
     /** Mint a fresh [SvgPolyline] with a new [NodeId]. */
     @DslTwin public fun polyline(
@@ -175,7 +181,8 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgPolyline = SvgPolyline(NodeId.mint(), points, style, transform, id)
+        effect: String? = null,
+    ): SvgPolyline = SvgPolyline(NodeId.mint(), points, style, transform, id, effect = effect)
 
     /**
      * Mint a fresh [SvgPath] with a new [NodeId] from already-built
@@ -187,7 +194,8 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgPath = SvgPath(NodeId.mint(), d, style, transform, id)
+        effect: String? = null,
+    ): SvgPath = SvgPath(NodeId.mint(), d, style, transform, id, effect = effect)
 
     /**
      * Mint a fresh [SvgPath] via the [PathScope] command DSL:
@@ -197,6 +205,7 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
+        effect: String? = null,
         block: context(PathScope) () -> Unit,
     ): SvgPath {
         val scope = PathScope()
@@ -206,6 +215,7 @@ public object Build {
             style = style,
             transform = transform,
             id = id,
+            effect = effect,
         )
     }
 
@@ -224,7 +234,8 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgImage = SvgImage(NodeId.mint(), href, x, y, width, height, preserveAspectRatio, style, transform, id)
+        effect: String? = null,
+    ): SvgImage = SvgImage(NodeId.mint(), href, x, y, width, height, preserveAspectRatio, style, transform, id, effect = effect)
 
     /**
      * Mint a fresh [SvgText] with a new [NodeId] from already-built
@@ -246,7 +257,25 @@ public object Build {
         rotate: ImmutableList<Float> = persistentListOf(),
         textLength: Length? = null,
         lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
-    ): SvgText = SvgText(NodeId.mint(), x, y, runs, style, transform, id, xList, yList, dxList, dyList, rotate, textLength, lengthAdjust)
+        effect: String? = null,
+    ): SvgText =
+        SvgText(
+            NodeId.mint(),
+            x,
+            y,
+            runs,
+            style,
+            transform,
+            id,
+            xList,
+            yList,
+            dxList,
+            dyList,
+            rotate,
+            textLength,
+            lengthAdjust,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgG] with a new [NodeId] wrapping the given
@@ -263,7 +292,9 @@ public object Build {
         id: String? = null,
         /** The `<a>` hyperlink target this group carries, or `null`. */
         href: String? = null,
-    ): SvgG = SvgG(NodeId.mint(), children, style, transform, id, href)
+        effect: String? = null,
+        enableBackground: EnableBackground? = null,
+    ): SvgG = SvgG(NodeId.mint(), children, style.withEnableBackground(enableBackground), transform, id, href, effect = effect)
 
     /**
      * Mint a fresh [SvgClipPath] with a new [NodeId] wrapping the given
@@ -276,7 +307,8 @@ public object Build {
         units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgClipPath = SvgClipPath(NodeId.mint(), id, children, units, style, transform)
+        effect: String? = null,
+    ): SvgClipPath = SvgClipPath(NodeId.mint(), id, children, units, style, transform, effect = effect)
 
     /**
      * Mint a fresh [SvgMask] with a new [NodeId] wrapping the given
@@ -300,6 +332,7 @@ public object Build {
         height: Length? = null,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
+        effect: String? = null,
     ): SvgMask =
         SvgMask(
             NodeId.mint(),
@@ -313,6 +346,7 @@ public object Build {
             height,
             style,
             transform,
+            effect = effect,
         )
 
     /**
@@ -339,6 +373,7 @@ public object Build {
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
+        effect: String? = null,
     ): SvgMarker =
         SvgMarker(
             NodeId.mint(),
@@ -354,6 +389,7 @@ public object Build {
             preserveAspectRatio,
             style,
             transform,
+            effect = effect,
         )
 
     /**
@@ -434,7 +470,8 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgUse = SvgUse(NodeId.mint(), href.removePrefix(LOCAL_REF_PREFIX), x, y, width, height, style, transform, id)
+        effect: String? = null,
+    ): SvgUse = SvgUse(NodeId.mint(), href.removePrefix(LOCAL_REF_PREFIX), x, y, width, height, style, transform, id, effect = effect)
 
     /**
      * Mint a fresh [SvgSymbol] with a new [NodeId] wrapping the given
@@ -448,7 +485,19 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgSymbol = SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, style, transform, id)
+        effect: String? = null,
+        enableBackground: EnableBackground? = null,
+    ): SvgSymbol =
+        SvgSymbol(
+            NodeId.mint(),
+            children,
+            viewBox,
+            preserveAspectRatio,
+            style.withEnableBackground(enableBackground),
+            transform,
+            id,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgView] with a new [NodeId].
@@ -564,6 +613,7 @@ public object Build {
         style: Style = Style(),
         viewBox: Rect? = null,
         preserveAspectRatio: PreserveAspectRatio? = null,
+        effect: String? = null,
     ): SvgPattern =
         SvgPattern(
             nodeId = NodeId.mint(),
@@ -581,6 +631,7 @@ public object Build {
             style = style,
             viewBox = viewBox,
             preserveAspectRatio = preserveAspectRatio,
+            effect = effect,
         )
 
     /**
@@ -593,7 +644,8 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgDefs = SvgDefs(NodeId.mint(), children, style, transform, id)
+        effect: String? = null,
+    ): SvgDefs = SvgDefs(NodeId.mint(), children, style, transform, id, effect = effect)
 
     /** Mint a fresh [SvgTitle] with a new [NodeId]. */
     @DslTwin public fun title(
@@ -623,6 +675,11 @@ public object Build {
      *   is non-null. Defaults to [PreserveAspectRatio.DEFAULT] (`xMidYMid meet`).
      * @param style Presentation attributes for the `<svg>` element.
      * @param transform Node-local affine applied before the canvas-fit transform.
+     * @param effect The app-registered shader effect name (`vk:effect`), or `null`.
+     * @param enableBackground The `enable-background` attribute — [EnableBackground.New]
+     *   marks a candidate backdrop root for shader effects (ADR-0037, Decision 4),
+     *   [EnableBackground.Accumulate] or `null` leaves none. Folded into [style];
+     *   the parameter wins when both are given.
      */
     @DetachedBlock(param = "children", scope = "ContainerScope", twin = false)
     public fun svg(
@@ -634,17 +691,20 @@ public object Build {
         id: String? = null,
         width: Length? = null,
         height: Length? = null,
+        effect: String? = null,
+        enableBackground: EnableBackground? = null,
     ): SvgSvg =
         SvgSvg(
             nodeId = NodeId.mint(),
             viewBox = viewBox,
             children = children,
             preserveAspectRatio = preserveAspectRatio,
-            style = style,
+            style = style.withEnableBackground(enableBackground),
             transform = transform,
             id = id,
             width = width,
             height = height,
+            effect = effect,
         )
 
     /**
@@ -676,3 +736,16 @@ public object Build {
         return SvgDocument.fromRoot(root)
     }
 }
+
+/**
+ * [this] style with a factory's dedicated `enableBackground` attribute
+ * folded in. The parameter wins when given; `null` leaves the style's own
+ * field untouched, so a caller that built the style with
+ * `Style(enableBackground = …)` keeps it.
+ */
+private fun Style.withEnableBackground(enableBackground: EnableBackground?): Style =
+    if (enableBackground == null) {
+        this
+    } else {
+        copy(enableBackground = enableBackground)
+    }
