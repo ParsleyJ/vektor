@@ -46,7 +46,7 @@ from its main source set, so K-01 applies there.
 Kotlin 2.4.21 does not have Kotlin 2.5's name-based destructuring. Access domain
 properties explicitly. Map iteration (`for ((key, value) in map)`), Map.Entry
 and private/local Pair destructuring are exempt. Use sealed result types or
-the parser's existing `Issue` mechanism for typed domain failures; do not
+the parser's existing `SvgIssue` mechanism for typed domain failures; do not
 introduce Arrow. K-15 checks only empty and broad catches.
 
 For collection returns, `List`, `Set`, `Map`, and immutable collection types are
@@ -270,8 +270,22 @@ tab-separated, non-empty fields, sorted by the first six, which form the key:
 | variant | Gradle configuration for `module`, compile task for `friend-grant`, else `-` |
 | signature | Qualified provider symbol, the compiler flag for `friend-grant`, or `-` |
 | access | `module`, `friend-grant`, `internal` or `string` |
-| owner | Accountable owner id from `verification/ownership-map.md` (`O1`...) |
+| owner | Accountable owner id from the list below |
 | reason | Why the edge exists |
+
+Owners:
+
+- `O1`: core model and edits.
+- `O2`: build DSL, edit lenses, reorder and KSP processor.
+- `O3`: parser and writer.
+- `O4`: scene projection, style, hit testing and slot splice.
+- `O5`: projection and document caches.
+- `O6`: assets, image decoding and encoding.
+- `O7`: rasterization, text, masks and effects.
+- `O8`: Compose display, slots and interaction.
+- `O9`: dependency assembly and containers.
+- `O10`: test support and tooling.
+- `O11`: samples and application hosts.
 
 Access kinds:
 

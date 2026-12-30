@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
  * Drives [runSuite] against the hand-authored custom fixtures under
  * `test-resources/custom-fixtures/` with an inline manifest.
  *
- * These fixtures exercise tiny-4 SVG features using resvg v0.47 CLI PNGs
+ * These fixtures exercise SVG Tiny 1.2 features using resvg v0.47 CLI PNGs
  * as the ground-truth oracle. Each SVG+PNG pair was generated with:
  *   `resvg --width 500 --height 500 <fixture>.svg <fixture>.png`
  *

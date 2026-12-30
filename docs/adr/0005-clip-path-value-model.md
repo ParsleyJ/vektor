@@ -1,6 +1,6 @@
 # 0005 — `clip-path` Value Model (`ClipPathValue` sealed type)
 
-- Status: Accepted (2026-06-24)
+- Status: Accepted (2026-06-24); partly superseded by [ADR-0007](0007-filter-value-model-and-css-filter-functions.md)
 - Deciders: ParsleyJ
 
 ## Context

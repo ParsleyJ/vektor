@@ -11,7 +11,7 @@ the usual way, `font-family="Londrina Solid"`, and the text must render in that
 face both in Compose (`Vektor()`, `rememberSvgPainter`) and in headless
 `rasterize` / `rasterizeToPng` (thumbnails, print output).
 
-Today no named family can ever be honoured:
+Before this decision no named family could be honoured:
 
 - `parseSvgFontFamily` (`vektor-parser/.../internal/FontCoercion.kt`) keeps
   only the **first** entry of the list, quotes stripped, in `Style.fontFamily`.
@@ -23,10 +23,8 @@ Today no named family can ever be honoured:
   the Compose generics (`serif`, `sans-serif`, `monospace`, `cursive`) and
   sends every other name to `FontFamily.Default`. Its KDoc says by-name lookup
   is "not currently supported".
-- An earlier demo patched the `else`
-  branch with a global `TempFontRegistry.families[name]` map. That is the idea
-  this ADR replaces: a global mutable registry keyed on the lowercased first
-  name, with no fallback and no diagnostics.
+- An earlier approach used a global mutable registry keyed on the lowercased
+  first name, with no fallback and no diagnostics.
 
 Text is laid out at **draw time** through a Compose `TextMeasurer` on every
 target: `rememberTextMeasurer()` on the Compose path, and the shared
@@ -119,8 +117,7 @@ public fun fontResolverOf(families: Map<String, FontFamily>): FontResolver
 Keys are matched trimmed and ASCII-case-insensitively, since CSS family names
 are case-insensitive. Weight and style are ignored, because Compose picks the
 face inside the family. The `FontFamily` values are the caller's stable
-instances. There is no registry and no global state: this is the
-`TempFontRegistry` use case, done per call.
+instances. There is no registry and no global state.
 
 ### 2 — The parser keeps the whole `font-family` list
 
@@ -268,8 +265,7 @@ dedups by the key above, and calls the §3 walk per distinct key.
 The decision above is kept as written. In `Vektor()` and `rememberSvgPainter`
 the report now projects the source of the drawing on screen,
 `prepareSvgUnloaded(preparation.source).tree`: the document with its loaded
-pictures, or with a stand-in for each picture still loading. Steps 10 and 11
-of the checklist change with it.
+  pictures, or with a stand-in for each picture still loading.
 
 - **Why the old reason no longer holds.** The state that `producePreparedSvg`
   returns is remembered per document. It belongs to the document given from
@@ -286,18 +282,16 @@ of the checklist change with it.
 
 Every public entry point gains `fontResolver: FontResolver? = null`. In the
 rasterize family and the composables it goes **immediately after
-`assetResolver`**, its sibling resolver. In the draw seams it goes **last**.
+`assetResolver`**, its sibling resolver.
 It is never the last parameter of a function whose current last parameter is
 a lambda, because a fun-interface last parameter would capture trailing-lambda
 call sites such as `Vektor(doc) { link -> … }`.
 
 | Function | File |
 |---|---|
-| `rasterize`, `rasterizeTo`, `rasterizeToPng` | `vektor-render/.../vektor/Rasterize.kt` |
-| `rasterizeSvg`, `rasterizeSvgTo` | `vektor-render/.../vektor/RasterizeSvg.kt` |
-| `SvgRenderer.draw` (last, `= null`) | `vektor-render/.../render/SvgRenderer.kt` |
-| `TreeRenderer.draw` (last, no default) | `vektor-render/.../render/TreeRenderer.kt` |
-| `PreparedSvg.draw`, `PreparedSvg.drawCanvasTree` (last, `= null`) | `vektor-render/.../render/PreparedSvg.kt` |
+| `VektorRasterizer.rasterize`, `rasterizeTo`, `rasterizeToPng`, `rasterizeSvg`, `rasterizeSvgTo`, `prepareSvg`, `imageDecoder`, `draw` | `vektor-render/.../vektor/VektorRasterizer.kt` |
+| `TreeRenderer.draw` | `vektor-render/.../render/TreeRenderer.kt` |
+| `PreparedSvg.draw`, `PreparedSvg.drawCanvasTree` | `vektor-render/.../render/PreparedSvg.kt` |
 | `Vektor(document, …)`, `Vektor(svg, …)` | `vektor-compose/.../compose/Vektor.kt` |
 | `rememberSvgPainter` | `vektor-compose/.../compose/SvgPainter.kt` |
 
@@ -314,9 +308,8 @@ The parameter does not enter `prepareSvgUnloaded` or the projection. It
 for one reason only: nested-SVG `<image>`s (#342, below). Text in the host
 document still resolves at draw time.
 
-Pattern tiles keep `SvgRenderer.draw(this, pattern.tile, null)`: there is no
-text in tiles, as before. feImage fragments draw through the `drawNodes`
-closure, which captures the resolver like the measurer.
+Pattern tiles and feImage fragments receive the resolver and measurer from the
+draw pass.
 
 **Nested SVG `<image>`s (#342, supersedes the original Q3 deferral).**
 `SvgAwareImageDecoder` rasterizes them at asset-load time, inside the
@@ -460,8 +453,7 @@ without a `FontResolver` named entries are skipped until a generic (#339).
 ## Consequences
 
 - Apps render templates in their own fonts with one parameter, the same one
-  in Compose and in headless Skiko raster. There is no global registry, and
-  the stash's `TempFontRegistry` can be dropped.
+  in Compose and in headless Skiko raster. There is no global registry.
 - The parser no longer discards fallback families. Code that read
   `style.fontFamily` as "one name" now sees the declared list (only
   `ComposeTextInterop.kt` does, inside the repo).
@@ -501,256 +493,6 @@ without a `FontResolver` named entries are skipped until a generic (#339).
   miss the projection cache or re-key `produceState`, re-loading all its
   assets.
 - **Q4 — severity of a miss.** `Warning`.
-
-## Implementation checklist
-
-House rules apply: `explicitApi()` (write `public` / `internal`), no `!!`
-(`.let(::assertNotNull)` in tests), exhaustive `when` without `else` over
-sealed types, no local functions.
-
-1. **Public type.** Create `vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/FontResolver.kt`
-   (package `com.parsleyj.vektor`) with:
-   - `public fun interface FontResolver { public fun resolve(family: String,
-     weight: FontWeight, style: FontStyle): FontFamily? }`, using the Compose
-     `androidx.compose.ui.text.font` types. Its KDoc states the §1 contract:
-     called per family name in order, generics offered, null = miss, cheap,
-     pure, non-throwing, stable instances, blocking fonts only.
-   - `public fun fontResolverOf(families: Map<String, FontFamily>):
-     FontResolver`. It does `val byName = families.mapKeys { (k, _) ->
-     k.trim().lowercase() }` and returns `FontResolver { family, _, _ ->
-     byName[family.trim().lowercase()] }`.
-2. **Matching.** Create `vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/FontMatching.kt`
-   (package `com.parsleyj.vektor.render`) with:
-   - `internal fun parseFontFamilyList(raw: String): List<String>`. It is a
-     single pass with a small private accumulator class (no local funs). It
-     splits on `,` outside quotes, strips matching outer `"`/`'`, trims,
-     collapses whitespace runs in unquoted entries to one space, and drops
-     empty entries.
-   - `internal fun genericFontFamily(name: String): FontFamily?`, the §3
-     table on `name.trim().lowercase()`.
-   - `FontMatch`, exactly as declared in §3 (`family`, `missed`,
-     `stoppedOnNamed`).
-   - `internal fun matchFontFamily(raw: String?, weight: FontWeight, style:
-     FontStyle, resolver: FontResolver?): FontMatch`. This is the §3
-     pseudocode exactly. A resolver hit on a non-generic entry sets
-     `stoppedOnNamed = true`; a hit on a generic entry, a `genericFontFamily`
-     stop or running out of entries sets it false. The no-resolver branch returns
-     `missed = emptyList()`, `stoppedOnNamed = false`.
-   - `public fun reportUnresolvedFonts(tree: List<Renderable>, fontResolver:
-     FontResolver, onIssue: (SvgIssue) -> Unit)`, as in §4.
-     - Collect the distinct keys `Triple(style.fontFamily, style.fontWeight,
-       style.fontStyle)` over the `ResolvedTextRun`s of every `TextLike` from
-       `tree.forEachNode(descendMaskContent = true) { … }`, using an exhaustive
-       `when` over `Renderable` with `is TextLike` → collect and every other
-       variant → `Unit`. Use a `LinkedHashSet` to keep first-seen order.
-     - For each key, call `matchFontFamily`. When `missed.isNotEmpty() &&
-       !stoppedOnNamed`, emit the §4 `Warning`.
-     - The message format is exactly as in §4: weight as the int, style as
-       `normal`/`italic`.
-   - The core `FontStyle` → Compose `FontStyle` conversion uses an internal
-     mapper in `ComposeTextInterop.kt` (an exhaustive `when`), called from
-     both `toComposeTextStyle` and `reportUnresolvedFonts`.
-3. **Interop.** In `vektor-render/.../render/ComposeTextInterop.kt`, change it
-   to `internal fun ResolvedTextStyle.toComposeTextStyle(fontResolver:
-   FontResolver? = null): TextStyle`. The `fontFamily =` argument becomes
-   `matchFontFamily(fontFamily, FontWeight(fontWeight), <compose style>,
-   fontResolver).family`. Replace the KDoc sentence "by-name lookup … not
-   currently supported" with a pointer to ADR-0026.
-4. **Layout threading.** Add a trailing `fontResolver: FontResolver? = null`
-   to each of these, and pass it to `toComposeTextStyle(fontResolver)`:
-   - `layoutText(node, measurer)` in `TextLayoutHorizontal.kt`
-     (`toComposeTextStyle` at about L87);
-   - `layoutVerticalText(node, measurer)` in `TextLayoutVertical.kt` (about
-     L67);
-   - `placeGlyphsOnPath(run, placement, measurer)` in `TextPathLayout.kt`
-     (about L96 and L116).
-5. **Draw threading.** In `TextDrawing.kt`, add `fontResolver: FontResolver?`
-   after the measurer parameter of `drawTextNode`, `drawVerticalTextNode` and
-   `drawPathRun`, and forward it to the step-4 functions (about L47, L50,
-   L60, L134, L199).
-6. **Renderer.** In `ComposeCanvasRenderer.kt`, add `fontResolver:
-   FontResolver?` after `textMeasurer` in:
-   - `override fun draw` (L64);
-   - `drawNode` (L76);
-   - `drawContainer` (L191);
-   - `DrawScope.withMask` (L244).
-
-   Forward it at every call: L73, L87, L91, L207, L216 (inside the
-   `drawNodes` closure, so feImage fragments get it), L227 and L268.
-7. **Public draw seams.**
-   - `TreeRenderer.draw(scope, tree, textMeasurer, fontResolver:
-     FontResolver?)`. Update its KDoc.
-   - `SvgRenderer.draw(scope, tree, textMeasurer = platformTextMeasurer(),
-     fontResolver: FontResolver? = null)`, which forwards.
-   - `PreparedSvg.draw(scope, fit, textMeasurer, fontResolver: FontResolver?
-     = null)` and `PreparedSvg.drawCanvasTree(scope, canvasTree,
-     textMeasurer, fontResolver: FontResolver? = null)`, which forward.
-   - Leave the two `PatternBrush.*.kt` `SvgRenderer.draw(this, pattern.tile,
-     null)` calls as they are.
-8. **Rasterize.** In `Rasterize.kt`, add `fontResolver: FontResolver? = null`
-   right after `assetResolver` in `rasterize`, `rasterizeTo` and
-   `rasterizeToPng`, and forward it in the two wrappers.
-   - In `rasterize`, after the no-measurer text warning block (`val measurer
-     = platformTextMeasurer()` and its `if`, about L163-174), add `if
-     (fontResolver != null && measurer != null)
-     reportUnresolvedFonts(tree, fontResolver, collector::report)`. The
-     measurer condition is there because headless Android already warns that
-     text is skipped.
-   - Pass it to `SvgRenderer.draw(this, tree.toCanvas(fit), measurer,
-     fontResolver)`.
-   - Document the `@param fontResolver` in each KDoc, including the
-     no-resolver behaviour.
-9. **RasterizeSvg.** In `RasterizeSvg.kt`, add the same parameter after
-   `assetResolver` to `rasterizeSvg` and `rasterizeSvgTo`, and forward it.
-10. **Compose.**
-    - In `vektor-compose/.../compose/Vektor.kt`, add `fontResolver:
-      FontResolver? = null` after `assetResolver` in both overloads.
-    - The `svg` overload forwards it (about L516).
-    - The document overload passes it to `prepared.draw(this, fit,
-      textMeasurer, fontResolver)` (about L292) and
-      `prepared.drawCanvasTree(this, canvasTree, textMeasurer, fontResolver)`
-      (about L355).
-    - It also adds `if (fontResolver != null) LaunchedEffect(document,
-      fontResolver) { reportUnresolvedFonts(prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue) }`. Do **not** read the
-      `produceState` value (`prepared`): its `remember` has no keys, so after
-      a document change it still holds the old tree (§4). `prepareSvgUnloaded`
-      keeps its default silent `onIssue`. The `if` around a `LaunchedEffect`
-      is fine: it is a call, not a local function.
-    - Write `@param` KDoc covering stability and blocking fonts.
-11. **Painter.** In `vektor-compose/.../compose/SvgPainter.kt`:
-    - add the `rememberSvgPainter(…, assetResolver, fontResolver:
-      FontResolver? = null, onIssue)` parameter;
-    - add `fontResolver` to the private `SvgPainter` constructor and its
-      `remember(...)` keys;
-    - pass it to `prepared.draw(this, fit, textMeasurer, fontResolver)`;
-    - add the same `LaunchedEffect` report as step 10, on
-      `prepareSvgUnloaded(document).tree`.
-12. **Parser.** In `vektor-parser/.../internal/FontCoercion.kt`,
-    `parseSvgFontFamily(raw)` becomes `raw.trim().takeIf { it.isNotEmpty()
-    }`. Update its KDoc: the declared list as written, split at render time,
-    ADR-0026.
-13. **Core KDoc only.** Update the KDoc of `Style.fontFamily` (`Style.kt`
-    about L290), `ResolvedStyle.fontFamily` (`ResolvedStyle.kt` L147) and
-    `ResolvedTextStyle.fontFamily` (`TextRenderables.kt`) to say "the
-    declared `font-family` list, as written; resolved at draw time
-    (ADR-0026)". Do not change any type.
-14. **Existing tests to adjust.**
-    - `vektor-parser/.../TextParseTest.kt` L36 now expects `"Arial,
-      sans-serif"` (message: "declared list kept").
-    - `vektor-render/src/commonTest/.../TreeRendererBindingTest.kt`: the
-      lambda becomes `TreeRenderer { _, tree, _, _ -> … }`.
-    - Grep `rasterize(`, `rasterizeToPng(`, `Vektor(` and
-      `rememberSvgPainter(` for positional arguments past `assetResolver`
-      and switch them to named arguments.
-15. **Unit tests.** Create
-    `vektor-render/src/commonTest/kotlin/com/parsleyj/vektor/render/FontMatchingTest.kt`.
-    Use sentinel families (`FontFamily.Monospace` etc.) and a recording
-    resolver class. It needs no fonts on disk.
-    - `parseFontFamilyList`:
-      - `"'Londrina Solid', sans-serif"` gives `["Londrina Solid",
-        "sans-serif"]`;
-      - `"\"A, B\", C"` gives `["A, B", "C"]`;
-      - `"  Foo   Bar ,serif"` gives `["Foo Bar", "serif"]`;
-      - `"A,,B"` gives `["A", "B"]`.
-    - The no-resolver path (walk to generics since #339):
-      - `"Arial, serif"` → `FontFamily.Serif`;
-      - `"serif, Arial"` → `FontFamily.Serif`;
-      - `null` → `FontFamily.Default`;
-      - `missed` is empty in all three;
-      - `", serif"` → `FontFamily.Serif` and `"' serif '"` →
-        `FontFamily.Serif` (the §3 exception, and the trim).
-    - The walk:
-      - resolver hit on the 2nd (named) entry → that family, the 1st is in
-        `missed`, and `stoppedOnNamed` is true;
-      - a generic stops the walk, so a later name is never passed to the
-        resolver (check the recording);
-      - the resolver is asked for `"serif"` before the generic mapping (its
-        answer wins);
-      - weight and style arrive as `FontWeight(700)` and `FontStyle.Italic`.
-    - `reportUnresolvedFonts` emits a Warning for each of these:
-      - `"Brand"` (miss);
-      - `"Brand, serif"` (miss);
-      - `"Brand, sans-serif"` with the resolver pinning `sans-serif`
-        (renders in the pinned face, still warns).
-    - It emits nothing for each of these:
-      - `"serif"`;
-      - `"PSName, Brand"` with Brand resolvable.
-    - Two text nodes with the same `(list, weight, style)` → one issue. The
-      same list at weight 400 and 700 → two issues.
-    - Text inside a mask's content is reported.
-    - `fontResolverOf(mapOf(" Brand " to f))` resolves `"brand"` and
-      `"BRAND"` to the same instance (`assertSame`).
-16. **JVM raster test.** Create
-    `vektor-render/src/jvmTest/kotlin/com/parsleyj/vektor/render/headless/FontResolverRenderTest.kt`.
-    - Load the bundled OFL fonts from
-      `Path.of("test-resources/resvg-suite/fonts/<file>.ttf")`: NotoMono-Regular,
-      NotoSans-Regular, NotoSans-Bold and SedgwickAveDisplay-Regular. Their
-      licenses are already alongside. Build each with
-      `androidx.compose.ui.text.platform.Font(identity = "<file>", data =
-      bytes, weight = …)`.
-    - Reuse `rasterizeToPixels` / ink helpers from `RenderTestSupport.kt`,
-      and hoist `inkIn`-style helpers to that file if they are needed.
-    - `bundled monospace face is used by name`: `font-family="Brand Mono"`,
-      font-size 20, two `<text>`s `iiiiiiiiii` and `MMMMMMMMMM`, and
-      `fontResolverOf(mapOf("Brand Mono" to mono))`. Assert that the two ink
-      extents differ by less than 14 px. A proportional fallback differs by
-      about 100 px. Also assert there are no font issues.
-    - `resolver face changes pixels`: the same document rendered with
-      "Brand" → mono vs "Brand" → Sedgwick gives different pixel maps.
-    - `weight selects the bold face`: a family of NotoSans Regular W400 plus
-      Bold W700. `font-weight="700"` ink is more than 1.15× the
-      `font-weight="400"` ink for the same string.
-    - `prioritized list falls back to the next family`, with `@covers
-      SVG11.10.10.01`: `font-family="Missing, Brand Mono"` gives pixels equal
-      to `font-family="Brand Mono"`, and no issue.
-    - `miss warns once and falls back to the generic`:
-      `font-family="Missing, monospace"` on two `<text>`s with a resolver
-      that knows only "Brand". `RasterizeResult.issues` has exactly one
-      Warning whose message contains `"Missing"`, and the pixels equal
-      `font-family="monospace"` with the same resolver.
-    - `generic can be pinned`: `fontResolverOf(mapOf("sans-serif" to mono))`
-      on `font-family="sans-serif"` passes the monospace-metric assertion.
-    - `no resolver walks past named entries to the generic` (since #339):
-      `font-family="Arial, serif"` without a resolver gives pixels equal to
-      `font-family="serif"`, and the issues contain no font warning.
-    - `rasterizeToPng forwards the resolver`: bytes with "Brand" → mono are
-      not equal to the bytes without a resolver.
-17. **Compose test.** Create
-    `vektor-compose/src/commonTest/kotlin/com/parsleyj/vektor/compose/composition/FontResolverCompositionTest.kt`
-    (`runComposeUiTest`, following `OnIssueLivenessTest`). Use a recording
-    resolver class that returns `FontFamily.Monospace` for "Brand" and null
-    otherwise, so no font files are needed in common.
-    - `Vektor passes family weight and style to the resolver`: `<text
-      font-family="Brand" font-weight="700" font-style="italic">` and
-      `waitForIdle()`. The recording contains `("Brand", FontWeight(700),
-      FontStyle.Italic)`.
-    - `Vektor reports a miss once`: `font-family="Missing"` with a resolver
-      held in `remember`. After `waitForIdle()` and a forced recomposition
-      (toggle an unrelated `mutableStateOf` that the content reads), exactly
-      one font Warning has been collected.
-    - `Vektor reports the new document after a swap`: hold the document in
-      a `mutableStateOf`, starting with `font-family="Missing1"`. After
-      `waitForIdle()`, swap in one with `font-family="Missing2"` and
-      `waitForIdle()` again. Exactly two font Warnings are collected, and the
-      second names `Missing2`.
-    - `no resolver means no font issue`: the same document without
-      `fontResolver` collects zero font warnings.
-    - `rememberSvgPainter uses the resolver`: `Image(rememberSvgPainter(doc,
-      fontResolver = rec), null)`. After `waitForIdle()`, the recording is
-      non-empty.
-18. **Conformance.** In `docs/conformance/svg11/ch10-text.toml`, set
-    `SVG11.10.10.01.notes` to "Prioritized list walked in order; without a
-    FontResolver named entries are skipped until a generic (ADR-0026, Q1 via
-    #339)." Keep the status.
-19. **Dumps and gate.** Run `./gradlew apiDump`. Commit the four render and
-    compose dumps listed in §8. Verify that `vektor-core/api` and
-    `vektor-parser/api` are unchanged, then run `./gradlew check`.
-20. **Docs.**
-    - Flip this ADR's status to `Accepted (<date>)`.
-    - Drop "(Proposed)" from the 0026 line in `docs/adr/README.md` and from
-      the `### Font resolution (ADR-0026, Proposed)` heading in `CONTEXT.md`.
-    - Add a CHANGELOG entry.
-    - Do not touch any git stash.
 
 ## Amendment — 2026-12-24
 

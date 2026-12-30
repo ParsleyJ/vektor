@@ -1,8 +1,7 @@
 # VeKTor — Domain Context
 
-The project glossary and cross-cutting facts that the engineering skills should
-read before exploring the codebase. See `docs/agents/domain.md` for how this file
-is consumed. PRDs and issues live as GitHub issues in `ParsleyJ/vektor`.
+The project glossary and cross-cutting facts to read before exploring the
+codebase. PRDs and issues live as GitHub issues in `ParsleyJ/vektor`.
 
 For the architecture narrative (modules, pipeline, mechanisms) see
 `ARCHITECTURE.md`; this file stays a glossary: per-feature semantics, each with
@@ -51,9 +50,7 @@ pass.
 VeKTor's premise is **zero platform-specific demo code**: a single Compose
 `App()` in `:vektor-samples` (`commonMain`) is the only demo surface, and every
 KMP target — Android, Desktop (JVM), iOS, Web (Wasm + JS) — hosts it through a
-thin platform entry point. (This premise held so well that iOS and Web went
-live *ahead* of the phased plan: the plan’s "stubbed until Phase 12" was
-superseded — no stub was ever needed.)
+thin platform entry point. iOS and Web host the shared app.
 
 Build-wiring facts, detailed in `ARCHITECTURE.md` §Modules and §4:
 
@@ -91,7 +88,7 @@ pattern). Expand, Cascade, Flatten, Lower, **Load** (fetch external bytes into
 the model) and **HitTest** (map a point to painted targets) are distinct verbs;
 Inline is an Expand strategy. Definitions in **ADR-0029**.
 
-### CSS cascade (STR-1, ADR-0011)
+### CSS cascade (ADR-0011)
 
 CSS is **on by default** (`CssPolicy.Inline`; opt out with `CssPolicy.None`).
 The cascade resolves **at parse time**: winning declarations merge into each
@@ -109,7 +106,7 @@ that the cascade merge, `Style.INITIAL`, and the `<use>` fold all iterate;
 a handful of properties keep bespoke merge/fold rules as documented specials.
 Deep detail lives in the code KDoc, not here.
 
-### Conditional processing (STR-2, ADR-0012)
+### Conditional processing (ADR-0012)
 
 `<switch>` and `requiredFeatures` / `requiredExtensions` / `systemLanguage`
 resolve at parse time (after the cascade, before `Build.document`).

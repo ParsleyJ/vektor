@@ -64,6 +64,7 @@ An inline `// covers: SVG11.9.7.01` is also recognized (useful for data-driven
 tests that loop over fixtures). Markers may live in any module's test source set
 (`commonTest`, `jvmTest`, …). The markers in the test sources are canonical; the
 catalog does not hand-maintain a reverse index.
+Every id must exist in a catalog; unknown ids fail the check.
 
 ## Adding / graduating requirements
 
@@ -72,7 +73,15 @@ catalog does not hand-maintain a reverse index.
 2. Triage: set the true `status` per requirement; add `notes` for any
    divergence or exclusion.
 3. Cover it: when a requirement is `implemented`, add a `@covers` test (or
-   discover the existing test and tag it), then run `./gradlew check`.
+   discover the existing test and tag it) in the same change, then run `./gradlew check`.
+
+For a deliberate divergence, including one following SVG2, use `partial` with
+notes explaining it; do not mark it as covered, since a marked backlog
+requirement is flagged for graduation. Do not lower a status to dodge a coverage
+failure: write the test. Do not catalog statements that are not normative.
+
+When the checker fails, its assertion names uncovered requirements, unknown
+markers, marked backlog requirements or exclusions missing notes.
 
 ## Ingestion
 
@@ -81,8 +90,9 @@ normative sentences (uppercase RFC-2119 keywords + "… is an error" statements)
 and writes/updates the chapter catalog. It is **idempotent**: an existing id
 whose text is unchanged is left untouched (your curated `status`/`notes`
 survive); changed text is flagged `needs_review`; a statement that vanished from
-the spec is flagged `stale` rather than deleted. It is never part of `check`
-(it needs the network and is non-deterministic) — run it by hand:
+the spec is flagged `stale` rather than deleted. Do not hand-edit `text` to fix
+drift; re-run the ingester. It is never part of `check` (it needs the network and
+is non-deterministic) — run it by hand:
 
 ```sh
 kotlin docs/conformance/tools/ingest-svg11.main.kts 9   # ingest chapter 9

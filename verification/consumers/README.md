@@ -276,8 +276,8 @@ how to compare two roots, which takes several alternating runs of each.
 
 Swift (iOS framework) and browser (JS/Wasm) consumers are to be added as
 compile-only probes. The `iosApp` host on a simulator and the `webApp` host in
-Chrome were started by hand (`../checkpoints/p5-2-design.md`); nothing has run
-on an iOS device yet.
+Chrome were started by hand. The UI tests have also run on an iPad mini over USB;
+see [iOS UI check](../ios-ui-check.md) for how to run them and the results.
 
 ## Notes
 

@@ -17,6 +17,7 @@ Every pixel suite is driven by the same harness (`suite/SuiteHarness.kt`,
 | `ResvgSuiteTest` | `test-resources/resvg-suite/tests/` (submodule) | `test-resources/expected.toml` | resvg (tiny-skia) PNGs — ADR-0013 |
 | `CharmCorpusSuiteTest` | `test-resources/corpus/charm/` | `corpus/charm-expected.toml` | Chromium PNGs — ADR-0022 |
 | `WptCorpusSuiteTest` | `test-resources/corpus/wpt/` | `corpus/wpt-expected.toml` | Chromium PNGs — ADR-0022 |
+| `WikimediaCorpusSuiteTest` | `test-resources/corpus/wikimedia/` | `corpus/wikimedia-expected.toml` | macOS Chromium PNGs — see `ORACLE_PIN.md` |
 | `CustomFixtureSuiteTest` | `test-resources/custom-fixtures/` | inline in the test | resvg CLI PNGs — ADR-0013 |
 | `SmokeSuiteTest` | `test-resources/smoke/` | inline in the test | hand-authored PNGs |
 
@@ -51,11 +52,11 @@ is one of four forms:
   glyph geometry varies enough across surfaces that a uniform floor is
   unrealistic.
 
-**No implicit skips.** The harness still treats a missing entry as a skip,
-but `ManifestCoverageLintTest` fails the build when a walked,
+**No implicit skips in linted suites.** The harness still treats a missing entry as a skip,
+but `ManifestCoverageLintTest` fails the build for resvg, charm, and WPT when a walked,
 paired fixture has no manifest entry — and when an entry names a fixture
-that no longer exists (stale after a pin bump). Adding a fixture therefore
-always forces an explicit triage decision in the same commit.
+that no longer exists (stale after a pin bump). Triage new fixtures explicitly
+in every suite, including Wikimedia, which is not covered by this lint.
 
 ## A fixture failed — the decision tree
 
@@ -107,8 +108,9 @@ always forces an explicit triage decision in the same commit.
 - **Tier 1 — JVM-stable oracles** (shapes, painting, structure,
   paint-servers, masking; deterministic Skia output on JVM):
   `floor = floor(liveScore) − MARGIN`, with `MARGIN = 1.0` when
-  `liveScore ≥ 99` and `MARGIN = 2.0` when `liveScore ∈ [95, 99)`.
-  Example: live 99.62 → floor 98; live 96.67 → floor 94.
+  `liveScore ≥ 99` and `MARGIN = 2.0` when `liveScore < 99`.
+  Example: live 99.62 → floor 98; live 96.67 → floor 94;
+  scores in `[90, 95)` give floors 88–92.
 - **Tier 2 — cross-surface / font-dependent sentinels** (`text/*`):
   generous floor ≈ 90, rich form with `text_heavy = true` and `per_target`
   overrides so each surface carries its own leeway (jvm value = live score;

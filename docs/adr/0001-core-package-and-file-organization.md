@@ -40,9 +40,9 @@ to date. ADR-0035 moved the internal declarations it names into role packages:
 `ProjectionContext`, `ProjectionCache`, `ToCanvas` and `ExpandUses` to
 `core.projection.internal.domain`; `PathBounds` to `core.path.internal.domain`.
 `Build`, `BuildDsl` and `PathBuild` left core for `vektor-build` (ADR-0003). The
-other names are where the block puts them. The current map, package by package,
-is section 2 of
-[`verification/ownership-map.md`](../../verification/ownership-map.md).
+other names are where the block puts them. For the current package map, see
+[`ARCHITECTURE.md`](../../ARCHITECTURE.md#package-convention-adr-0001) and
+[ADR-0035](0035-role-subpackages-inside-internal.md).
 
 ```
 core.geometry      Point, Rect, Size, Length, Affine, PreserveAspectRatio

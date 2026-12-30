@@ -143,12 +143,9 @@ with a warning, like any other invalid value.
 - **Known limitation — `currentColor` in `drop-shadow`:**
   `currentColor` in the shadow colour argument resolves to opaque black.
   The element's computed `color` is not threaded into the filter parser.
-- **Known limitation — sRGB working space:**
-  VeKTor computes all filter effects in sRGB; the SVG spec default for
-  `color-interpolation-filters` is `linearRGB`. The resulting SSIM gap affects
-  all channel-mixing CSS functions (`grayscale`, `sepia`, `hue-rotate`,
-  `saturate`, `contrast`) and is inherited from the same gap documented for
-  FLT-2..FLT-7.
+- **Working space:** CSS filter functions use sRGB. Referenced `<filter>`
+  elements default to linearRGB and may select another working space, as
+  described in ADR-0018's addendum. Platform limitations still apply.
 - **Alternatives considered:**
   - *Parser scoped to a single function:* rejected — discards parse coverage
     for the whole list and complicates the FLT-1 upgrade (the full list must

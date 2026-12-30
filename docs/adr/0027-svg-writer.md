@@ -65,16 +65,17 @@ The implementation is `internal`, under `com.parsleyj.vektor.core.writer.interna
 
 ### 2 — The supported subset
 
-The amendments below add to this subset.
+This is the current subset; the amendments below record how it grew.
 
-**Elements written:** `svg` (root), `g` (and `a` when `SvgG.href` is set),
+**Elements written:** `svg` (root and nested), `g` (and `a` when `SvgG.href` is set),
 `defs`, `symbol`, `use`, `clipPath`, `mask`, `rect`, `circle`, `ellipse`,
 `line`, `polyline`, `polygon`, `path`, `image` (unresolved `href` only),
 `text` with its runs (literal text, `tspan`, inline `a`, `tref`, `textPath`),
-`linearGradient` and `radialGradient` with their `stop`s, `title`, `desc`.
+`linearGradient` and `radialGradient` with their `stop`s, `pattern`, `marker`,
+`filter` and its primitives, `solidColor`, `view`, `title`, `desc`.
 
-Every model field of those elements is written, plus `id`, `transform` and
-`data-*`.
+Their modelled attributes and content are written, including `id`, `transform`
+and `data-*`, subject to the reported exceptions below.
 
 **Presentation properties written:** `fill`, `stroke`, `stroke-width`,
 `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`,
@@ -82,25 +83,30 @@ Every model field of those elements is written, plus `id`, `transform` and
 `fill-rule`, `color`, `clip-path` (the `url()` form), `clip-rule`, `mask`,
 `font-family`, `font-size`, `font-weight`, `font-style`, `text-anchor`,
 `display`, `visibility`, `marker-start`, `marker-mid`, `marker-end`,
-`image-rendering`, `shape-rendering`. Paints cover every `Paint` variant
+`image-rendering`, `shape-rendering`, `overflow`, `mask-type`, `font-stretch`,
+`font-variant`, `font-kerning`, `text-decoration`, `letter-spacing`,
+`word-spacing`, `baseline-shift`, `mix-blend-mode`, `isolation`, `paint-order`,
+`transform-origin`, `direction`, `writing-mode`, `dominant-baseline`,
+`alignment-baseline`, `unicode-bidi`, `vector-effect`, `viewport-fill`,
+`viewport-fill-opacity`, `clip`, `filter`, `color-interpolation` and
+`color-interpolation-filters`. Basic-shape `clip-path` values are written too.
+Paints cover every `Paint` variant
 (`none`, `currentColor`, colours, `url(#id) fallback`, `context-fill`,
 `context-stroke`).
 
-**Reported and dropped:**
+**Reported losses and warnings:**
 
-- the elements `marker`, `filter` (and its primitives), `pattern`,
-  `solidColor`, `view` and `metadata`, with their subtree;
+- `metadata`, whose text may depend on namespace declarations outside it;
 - an `<image>` whose `href` is already `ImageRef.Resolved` (the decoded
   asset has no markup form);
-- every other set `Style` field (filters, blend modes, `paint-order`,
-  text-layout properties such as `letter-spacing`, basic-shape `clip-path`,
-  `transform-origin`, …), named by its CSS property;
-- `marker-start`/`marker-mid`/`marker-end`, since `<marker>` is never
-  written and the reference would dangle;
+- a `paint-order` that does not contain each of the three layers once;
+- a CSS filter function list containing primitives that cannot be expressed as
+  functions;
 - a `url(#id)` reference whose id contains `)` or whitespace, which the
   unquoted form cannot carry;
-- a lowered nested `<svg>` whose subtree no longer has the parser's shape
-  (ADR-0028 §1); it is written as `<g>`, with a warning;
+- a resolved `<feImage>` without an `href` is written empty; filter result
+  names that are empty or have surrounding spaces are reported because readers
+  change them;
 - a `data-*` attribute whose key is not ASCII-only (letters, digits,
   `.`, `_`, `-` after `data-`), and any attribute whose number is NaN or
   infinite (both reachable through the edit API); characters outside the
@@ -180,17 +186,15 @@ rendering it. No requirement changes status, and the tests carry no
   transforms as matrices, relative path commands as absolute ones, `<switch>`
   as its chosen branch. Comments and unknown markup are already gone at parse
   time.
-- A template that uses filters, markers or patterns saves with warnings and
-  without those parts. The warnings say what to add to the writer next.
+- Filters, markers and patterns are written; unsupported content is reported.
 
 ## Known limitations
 
 - A colour whose channels are not exact bytes is written as `rgba(...)`
   floats and may read back one ulp off.
-- A lowered nested `<svg>` is written back as `<svg>` (ADR-0028 §1): its
-  synthetic viewport clip is not written, and the parser re-mints it on
-  re-parse. Those ids embed the clip rect's `NodeId`, so they are unique
-  per process and differ between parses.
+- A lowered nested `<svg>` is written back from its viewport frame and authored
+  children. Projection computes its clip; no synthetic clip definition is stored
+  in the document (ADR-0019's 2026-12-28 amendment).
 
 ## Amendment — 2026-12-24
 

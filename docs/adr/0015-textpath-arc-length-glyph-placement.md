@@ -155,8 +155,8 @@ never drawn — matching SVG §10.13.3.
 
 `PathPlacedGlyph` carries the glyph string, its anchor point in the space of the
 text, the tangent angle in radians, and the pre-measured line. The draw
-step (`drawPathGlyphs` in `TextDrawing.kt`) consumes this without any
-further measurement.
+step converts it with `lineOnPath` and draws the resulting `PlacedLine` in
+`TextDrawing.kt`, without further measurement.
 
 **RTL `text-anchor` on a path:** the anchor-shift sign is NOT flipped for RTL
 text on a path. The LTR and RTL `text-anchor` cases use identical shift

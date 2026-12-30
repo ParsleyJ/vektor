@@ -440,7 +440,7 @@ private fun parseManifestRow(
             },
         ) { "$EDGE_MANIFEST_PATH line $lineNumber has an unknown access kind: ${fields[5]}" }
     require(ownerPattern.matches(fields[6])) {
-        "$EDGE_MANIFEST_PATH line $lineNumber needs an owner id from verification/ownership-map.md: ${fields[6]}"
+        "$EDGE_MANIFEST_PATH line $lineNumber needs an owner id from docs/talkative-code.md: ${fields[6]}"
     }
     return ManifestRow(Edge(fields[0], fields[1], fields[2], fields[3], fields[4], access), owner = fields[6], reason = fields[7])
 }

@@ -9,8 +9,6 @@ pointer events in document space, and replace any node with your own
 **Pre-release:** the API is still changing and there is no published artifact
 yet. Build from source, or use the sample app. See [CHANGELOG.md](CHANGELOG.md).
 
-Platforms: Android, Desktop (JVM), iOS, Web (Wasm), headless JVM.
-
 - [Render SVG in Compose](#quickstart) on Android, Desktop, iOS and Wasm.
 - [Edit one attribute at a time](#edit-one-attribute-at-a-time), with no re-parse (`doc.set`).
 - [Pointer input and hit testing](#pointer-input-and-hit-testing): drag, handles, pan and zoom.
@@ -332,11 +330,6 @@ are kept, inherited and written back, but do not change the drawing.
   table; the one stage with two backends and known Android gaps.
 - [`CONTEXT.md`](CONTEXT.md) is the domain glossary; [`docs/adr/`](docs/adr/) is
   the decision log. Code style rules are in [`docs/talkative-code.md`](docs/talkative-code.md).
-
-## Migration from the POC
-
-If you used the earlier `com.parsleyj.vektor.poc` API, see
-[docs/migration-from-poc.md](docs/migration-from-poc.md).
 
 ## License
 
