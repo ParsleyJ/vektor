@@ -731,7 +731,7 @@ internal object TextFlattening {
         startOffset: Length,
         doc: SvgDocument,
         onIssue: IssueSink,
-        viewportMemo: ViewportMemo,
+        viewportMemo: ViewportLookup,
     ): TextPathPlacement? {
         if (href.isEmpty()) {
             onIssue.report(

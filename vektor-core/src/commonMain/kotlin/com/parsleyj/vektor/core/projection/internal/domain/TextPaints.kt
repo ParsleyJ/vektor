@@ -29,7 +29,7 @@ internal class TextPaints(
     private val visited: Set<String> = emptySet(),
     private val parentCtm: Affine = Affine.identity(),
     private val mode: ProjectionMode = ProjectionMode.Rendered,
-    internal val viewportMemo: ViewportMemo = ViewportMemo(doc),
+    internal val viewportMemo: ViewportLookup = ViewportMemo(doc),
     boxOfText: (() -> Rect)? = null,
 ) {
     private val box: Lazy<Rect>? = boxOfText?.let { lazy(LazyThreadSafetyMode.NONE, it) }

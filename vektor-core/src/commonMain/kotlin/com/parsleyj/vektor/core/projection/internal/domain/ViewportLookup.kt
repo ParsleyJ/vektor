@@ -14,13 +14,19 @@ import com.parsleyj.vektor.core.model.internal.domain.asGroupOrNull
 import com.parsleyj.vektor.core.model.internal.domain.pathFromRoot
 import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 
+/** Finds the viewport surrounding a node. */
+internal fun interface ViewportLookup {
+    public fun around(nodeId: NodeId): Size?
+}
+
 /** Viewport lookups for one projection of one document. */
 internal class ViewportMemo(
     private val doc: SvgDocument,
-) {
-    private val values: MutableMap<NodeId, Size?> = mutableMapOf()
+) : ViewportLookup {
+    private var values: MutableMap<NodeId, Size?>? = null
 
-    internal fun around(nodeId: NodeId): Size? {
+    override fun around(nodeId: NodeId): Size? {
+        val values = values ?: mutableMapOf<NodeId, Size?>().also { values = it }
         if (!values.containsKey(nodeId)) {
             values[nodeId] = doc.viewportAround(nodeId)
         }

@@ -160,7 +160,7 @@ internal object MarkerProjection {
         resolvedStyle: ResolvedStyle,
         visited: Set<String>,
         onIssue: IssueSink,
-        viewportMemo: ViewportMemo = ViewportMemo(doc),
+        viewportMemo: ViewportLookup = ViewportMemo(doc),
     ): List<MarkerInstance> {
         val vertices = shapePath.markerVertices()
         if (vertices.isEmpty()) {

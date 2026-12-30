@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgStylable
@@ -45,7 +46,7 @@ internal class ProjectionContext(
     /** See [WalkState.pictureParts]. */
     internal val pictureParts: PictureParts get() = walk.pictureParts
 
-    internal val viewportMemo: ViewportMemo get() = walk.viewportMemo
+    internal val viewportLookup: ViewportLookup get() = walk
 
     /** The context of the same walk for nodes that stand in [viewport]. */
     internal fun inside(viewport: Size?): ProjectionContext =
@@ -58,12 +59,13 @@ internal class ProjectionContext(
 
 /** What all contexts of one walk share. */
 internal class WalkState(
-    doc: SvgDocument,
+    private val doc: SvgDocument,
     issues: IssueSink,
     defsEpoch: DefsEpoch,
     viewportBucket: ViewportBucket,
-) {
-    internal val viewportMemo: ViewportMemo = ViewportMemo(doc)
+) : ViewportLookup {
+    internal var viewportMemo: ViewportMemo? = null
+        private set
 
     /** The walk of a pattern tile belongs to the walk that meets the pattern, so they share what was reported. */
     internal val onIssue: WalkIssues = issues as? WalkIssues ?: WalkIssues(issues)
@@ -93,6 +95,11 @@ internal class WalkState(
 
     /** The parts whose projection is not kept, because they hold a picture. Asked for only where parts are kept at all. */
     internal val pictureParts: PictureParts by lazy(LazyThreadSafetyMode.NONE) { PictureParts(doc.root, defsEpoch) }
+
+    override fun around(nodeId: NodeId): Size? {
+        val memo = viewportMemo ?: ViewportMemo(doc).also { viewportMemo = it }
+        return memo.around(nodeId)
+    }
 }
 
 /** Whether [node] or any descendant declares `vector-effect: non-scaling-stroke`. */

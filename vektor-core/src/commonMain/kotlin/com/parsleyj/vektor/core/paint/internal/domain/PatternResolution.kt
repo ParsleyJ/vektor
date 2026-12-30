@@ -19,6 +19,7 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
+import com.parsleyj.vektor.core.projection.internal.domain.ViewportLookup
 import com.parsleyj.vektor.core.projection.internal.domain.ViewportMemo
 import com.parsleyj.vektor.core.projection.internal.domain.viewportAround
 import com.parsleyj.vektor.core.projection.internal.domain.withFoldedOrigins
@@ -55,7 +56,7 @@ internal fun resolvePattern(
     alpha: Float,
     onIssue: IssueSink,
     visited: Set<String>,
-    viewportMemo: ViewportMemo,
+    viewportMemo: ViewportLookup,
 ): ResolvedPaint {
     // -- 1. href-chain merge (first-set-wins) --
     val merged = mergePatternChain(doc, target, viewportMemo)
@@ -134,7 +135,7 @@ internal fun resolvePattern(
 
 /** What 100% of the tile lengths of [pattern] is in [units], for an element with the box [bounds]. */
 private fun percentBaseOf(
-    viewportMemo: ViewportMemo,
+    viewportMemo: ViewportLookup,
     pattern: SvgPattern,
     units: PatternUnits,
     bounds: Rect,
@@ -174,7 +175,7 @@ private fun isSingular(map: Affine): Boolean = map.a * map.d - map.c * map.b == 
 internal fun mergePatternChain(
     doc: SvgDocument,
     start: SvgPattern,
-    viewportMemo: ViewportMemo = ViewportMemo(doc),
+    viewportMemo: ViewportLookup = ViewportMemo(doc),
 ): SvgPattern {
     val acc = PatternChainAccumulator()
     val seen = mutableSetOf<String>()
@@ -204,7 +205,7 @@ private class PatternChainAccumulator {
 
     fun merge(
         node: SvgPattern,
-        viewportMemo: ViewportMemo,
+        viewportMemo: ViewportLookup,
     ) {
         if (tile == null && node.tile.isNotEmpty()) {
             val viewport = viewportMemo.around(node.nodeId)

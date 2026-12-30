@@ -16,7 +16,7 @@ internal class ReferenceResolution(
     internal val doc: SvgDocument,
     internal val visited: Set<String>,
     internal val onIssue: IssueSink,
-    internal val viewportMemo: ViewportMemo = ViewportMemo(doc),
+    internal val viewportMemo: ViewportLookup = ViewportMemo(doc),
 )
 
 /** Report that the [property] of an element refers to an [id] that no element of the kind it needs has. */

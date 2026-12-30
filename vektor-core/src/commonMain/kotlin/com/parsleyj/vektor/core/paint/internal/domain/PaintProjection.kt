@@ -37,6 +37,7 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStop
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
+import com.parsleyj.vektor.core.projection.internal.domain.ViewportLookup
 import com.parsleyj.vektor.core.projection.internal.domain.ViewportMemo
 import com.parsleyj.vektor.core.projection.internal.domain.viewportAround
 import com.parsleyj.vektor.core.style.ResolvedStyle
@@ -95,7 +96,7 @@ internal object PaintProjection {
         bounds: Rect,
         onIssue: IssueSink,
         visited: Set<String>,
-        viewportMemo: ViewportMemo = ViewportMemo(doc),
+        viewportMemo: ViewportLookup = ViewportMemo(doc),
     ): ResolvedPaint {
         val resolved = style.resolved()
         return projectPaint(
@@ -140,7 +141,7 @@ internal object PaintProjection {
         onIssue: IssueSink,
         visited: Set<String>,
         parentCtm: Affine = Affine.identity(),
-        viewportMemo: ViewportMemo = ViewportMemo(doc),
+        viewportMemo: ViewportLookup = ViewportMemo(doc),
     ): ResolvedStroke? {
         val resolved = style.resolved()
         val strokePaint = resolved.stroke
@@ -445,7 +446,7 @@ private fun resolvePaintServer(
     currentColor: Color.Resolved,
     onIssue: IssueSink,
     visited: Set<String>,
-    viewportMemo: ViewportMemo,
+    viewportMemo: ViewportLookup,
 ): ResolvedPaint {
     // Cycle guard: a paint reference that re-enters an id already on the
     // current resolution chain (a self-reference, or an #a↔#b loop) paints
