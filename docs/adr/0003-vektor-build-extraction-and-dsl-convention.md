@@ -21,7 +21,7 @@ Finally, the public mutation lenses (`set`, `append`, `remove`, `replace`) opera
 `SvgDocument` internals (`parentOf`, `childIndexOf`, private helpers such as
 `rebuildRoot`, `pathFromRoot`). A naïve module extraction would force those helpers
 public. The extraction therefore requires a seam between the kernel (stays private in
-core) and the lenses (move to `vektor-build` in a later step).
+core) and the lenses (now in `vektor-build`).
 
 ## Decision
 
@@ -60,8 +60,8 @@ is the vocabulary style) to the whole DSL surface.
 
 ### 3 — Internal edit kernel + friend-path seam
 
-The public edit lenses (`set`/`get`/`append`/`remove`/`replace`) will move to
-`vektor-build` in a later extraction step, but they depend on `vektor-core`
+The public edit lenses (`set`/`get`/`append`/`remove`/`replace`) moved to
+`vektor-build`, but they depend on `vektor-core`
 `internal` machinery (`rebuildRoot`, `pathFromRoot`, `childIndexOf`, `parentOf`).
 To preserve `internal` encapsulation across the module boundary the following seam
 is used:
@@ -128,14 +128,14 @@ The twin pattern needs to be generalised and written down as a convention.
 Every block-taking DSL builder gains a **detached twin** on the `Build` object:
 
 ```kotlin
-Build.g { /* ContainerScope */ }         // returns SvgNode.Group
-Build.defs { }                            // returns SvgNode.Defs
-Build.symbol { }                          // returns SvgNode.Symbol
-Build.clipPath { }                        // returns SvgNode.ClipPath
-Build.text { }                            // returns SvgNode.Text
-Build.linearGradient { }                  // returns SvgNode.LinearGradient
-Build.radialGradient { }                  // returns SvgNode.RadialGradient
-Build.svg { }                             // returns SvgNode.Svg
+Build.g { /* ContainerScope */ }         // returns SvgG
+Build.defs { }                            // returns SvgDefs
+Build.symbol { }                          // returns SvgSymbol
+Build.clipPath { }                        // returns SvgClipPath
+Build.text { }                            // returns SvgText
+Build.linearGradient { }                  // returns SvgLinearGradient
+Build.radialGradient { }                  // returns SvgRadialGradient
+Build.svg { }                             // returns SvgSvg
 Build.path { }                            // (pre-existing)
 ```
 

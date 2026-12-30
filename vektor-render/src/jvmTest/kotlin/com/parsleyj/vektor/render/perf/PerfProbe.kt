@@ -27,14 +27,13 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
  *
  * **Not a CI gate.** It is gated behind `RUN_PERF=1` and is a no-op otherwise, so
  * a normal `:vektor-render:jvmTest` run skips it (timing on shared runners is too
- * noisy to assert on). Run it explicitly to refresh the reference numbers:
+ * noisy to assert on). Run it explicitly to compare with the soft targets:
  *
  * ```
  * RUN_PERF=1 ./gradlew :vektor-render:jvmTest --tests "*PerfProbe*"
  * ```
  *
- * Results print to stdout as `PERF …` lines and seed the x86_64-JVM reference
- * column of `docs/perf-baseline.md`.
+ * Results print to stdout as `PERF …` lines; targets are in `docs/perf-baseline.md`.
  */
 class PerfProbe {
     @Test

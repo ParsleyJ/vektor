@@ -1,6 +1,6 @@
 # ADR-0019 — Nested `<svg>`: parse-time viewport lowering
 
-- Status: Accepted (2026-07-02)
+- Status: Accepted (2026-07-02); tree shape superseded by the 2026-12-28 amendment
 - Deciders: ParsleyJ
 - Related: issue #179 (STR-4), ADR-0016 (marker projection-time
   expansion), the symbol-viewport synthesis in `ExpandUses.kt`
@@ -90,11 +90,10 @@ the wrapper is an ordinary `<g>` target.
 
 ## Known limitations (accepted)
 
-- `width`/`height` on a `<use>` referencing a nested `<svg>` should
-  override the target's size (SVG 1.1 §5.6); the viewport is baked
-  before `<use>` resolution, so the override does not apply
-  (`structure/use/xlink-to-svg-element-with-{rect,viewBox,width-height-on-use}`
-  stay `"fail"` sentinels).
+- *Amendment (2026-12-30):* A `<use>` can override the referenced nested
+  `<svg>` viewport size, as described below. The
+  `structure/use/xlink-to-svg-element-with-{rect,viewBox,width-height-on-use}`
+  fixtures are pinned at 98.
 - An `overflow: visible` delivered via a `<style>` CSS rule (not a bare
   attribute / inline `style=""`) is not seen — the same pre-cascade
   read limitation as the symbol path.

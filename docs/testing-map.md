@@ -1,6 +1,6 @@
 # Testing map — which suite guards which change
 
-`./gradlew check` runs everything below plus the spotless/ktlint gate, the
+`./gradlew check` runs the test suites below (except opt-in and manual checks) plus the spotless/ktlint gate, the
 detekt KDoc gate, and `apiCheck` (the committed public-ABI dumps under
 `<module>/api/`). This page maps *the kind of change you're making* to *the
 tests that will catch you* — and to the ones you should extend.
@@ -14,13 +14,16 @@ tests that will catch you* — and to the ones you should extend.
 | `CustomFixtureSuiteTest` | same | resvg run on hand-authored fixtures | Features resvg implements but its suite doesn't cover (`test-resources/custom-fixtures/`, ADR-0013) |
 | `CharmCorpusSuiteTest` | same | Chromium PNGs (committed) | Real-world icon corpus (30 thin-stroke icons), single floor 95 |
 | `WptCorpusSuiteTest` | same | Chromium PNGs (committed) | Curated W3C web-platform-tests `/svg` slice — one feature per file, floors in `corpus/wpt-expected.toml` |
+| `WikimediaCorpusSuiteTest` | same | macOS Chromium PNGs (committed) | 21 text-free maps, diagrams and illustrations; enforced per-fixture floors in `corpus/wikimedia-expected.toml` |
 | `SmokeSuiteTest` | same | tiny self-contained fixtures | The suite harness itself (policy branches, scoring) |
 | Headless `*RenderTest` | [Headless JVM tests](../vektor-render/src/jvmTest/kotlin/com/parsleyj/vektor/render/headless/) | per-test pixel assertions | Feature-targeted pixel proofs without a corpus |
 | `PerfProbe` | `vektor-render` (opt-in) | perf targets | `RUN_PERF=1 ./gradlew :vektor-render:jvmTest --tests "*PerfProbe*"` — soft targets, not CI-gated (`docs/perf-baseline.md`) |
+| Konsist rules | `:vektor-konsist` | architecture and code rules | Enforces structural and source conventions |
+| Conformance traceability | `:vektor-conformance` | SVG 1.1 requirement catalog | Checks implemented requirements have covering tests |
+| Verification harness | [`verification/`](../verification/) scripts (manual) | baseline and candidate worktrees | Performance, replay and other verification checks |
 
-One metric everywhere: **luma×alpha SSIM** (Rec.601 luma × alpha), floor-pinned
-per fixture. Floors are *ratchets*: `floor(measured) − margin`, so scores may
-drift within the margin but a real regression fails loudly.
+Pixel suites use **luma×alpha SSIM** (Rec.601 luma × alpha); see the
+[floor policy](testing.md#two-tier-floor-policy).
 
 ## Manifest policy (`expected.toml` and friends)
 
@@ -33,10 +36,9 @@ Each fixture entry is one of:
   you to graduate it to a numeric floor. If your feature work trips a
   "graduate to a numeric floor" failure, that is good news — measure and pin.
 
-Fixtures with no manifest entry are rejected by `ManifestCoverageLintTest` —
-every walked fixture must be explicitly triaged into a floor, a `"fail"`
-sentinel, or a `"skip"` with a reason. The full policy, the failed-fixture
-decision tree, and the floor re-pin ritual live in [`testing.md`](testing.md).
+`ManifestCoverageLintTest` rejects missing entries for paired resvg, charm and
+WPT fixtures; explicitly triage Wikimedia fixtures too. The full policy, the
+failed-fixture decision tree, and the floor re-pin ritual live in [`testing.md`](testing.md).
 
 Pin/re-pin procedures: `vektor-render/test-resources/RESVG_SUITE_PIN.md` (resvg
 submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,

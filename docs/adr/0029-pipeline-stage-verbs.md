@@ -58,7 +58,7 @@ Use cases (ADR-0035) take their names from this list. Two verbs are added:
 - **Load** — fetch external bytes or resources into the model through an
   outbound port (`LoadAssets`: resolve `<image>` sources and decode them).
 - **HitTest** — map a point to the painted targets under it, in ADR-0032's
-  sense (`HitTestPointer`).
+  sense.
 
 **Resolve** already covers `ResolveNestedSvg`: it looks up the SVG document an
 `<image>` references and lowers it. A use case named with Resolve is a stage

@@ -28,6 +28,9 @@ androidApp / desktopApp / webApp     thin platform hosts for App()
 
 Supporting pieces:
 
+- **`vektor-conformance`** — JVM tooling for requirement-to-test traceability.
+- **`vektor-konsist`** — JVM tests enforcing code structure and module boundaries.
+- **`vektor-build-ksp`** — build-time processor generating build DSL twins.
 - **`vektor-test-support`** — cross-module test helpers: the `svgDoc { … }` fixture DSL (`SvgDocFixtures.kt`,
   prefer it over hand-rolling `Build.document { svg { … } }`),
   `IssueRecorder`, `NodeQueries`, the float/renderable assertions, and
@@ -47,10 +50,21 @@ Supporting pieces:
 Every module puts its **public entry points** at the short root package
 `com.parsleyj.vektor` (so `VektorParser`, `VektorRasterizer`, `Build` are one import away),
 **module-level API** at `com.parsleyj.vektor.<module>.*`, and **private
-implementation** in `com.parsleyj.vektor.<module>.internal`. The Gradle module
+implementation** in per-area `internal` packages. Inside these, ADR-0035 groups
+pure rules and use cases in `domain`, caller adapters in `inbound`, I/O and
+platform adapters in `outbound`, and Koin wiring in `di`. Dependencies point
+inward: inbound → domain ← outbound. The Gradle module
 name (`vektor-build`, `vektor-parser`, …) intentionally does not match the
 short-root package — when grepping, search by symbol, not by module-name-derived
 package.
+
+| Module | Current internal role packages |
+|---|---|
+| `vektor-core` | `core.internal.{domain,outbound,di}`; area internals: `geometry`, `model`, `path`, `style` and `projection` use `domain`; `paint` uses `domain` and `inbound`; `writer` uses `inbound`; `projection` also uses `outbound` on web |
+| `vektor-build` | `build.internal.inbound` |
+| `vektor-parser` | `parser.internal.{domain,inbound,di}` |
+| `vektor-render` | `render.internal.{domain,inbound,outbound,di}` |
+| `vektor-compose` | `compose.internal.{domain,inbound}` |
 
 ## The pipeline: SVG string → pixels
 
@@ -88,7 +102,7 @@ passes over the parsed model are in `com.parsleyj.vektor.parser.internal.domain`
   `DefinitionalHandlers.kt`, `ReferenceHandlers.kt`,
   `GradientPatternHandlers.kt`, `MetadataHandlers.kt`, and the
   `Filter*Handlers.kt` set.
-- `coercion/*Coercion.kt` (ten domain files: `NumberCoercion.kt`, `PaintCoercion.kt`,
+- `coercion/*Coercion.kt` (`NumberCoercion.kt`, `PaintCoercion.kt`,
   `FontCoercion.kt`, …) — string → typed value parsers (`parseSvgPaint`,
   `parseSvgLength`, …), grouped by attribute domain.
 - `css/CssStyleSheet.kt` / `CssSelectorModel.kt` / `CssCascade.kt` — the `<style>`
@@ -340,7 +354,7 @@ Things that appear everywhere and must be learned once:
 
 ## Decision log
 
-Design decisions are recorded as ADRs in [`docs/adr/`](docs/adr/) (22 and
-counting) and summarized per-feature in [`CONTEXT.md`](CONTEXT.md), the domain
+Design decisions are recorded as ADRs in [`docs/adr/`](docs/adr/) and
+summarized per-feature in [`CONTEXT.md`](CONTEXT.md), the domain
 glossary. When code contradicts an ADR, the ADR wins until superseded — update
 it explicitly rather than drifting.

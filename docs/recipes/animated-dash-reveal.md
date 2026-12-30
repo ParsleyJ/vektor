@@ -5,10 +5,36 @@ total `length()`, then animate `strokeDashOffset` from `len → 0` to reveal
 the stroke incrementally — the "write-on" effect with zero extra nodes.
 
 ```kotlin
-import androidx.compose.animation.core.*
-import androidx.compose.runtime.*
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.cubicTo
+import com.parsleyj.vektor.build.lineTo
+import com.parsleyj.vektor.build.moveTo
+import com.parsleyj.vektor.build.path
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.*
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.length
+import com.parsleyj.vektor.core.style.StrokeLineCap
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.set
+import kotlinx.collections.immutable.persistentListOf
 
 @Composable
 fun DashRevealSample() {
@@ -41,6 +67,13 @@ fun DashRevealSample() {
 
     Vektor(document = doc, modifier = Modifier.fillMaxSize())
 }
+
+private data class DashRevealSnapshot(
+    val doc: SvgDocument,
+    val pathId: NodeId,
+    val pathData: PathData,
+    val baseStyle: Style,
+)
 
 private fun buildDocument(): DashRevealSnapshot {
     var capturedId: NodeId? = null

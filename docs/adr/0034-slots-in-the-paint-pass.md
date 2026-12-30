@@ -50,8 +50,7 @@ queries, and per-slot updates without template re-renders.
 - Fallthrough relies on content handlers honouring consumption.
 - Links now stack in paint order instead of above all slots.
 - Breaking: Vektor, TreeRenderer, PreparedSvg.drawCanvasTree, VektorRasterizer.draw,
-  SlotMarker.node (nullable), SlotUnderlyingKind.Runtime; pre-release, migration in
-  `CHANGELOG.md`.
+  SlotMarker.node (nullable), SlotUnderlyingKind.Runtime; pre-release.
 
 ## Alternatives rejected
 

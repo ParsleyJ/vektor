@@ -100,7 +100,7 @@ Observe them with `rememberSvgIssues()` in Compose, or via
 `RasterizeResult.issues` headlessly. The decision table behind those warnings is
 `render/internal/domain/AndroidEffectGaps.kt` — pure, commonly tested
 (`AndroidEffectGapsTest`), and mirroring `RenderWithEffect.android.kt` arm for
-arm. **When you close one of the issues above, delete its arm there in the same
+arm. **When you implement one of the gaps above, delete its arm there in the same
 change** and update the row in this table; the reporting shrinks automatically.
 
 The Skiko `actual` of that seam is an intentional no-op — nothing is dropped, so

@@ -71,21 +71,21 @@ python3 tools/oracle/render_oracle.py \
   --svg-root vektor-render/test-resources/corpus/wikimedia --mode intrinsic --min-size 128 --overwrite
 ```
 
-After bumping the Chromium build, regenerate and re-pin floors (the ratchet
-below); a Skia bump may shift a fixture by an SSIM point or two.
+After bumping the Chromium build, regenerate and re-pin floors; a Skia bump
+may shift a fixture by an SSIM point or two.
 
 ## Floors: pinned and enforced
 
-Corpus floors are **pinned from a measured VeKTor-vs-Chromium build** and enforced
-(`ENFORCE_FLOORS = true` in all three corpus tests: charm, wpt, wikimedia); below-floor fixtures now fail the
-build. Measured on macOS Skiko against the committed Chromium PNGs; the 1–2 point
-margins absorb cross-platform Skia AA drift (geometry/paint fixtures are stable).
+See the [floor policy](../../docs/testing.md#two-tier-floor-policy).
+Corpus floors are pinned from a measured VeKTor-vs-Chromium build and enforced
+(`ENFORCE_FLOORS = true` in all three corpus tests: charm, wpt, wikimedia);
+below-floor fixtures fail the build. Measurements used macOS Skiko against
+the committed Chromium PNGs.
 
 - **charm** — single floor **95** (measured range 97.18 .. 100.00). Homogeneous
   corpus (30 thin-stroke line icons, one rendering path), so a regression moves the
   icons together; a per-icon floor would only add churn.
-- **wpt** — per-feature floors at `floor(score) − MARGIN` (MARGIN 1 for score ≥ 99
-  else 2). `<marker>` renders correctly (89.6 .. 100.00) — it is **not** deferred,
+- **wpt** — per-feature floors. `<marker>` renders correctly (89.6 .. 100.00) — it is **not** deferred,
   contrary to the earlier assumption. This corpus surfaced two feature gaps that
   rendered visibly wrong (~84–86); both were fixed and are now pinned at 99:
   - `pservers/gradient-transform-01/02` — non-invertible `gradientTransform` now
@@ -100,7 +100,7 @@ margins absorb cross-platform Skia AA drift (geometry/paint fixtures are stable)
    jvmTest result XML `<system-out>`) for real VeKTor-vs-Chromium scores.
 2. Edit `corpus/charm-expected.toml` / `corpus/wpt-expected.toml` /
    `corpus/wikimedia-expected.toml` to
-   `floor(liveScore) − MARGIN` (same policy as `RESVG_SUITE_PIN.md`); tag a
+   the linked floor policy; tag a
    visibly-wrong feature gap `"fail"` (only when its score is safely below 90 — the
    `"fail"` sentinel fires at ≥ 90).
 3. Flip `ENFORCE_FLOORS = true` again.

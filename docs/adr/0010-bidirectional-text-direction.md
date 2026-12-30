@@ -109,8 +109,8 @@ the LTR arms; `MIDDLE` produces identical output in both.
 - **Deferred `unicode-bidi` keywords:** `isolate`, `isolate-override`, and
   `plaintext` are not in the `UnicodeBidi` enum and parse to `null` (unset,
   treated as `normal`). Authored `unicode-bidi="isolate"` is a no-op.
-- **`writing-mode:tb`** (vertical writing) is unsupported and permanently
-  skipped (`rtl-with-vertical-writing-mode.svg`). The `direction` model is
-  inline-only; vertical block progression would require a separate axis.
+- *Amendment (2026-12-30):* Vertical writing is implemented, including
+  `writing-mode:tb`. The `rtl-with-vertical-writing-mode.svg` fixture has
+  a score of 95, with target-specific floors.
 - **`CascadeStyleTest` `assertSame` invariant is preserved.** Neither property
   is seeded in `Style.INITIAL`; unset nodes stay `null` through the cascade.

@@ -19,7 +19,9 @@ Work the pipeline top to bottom; each stage has a test seam.
      its companion so the edit API can reach it (`SvgEllipse.Rx` style — copy an
      existing lens; its KDoc states the null/auto semantics).
    - Inherited/cascading style property (like `fill` or `vector-effect`): add it
-     to `Style` (`Style.kt`), decide inheritance in `style/internal/domain/CascadeStyle.kt`, and
+     to `Style` (`Style.kt`), decide inheritance in the `presentationProps`
+     table in `style/internal/domain/PresentationProps.kt` (read by
+     `CascadeStyle.kt`), and
      give it a resolved default in `SvgInitialValues` — *not* in
      `Style.INITIAL` unless it genuinely cascades from the root.
 2. **String → typed value** ([parser](../vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg/coercion/) `*Coercion.kt` files, split by
@@ -59,7 +61,11 @@ Work the pipeline top to bottom; each stage has a test seam.
 6. **Build DSL** (`vektor-build`) — add the parameter to the `Build` factory /
    the `StyleScope` setter so documents can be *constructed* with the feature,
    not just parsed.
-7. **Docs** — README feature-support table row; a short note in `CONTEXT.md` if
+7. **SVG writer** — write style properties in `writer/internal/inbound/StyleWriting.kt`
+   (`styleAttributes` or its helpers), and element attributes in the appropriate
+   node-writing code. Add samples to `SvgWriterStyleTest`: its
+   `every style property is written` test checks the property list and round trips.
+8. **Docs** — README feature-support table row; a short note in `CONTEXT.md` if
    the feature has non-obvious semantics; an ADR if you made a real design
    decision (see `docs/adr/` for the format).
 
@@ -104,6 +110,11 @@ acceptance* chosen by what the oracles cover:
 | resvg implements the feature but its suite has no fixture | Add a hand-written fixture under `vektor-render/test-resources/custom-fixtures/` (ADR-0013). |
 | resvg doesn't implement it (e.g. `<solidColor>`, `viewport-fill`) | Unit-test-only acceptance, stated explicitly in the test's KDoc (ADR-0013). |
 | It's covered by the WPT/charm corpora | The Chromium-oracle floors in `vektor-render/test-resources/corpus/*-expected.toml` pin it; re-pin per [ORACLE_PIN.md](../tools/oracle/ORACLE_PIN.md) if you add fixtures. |
+
+When a test verifies an SVG 1.1 normative statement, add a `@covers
+SVG11.<section>.<ordinal>` KDoc tag (or `// covers: <id>`) and update the
+requirement status as appropriate. Implemented requirements need covering
+tests; see [conformance traceability](conformance/README.md).
 
 The ellipse-auto example did all of the above in one pass: parser + geometry
 change, then `expected.toml` graduated three `shapes/ellipse/*` fixtures from

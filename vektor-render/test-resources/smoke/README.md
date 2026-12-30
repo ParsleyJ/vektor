@@ -19,8 +19,8 @@ harness independent of the real resvg-test-suite submodule. Used by
 | `dashed-line-64x64.svg` | `dashed-line-64x64.png` (64×64, three 8×8 black dash rects) | **pass at SSIM ≥ 90** — dashed stroked `<line>` pixel proof; butt caps, axis-aligned flat rects, exact 1:1 match |
 | `currentcolor-inherit-64x64.svg` | `currentcolor-inherit-64x64.png` (64×64, blue + red flat rects) | **pass at SSIM ≥ 90** — `currentColor` inheritance pixel proof; top rect inherits `fill=currentColor`→blue from the `<svg>` `color`, bottom is explicit red; exact 1:1 match |
 
-The mix is deliberate: passing and failing entries together exercise every
-branch of the harness's per-entry policy (skip / fail-asserted / numeric floor).
+All entries exercise the harness end-to-end with passing numeric SSIM floors
+across the rendering cases listed above.
 
 ## How to regenerate the PNGs
 
