@@ -587,17 +587,36 @@ class SlotSpliceTest {
         assertEquals(square, replacedBox(group, group.nodeId))
     }
 
-    /**
-     * This pins current behaviour: a group of only zero-area children falls back to its
-     * stroke-inclusive bounds, while the same line replaced alone keeps its zero-area geometry box.
-     */
+    /** A group of only zero-area children keeps their geometry box, the same as the line replaced alone. */
     @Test
-    fun `replace_zero_area_line_box_differs_alone_and_in_group`() {
+    fun `replace_zero_area_line_box_agrees_alone_and_in_group`() {
         val line = line()
         val group = group(listOf(line)).copy(bounds = Rect(-1f, -1f, 12f, 2f))
 
-        assertEquals(Rect(-1f, -1f, 12f, 2f), replacedBox(group, group.nodeId))
+        assertEquals(Rect(0f, 0f, 10f, 0f), replacedBox(group, group.nodeId))
         assertEquals(Rect(0f, 0f, 10f, 0f), replacedBox(line, line.nodeId))
+    }
+
+    /** The union of a horizontal and a vertical line covers their spans and has area, without stroke. */
+    @Test
+    fun `replace_group_of_crossed_lines_box_is_their_union`() {
+        val group = group(listOf(line(), verticalLine())).copy(bounds = Rect(-1f, -1f, 12f, 12f))
+
+        assertEquals(Rect(0f, 0f, 10f, 10f), replacedBox(group, group.nodeId))
+    }
+
+    /** Two collinear horizontal lines union to the zero-height box of one line spanning both. */
+    @Test
+    fun `replace_group_of_collinear_lines_keeps_zero_height_union`() {
+        val group = group(listOf(line(), line(ctm = Affine.translate(10f, 0f)))).copy(bounds = Rect(-1f, -1f, 22f, 2f))
+        val spanning =
+            line().copy(
+                path = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(20f, 0f))),
+                bounds = Rect(-1f, -1f, 22f, 2f),
+            )
+
+        assertEquals(Rect(0f, 0f, 20f, 0f), replacedBox(group, group.nodeId))
+        assertEquals(replacedBox(spanning, spanning.nodeId), replacedBox(group, group.nodeId))
     }
 
     /** A rotated child contributes the box of its rotated corners. */
@@ -861,6 +880,12 @@ class SlotSpliceTest {
         leaf(ctm = ctm).copy(
             path = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f))),
             bounds = Rect(-1f, -1f, 12f, 2f),
+        )
+
+    private fun verticalLine(ctm: Affine = Affine.identity()): PathLike =
+        leaf(ctm = ctm).copy(
+            path = PathData(persistentListOf(PathCommand.MoveTo(5f, 0f), PathCommand.LineTo(5f, 10f))),
+            bounds = Rect(4f, -1f, 2f, 12f),
         )
 
     private fun image(dst: Rect): ImageLike =
