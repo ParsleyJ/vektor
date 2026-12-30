@@ -40,13 +40,18 @@ private const val SHADER_CONTENT: String = "content"
 /** The program child name a backdrop snapshot binds to (ADR-0037, Decision 2). */
 private const val SHADER_BACKDROP: String = "backdrop"
 
+/** Axis scales of the shader layer relative to document coordinates. */
+internal data class ShaderLayerScale(
+    val x: Float,
+    val y: Float,
+)
+
 internal fun shaderFilter(
     op: RenderEffectSpec.Shader,
     input: ImageFilter?,
     localToDevice: Matrix33,
     pass: EffectPassContext,
-    shaderScaleX: Float,
-    shaderScaleY: Float,
+    shaderScale: ShaderLayerScale,
 ): ImageFilter? {
     val effect = pass.effects.entries[op.effect]
     if (effect == null) {
@@ -67,7 +72,7 @@ internal fun shaderFilter(
         val matrix = localToDevice.mat
         val xScale = canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX])
         val yScale = canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX])
-        builder.uniform(SHADER_PIXEL_RATIO, sqrt(xScale * shaderScaleX * yScale * shaderScaleY))
+        builder.uniform(SHADER_PIXEL_RATIO, sqrt(xScale * shaderScale.x * yScale * shaderScale.y))
         builder.uniform(SHADER_TIME, pass.timeSeconds)
         effect.uniforms(SkikoUniformScope(pass.documentBounds, builder, pass.timeSeconds))
         // The backdrop child binds only when the program declares it AND a
@@ -76,7 +81,7 @@ internal fun shaderFilter(
         val backdropFilter = pass.backdrop?.filter
         try {
             if (backdropFilter != null && declaresBackdrop(effect.program)) {
-                bindBackdrop(builder, input, backdropFilter, shaderScaleX, shaderScaleY)
+                bindBackdrop(builder, input, backdropFilter, shaderScale)
             } else {
                 ImageFilter.makeRuntimeShader(builder, SHADER_CONTENT, input)
             }
@@ -91,13 +96,12 @@ private fun bindBackdrop(
     builder: RuntimeShaderBuilder,
     input: ImageFilter?,
     backdrop: ImageFilter,
-    scaleX: Float,
-    scaleY: Float,
+    scale: ShaderLayerScale,
 ): ImageFilter {
-    if (scaleX == 1f && scaleY == 1f) {
+    if (scale.x == 1f && scale.y == 1f) {
         return ImageFilter.makeRuntimeShader(builder, arrayOf(SHADER_CONTENT, SHADER_BACKDROP), arrayOf(input, backdrop))
     }
-    return ImageFilter.makeMatrixTransform(Matrix33.makeScale(scaleX, scaleY), SamplingMode.LINEAR, backdrop).use {
+    return ImageFilter.makeMatrixTransform(Matrix33.makeScale(scale.x, scale.y), SamplingMode.LINEAR, backdrop).use {
         ImageFilter.makeRuntimeShader(builder, arrayOf(SHADER_CONTENT, SHADER_BACKDROP), arrayOf(input, it))
     }
 }
