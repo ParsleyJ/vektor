@@ -81,7 +81,10 @@ private fun Modifier.differenceBlend(): Modifier =
         }
     }
 
-/** A pager of [BOARD_COUNT] boards with eight slots each: live slots and heap stay flat while paging. */
+/**
+ * A pager of [BOARD_COUNT] boards with eight slots each. The visible and prepared boards can both be composed:
+ * live slots read 8 or 16 without climbing, and heap stays flat where the platform reports it.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun BoardScrollerDemo() {
@@ -90,8 +93,9 @@ internal fun BoardScrollerDemo() {
     var loadMillis by remember { mutableLongStateOf(0L) }
     var loadedBoard by remember { mutableIntStateOf(0) }
     DemoColumn(
-        "Flick through the boards and back: 'live slots' stays at 8 (one board), heap does not climb, " +
-            "and the load time of each board is shown.",
+        "Flick through the boards and back: each has 8 slots, and the visible and prepared boards can both " +
+            "be composed. 'live slots' reads 8 or 16 without climbing; heap stays flat where reported " +
+            "(not on iOS). Each board's load time is shown.",
     ) {
         HorizontalPager(state = pagerState, modifier = Modifier.boardFrame()) { board ->
             ScrollerBoard(board, liveSlots) { millis ->
