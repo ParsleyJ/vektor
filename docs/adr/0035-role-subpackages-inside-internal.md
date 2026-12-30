@@ -67,7 +67,7 @@ without one.
 3. **Use cases** are `internal` classes with a single `operator fun invoke`,
    stateless, constructor-injected and bound in the module's Koin declaration
    (ADR-0030). Their names use the ADR-0029 stage verbs (`LoadAssets`,
-    `ResolveNestedSvg`).
+   `ResolveNestedSvg`).
 4. **The public module class is the inbound facade.** `VektorPipeline` and
    `VektorRasterizer` call use cases; `VektorParser` hands the caller's text
    to its inbound parser (`parser.internal.inbound.svg`), which builds the
@@ -77,7 +77,7 @@ without one.
    it needs by constructor.
 5. **Flow only at outbound reads.** An outbound read of external data returns
    `Flow`, even when a keyed query emits once. Pure calculations and commands
-    return directly or suspend; no existing public caller gains a `Flow`.
+   return directly or suspend; no existing public caller gains a `Flow`.
 
 *Amendment (2026-12-30):*
 
