@@ -112,6 +112,14 @@ internal fun SvgStylable.withStyle(style: Style): SvgStylable =
  */
 internal fun SvgStylable.withEffect(effect: String?): SvgStylable =
     when (this) {
+        is SvgContainer -> withContainerEffect(effect)
+        is SvgGraphic -> withGraphicEffect(effect)
+        is SvgPattern -> copy(effect = effect)
+        is SvgUse -> copy(effect = effect)
+    }
+
+private fun SvgContainer.withContainerEffect(effect: String?): SvgContainer =
+    when (this) {
         is SvgSvg -> copy(effect = effect)
         is SvgG -> copy(effect = effect)
         is SvgDefs -> copy(effect = effect)
@@ -119,8 +127,10 @@ internal fun SvgStylable.withEffect(effect: String?): SvgStylable =
         is SvgClipPath -> copy(effect = effect)
         is SvgMask -> copy(effect = effect)
         is SvgMarker -> copy(effect = effect)
-        is SvgPattern -> copy(effect = effect)
-        is SvgUse -> copy(effect = effect)
+    }
+
+private fun SvgGraphic.withGraphicEffect(effect: String?): SvgGraphic =
+    when (this) {
         is SvgCircle -> copy(effect = effect)
         is SvgRect -> copy(effect = effect)
         is SvgEllipse -> copy(effect = effect)

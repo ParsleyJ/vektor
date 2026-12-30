@@ -12,8 +12,8 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.BlendMode
@@ -237,7 +237,8 @@ internal object EffectWrapping {
         // registered in the SvgDocument (unlike ExpandUses pre-pass nodes).
         return syntheticNodes.mapNotNull { instance ->
             val renderable =
-                scope.inside(instance.viewport)
+                scope
+                    .inside(instance.viewport)
                     .lower(instance.node, scope.visited + instance.markerId, ProjectionMode.Rendered)
                     ?.withoutMarkerShaders()
             val clipBox = instance.clipBox
@@ -271,7 +272,9 @@ private fun Renderable.withoutMarkerShaders(): Renderable =
             copy(children = children.map { it.withoutMarkerShaders() }.toPersistentList(), effect = filtered)
         }
 
-        is PathLike, is ImageLike, is TextLike, is SlotMarker -> this
+        is PathLike, is ImageLike, is TextLike, is SlotMarker -> {
+            this
+        }
     }
 
 /** This shape reduced to the paints of [slots], or `null` when there are none. */

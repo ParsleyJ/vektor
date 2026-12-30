@@ -137,6 +137,8 @@ stylesheet files. No CLI binary, no batch rasterize API.
 
 ### Known limitations
 
+- **Masked shader effects on Android** draw without the shader and report a warning:
+  masks use software bitmaps, while shaders need a hardware canvas.
 - **Large embedded pictures** — the default decoder refuses pictures above 536,870,911 pixels; on iOS, desktop and web, PNGs are decoded in full before reduction and can use several GB. Lower the limit with `DefaultImageDecoder.withMaxPixels`.
 - **Bidirectional text across runs** keeps runs in logical order rather than
   resolving their order across the text chunk.

@@ -258,7 +258,24 @@ public object Build {
         textLength: Length? = null,
         lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
         effect: String? = null,
-    ): SvgText = SvgText(NodeId.mint(), x, y, runs, style, transform, id, xList, yList, dxList, dyList, rotate, textLength, lengthAdjust, effect = effect)
+    ): SvgText =
+        SvgText(
+            NodeId.mint(),
+            x,
+            y,
+            runs,
+            style,
+            transform,
+            id,
+            xList,
+            yList,
+            dxList,
+            dyList,
+            rotate,
+            textLength,
+            lengthAdjust,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgG] with a new [NodeId] wrapping the given
@@ -470,7 +487,17 @@ public object Build {
         id: String? = null,
         effect: String? = null,
         enableBackground: EnableBackground? = null,
-    ): SvgSymbol = SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, style.withEnableBackground(enableBackground), transform, id, effect = effect)
+    ): SvgSymbol =
+        SvgSymbol(
+            NodeId.mint(),
+            children,
+            viewBox,
+            preserveAspectRatio,
+            style.withEnableBackground(enableBackground),
+            transform,
+            id,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgView] with a new [NodeId].

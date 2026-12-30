@@ -34,7 +34,11 @@ class TreeRendererBindingTest {
 
     @Test
     fun `draw delegates to the injected TreeRenderer`() {
-        val renderer = mock<TreeRenderer> { every { draw(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns Unit }
+        val renderer =
+            mock<TreeRenderer> {
+                every { draw(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
+                    Unit
+            }
         val rasterizer =
             VektorRasterizer(VektorParser.Default, VektorPipeline.Default, renderer, InMemoryDocumentProjectionCache())
         val scope = CanvasDrawScope()

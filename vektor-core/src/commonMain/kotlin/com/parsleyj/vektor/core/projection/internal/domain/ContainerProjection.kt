@@ -13,15 +13,15 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
-import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.BackdropRoot
+import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.EnableBackground

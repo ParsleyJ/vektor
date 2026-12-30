@@ -84,7 +84,9 @@ internal fun applyEffectAttributes(
             is SvgRadialGradient,
             is SvgSolidColor,
             is SvgView,
-            -> Unit
+            -> {
+                Unit
+            }
         }
     }
     return doc.root

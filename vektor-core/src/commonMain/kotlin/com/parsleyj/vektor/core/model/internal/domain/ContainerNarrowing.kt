@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core.model.internal.domain
 
-import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgContainer
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgDesc
@@ -97,39 +97,30 @@ internal fun SvgNode.asGroupOrNull(): SvgG? =
  * style surface — the a11y nodes (`<title>`, `<desc>`, `<metadata>`), the
  * paint servers, `<filter>` and `<view>`.
  *
- * The exhaustive `when` over the concrete subtypes (no `else`, no
- * capability-interface `is` check) flags every newly-added node subtype at
- * compile time, so a new stylable node cannot silently miss the narrowing.
+ * The exhaustive `when` over sealed sub-hierarchies flags every newly-added
+ * node subtype at compile time.
  */
 internal fun SvgNode.asStylableOrNull(): SvgStylable? =
     when (this) {
-        is SvgSvg -> this
-        is SvgG -> this
-        is SvgDefs -> this
-        is SvgSymbol -> this
-        is SvgClipPath -> this
-        is SvgMask -> this
-        is SvgMarker -> this
+        is SvgContainer -> this
+
+        is SvgGraphic -> this
+
         is SvgPattern -> this
+
         is SvgUse -> this
-        is SvgCircle -> this
-        is SvgRect -> this
-        is SvgEllipse -> this
-        is SvgLine -> this
-        is SvgPolygon -> this
-        is SvgPolyline -> this
-        is SvgPath -> this
-        is SvgImage -> this
+
         is SvgText -> this
 
-        is SvgFilter -> null
-        is SvgTitle -> null
-        is SvgDesc -> null
-        is SvgMetadata -> null
-        is SvgLinearGradient -> null
-        is SvgRadialGradient -> null
-        is SvgSolidColor -> null
-        is SvgView -> null
+        is SvgFilter,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient,
+        is SvgSolidColor,
+        is SvgView,
+        -> null
     }
 
 /**

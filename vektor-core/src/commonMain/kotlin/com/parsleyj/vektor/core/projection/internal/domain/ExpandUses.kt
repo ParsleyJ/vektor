@@ -423,34 +423,7 @@ internal class InliningExpandUses : ExpandUses {
                     is SvgSolidColor,
                     is SvgView,
                     -> {
-                        val innerUse =
-                            if (use.effect != null) {
-                                use.copy(id = null, data = persistentMapOf(), effect = null, style = Style())
-                            } else {
-                                use
-                            }
-                        val innerTransform =
-                            if (use.effect != null) {
-                                Affine.identity()
-                            } else {
-                                outerTransform
-                            }
-                        val copy = copyOfShapeCopy(innerUse, expanded, innerTransform)
-                        if (copy == null) {
-                            useWrapper(
-                                use,
-                                outerTransform,
-                                listOf(substituteContextPaint(reidentNode(expanded), use.style.fill, use.style.stroke)),
-                            )
-                        } else if (use.effect != null) {
-                            if (expansion.admits(Extent(1, extentOf(copy).levelsBelow + 1), place.level)) {
-                                useWrapper(use.copy(nodeId = NodeId.mint()), outerTransform, listOf(copy))
-                            } else {
-                                null
-                            }
-                        } else {
-                            copy
-                        }
+                        expandChainedCopy(use, expanded, outerTransform, expansion, place)
                     }
                 }
             }
@@ -479,6 +452,43 @@ internal class InliningExpandUses : ExpandUses {
                 )
                 null
             }
+        }
+    }
+
+    private fun expandChainedCopy(
+        use: SvgUse,
+        expanded: SvgNode,
+        outerTransform: Affine,
+        expansion: Expansion,
+        place: UsePlace,
+    ): SvgNode? {
+        val innerUse =
+            if (use.effect != null) {
+                use.copy(id = null, data = persistentMapOf(), effect = null, style = Style())
+            } else {
+                use
+            }
+        val innerTransform =
+            if (use.effect != null) {
+                Affine.identity()
+            } else {
+                outerTransform
+            }
+        val copy = copyOfShapeCopy(innerUse, expanded, innerTransform)
+        if (copy == null) {
+            return useWrapper(
+                use,
+                outerTransform,
+                listOf(substituteContextPaint(reidentNode(expanded), use.style.fill, use.style.stroke)),
+            )
+        }
+        if (use.effect == null) {
+            return copy
+        }
+        return if (expansion.admits(Extent(1, extentOf(copy).levelsBelow + 1), place.level)) {
+            useWrapper(use.copy(nodeId = NodeId.mint()), outerTransform, listOf(copy))
+        } else {
+            null
         }
     }
 
@@ -513,7 +523,7 @@ internal class InliningExpandUses : ExpandUses {
         target: SvgGraphic,
         outerTransform: Affine,
     ): SvgNode {
-        if (use.effect != null && target.effect != null) {
+        if (needsShapeEffectWrapper(use, target)) {
             val innerUse = use.copy(id = null, data = persistentMapOf(), effect = null)
             return useWrapper(
                 use.copy(nodeId = NodeId.mint()),
@@ -536,118 +546,6 @@ internal class InliningExpandUses : ExpandUses {
             shapeCopyGroup(use, outerTransform, shape)
         }
     }
-
-    /**
-     * Inline a graphics-leaf target: the clone carries the use's
-     * NodeId, the composed [transform] and the folded [style]. Total over
-     * [SvgGraphic] — no unreachable arms.
-     */
-    private fun inlineShape(
-        use: SvgUse,
-        target: SvgGraphic,
-        transform: Affine,
-        style: Style,
-    ): SvgGraphic =
-        when (target) {
-            is SvgCircle -> {
-                target.copy(
-                    nodeId = use.nodeId,
-                    id = use.id,
-                    data = use.data,
-                    transform = transform,
-                    style = style,
-                    effect = target.effect ?: use.effect,
-                )
-            }
-
-            is SvgRect -> {
-                target.copy(
-                    nodeId = use.nodeId,
-                    id = use.id,
-                    data = use.data,
-                    transform = transform,
-                    style = style,
-                    effect = target.effect ?: use.effect,
-                )
-            }
-
-            is SvgEllipse -> {
-                target.copy(
-                    nodeId = use.nodeId,
-                    id = use.id,
-                    data = use.data,
-                    transform = transform,
-                    style = style,
-                    effect = target.effect ?: use.effect,
-                )
-            }
-
-            is SvgLine -> {
-                target.copy(
-                    nodeId = use.nodeId,
-                    id = use.id,
-                    data = use.data,
-                    transform = transform,
-                    style = style,
-                    effect = target.effect ?: use.effect,
-                )
-            }
-
-            is SvgPolygon -> {
-                target.copy(
-                    nodeId = use.nodeId,
-                    id = use.id,
-                    data = use.data,
-                    transform = transform,
-                    style = style,
-                    effect = target.effect ?: use.effect,
-                )
-            }
-
-            is SvgPolyline -> {
-                target.copy(
-                    nodeId = use.nodeId,
-                    id = use.id,
-                    data = use.data,
-                    transform = transform,
-                    style = style,
-                    effect = target.effect ?: use.effect,
-                )
-            }
-
-            is SvgPath -> {
-                target.copy(
-                    nodeId = use.nodeId,
-                    id = use.id,
-                    data = use.data,
-                    transform = transform,
-                    style = style,
-                    effect = target.effect ?: use.effect,
-                )
-            }
-
-            is SvgImage -> {
-                target.copy(
-                    nodeId = use.nodeId,
-                    id = use.id,
-                    data = use.data,
-                    transform = transform,
-                    style = style,
-                    effect = target.effect ?: use.effect,
-                )
-            }
-
-            is SvgText -> {
-                target.copy(
-                    nodeId = use.nodeId,
-                    id = use.id,
-                    data = use.data,
-                    transform = transform,
-                    style = style,
-                    effect = target.effect ?: use.effect,
-                )
-            }
-        }
 
     /**
      * The symbol's viewport box: the use's declared `width`/`height`,

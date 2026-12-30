@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -25,7 +27,8 @@ import kotlin.math.ceil
 private const val PREFIX_NODE_NAME: String = "vektor-backdrop-prefix"
 private const val SNAPSHOT_NODE_NAME: String = "vektor-backdrop-snapshot"
 private const val SNAPSHOT_THREAD_NAME: String = "vektor-backdrop"
-private const val SNAPSHOT_TIMEOUT_SECONDS: Long = 10
+private const val SNAPSHOT_TIMEOUT_SECONDS: Long = 1
+private const val SNAPSHOT_MAX_IMAGES: Int = 2
 
 internal actual fun platformBackdropRecorder(): BackdropRecorder? = AndroidBackdropRecorder
 
@@ -81,22 +84,28 @@ private fun recordHardwareBackdrop(
     } finally {
         snapshot.endRecording()
     }
-    val bitmap = renderSnapshot(snapshot, width, height) ?: return null
-    val shader = BitmapShader(bitmap, Shader.TileMode.DECAL, Shader.TileMode.DECAL)
-    shader.setLocalMatrix(
-        (request.pictureToReader * Affine.translate(originX.toFloat(), originY.toFloat())).toAndroidMatrix(),
-    )
-    return BackdropBinding(shader, bitmap)
+    val bitmap = renderSnapshot(snapshot, width, height)
+    if (bitmap == null) {
+        request.onIssue(SvgIssue(Severity.Warning, "backdrop snapshot failed; it reads transparent", null))
+        return null
+    }
+    val bitmapToReader = request.pictureToReader * Affine.translate(originX.toFloat(), originY.toFloat())
+    return BackdropBinding(bitmap, bitmapToReader)
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun renderSnapshot(node: RenderNode, width: Int, height: Int): Bitmap? {
+private fun renderSnapshot(
+    node: RenderNode,
+    width: Int,
+    height: Int,
+): Bitmap? {
     val usage = HardwareBuffer.USAGE_GPU_COLOR_OUTPUT or HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
+    // ponytail: setup runs per reader per frame; one renderer per view removes that ceiling.
     val renderer = HardwareRenderer()
     val thread = HandlerThread(SNAPSHOT_THREAD_NAME)
     thread.start()
     try {
-        ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2, usage).use { reader ->
+        ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, SNAPSHOT_MAX_IMAGES, usage).use { reader ->
             val ready = CountDownLatch(1)
             reader.setOnImageAvailableListener({ ready.countDown() }, Handler(thread.looper))
             renderer.isOpaque = false
@@ -106,19 +115,19 @@ private fun renderSnapshot(node: RenderNode, width: Int, height: Int): Bitmap? {
             if (!ready.await(SNAPSHOT_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 return null
             }
-            val image = reader.acquireNextImage() ?: return null
-            image.use {
-                val buffer = image.hardwareBuffer ?: return null
-                buffer.use {
-                    return Bitmap.wrapHardwareBuffer(buffer, null)
-                }
-            }
+            return snapshotBitmap(reader)
         }
     } finally {
         renderer.destroy()
         thread.quitSafely()
     }
 }
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun snapshotBitmap(reader: ImageReader): Bitmap? =
+    reader.acquireNextImage()?.use { image ->
+        image.hardwareBuffer?.use { buffer -> Bitmap.wrapHardwareBuffer(buffer, null) }
+    }
 
 private fun Affine.toAndroidMatrix(): Matrix =
     Matrix().apply {
@@ -127,9 +136,15 @@ private fun Affine.toAndroidMatrix(): Matrix =
 
 /** A reader's hardware bitmap and its shader. */
 internal actual class BackdropBinding(
-    internal val shader: BitmapShader,
     private val bitmap: Bitmap,
+    private val bitmapToReader: Affine,
 ) {
+    /** Binds the bitmap in the shader layer's pixel coordinates. */
+    internal fun shaderForLayer(userToLayer: Affine): BitmapShader =
+        BitmapShader(bitmap, Shader.TileMode.DECAL, Shader.TileMode.DECAL).apply {
+            setLocalMatrix((userToLayer * bitmapToReader).toAndroidMatrix())
+        }
+
     public actual fun close() {
         bitmap.recycle()
     }

@@ -69,389 +69,529 @@ private val FROST_PROGRAM =
 
 class BackdropRootRenderTest {
     @Test
-    fun `a reader copying the backdrop reproduces what lies under it`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <g enable-background="new">
-                <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
-                <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
-                <rect x="8" y="8" width="16" height="16" fill="#0000ff" vk:effect="copy"/>
-              </g>
-            </svg>
-            """.trimIndent()
-        val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
-        // Inside the reader, left of the colour boundary: the copied half-red
-        // backdrop composites over the half-red already under the reader.
-        val left = pixels[12, 16]
-        assertTrue(left.red > 0.85f && left.green < 0.15f, "left of the boundary: $left")
-        RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "left of the boundary: $left")
-        val right = pixels[20, 16]
-        assertTrue(right.green > 0.85f && right.red < 0.15f, "right of the boundary: $right")
-        RenderTestSupport.assertChannelClose(0.75f, right.alpha, message = "right of the boundary: $right")
-        // Outside the reader the base drawing is untouched (alpha 0.5, not 0.75).
-        val outside = pixels[4, 16]
-        assertTrue(outside.red > 0.85f && outside.green < 0.15f, "outside the reader: $outside")
-        RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the reader: $outside")
-    }
+    fun `masked ancestor retains earlier children in backdrop`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 32 32">
+                  <defs><mask id="m"><rect width="32" height="32" fill="white"/></mask></defs>
+                  <g enable-background="new"><g mask="url(#m)">
+                    <rect width="32" height="32" fill="red" fill-opacity="0.5"/>
+                    <rect width="32" height="32" vk:effect="copy"/>
+                  </g></g>
+                </svg>
+                """.trimIndent()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            RenderTestSupport.assertChannelClose(0.75f, pixels[16, 16].alpha, eps = 0.02f)
+        }
 
     @Test
-    fun `backdrop coordinates line up under a translated and scaled group`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 72 72">
-              <g transform="translate(3 5) scale(2)">
-                <g enable-background="new">
-                  <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
-                  <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
-                  <rect x="8" y="8" width="16" height="16" fill="#0000ff" vk:effect="copy"/>
-                </g>
-              </g>
-            </svg>
-            """.trimIndent()
-        // Device = (3, 5) + 2 * root-local; the colour boundary sits at device x = 35.
-        val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(72, 72), effects = copyEffects).bitmap.toPixelMap()
-        val left = pixels[27, 37]
-        assertTrue(left.red > 0.85f && left.green < 0.15f, "left of the boundary: $left")
-        RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "left of the boundary: $left")
-        val right = pixels[43, 37]
-        assertTrue(right.green > 0.85f && right.red < 0.15f, "right of the boundary: $right")
-        RenderTestSupport.assertChannelClose(0.75f, right.alpha, message = "right of the boundary: $right")
-        val outside = pixels[11, 37]
-        assertTrue(outside.red > 0.85f && outside.green < 0.15f, "outside the reader: $outside")
-        RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the reader: $outside")
-    }
+    fun `backdrop root shader runs only on the final group`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 32 32">
+                  <g enable-background="new" vk:effect="half">
+                    <rect width="32" height="32" fill="red" fill-opacity="0.5"/>
+                    <rect width="32" height="32" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val half = "uniform shader content; half4 main(float2 p) { return content.eval(p) * 0.5; }"
+            val effects =
+                shaderEffectsOf(
+                    ShaderEffectEntry("copy", ShaderEffect(COPY_PROGRAM)),
+                    ShaderEffectEntry("half", ShaderEffect(half)),
+                )
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects).bitmap.toPixelMap()
+            RenderTestSupport.assertChannelClose(0.375f, pixels[16, 16].alpha, eps = 0.02f)
+        }
 
     @Test
-    fun `backdrop coordinates line up under the view pixel ratio`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <g enable-background="new">
-                <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
-                <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
-                <rect x="8" y="8" width="16" height="16" fill="#0000ff" vk:effect="copy"/>
-              </g>
-            </svg>
-            """.trimIndent()
-        // The same document rasterized at 2x: the view fit scales every
-        // coordinate, and the backdrop must still sample the same place.
-        val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(64, 64), effects = copyEffects).bitmap.toPixelMap()
-        val left = pixels[24, 32]
-        assertTrue(left.red > 0.85f && left.green < 0.15f, "left of the boundary: $left")
-        RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "left of the boundary: $left")
-        val right = pixels[40, 32]
-        assertTrue(right.green > 0.85f && right.red < 0.15f, "right of the boundary: $right")
-        RenderTestSupport.assertChannelClose(0.75f, right.alpha, message = "right of the boundary: $right")
-        val outside = pixels[8, 32]
-        RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the reader: $outside")
-    }
+    fun `masked root keeps backdrop beneath reader`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <defs><mask id="m"><rect width="32" height="32" fill="white"/></mask></defs>
+                  <g enable-background="new" mask="url(#m)">
+                    <rect width="32" height="32" fill="red" fill-opacity="0.5"/>
+                    <rect width="32" height="32" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            RenderTestSupport.assertChannelClose(0.75f, pixels[16, 16].alpha, eps = 0.02f)
+        }
 
     @Test
-    fun `backdrop coordinates line up under a rotated group`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <g transform="rotate(45 16 16)">
-                <g enable-background="new">
-                  <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
-                  <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
-                  <rect x="8" y="8" width="16" height="16" fill="#0000ff" vk:effect="copy"/>
-                </g>
-              </g>
-            </svg>
-            """.trimIndent()
-        // Root-local (12, 16) lands at device (13.2, 13.2), red side of the
-        // rotated boundary; (20, 16) lands at (18.8, 18.8), green side.
-        val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
-        val left = pixels[13, 13]
-        assertTrue(left.red > 0.85f && left.green < 0.15f, "red side of the rotated boundary: $left")
-        RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "red side: $left")
-        val right = pixels[19, 19]
-        assertTrue(right.green > 0.85f && right.red < 0.15f, "green side of the rotated boundary: $right")
-        RenderTestSupport.assertChannelClose(0.75f, right.alpha, message = "green side: $right")
-        val outside = pixels[6, 6]
-        assertTrue(outside.red > 0.85f && outside.green < 0.15f, "outside the reader: $outside")
-        RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the reader: $outside")
-    }
+    fun `backdrop prefix uses the current animation time`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new">
+                    <rect width="32" height="32" vk:effect="time"/>
+                    <rect width="32" height="32" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                uniform float vkTime;
+                half4 main(float2 p) { return half4(vkTime, 0, 0, 1) * content.eval(p).a; }
+                """.trimIndent()
+            val effects =
+                shaderEffectsOf(
+                    ShaderEffectEntry("time", ShaderEffect(program, animated = true)),
+                    ShaderEffectEntry("copy", ShaderEffect(COPY_PROGRAM)),
+                )
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects, timeSeconds = 0.75f).bitmap.toPixelMap()
+            RenderTestSupport.assertChannelClose(0.75f, pixels[16, 16].red, eps = 0.02f)
+        }
 
     @Test
-    fun `an inner reader sees only its nearest root`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <g enable-background="new">
-                <rect x="0" y="0" width="32" height="32" fill="#ff0000" fill-opacity="0.5"/>
-                <g enable-background="new">
-                  <rect x="12" y="12" width="4" height="8" fill="#00ff00" fill-opacity="0.5"/>
-                  <rect x="12" y="12" width="8" height="8" fill="#0000ff" vk:effect="copy"/>
-                </g>
-                <rect x="24" y="24" width="8" height="8" fill="#0000ff" vk:effect="copy"/>
-              </g>
-            </svg>
-            """.trimIndent()
-        val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
-        // Right of the inner root's green rect: the inner backdrop is
-        // transparent there, so the copy adds nothing (alpha stays 0.5).
-        // Seeing the OUTER root instead would copy the half-red base and
-        // raise the alpha to 0.75.
-        val innerEmpty = pixels[18, 16]
-        assertTrue(innerEmpty.red > 0.85f && innerEmpty.green < 0.15f, "inner reader, empty inner backdrop: $innerEmpty")
-        RenderTestSupport.assertChannelClose(0.5f, innerEmpty.alpha, message = "inner reader, empty inner backdrop: $innerEmpty")
-        // On the inner green rect the inner backdrop is half-green alone;
-        // the outer root's backdrop would be green over red (greener red).
-        val innerGreen = pixels[14, 16]
-        RenderTestSupport.assertChannelClose(0.86f, innerGreen.green, message = "inner reader on green: $innerGreen")
-        assertTrue(innerGreen.red < 0.35f, "inner reader on green: $innerGreen")
-        // The outer reader's nearest root is the outer one: its backdrop is
-        // the half-red base, so the copy raises the alpha to 0.75. Seeing
-        // only the inner root would leave it transparent (alpha 0.5).
-        val outer = pixels[28, 28]
-        assertTrue(outer.red > 0.85f && outer.green < 0.15f, "outer reader: $outer")
-        RenderTestSupport.assertChannelClose(0.75f, outer.alpha, message = "outer reader: $outer")
-    }
+    fun `backdrop excludes intermediate group opacity`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new">
+                    <g opacity="0.5">
+                      <rect width="32" height="32" fill="red" fill-opacity="0.5"/>
+                      <rect width="32" height="32" vk:effect="copy"/>
+                    </g>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            RenderTestSupport.assertChannelClose(0.375f, pixels[16, 16].alpha, eps = 0.02f)
+        }
 
     @Test
-    fun `a later reader sees an earlier reader's output`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <g enable-background="new">
-                <rect x="0" y="0" width="32" height="32" fill="#ff0000" fill-opacity="0.5"/>
-                <rect x="0" y="0" width="32" height="16" fill="#0000ff" vk:effect="paintGreenHalf"/>
-                <rect x="16" y="0" width="16" height="16" fill="#0000ff" vk:effect="copy"/>
-              </g>
-            </svg>
-            """.trimIndent()
-        val effects =
-            shaderEffectsOf(
-                ShaderEffectEntry("paintGreenHalf", ShaderEffect(PAINT_GREEN_HALF_PROGRAM)),
-                ShaderEffectEntry("copy", ShaderEffect(COPY_PROGRAM)),
-            )
-        val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects).bitmap.toPixelMap()
-        // The earlier reader's half-green output over the half-red base.
-        val earlier = pixels[8, 8]
-        assertTrue(earlier.green > 0.6f && earlier.red < 0.4f, "earlier reader output: $earlier")
-        // The later reader copies a backdrop that already contains the earlier
-        // reader's output, so green stays dominant. Without it the copied
-        // backdrop would be the half-red base alone and red would dominate.
-        val later = pixels[24, 8]
-        assertTrue(later.green > 0.6f && later.red < 0.4f, "later reader backdrop: $later")
-        val below = pixels[24, 24]
-        assertTrue(below.red > 0.85f && below.green < 0.15f, "below both readers: $below")
-    }
+    fun `backdrop excludes root opacity`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new" opacity="0.5">
+                    <rect width="32" height="32" fill="red" fill-opacity="0.5"/>
+                    <rect width="32" height="32" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            RenderTestSupport.assertChannelClose(0.375f, pixels[16, 16].alpha, eps = 0.02f)
+        }
 
     @Test
-    fun `new x y w h clips the backdrop to the region`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <g enable-background="new 8 0 16 32">
-                <rect x="0" y="0" width="32" height="32" fill="#ff0000" fill-opacity="0.5"/>
-                <rect x="16" y="0" width="16" height="32" fill="#0000ff" vk:effect="copy"/>
-              </g>
-            </svg>
-            """.trimIndent()
-        val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
-        // Inside the region (x 8..24) and the reader: the backdrop is the
-        // half-red base, so the copy raises the alpha to 0.75.
-        val inside = pixels[20, 16]
-        assertTrue(inside.red > 0.85f && inside.green < 0.15f, "inside the region: $inside")
-        RenderTestSupport.assertChannelClose(0.75f, inside.alpha, message = "inside the region: $inside")
-        // Outside the region the backdrop is clipped away: the copy adds
-        // nothing and the half-red base shows at alpha 0.5. Without the clip
-        // the alpha would be 0.75 here too.
-        val outside = pixels[28, 16]
-        assertTrue(outside.red > 0.85f && outside.green < 0.15f, "outside the region: $outside")
-        RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the region: $outside")
-    }
+    fun `a reader copying the backdrop reproduces what lies under it`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new">
+                    <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
+                    <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
+                    <rect x="8" y="8" width="16" height="16" fill="#0000ff" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            // Inside the reader, left of the colour boundary: the copied half-red
+            // backdrop composites over the half-red already under the reader.
+            val left = pixels[12, 16]
+            assertTrue(left.red > 0.85f && left.green < 0.15f, "left of the boundary: $left")
+            RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "left of the boundary: $left")
+            val right = pixels[20, 16]
+            assertTrue(right.green > 0.85f && right.red < 0.15f, "right of the boundary: $right")
+            RenderTestSupport.assertChannelClose(0.75f, right.alpha, message = "right of the boundary: $right")
+            // Outside the reader the base drawing is untouched (alpha 0.5, not 0.75).
+            val outside = pixels[4, 16]
+            assertTrue(outside.red > 0.85f && outside.green < 0.15f, "outside the reader: $outside")
+            RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the reader: $outside")
+        }
 
     @Test
-    fun `the region clip lands the same on a nested svg with and without a filter`() = runBlocking {
-        val children =
-            """
+    fun `backdrop coordinates line up under a translated and scaled group`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 72 72">
+                  <g transform="translate(3 5) scale(2)">
+                    <g enable-background="new">
+                      <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
+                      <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
+                      <rect x="8" y="8" width="16" height="16" fill="#0000ff" vk:effect="copy"/>
+                    </g>
+                  </g>
+                </svg>
+                """.trimIndent()
+            // Device = (3, 5) + 2 * root-local; the colour boundary sits at device x = 35.
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(72, 72), effects = copyEffects).bitmap.toPixelMap()
+            val left = pixels[27, 37]
+            assertTrue(left.red > 0.85f && left.green < 0.15f, "left of the boundary: $left")
+            RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "left of the boundary: $left")
+            val right = pixels[43, 37]
+            assertTrue(right.green > 0.85f && right.red < 0.15f, "right of the boundary: $right")
+            RenderTestSupport.assertChannelClose(0.75f, right.alpha, message = "right of the boundary: $right")
+            val outside = pixels[11, 37]
+            assertTrue(outside.red > 0.85f && outside.green < 0.15f, "outside the reader: $outside")
+            RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the reader: $outside")
+        }
+
+    @Test
+    fun `backdrop coordinates line up under the view pixel ratio`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new">
+                    <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
+                    <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
+                    <rect x="8" y="8" width="16" height="16" fill="#0000ff" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            // The same document rasterized at 2x: the view fit scales every
+            // coordinate, and the backdrop must still sample the same place.
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(64, 64), effects = copyEffects).bitmap.toPixelMap()
+            val left = pixels[24, 32]
+            assertTrue(left.red > 0.85f && left.green < 0.15f, "left of the boundary: $left")
+            RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "left of the boundary: $left")
+            val right = pixels[40, 32]
+            assertTrue(right.green > 0.85f && right.red < 0.15f, "right of the boundary: $right")
+            RenderTestSupport.assertChannelClose(0.75f, right.alpha, message = "right of the boundary: $right")
+            val outside = pixels[8, 32]
+            RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the reader: $outside")
+        }
+
+    @Test
+    fun `backdrop coordinates line up under a rotated group`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g transform="rotate(45 16 16)">
+                    <g enable-background="new">
+                      <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
+                      <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
+                      <rect x="8" y="8" width="16" height="16" fill="#0000ff" vk:effect="copy"/>
+                    </g>
+                  </g>
+                </svg>
+                """.trimIndent()
+            // Root-local (12, 16) lands at device (13.2, 13.2), red side of the
+            // rotated boundary; (20, 16) lands at (18.8, 18.8), green side.
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val left = pixels[13, 13]
+            assertTrue(left.red > 0.85f && left.green < 0.15f, "red side of the rotated boundary: $left")
+            RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "red side: $left")
+            val right = pixels[19, 19]
+            assertTrue(right.green > 0.85f && right.red < 0.15f, "green side of the rotated boundary: $right")
+            RenderTestSupport.assertChannelClose(0.75f, right.alpha, message = "green side: $right")
+            val outside = pixels[6, 6]
+            assertTrue(outside.red > 0.85f && outside.green < 0.15f, "outside the reader: $outside")
+            RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the reader: $outside")
+        }
+
+    @Test
+    fun `an inner reader sees only its nearest root`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new">
+                    <rect x="0" y="0" width="32" height="32" fill="#ff0000" fill-opacity="0.5"/>
+                    <g enable-background="new">
+                      <rect x="12" y="12" width="4" height="8" fill="#00ff00" fill-opacity="0.5"/>
+                      <rect x="12" y="12" width="8" height="8" fill="#0000ff" vk:effect="copy"/>
+                    </g>
+                    <rect x="24" y="24" width="8" height="8" fill="#0000ff" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            // Right of the inner root's green rect: the inner backdrop is
+            // transparent there, so the copy adds nothing (alpha stays 0.5).
+            // Seeing the OUTER root instead would copy the half-red base and
+            // raise the alpha to 0.75.
+            val innerEmpty = pixels[18, 16]
+            assertTrue(innerEmpty.red > 0.85f && innerEmpty.green < 0.15f, "inner reader, empty inner backdrop: $innerEmpty")
+            RenderTestSupport.assertChannelClose(0.5f, innerEmpty.alpha, message = "inner reader, empty inner backdrop: $innerEmpty")
+            // On the inner green rect the inner backdrop is half-green alone;
+            // the outer root's backdrop would be green over red (greener red).
+            val innerGreen = pixels[14, 16]
+            RenderTestSupport.assertChannelClose(0.86f, innerGreen.green, message = "inner reader on green: $innerGreen")
+            assertTrue(innerGreen.red < 0.35f, "inner reader on green: $innerGreen")
+            // The outer reader's nearest root is the outer one: its backdrop is
+            // the half-red base, so the copy raises the alpha to 0.75. Seeing
+            // only the inner root would leave it transparent (alpha 0.5).
+            val outer = pixels[28, 28]
+            assertTrue(outer.red > 0.85f && outer.green < 0.15f, "outer reader: $outer")
+            RenderTestSupport.assertChannelClose(0.75f, outer.alpha, message = "outer reader: $outer")
+        }
+
+    @Test
+    fun `a later reader sees an earlier reader's output`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new">
+                    <rect x="0" y="0" width="32" height="32" fill="#ff0000" fill-opacity="0.5"/>
+                    <rect x="0" y="0" width="32" height="16" fill="#0000ff" vk:effect="paintGreenHalf"/>
+                    <rect x="16" y="0" width="16" height="16" fill="#0000ff" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val effects =
+                shaderEffectsOf(
+                    ShaderEffectEntry("paintGreenHalf", ShaderEffect(PAINT_GREEN_HALF_PROGRAM)),
+                    ShaderEffectEntry("copy", ShaderEffect(COPY_PROGRAM)),
+                )
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects).bitmap.toPixelMap()
+            // The earlier reader's half-green output over the half-red base.
+            val earlier = pixels[8, 8]
+            assertTrue(earlier.green > 0.6f && earlier.red < 0.4f, "earlier reader output: $earlier")
+            // The later reader copies a backdrop that already contains the earlier
+            // reader's output, so green stays dominant. Without it the copied
+            // backdrop would be the half-red base alone and red would dominate.
+            val later = pixels[24, 8]
+            assertTrue(later.green > 0.6f && later.red < 0.4f, "later reader backdrop: $later")
+            val below = pixels[24, 24]
+            assertTrue(below.red > 0.85f && below.green < 0.15f, "below both readers: $below")
+        }
+
+    @Test
+    fun `new x y w h clips the backdrop to the region`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new 8 0 16 32">
+                    <rect x="0" y="0" width="32" height="32" fill="#ff0000" fill-opacity="0.5"/>
+                    <rect x="16" y="0" width="16" height="32" fill="#0000ff" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            // Inside the region (x 8..24) and the reader: the backdrop is the
+            // half-red base, so the copy raises the alpha to 0.75.
+            val inside = pixels[20, 16]
+            assertTrue(inside.red > 0.85f && inside.green < 0.15f, "inside the region: $inside")
+            RenderTestSupport.assertChannelClose(0.75f, inside.alpha, message = "inside the region: $inside")
+            // Outside the region the backdrop is clipped away: the copy adds
+            // nothing and the half-red base shows at alpha 0.5. Without the clip
+            // the alpha would be 0.75 here too.
+            val outside = pixels[28, 16]
+            assertTrue(outside.red > 0.85f && outside.green < 0.15f, "outside the region: $outside")
+            RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the region: $outside")
+        }
+
+    @Test
+    fun `the region clip lands the same on a nested svg with and without a filter`() =
+        runBlocking {
+            val children =
+                """
                 <rect x="0" y="0" width="16" height="16" fill="#ff0000" fill-opacity="0.5"/>
                 <rect x="4" y="0" width="8" height="16" fill="#0000ff" vk:effect="copy"/>
-            """.trimIndent()
-        // The nested svg fits a 16x16 viewBox into a 32x32 viewport (scale 2).
-        // The region is authored in the viewport space: device x 0..12. The
-        // reader covers device x 8..24, so the backdrop is clipped to x 8..12.
-        val plain =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <svg x="0" y="0" width="32" height="32" viewBox="0 0 16 16" enable-background="new 0 0 12 32">
-            $children
-              </svg>
-            </svg>
-            """.trimIndent()
-        val filtered =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <filter id="identity" color-interpolation-filters="sRGB">
-                <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
-              </filter>
-              <svg x="0" y="0" width="32" height="32" viewBox="0 0 16 16" enable-background="new 0 0 12 32"
-                   filter="url(#identity)">
-            $children
-              </svg>
-            </svg>
-            """.trimIndent()
-        val plainPixels = VektorRasterizer.rasterizeSvg(plain, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
-        val filteredPixels = VektorRasterizer.rasterizeSvg(filtered, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
-        // With the root on the outer container (no filter) and on the inner
-        // one (filter), the region must land in the same device place.
-        assertPixelsClose(plainPixels, filteredPixels)
-        val inside = plainPixels[10, 16]
-        assertTrue(inside.red > 0.85f && inside.green < 0.15f, "inside the region: $inside")
-        RenderTestSupport.assertChannelClose(0.75f, inside.alpha, message = "inside the region: $inside")
-        val outside = plainPixels[20, 16]
-        RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the region: $outside")
-        val filteredInside = filteredPixels[10, 16]
-        RenderTestSupport.assertChannelClose(0.75f, filteredInside.alpha, message = "filtered, inside the region: $filteredInside")
-    }
+                """.trimIndent()
+            // The nested svg fits a 16x16 viewBox into a 32x32 viewport (scale 2).
+            // The region is authored in the viewport space: device x 0..12. The
+            // reader covers device x 8..24, so the backdrop is clipped to x 8..12.
+            val plain =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <svg x="0" y="0" width="32" height="32" viewBox="0 0 16 16" enable-background="new 0 0 12 32">
+                $children
+                  </svg>
+                </svg>
+                """.trimIndent()
+            val filtered =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <filter id="identity" color-interpolation-filters="sRGB">
+                    <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+                  </filter>
+                  <svg x="0" y="0" width="32" height="32" viewBox="0 0 16 16" enable-background="new 0 0 12 32"
+                       filter="url(#identity)">
+                $children
+                  </svg>
+                </svg>
+                """.trimIndent()
+            val plainPixels = VektorRasterizer.rasterizeSvg(plain, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val filteredPixels = VektorRasterizer.rasterizeSvg(filtered, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            // With the root on the outer container (no filter) and on the inner
+            // one (filter), the region must land in the same device place.
+            assertPixelsClose(plainPixels, filteredPixels)
+            val inside = plainPixels[10, 16]
+            assertTrue(inside.red > 0.85f && inside.green < 0.15f, "inside the region: $inside")
+            RenderTestSupport.assertChannelClose(0.75f, inside.alpha, message = "inside the region: $inside")
+            val outside = plainPixels[20, 16]
+            RenderTestSupport.assertChannelClose(0.5f, outside.alpha, message = "outside the region: $outside")
+            val filteredInside = filteredPixels[10, 16]
+            RenderTestSupport.assertChannelClose(0.75f, filteredInside.alpha, message = "filtered, inside the region: $filteredInside")
+        }
 
     @Test
-    fun `a frosted glass panel blurs its backdrop`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <g enable-background="new">
-                <rect x="0" y="0" width="16" height="32" fill="#ff0000"/>
-                <rect x="16" y="0" width="16" height="32" fill="#00ff00"/>
-                <rect x="8" y="8" width="16" height="16" fill="#ffffff" vk:effect="frost"/>
-              </g>
-            </svg>
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("frost", ShaderEffect(FROST_PROGRAM)))
-        val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects).bitmap.toPixelMap()
-        // Four units from the colour boundary the 5x5 blur (reach 4) still
-        // touches the other side with its outermost tap column, so the frost
-        // is red-dominant here and green-dominant mirrored on the right.
-        val left = pixels[12, 16]
-        assertTrue(left.red > 0.75f && left.green < 0.6f && left.alpha > 0.9f, "frost left of the boundary: $left")
-        val right = pixels[20, 16]
-        assertTrue(right.green > 0.9f && right.red < 0.4f && right.alpha > 0.9f, "frost right of the boundary: $right")
-        // A missing backdrop would leave a flat translucent white-gray panel.
-        val outside = pixels[4, 16]
-        assertTrue(outside.red > 0.85f && outside.green < 0.15f && outside.alpha > 0.9f, "outside the panel: $outside")
-    }
+    fun `a frosted glass panel blurs its backdrop`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new">
+                    <rect x="0" y="0" width="16" height="32" fill="#ff0000"/>
+                    <rect x="16" y="0" width="16" height="32" fill="#00ff00"/>
+                    <rect x="8" y="8" width="16" height="16" fill="#ffffff" vk:effect="frost"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("frost", ShaderEffect(FROST_PROGRAM)))
+            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects).bitmap.toPixelMap()
+            // Four units from the colour boundary the 5x5 blur (reach 4) still
+            // touches the other side with its outermost tap column, so the frost
+            // is red-dominant here and green-dominant mirrored on the right.
+            val left = pixels[12, 16]
+            assertTrue(left.red > 0.75f && left.green < 0.6f && left.alpha > 0.9f, "frost left of the boundary: $left")
+            val right = pixels[20, 16]
+            assertTrue(right.green > 0.9f && right.red < 0.4f && right.alpha > 0.9f, "frost right of the boundary: $right")
+            // A missing backdrop would leave a flat translucent white-gray panel.
+            val outside = pixels[4, 16]
+            assertTrue(outside.red > 0.85f && outside.green < 0.15f && outside.alpha > 0.9f, "outside the panel: $outside")
+        }
 
     @Test
-    fun `a reader far past the surface still reproduces the backdrop at visible pixels`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <g enable-background="new">
-                <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
-                <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
-                <rect x="-1000" y="-1000" width="4000" height="4000" fill="#0000ff" vk:effect="copy"/>
-              </g>
-            </svg>
-            """.trimIndent()
-        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects)
-        val pixels = result.bitmap.toPixelMap()
-        // The reader covers the canvas many times over; the snapshot raster is
-        // clamped to the 32x32 surface instead of the reader's device bounds,
-        // and every visible pixel still samples exactly. Without the clamp the
-        // device crop would be 16 Mpx — over the pixel budget — and the
-        // backdrop would read transparent here.
-        val left = pixels[12, 16]
-        assertTrue(left.red > 0.85f && left.green < 0.15f, "left of the boundary: $left")
-        RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "left of the boundary: $left")
-        val right = pixels[20, 16]
-        assertTrue(right.green > 0.85f && right.red < 0.15f, "right of the boundary: $right")
-        RenderTestSupport.assertChannelClose(0.75f, right.alpha, message = "right of the boundary: $right")
-        val corner = pixels[4, 4]
-        assertTrue(corner.red > 0.85f && corner.green < 0.15f, "corner inside the huge reader: $corner")
-        RenderTestSupport.assertChannelClose(0.75f, corner.alpha, message = "corner inside the huge reader: $corner")
-        assertTrue(result.issues.isEmpty(), "expected no issue, got ${result.issues}")
-    }
+    fun `a reader far past the surface still reproduces the backdrop at visible pixels`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new">
+                    <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
+                    <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
+                    <rect x="-1000" y="-1000" width="4000" height="4000" fill="#0000ff" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects)
+            val pixels = result.bitmap.toPixelMap()
+            // The reader covers the canvas many times over; the snapshot raster is
+            // clamped to the 32x32 surface instead of the reader's device bounds,
+            // and every visible pixel still samples exactly. Without the clamp the
+            // device crop would be 16 Mpx — over the pixel budget — and the
+            // backdrop would read transparent here.
+            val left = pixels[12, 16]
+            assertTrue(left.red > 0.85f && left.green < 0.15f, "left of the boundary: $left")
+            RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "left of the boundary: $left")
+            val right = pixels[20, 16]
+            assertTrue(right.green > 0.85f && right.red < 0.15f, "right of the boundary: $right")
+            RenderTestSupport.assertChannelClose(0.75f, right.alpha, message = "right of the boundary: $right")
+            val corner = pixels[4, 4]
+            assertTrue(corner.red > 0.85f && corner.green < 0.15f, "corner inside the huge reader: $corner")
+            RenderTestSupport.assertChannelClose(0.75f, corner.alpha, message = "corner inside the huge reader: $corner")
+            assertTrue(result.issues.isEmpty(), "expected no issue, got ${result.issues}")
+        }
 
     @Test
-    fun `a snapshot over the pixel budget reads transparent and warns once`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <g enable-background="new">
-                <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
-                <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
-                <rect x="0" y="0" width="32" height="32" fill="#0000ff" vk:effect="copy"/>
-              </g>
-            </svg>
-            """.trimIndent()
-        // A 3000x3000 canvas: the surface alone is 9 Mpx, over the 8 Mpx
-        // effect-layer budget, so the snapshot is refused before any raster.
-        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(3000, 3000), effects = copyEffects)
-        assertEquals(1, result.issues.size, "expected exactly one issue, got ${result.issues}")
-        assertTrue(
-            result.issues.single().message.contains("too large"),
-            "unexpected issue message: ${result.issues.single().message}",
-        )
-        // The refused snapshot reads transparent: the copy adds nothing and
-        // the half-red base shows through at alpha 0.5 (document (8, 16) is
-        // device (750, 1500) under the 93.75x view fit).
-        val pixel = result.bitmap.toPixelMap()[750, 1500]
-        assertTrue(pixel.red > 0.85f && pixel.green < 0.15f, "refused snapshot: $pixel")
-        RenderTestSupport.assertChannelClose(0.5f, pixel.alpha, message = "refused snapshot: $pixel")
-    }
+    fun `a snapshot over the pixel budget reads transparent and warns once`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <g enable-background="new">
+                    <rect x="0" y="0" width="16" height="32" fill="#ff0000" fill-opacity="0.5"/>
+                    <rect x="16" y="0" width="16" height="32" fill="#00ff00" fill-opacity="0.5"/>
+                    <rect x="0" y="0" width="32" height="32" fill="#0000ff" vk:effect="copy"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            // A 3000x3000 canvas: the surface alone is 9 Mpx, over the 8 Mpx
+            // effect-layer budget, so the snapshot is refused before any raster.
+            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(3000, 3000), effects = copyEffects)
+            assertEquals(1, result.issues.size, "expected exactly one issue, got ${result.issues}")
+            assertTrue(
+                result.issues
+                    .single()
+                    .message
+                    .contains("too large"),
+                "unexpected issue message: ${result.issues.single().message}",
+            )
+            // The refused snapshot reads transparent: the copy adds nothing and
+            // the half-red base shows through at alpha 0.5 (document (8, 16) is
+            // device (750, 1500) under the 93.75x view fit).
+            val pixel = result.bitmap.toPixelMap()[750, 1500]
+            assertTrue(pixel.red > 0.85f && pixel.green < 0.15f, "refused snapshot: $pixel")
+            RenderTestSupport.assertChannelClose(0.5f, pixel.alpha, message = "refused snapshot: $pixel")
+        }
 
     @Test
-    fun `a backdrop program with no root above it gets a transparent backdrop and one warning`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <rect x="0" y="0" width="32" height="32" fill="#ff0000" vk:effect="copy"/>
-            </svg>
-            """.trimIndent()
-        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects)
-        val pixel = result.bitmap.toPixelMap()[16, 16]
-        // The unbound backdrop evaluates as transparent, so the copy draws nothing.
-        assertTrue(pixel.alpha < 0.1f, "expected a transparent backdrop copy, got $pixel")
-        assertEquals(1, result.issues.size, "expected exactly one issue, got ${result.issues}")
-        assertTrue(
-            result.issues.single().message.contains("no backdrop root"),
-            "unexpected issue message: ${result.issues.single().message}",
-        )
-    }
+    fun `a backdrop program with no root above it gets a transparent backdrop and one warning`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <rect x="0" y="0" width="32" height="32" fill="#ff0000" vk:effect="copy"/>
+                </svg>
+                """.trimIndent()
+            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects)
+            val pixel = result.bitmap.toPixelMap()[16, 16]
+            // The unbound backdrop evaluates as transparent, so the copy draws nothing.
+            assertTrue(pixel.alpha < 0.1f, "expected a transparent backdrop copy, got $pixel")
+            assertEquals(1, result.issues.size, "expected exactly one issue, got ${result.issues}")
+            assertTrue(
+                result.issues
+                    .single()
+                    .message
+                    .contains("no backdrop root"),
+                "unexpected issue message: ${result.issues.single().message}",
+            )
+        }
 
     @Test
-    fun `enable-background new without a reader renders pixel-identical`() = runBlocking {
-        val withRoot =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-              <g enable-background="new">
-                <rect x="4" y="4" width="24" height="24" fill="#ff0000"/>
-                <circle cx="16" cy="16" r="8" fill="#00ff00"/>
-              </g>
-            </svg>
-            """.trimIndent()
-        val withoutRoot =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-              <g>
-                <rect x="4" y="4" width="24" height="24" fill="#ff0000"/>
-                <circle cx="16" cy="16" r="8" fill="#00ff00"/>
-              </g>
-            </svg>
-            """.trimIndent()
-        val one = VektorRasterizer.rasterizeSvg(withRoot, IntSize(32, 32)).bitmap.toPixelMap()
-        val two = VektorRasterizer.rasterizeSvg(withoutRoot, IntSize(32, 32)).bitmap.toPixelMap()
-        // No reader means no root forms and nothing records: identical pixels.
-        assertPixelsClose(one, two, eps = 0f)
-    }
+    fun `enable-background new without a reader renders pixel-identical`() =
+        runBlocking {
+            val withRoot =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+                  <g enable-background="new">
+                    <rect x="4" y="4" width="24" height="24" fill="#ff0000"/>
+                    <circle cx="16" cy="16" r="8" fill="#00ff00"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val withoutRoot =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+                  <g>
+                    <rect x="4" y="4" width="24" height="24" fill="#ff0000"/>
+                    <circle cx="16" cy="16" r="8" fill="#00ff00"/>
+                  </g>
+                </svg>
+                """.trimIndent()
+            val one = VektorRasterizer.rasterizeSvg(withRoot, IntSize(32, 32)).bitmap.toPixelMap()
+            val two = VektorRasterizer.rasterizeSvg(withoutRoot, IntSize(32, 32)).bitmap.toPixelMap()
+            // No reader means no root forms and nothing records: identical pixels.
+            assertPixelsClose(one, two, eps = 0f)
+        }
 
     /** Every channel of every pixel of [expected] and [actual] within [eps]. */
     private fun assertPixelsClose(

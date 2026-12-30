@@ -4,12 +4,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.render.internal.domain.inverseFit
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.internal.domain.inverseFit
 
 /**
  * A document made ready to draw: the async-loaded assets and the viewBox-space
@@ -65,8 +65,14 @@ public class PreparedSvg internal constructor(
         onIssue: (SvgIssue) -> Unit = {},
     ) {
         rasterizer.draw(
-            scope, rasterizer.pipeline.toCanvas(tree, fit), textMeasurer, fontResolver,
-            effects = effects, onIssue = onIssue, canvasToDocument = inverseFit(fit), timeSeconds = timeSeconds,
+            scope,
+            rasterizer.pipeline.toCanvas(tree, fit),
+            textMeasurer,
+            fontResolver,
+            effects = effects,
+            onIssue = onIssue,
+            canvasToDocument = inverseFit(fit),
+            timeSeconds = timeSeconds,
         )
     }
 
@@ -92,7 +98,18 @@ public class PreparedSvg internal constructor(
         fit: Affine = Affine.identity(),
         timeSeconds: Float = 0f,
     ) {
-        rasterizer.draw(scope, canvasTree, textMeasurer, fontResolver, slotPainter, initialAmbientScale, effects, onIssue, inverseFit(fit), timeSeconds)
+        rasterizer.draw(
+            scope,
+            canvasTree,
+            textMeasurer,
+            fontResolver,
+            slotPainter,
+            initialAmbientScale,
+            effects,
+            onIssue,
+            inverseFit(fit),
+            timeSeconds,
+        )
     }
 
     /**

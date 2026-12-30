@@ -10,26 +10,26 @@ import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.symbol
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.CreationBudget
+import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.Expansion
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.OriginComponent
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TransformOrigin
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -53,6 +53,37 @@ import kotlin.test.assertNull
  */
 class ShaderEffectProjectionTest {
     private val pg = BasicShapesProjectGeometry()
+
+    @Test
+    fun `use opacity wraps target shader`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, id = "target", effect = "a")
+                    use(href = "target", style = Style(opacity = 0.5f))
+                }
+            }
+        val outer = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).last())
+        assertEquals(0.5f, outer.opacity)
+        assertNull(outer.effect)
+        val inner = assertIs<Container>(outer.children.single())
+        assertEquals("a", assertIs<RenderEffectSpec.Shader>(assertNotNull(inner.effect).nodes.single().op).effect)
+    }
+
+    @Test
+    fun `use shader wraps target opacity`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, id = "target", style = Style(opacity = 0.5f))
+                    use(href = "target", effect = "a")
+                }
+            }
+        val outer = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).last())
+        assertEquals("a", assertIs<RenderEffectSpec.Shader>(assertNotNull(outer.effect).nodes.single().op).effect)
+        val inner = assertIs<PathLike>(outer.children.single())
+        assertEquals(0.5f, assertIs<ResolvedPaint.Solid>(inner.fill).color.a)
+    }
 
     @Test
     fun `a use of a group applies its effect to the group content`() {
@@ -158,7 +189,15 @@ class ShaderEffectProjectionTest {
             Build.document {
                 svg(viewBox = null) {
                     defs {
-                        rect(x = 0f, y = 0f, width = 10f, height = 10f, id = "target", effect = "a", style = Style(fill = Paint.ContextStroke))
+                        rect(
+                            x = 0f,
+                            y = 0f,
+                            width = 10f,
+                            height = 10f,
+                            id = "target",
+                            effect = "a",
+                            style = Style(fill = Paint.ContextStroke),
+                        )
                     }
                     use(href = "target", effect = "b", style = Style(stroke = Paint.Solid(color)))
                 }
@@ -223,7 +262,11 @@ class ShaderEffectProjectionTest {
                 svg(viewBox = null) {
                     defs {
                         rect(
-                            x = 0f, y = 0f, width = 5f, height = 5f, id = "target",
+                            x = 0f,
+                            y = 0f,
+                            width = 5f,
+                            height = 5f,
+                            id = "target",
                             style = Style(transformOrigin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Percent(0.5f))),
                         )
                         use(href = "target", id = "inner")
@@ -257,7 +300,11 @@ class ShaderEffectProjectionTest {
             Build.document {
                 svg(viewBox = null) {
                     rect(
-                        x = 0f, y = 0f, width = 10f, height = 10f, id = "target",
+                        x = 0f,
+                        y = 0f,
+                        width = 10f,
+                        height = 10f,
+                        id = "target",
                         style = Style(transformOrigin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Percent(0.5f))),
                         effect = "a",
                     )

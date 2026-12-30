@@ -262,7 +262,7 @@ public data class Container(
      * container's user space.
      *
      * Defaulted, so [withCtm] and `copy` preserve it without a signature
-     * change. On Skiko the renderer builds a reader's `backdrop` snapshot
+     * change. The renderer builds a reader's `backdrop` snapshot
      * from this root (ADR-0037, Decision 4); with no reader below, nothing
      * records and every drawing renders exactly as before.
      */

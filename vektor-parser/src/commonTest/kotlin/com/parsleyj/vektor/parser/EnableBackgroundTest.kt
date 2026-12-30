@@ -145,10 +145,14 @@ class EnableBackgroundTest {
         }
 
     @Test
-    fun `an invalid attribute value warns and stays unset, resolved to accumulate`() =
+    fun `an invalid attribute value warns and stays unset and resolves to accumulate`() =
         runTest {
             val result = VektorParser.parse("""<svg><g enable-background="new 1 2"><rect width="1" height="1"/></g></svg>""")
-            val group = assertIs<SvgG>(result.doc.root.children.single())
+            val group =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
             assertNull(group.style.enableBackground, "an invalid value leaves the property unset")
             assertEquals(EnableBackground.Accumulate, ResolvedStyle(group.style).enableBackground)
             assertTrue(
@@ -164,7 +168,11 @@ class EnableBackgroundTest {
                 VektorParser.parse(
                     """<svg><g style="enable-background: new; enable-background: new 1 2"><rect width="1" height="1"/></g></svg>""",
                 )
-            val group = assertIs<SvgG>(result.doc.root.children.single())
+            val group =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
             assertEquals(EnableBackground.New(null), group.style.enableBackground)
             assertTrue(result.issues.any { issue -> "could not parse enable-background" in issue.message })
         }
@@ -173,7 +181,11 @@ class EnableBackgroundTest {
     fun `a kotlin-style float suffix in the region falls back with a warning`() =
         runTest {
             val result = VektorParser.parse("""<svg><g enable-background="new 1f 2 3 4"><rect width="1" height="1"/></g></svg>""")
-            val group = assertIs<SvgG>(result.doc.root.children.single())
+            val group =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
             assertNull(group.style.enableBackground, "1f is not an SVG <number>, so the value is unreadable")
             assertEquals(EnableBackground.Accumulate, ResolvedStyle(group.style).enableBackground)
             assertTrue(
@@ -187,7 +199,11 @@ class EnableBackgroundTest {
         runTest {
             for (keyword in listOf("accumulate", "ACCUMULATE")) {
                 val result = VektorParser.parse("""<svg><g enable-background="$keyword"><rect width="1" height="1"/></g></svg>""")
-                val group = assertIs<SvgG>(result.doc.root.children.single())
+                val group =
+                    assertIs<SvgG>(
+                        result.doc.root.children
+                            .single(),
+                    )
                 assertNull(group.style.enableBackground, "accumulate is the clearing keyword: unset, not stored")
                 assertEquals(EnableBackground.Accumulate, ResolvedStyle(group.style).enableBackground)
                 assertTrue(result.issues.isEmpty(), "accumulate is valid and must not warn: ${result.issues}")
@@ -201,7 +217,11 @@ class EnableBackgroundTest {
                 VektorParser.parse(
                     """<svg><g enable-background="new"><g id="inner"><rect width="1" height="1"/></g></g></svg>""",
                 )
-            val outer = assertIs<SvgG>(result.doc.root.children.single())
+            val outer =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
             val inner = assertIs<SvgG>(outer.children.single())
             assertEquals(EnableBackground.New(null), outer.style.enableBackground)
             assertNull(inner.style.enableBackground, "enable-background must not reach the child group")
@@ -214,7 +234,11 @@ class EnableBackgroundTest {
                 VektorParser.parse(
                     """<svg><g enable-background="new" style="enable-background: initial"><rect width="1" height="1"/></g></svg>""",
                 )
-            val group = assertIs<SvgG>(result.doc.root.children.single())
+            val group =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
             assertNull(group.style.enableBackground)
         }
 
@@ -235,7 +259,11 @@ class EnableBackgroundTest {
     fun `accumulate writes nothing`() =
         runTest {
             val result = VektorParser.parse("""<svg><g enable-background="accumulate"><rect width="1" height="1"/></g></svg>""")
-            val group = assertIs<SvgG>(result.doc.root.children.single())
+            val group =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
             assertNull(group.style.enableBackground)
             val written = writeSvg(result.doc)
             assertTrue("enable-background" !in written.svg, written.svg)
@@ -246,5 +274,10 @@ class EnableBackgroundTest {
         }
 
     private suspend fun parseGroup(body: String): SvgG =
-        assertIs<SvgG>(VektorParser.parse("<svg>$body</svg>").doc.root.children.single())
+        assertIs<SvgG>(
+            VektorParser
+                .parse("<svg>$body</svg>")
+                .doc.root.children
+                .single(),
+        )
 }

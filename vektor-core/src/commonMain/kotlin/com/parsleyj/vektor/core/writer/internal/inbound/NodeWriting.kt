@@ -40,13 +40,14 @@ internal fun rootElement(
     scope: WriteScope,
 ): XmlNode.Element {
     val svg = containerElement(withStatedOrigin(root), scope)
-    val namespaces = buildList {
-        add(XmlAttribute("xmlns", SVG_NS))
-        add(XmlAttribute("xmlns:xlink", XLINK_NS))
-        if (subtreeCarriesEffect(root)) {
-            add(XmlAttribute("xmlns:vk", VEKTOR_NS))
+    val namespaces =
+        buildList {
+            add(XmlAttribute("xmlns", SVG_NS))
+            add(XmlAttribute("xmlns:xlink", XLINK_NS))
+            if (subtreeCarriesEffect(root)) {
+                add(XmlAttribute("xmlns:vk", VEKTOR_NS))
+            }
         }
-    }
     return svg.copy(attributes = namespaces + svg.attributes)
 }
 
@@ -67,12 +68,19 @@ private fun subtreeCarriesEffect(node: SvgNode): Boolean =
 private fun SvgNode.writtenChildren(): List<SvgNode> =
     when (this) {
         is SvgSvg -> children
+
         is SvgG -> children
+
         is SvgDefs -> children
+
         is SvgSymbol -> children
+
         is SvgClipPath -> children
+
         is SvgMask -> children
+
         is SvgMarker -> children
+
         is SvgPattern -> tile
 
         is SvgCircle,

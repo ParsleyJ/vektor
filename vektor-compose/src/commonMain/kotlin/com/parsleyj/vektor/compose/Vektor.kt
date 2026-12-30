@@ -64,6 +64,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.withCtm
 import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
@@ -257,8 +258,8 @@ public fun Vektor(
     val preparation by preparationState
     val prepared = preparation.prepared
     val animated = remember(prepared, effects) { effects.hasAnimatedEffect(prepared.tree) }
-    val shaderTime = remember(effects, animated) { mutableLongStateOf(0L) }
-    LaunchedEffect(effects, animated) {
+    val shaderTime = remember(animated) { mutableLongStateOf(0L) }
+    LaunchedEffect(animated) {
         if (animated) {
             val start = withFrameNanos { it }
             while (true) {
@@ -373,23 +374,20 @@ public fun Vektor(
                         layoutDirection = layoutDirection,
                     )
                 val view = viewState.viewTransform
-                withView(view) {
-                    prepared.drawCanvasTree(
-                        this,
-                        prepared.canvasTree(fit),
-                        textMeasurer,
-                        fontResolver,
-                        initialAmbientScale = viewZoom(view),
-                        effects = effects,
-                        timeSeconds = shaderTime.longValue / NANOS_PER_SECOND,
-                        fit = fit,
-                        onIssue = { issue ->
-                            if (reportedDrawIssues.add(issue)) {
-                                currentOnIssue(issue)
-                            }
-                        },
-                    )
-                }
+                prepared.drawCanvasTree(
+                    this,
+                    prepared.canvasTree(view * fit),
+                    textMeasurer,
+                    fontResolver,
+                    effects = effects,
+                    timeSeconds = shaderTime.longValue / NANOS_PER_SECOND,
+                    fit = view * fit,
+                    onIssue = { issue ->
+                        if (reportedDrawIssues.add(issue)) {
+                            currentOnIssue(issue)
+                        }
+                    },
+                )
             }
             if (debug != null) {
                 if (debug.flash != null) {
@@ -509,24 +507,22 @@ public fun Vektor(
                     instrumentation?.countTemplateDraw()
                     val frame = publishedFrame(viewState.slotHost, hasSlots)
                     val view = viewState.viewTransform
-                    withView(view) {
-                        prepared.drawCanvasTree(
-                            this,
-                            frame?.spliced?.tree ?: canvasTree,
-                            textMeasurer,
-                            fontResolver,
-                            frame?.painter,
-                            initialAmbientScale = viewZoom(view),
-                            effects = effects,
-                            timeSeconds = shaderTime.longValue / NANOS_PER_SECOND,
-                            fit = fit,
-                            onIssue = { issue ->
-                                if (reportedDrawIssues.add(issue)) {
-                                    currentOnIssue(issue)
-                                }
-                            },
-                        )
-                    }
+                    val viewTree = (frame?.spliced?.tree ?: canvasTree).map { node -> node.withCtm(view * node.ctm) }
+                    prepared.drawCanvasTree(
+                        this,
+                        viewTree,
+                        textMeasurer,
+                        fontResolver,
+                        frame?.painter,
+                        effects = effects,
+                        timeSeconds = shaderTime.longValue / NANOS_PER_SECOND,
+                        fit = view * fit,
+                        onIssue = { issue ->
+                            if (reportedDrawIssues.add(issue)) {
+                                currentOnIssue(issue)
+                            }
+                        },
+                    )
                 }
                 if (debug != null) {
                     if (debug.flash != null) {
@@ -644,8 +640,8 @@ public fun Vektor(
  *   (default [UnknownPolicy.Drop]).
  * @param maxCreatedElements how many elements references may create; see [Vektor] document overload.
  * @param onIssue receiver for parse and render [SvgIssue]s. Defaults to dropping them.
- * @param effects app-registered shader effects; their uniform blocks run during draw.
  *   Use [rememberSvgIssues] to collect into an observable list.
+ * @param effects app-registered shader effects; their uniform blocks run during draw.
  * @param debug overlays a debug/inspector layer when non-`null`; forwarded to the
  *   [Vektor] document overload, see there.
  * @param onLinkActivate receiver for `<a>` hyperlink activation;

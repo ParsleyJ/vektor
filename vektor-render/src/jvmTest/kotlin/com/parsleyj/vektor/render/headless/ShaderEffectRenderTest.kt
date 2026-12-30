@@ -1,21 +1,21 @@
 package com.parsleyj.vektor.render.headless
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.ImageFormat
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.render.ShaderEffect
 import com.parsleyj.vektor.render.ShaderEffectEntry
 import com.parsleyj.vektor.render.shaderEffectsOf
@@ -23,42 +23,119 @@ import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
-import kotlin.test.assertTrue
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ShaderEffectRenderTest {
     @Test
-    fun `registry detects animated effects nested in a projected tree`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32"><g><rect width="32" height="32" vk:effect="pulse"/></g></svg>
-            """.trimIndent()
-        val tree = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(svg).doc).tree
-        val animated = shaderEffectsOf(ShaderEffectEntry("pulse", ShaderEffect("", animated = true)))
-        val static = shaderEffectsOf(ShaderEffectEntry("pulse", ShaderEffect("")))
-        assertTrue(animated.hasAnimatedEffect(tree))
-        assertTrue(!static.hasAnimatedEffect(tree))
-        assertTrue(!shaderEffectsOf().hasAnimatedEffect(tree))
-    }
+    fun `identity shader preserves resolution of standard filter`() =
+        runBlocking {
+            val stripes =
+                (0 until 24 step 2).joinToString("") { x ->
+                    """<rect x="$x" width="1" height="24" fill="red"/>"""
+                }
+            val prefix =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 24 24">
+                  <defs><filter id="f" color-interpolation-filters="sRGB">
+                    <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+                  </filter></defs>
+                """.trimIndent()
+            val filtered = """$prefix<g filter="url(#f)">$stripes</g></svg>"""
+            val combined = """$prefix<g filter="url(#f)" vk:effect="identity">$stripes</g></svg>"""
+            val effects =
+                shaderEffectsOf(
+                    ShaderEffectEntry("identity", ShaderEffect("uniform shader content; half4 main(float2 p) { return content.eval(p); }")),
+                )
+            val expected = VektorRasterizer.rasterizeSvg(filtered, IntSize(480, 480)).bitmap.toPixelMap()
+            val actual = VektorRasterizer.rasterizeSvg(combined, IntSize(480, 480), effects = effects).bitmap.toPixelMap()
+            for (x in 0 until 480) {
+                RenderTestSupport.assertChannelClose(expected[x, 240].alpha, actual[x, 240].alpha, eps = 0.03f, message = "at x=$x")
+            }
+        }
 
     @Test
-    fun `rasterizeSvg forwards explicit shader time`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="time"/></svg>
-            """.trimIndent()
-        val program =
-            """
-            uniform shader content;
-            uniform float vkTime;
-            half4 main(float2 p) { return half4(vkTime, 0, 0, content.eval(p).a); }
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("time", ShaderEffect(program)))
-        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects, timeSeconds = 0.75f)
-        assertTrue(result.bitmap.toPixelMap()[16, 16].red in 0.73f..0.77f)
-    }
+    fun `identity shader preserves thin stripes at device resolution`() =
+        runBlocking {
+            val stripes =
+                (0 until 24 step 2).joinToString("") { x ->
+                    """<rect x="$x" width="1" height="24" fill="red"/>"""
+                }
+            val prefix = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 24 24">"""
+            val plain = "$prefix$stripes</svg>"
+            val filtered = """$prefix<g vk:effect="identity">$stripes</g></svg>"""
+            val effects =
+                shaderEffectsOf(
+                    ShaderEffectEntry(
+                        "identity",
+                        ShaderEffect(
+                            "uniform shader content; half4 main(float2 p) { return content.eval(p); }",
+                        ),
+                    ),
+                )
+            val expected = VektorRasterizer.rasterizeSvg(plain, IntSize(480, 480)).bitmap.toPixelMap()
+            val actual = VektorRasterizer.rasterizeSvg(filtered, IntSize(480, 480), effects = effects).bitmap.toPixelMap()
+            for (x in 0 until 480) {
+                RenderTestSupport.assertChannelClose(expected[x, 240].alpha, actual[x, 240].alpha, eps = 0.03f, message = "at x=$x")
+            }
+        }
+
+    @Test
+    fun `feImage fragment does not run its shader`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <defs>
+                    <rect id="fragment" width="32" height="32" fill="red" vk:effect="blue"/>
+                    <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+                      <feImage href="#fragment"/>
+                    </filter>
+                  </defs>
+                  <rect width="32" height="32" filter="url(#f)"/>
+                </svg>
+                """.trimIndent()
+            val program = "uniform shader content; half4 main(float2 p) { return half4(0, 0, 1, 1) * content.eval(p).a; }"
+            val effects = shaderEffectsOf(ShaderEffectEntry("blue", ShaderEffect(program)))
+            val pixel = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects).bitmap.toPixelMap()[16, 16]
+            assertTrue(pixel.red > 0.9f && pixel.blue < 0.1f, "expected red fragment: $pixel")
+        }
+
+    @Test
+    fun `registry detects animated effects nested in a projected tree`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32"><g><rect width="32" height="32" vk:effect="pulse"/></g></svg>
+                """.trimIndent()
+            val tree = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(svg).doc).tree
+            val animated = shaderEffectsOf(ShaderEffectEntry("pulse", ShaderEffect("", animated = true)))
+            val static = shaderEffectsOf(ShaderEffectEntry("pulse", ShaderEffect("")))
+            assertTrue(animated.hasAnimatedEffect(tree))
+            assertTrue(!static.hasAnimatedEffect(tree))
+            assertTrue(!shaderEffectsOf().hasAnimatedEffect(tree))
+        }
+
+    @Test
+    fun `rasterizeSvg forwards explicit shader time`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="time"/></svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                uniform float vkTime;
+                half4 main(float2 p) { return half4(vkTime, 0, 0, content.eval(p).a); }
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("time", ShaderEffect(program)))
+            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects, timeSeconds = 0.75f)
+            assertTrue(result.bitmap.toPixelMap()[16, 16].red in 0.73f..0.77f)
+        }
 
     @Test
     fun `explicit time reaches the shader and its uniform scope`() {
@@ -85,116 +162,121 @@ class ShaderEffectRenderTest {
     }
 
     @Test
-    fun `shader effects inside clips are ignored`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <clipPath id="c"><rect width="32" height="32" vk:effect="hide"/></clipPath>
-              <rect width="32" height="32" fill="red" clip-path="url(#c)"/>
-            </svg>
-            """.trimIndent()
-        val program =
-            """
-            uniform shader content;
-            half4 main(float2 p) { return content.eval(p) * 0; }
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
-        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
-        val pixel = result.bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
-    }
+    fun `shader effects inside clips are ignored`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <clipPath id="c"><rect width="32" height="32" vk:effect="hide"/></clipPath>
+                  <rect width="32" height="32" fill="red" clip-path="url(#c)"/>
+                </svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                half4 main(float2 p) { return content.eval(p) * 0; }
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
+            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
+            val pixel = result.bitmap.toPixelMap()[16, 16]
+            assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
+        }
 
     @Test
-    fun `shader effects inside patterns are ignored`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <pattern id="p" patternUnits="userSpaceOnUse" width="8" height="8">
-                <rect width="8" height="8" fill="red" vk:effect="hide"/>
-              </pattern>
-              <rect width="32" height="32" fill="url(#p)"/>
-            </svg>
-            """.trimIndent()
-        val program =
-            """
-            uniform shader content;
-            half4 main(float2 p) { return content.eval(p) * 0; }
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
-        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
-        val pixel = result.bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
-        assertTrue(result.issues.isEmpty(), "expected no shader issue, got ${result.issues}")
-    }
+    fun `shader effects inside patterns are ignored`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <pattern id="p" patternUnits="userSpaceOnUse" width="8" height="8">
+                    <rect width="8" height="8" fill="red" vk:effect="hide"/>
+                  </pattern>
+                  <rect width="32" height="32" fill="url(#p)"/>
+                </svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                half4 main(float2 p) { return content.eval(p) * 0; }
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
+            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
+            val pixel = result.bitmap.toPixelMap()[16, 16]
+            assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
+            assertTrue(result.issues.isEmpty(), "expected no shader issue, got ${result.issues}")
+        }
 
     @Test
-    fun `shader effects inside markers are ignored`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <marker id="m" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10">
-                <rect width="10" height="10" fill="red" vk:effect="hide"/>
-              </marker>
-              <path d="M 12 12 L 24 12" fill="none" marker-start="url(#m)"/>
-            </svg>
-            """.trimIndent()
-        val program =
-            """
-            uniform shader content;
-            half4 main(float2 p) { return content.eval(p) * 0; }
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
-        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
-        val pixel = result.bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
-    }
+    fun `shader effects inside markers are ignored`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <marker id="m" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10">
+                    <rect width="10" height="10" fill="red" vk:effect="hide"/>
+                  </marker>
+                  <path d="M 12 12 L 24 12" fill="none" marker-start="url(#m)"/>
+                </svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                half4 main(float2 p) { return content.eval(p) * 0; }
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
+            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
+            val pixel = result.bitmap.toPixelMap()[16, 16]
+            assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
+        }
 
     @Test
-    fun `shader effects inside masks are ignored`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <mask id="m"><rect width="32" height="32" fill="white" vk:effect="hide"/></mask>
-              <rect width="32" height="32" fill="red" mask="url(#m)"/>
-            </svg>
-            """.trimIndent()
-        val program =
-            """
-            uniform shader content;
-            half4 main(float2 p) { return content.eval(p) * 0; }
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
-        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
-        val pixel = result.bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
-    }
+    fun `shader effects inside masks are ignored`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <mask id="m"><rect width="32" height="32" fill="white" vk:effect="hide"/></mask>
+                  <rect width="32" height="32" fill="red" mask="url(#m)"/>
+                </svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                half4 main(float2 p) { return content.eval(p) * 0; }
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
+            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
+            val pixel = result.bitmap.toPixelMap()[16, 16]
+            assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
+        }
 
     @Test
-    fun `shader reads encoded sRGB despite linear filter interpolation`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <rect width="32" height="32" fill="#808080" color-interpolation-filters="linearRGB" vk:effect="halve"/>
-            </svg>
-            """.trimIndent()
-        val program =
-            """
-            uniform shader content;
-            half4 main(float2 p) {
-                half4 c = content.eval(p);
-                return half4(c.rgb * 0.5, c.a);
-            }
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("halve", ShaderEffect(program)))
-        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
-        val pixel = result.bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.red in 0.23f..0.27f, "expected encoded midpoint halved, got $pixel")
-    }
+    fun `shader reads encoded sRGB despite linear filter interpolation`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <rect width="32" height="32" fill="#808080" color-interpolation-filters="linearRGB" vk:effect="halve"/>
+                </svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                half4 main(float2 p) {
+                    half4 c = content.eval(p);
+                    return half4(c.rgb * 0.5, c.a);
+                }
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("halve", ShaderEffect(program)))
+            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
+            val pixel = result.bitmap.toPixelMap()[16, 16]
+            assertTrue(pixel.red in 0.23f..0.27f, "expected encoded midpoint halved, got $pixel")
+        }
 
     @Test
     fun `pixel ratio uses geometric mean for nonuniform scaling`() {
@@ -241,33 +323,34 @@ class ShaderEffectRenderTest {
     }
 
     @Test
-    fun `encoded rasterizer outputs use the registered effects`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="swap"/></svg>
-            """.trimIndent()
-        val program =
-            """
-            uniform shader content;
-            half4 main(float2 p) {
-                half4 c = content.eval(p);
-                return half4(c.b, c.g, c.r, c.a);
+    fun `encoded rasterizer outputs use the registered effects`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="swap"/></svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                half4 main(float2 p) {
+                    half4 c = content.eval(p);
+                    return half4(c.b, c.g, c.r, c.a);
+                }
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
+            val document = VektorParser.parse(svg).doc
+            val outputs =
+                listOf(
+                    VektorRasterizer.rasterizeToPng(document, IntSize(32, 32), effects = effects),
+                    VektorRasterizer.rasterizeTo(document, IntSize(32, 32), ImageFormat.PNG, effects = effects),
+                    VektorRasterizer.rasterizeSvgTo(svg, IntSize(32, 32), ImageFormat.PNG, effects = effects),
+                )
+            for (output in outputs) {
+                val pixel = ImageIO.read(ByteArrayInputStream(output)).getRGB(16, 16)
+                assertEquals(0xff0000ff.toInt(), pixel)
             }
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
-        val document = VektorParser.parse(svg).doc
-        val outputs =
-            listOf(
-                VektorRasterizer.rasterizeToPng(document, IntSize(32, 32), effects = effects),
-                VektorRasterizer.rasterizeTo(document, IntSize(32, 32), ImageFormat.PNG, effects = effects),
-                VektorRasterizer.rasterizeSvgTo(svg, IntSize(32, 32), ImageFormat.PNG, effects = effects),
-            )
-        for (output in outputs) {
-            val pixel = ImageIO.read(ByteArrayInputStream(output)).getRGB(16, 16)
-            assertEquals(0xff0000ff.toInt(), pixel)
         }
-    }
 
     @Test
     fun `uniform scope bounds include document transforms but not view fit`() {
@@ -295,91 +378,95 @@ class ShaderEffectRenderTest {
     }
 
     @Test
-    fun `rasterizeSvg uses the registered effects`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="swap"/></svg>
-            """.trimIndent()
-        val program =
-            """
-            uniform shader content;
-            half4 main(float2 p) {
-                half4 c = content.eval(p);
-                return half4(c.b, c.g, c.r, c.a);
-            }
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
-        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
-        val pixel = result.bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.blue > 0.9f && pixel.red < 0.1f, "expected blue, got $pixel")
-    }
+    fun `rasterizeSvg uses the registered effects`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="swap"/></svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                half4 main(float2 p) {
+                    half4 c = content.eval(p);
+                    return half4(c.b, c.g, c.r, c.a);
+                }
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
+            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects)
+            val pixel = result.bitmap.toPixelMap()[16, 16]
+            assertTrue(pixel.blue > 0.9f && pixel.red < 0.1f, "expected blue, got $pixel")
+        }
 
     @Test
-    fun `shader sees the result of the preceding filter`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <filter id="f" color-interpolation-filters="sRGB">
-                <feColorMatrix type="matrix" values="0 0 0 0 0  1 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
-              </filter>
-              <rect width="32" height="32" fill="red" filter="url(#f)" vk:effect="swap"/>
-            </svg>
-            """.trimIndent()
-        val program =
-            """
-            uniform shader content;
-            half4 main(float2 p) {
-                half4 c = content.eval(p);
-                return half4(c.r, c.b, c.g, c.a);
-            }
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
+    fun `shader sees the result of the preceding filter`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <filter id="f" color-interpolation-filters="sRGB">
+                    <feColorMatrix type="matrix" values="0 0 0 0 0  1 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+                  </filter>
+                  <rect width="32" height="32" fill="red" filter="url(#f)" vk:effect="swap"/>
+                </svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                half4 main(float2 p) {
+                    half4 c = content.eval(p);
+                    return half4(c.r, c.b, c.g, c.a);
+                }
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
 
-        val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(32, 32), effects = effects)
-        val pixel = result.bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.blue > 0.9f && pixel.red < 0.1f && pixel.green < 0.1f, "expected blue, got $pixel")
-    }
-
-    @Test
-    fun `the same unknown effect is reported once per draw`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <rect width="16" height="32" fill="red" vk:effect="missing"/>
-              <rect x="16" width="16" height="32" fill="red" vk:effect="missing"/>
-            </svg>
-            """.trimIndent()
-
-        val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(32, 32))
-        assertEquals(1, result.issues.count { it.message.contains("missing") })
-    }
+            val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(32, 32), effects = effects)
+            val pixel = result.bitmap.toPixelMap()[16, 16]
+            assertTrue(pixel.blue > 0.9f && pixel.red < 0.1f && pixel.green < 0.1f, "expected blue, got $pixel")
+        }
 
     @Test
-    fun `rasterize uses the registered effects`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <rect width="32" height="32" fill="red" vk:effect="swap"/>
-            </svg>
-            """.trimIndent()
-        val program =
-            """
-            uniform shader content;
-            half4 main(float2 p) {
-                half4 c = content.eval(p);
-                return half4(c.b, c.g, c.r, c.a);
-            }
-            """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
+    fun `the same unknown effect is reported once per draw`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <rect width="16" height="32" fill="red" vk:effect="missing"/>
+                  <rect x="16" width="16" height="32" fill="red" vk:effect="missing"/>
+                </svg>
+                """.trimIndent()
 
-        val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(32, 32), effects = effects)
-        val pixel = result.bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.blue > 0.9f && pixel.red < 0.1f, "expected blue, got $pixel")
-    }
+            val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(32, 32))
+            assertEquals(1, result.issues.count { it.message.contains("missing") })
+        }
+
+    @Test
+    fun `rasterize uses the registered effects`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <rect width="32" height="32" fill="red" vk:effect="swap"/>
+                </svg>
+                """.trimIndent()
+            val program =
+                """
+                uniform shader content;
+                half4 main(float2 p) {
+                    half4 c = content.eval(p);
+                    return half4(c.b, c.g, c.r, c.a);
+                }
+                """.trimIndent()
+            val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
+
+            val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(32, 32), effects = effects)
+            val pixel = result.bitmap.toPixelMap()[16, 16]
+            assertTrue(pixel.blue > 0.9f && pixel.red < 0.1f, "expected blue, got $pixel")
+        }
 
     @Test
     fun `invalid shader reports a compile issue and draws its content unchanged`() {
@@ -405,21 +492,27 @@ class ShaderEffectRenderTest {
     }
 
     @Test
-    fun `unknown shader reports a warning and draws its content unchanged`() = runBlocking {
-        val svg =
-            """
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
-                 viewBox="0 0 32 32">
-              <rect width="32" height="32" fill="red" vk:effect="missing"/>
-            </svg>
-            """.trimIndent()
+    fun `unknown shader reports a warning and draws its content unchanged`() =
+        runBlocking {
+            val svg =
+                """
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                     viewBox="0 0 32 32">
+                  <rect width="32" height="32" fill="red" vk:effect="missing"/>
+                </svg>
+                """.trimIndent()
 
-        val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(32, 32))
-        val pixel = result.bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.red > 0.9f && pixel.blue < 0.1f, "expected red, got $pixel")
-        assertEquals(1, result.issues.size)
-        assertTrue(result.issues.single().message.contains("missing"))
-    }
+            val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(32, 32))
+            val pixel = result.bitmap.toPixelMap()[16, 16]
+            assertTrue(pixel.red > 0.9f && pixel.blue < 0.1f, "expected red, got $pixel")
+            assertEquals(1, result.issues.size)
+            assertTrue(
+                result.issues
+                    .single()
+                    .message
+                    .contains("missing"),
+            )
+        }
 
     @Test
     fun `pixel ratio reflects device scaling`() {

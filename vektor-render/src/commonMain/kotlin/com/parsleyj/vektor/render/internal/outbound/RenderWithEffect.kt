@@ -1,12 +1,20 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.ShaderEffects
-import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
+
+/** The effect registry, issue reporter and animation time for a draw. */
+internal class EffectInputs(
+    internal val effects: ShaderEffects,
+    internal val onIssue: (SvgIssue) -> Unit,
+    internal val timeSeconds: Float,
+    internal val masked: Boolean = false,
+)
 
 /**
  * The context one effect-layer render draws from: each platform actual of [renderWithEffect]
@@ -19,12 +27,6 @@ import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
  * @property documentBounds the element's bounds in document space, which shader uniforms read.
  * @property backdrop the reader's backdrop snapshot, or `null` when there is none.
  */
-internal class EffectInputs(
-    internal val effects: ShaderEffects,
-    internal val onIssue: (SvgIssue) -> Unit,
-    internal val timeSeconds: Float,
-)
-
 internal class EffectPassContext(
     internal val bounds: Rect,
     internal val effect: FilterGraphSpec,

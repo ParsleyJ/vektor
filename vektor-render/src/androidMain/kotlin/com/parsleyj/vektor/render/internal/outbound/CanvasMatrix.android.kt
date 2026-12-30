@@ -23,3 +23,5 @@ internal actual fun Canvas.deviceMatrix(): Affine {
         f = values[Matrix.MTRANS_Y],
     )
 }
+
+internal actual fun effectLayersChangeCoordinates(): Boolean = true

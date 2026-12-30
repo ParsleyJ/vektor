@@ -65,7 +65,7 @@ The app supplies the program and its uniforms by name:
 Vektor(
     document,
     effects = shaderEffectsOf(
-        "ripple" to ShaderEffect(program = RIPPLE_SKSL) { uniform("amp", amplitude.value) },
+        ShaderEffectEntry("ripple", ShaderEffect(program = RIPPLE_SKSL) { uniform("amp", amplitude.value) }),
     ),
 )
 ```
@@ -112,6 +112,8 @@ an SVG file from outside cannot run GPU code.
 
 - Effects work on desktop, iOS, web and Android 13+; older Android and software canvases draw
   the node without the effect and say so.
+- On Android, masked shader effects also draw without the effect and report a warning:
+  the mask path records into a software bitmap.
 - ADR-0017's fixtures keep their dispositions: `BackgroundImage` still falls back.
 - Android 13 ships an older Skia than Skiko 0.156.1: a program can compile on one and not the
   other. Each platform reports its own compile failure.

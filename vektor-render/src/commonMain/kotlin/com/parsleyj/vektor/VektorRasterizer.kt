@@ -45,10 +45,8 @@ import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.PreparedSvg
-import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.ShaderEffects
-import com.parsleyj.vektor.render.shaderEffectsOf
-import com.parsleyj.vektor.render.internal.domain.inverseFit
+import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.imageDecoder
 import com.parsleyj.vektor.render.internal.di.RenderKoin
@@ -62,6 +60,7 @@ import com.parsleyj.vektor.render.internal.domain.NoProjectionCache
 import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
 import com.parsleyj.vektor.render.internal.domain.forEachDrawnNode
+import com.parsleyj.vektor.render.internal.domain.inverseFit
 import com.parsleyj.vektor.render.internal.outbound.LoadFailures
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
@@ -69,6 +68,7 @@ import com.parsleyj.vektor.render.internal.outbound.encodeImage
 import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.reportUnresolvedFonts
+import com.parsleyj.vektor.render.shaderEffectsOf
 import com.parsleyj.vektor.render.warningImageDecoder
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -271,8 +271,14 @@ public open class VektorRasterizer internal constructor(
             size = Size(geo.pixelWidth.toFloat(), geo.pixelHeight.toFloat()),
         ) {
             this@VektorRasterizer.draw(
-                this, pipeline.toCanvas(tree, fit), measurer, fontResolver,
-                effects = effects, onIssue = collector::report, canvasToDocument = inverseFit(fit), timeSeconds = timeSeconds,
+                this,
+                pipeline.toCanvas(tree, fit),
+                measurer,
+                fontResolver,
+                effects = effects,
+                onIssue = collector::report,
+                canvasToDocument = inverseFit(fit),
+                timeSeconds = timeSeconds,
             )
         }
         return RasterizeResult(bitmap, collector.issues)
@@ -630,7 +636,18 @@ public open class VektorRasterizer internal constructor(
         canvasToDocument: Affine = Affine.identity(),
         timeSeconds: Float = 0f,
     ) {
-        treeRenderer.draw(scope, tree, textMeasurer, fontResolver, slotPainter, initialAmbientScale, effects, onIssue, canvasToDocument, timeSeconds)
+        treeRenderer.draw(
+            scope,
+            tree,
+            textMeasurer,
+            fontResolver,
+            slotPainter,
+            initialAmbientScale,
+            effects,
+            onIssue,
+            canvasToDocument,
+            timeSeconds,
+        )
     }
 
     /** This rasterizer for the pictures inside a document: they use up its [budget], whatever limit a call names, and are not cached. */

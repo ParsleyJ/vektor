@@ -51,6 +51,7 @@ private const val FROST_DOCUMENT: String =
       </g>
     </svg>
     """
+
 // Skia runtime shaders work in premultiplied alpha: eval() returns premultiplied
 // samples and main()'s return is read as premultiplied, so the frost scales whole
 // half4s by alpha instead of rebuilding rgb and alpha separately.
@@ -78,7 +79,9 @@ internal fun ShaderEffectDemo() {
     val amount = remember { mutableFloatStateOf(0f) }
     val effects =
         remember {
-            shaderEffectsOf(ShaderEffectEntry(TINT_NAME, ShaderEffect(TINT_SHADER, animated = true) { uniform(AMOUNT_NAME, amount.floatValue) }))
+            shaderEffectsOf(
+                ShaderEffectEntry(TINT_NAME, ShaderEffect(TINT_SHADER, animated = true) { uniform(AMOUNT_NAME, amount.floatValue) }),
+            )
         }
     Column {
         Vektor(SHADER_DOCUMENT, modifier = Modifier.fillMaxWidth().height(SHADER_HEIGHT_DP.dp), effects = effects)

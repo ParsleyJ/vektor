@@ -41,7 +41,9 @@ public class ShaderEffectEntry(
 )
 
 /** Named effects available to a draw; create one with [shaderEffectsOf]. */
-public class ShaderEffects internal constructor(internal val entries: Map<String, ShaderEffect>) {
+public class ShaderEffects internal constructor(
+    internal val entries: Map<String, ShaderEffect>,
+) {
     /**
      * Whether [tree] names a registered animated shader. Unknown and static effects do not match.
      * Walks container children, not masks, and stops at the first match.
@@ -49,11 +51,15 @@ public class ShaderEffects internal constructor(internal val entries: Map<String
     public fun hasAnimatedEffect(tree: List<Renderable>): Boolean =
         tree.anyNode { node ->
             when (node) {
-                is Container ->
+                is Container -> {
                     node.effect?.nodes?.any { entry ->
                         entry.op.shaderStepOrNull()?.let { step -> entries[step.effect]?.animated } == true
                     } == true
-                is PathLike, is ImageLike, is TextLike, is SlotMarker -> false
+                }
+
+                is PathLike, is ImageLike, is TextLike, is SlotMarker -> {
+                    false
+                }
             }
         }
 }
@@ -75,16 +81,43 @@ public fun shaderEffectsOf(vararg entries: ShaderEffectEntry): ShaderEffects =
 public interface ShaderUniformScope {
     /** Shared view animation time in seconds, or the time supplied to a headless draw (zero by default). */
     public val timeSeconds: Float
+
     /** The affected node's bounds in document units. */
     public val bounds: Rect
+
     /** Sets a scalar float uniform. */
-    public fun uniform(name: String, value: Float)
+    public fun uniform(
+        name: String,
+        value: Float,
+    )
+
     /** Sets a two-component float uniform. */
-    public fun uniform(name: String, x: Float, y: Float)
+    public fun uniform(
+        name: String,
+        x: Float,
+        y: Float,
+    )
+
     /** Sets a three-component float uniform. */
-    public fun uniform(name: String, x: Float, y: Float, z: Float)
+    public fun uniform(
+        name: String,
+        x: Float,
+        y: Float,
+        z: Float,
+    )
+
     /** Sets a four-component float uniform. */
-    public fun uniform(name: String, x: Float, y: Float, z: Float, w: Float)
+    public fun uniform(
+        name: String,
+        x: Float,
+        y: Float,
+        z: Float,
+        w: Float,
+    )
+
     /** Sets a scalar integer uniform. */
-    public fun uniform(name: String, value: Int)
+    public fun uniform(
+        name: String,
+        value: Int,
+    )
 }

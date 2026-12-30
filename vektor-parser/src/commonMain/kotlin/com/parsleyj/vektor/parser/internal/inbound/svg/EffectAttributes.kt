@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg
 
 import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.ParseContext
+import com.parsleyj.vektor.parser.internal.inbound.svg.xml.namespaceUri
 
 /** The VeKTor namespace URI (ADR-0037): the only binding a `vk:effect` prefix counts under. */
 private const val VEKTOR_NAMESPACE_URI = "https://github.com/ParsleyJ/vektor"

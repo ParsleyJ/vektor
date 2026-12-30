@@ -112,9 +112,8 @@ internal fun RenderEffectSpec.shaderStepOrNull(): RenderEffectSpec.Shader? =
  * Pure: no Android runtime types in or out.
  */
 internal fun androidDroppedFilterPrimitives(effect: FilterGraphSpec): List<String> {
-    // Shader steps are pass-throughs for now: plan and report the graph as
-    // if they were absent, so they add no issue and cost the filter before
-    // them nothing.
+    // Shader availability is reported at draw time; plan ordinary filter
+    // degradation independently of shader steps.
     val planned = effect.withoutShaderSteps()
     when (triageEffect(planned)) {
         // SVG §15.18 in-error: the whole element is suppressed on both platforms —

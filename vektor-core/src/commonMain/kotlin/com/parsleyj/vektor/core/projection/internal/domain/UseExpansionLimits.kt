@@ -160,20 +160,27 @@ internal fun replacementExtent(
     box: Size?,
 ): Extent =
     when (target) {
-        null -> ELEMENT
+        null -> {
+            ELEMENT
+        }
 
-        is SvgGraphic ->
-            if (use.effect != null && target.effect != null) {
+        is SvgGraphic -> {
+            if (needsShapeEffectWrapper(use, target)) {
                 wrapped(target, WRAPPER_ELEMENTS)
             } else {
                 extentOf(target)
             }
+        }
 
         is SvgG,
         is SvgUse,
-        -> wrapped(target, WRAPPER_ELEMENTS)
+        -> {
+            wrapped(target, WRAPPER_ELEMENTS)
+        }
 
-        is SvgSymbol -> symbolExtent(use, target, box)
+        is SvgSymbol -> {
+            symbolExtent(use, target, box)
+        }
 
         is SvgSvg,
         is SvgDefs,
@@ -189,7 +196,9 @@ internal fun replacementExtent(
         is SvgPattern,
         is SvgSolidColor,
         is SvgView,
-        -> ELEMENT
+        -> {
+            ELEMENT
+        }
     }
 
 private fun symbolExtent(

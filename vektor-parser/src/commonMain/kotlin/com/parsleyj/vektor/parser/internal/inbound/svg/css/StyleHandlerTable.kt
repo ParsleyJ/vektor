@@ -5,8 +5,8 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ACCUMULATE_KEYWORD
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.COLOR_INTERPOLATION_PROPERTY
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.CSS_URL_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ClipRefParse

@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
@@ -66,6 +67,7 @@ internal class BackdropRequest(
     internal val crop: Rect,
     internal val deviceBounds: Rect,
     internal val pictureToReader: Affine,
+    internal val onIssue: (SvgIssue) -> Unit,
 )
 
 /**
@@ -95,8 +97,8 @@ internal expect fun platformBackdropRecorder(): BackdropRecorder?
  * One backdrop root on the session's stack: the projected container plus the draw-time state
  * the prefix re-draw needs to reproduce the live walk exactly.
  *
- * @property container the root container; the re-draw re-walks it from its own [drawContainer]
- *   so its wrappers (clip, mask, opacity, filter, blend) apply as they do live.
+ * @property container the root container; the re-draw re-walks its children without
+ *   applying the root's clip, mask, opacity, filter or blend.
  * @property documentTransform the session's document transform inside the root, so uniform
  *   scopes in the re-draw report the same document-space bounds as live.
  * @property ambientScale the ambient scale the root's [drawContainer] received.
@@ -160,7 +162,10 @@ internal class BackdropSession(
     internal fun bindingFor(reader: NodeId): BackdropBinding? = cache[reader]
 
     /** Remembers [binding] as the reader [reader]'s snapshot for the rest of the pass. */
-    internal fun rememberBinding(reader: NodeId, binding: BackdropBinding) {
+    internal fun rememberBinding(
+        reader: NodeId,
+        binding: BackdropBinding,
+    ) {
         cache[reader] = binding
     }
 

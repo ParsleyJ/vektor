@@ -3,7 +3,6 @@ package com.parsleyj.vektor.core.writer.internal.inbound
 import com.parsleyj.vektor.core.internal.domain.CURRENT_COLOR_KEYWORD
 import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.EnableBackground
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.Style
@@ -13,7 +12,6 @@ import com.parsleyj.vektor.core.style.internal.domain.clipRuleProp
 import com.parsleyj.vektor.core.style.internal.domain.colorInterpolationProp
 import com.parsleyj.vektor.core.style.internal.domain.colorProp
 import com.parsleyj.vektor.core.style.internal.domain.displayProp
-import com.parsleyj.vektor.core.style.internal.domain.enableBackgroundProp
 import com.parsleyj.vektor.core.style.internal.domain.fillOpacityProp
 import com.parsleyj.vektor.core.style.internal.domain.fillProp
 import com.parsleyj.vektor.core.style.internal.domain.fillRuleProp
@@ -69,29 +67,6 @@ internal fun styleAttributes(
         viewportFill(style, report)
         enableBackground(style)
         attr("style", cssDeclarations(style))
-    }
-
-private const val NEW_KEYWORD: String = "new"
-
-/**
- * `enable-background`: `new` or `new x y w h` as a presentation attribute;
- * [EnableBackground.Accumulate] (the initial value) and unset write nothing.
- */
-private fun MutableList<XmlAttribute>.enableBackground(style: Style) {
-    attr(enableBackgroundProp.cssName, style.enableBackground?.let(::enableBackgroundValue))
-}
-
-private fun enableBackgroundValue(value: EnableBackground): String? =
-    when (value) {
-        EnableBackground.Accumulate -> null
-        is EnableBackground.New -> {
-            val region = value.region
-            if (region == null) {
-                NEW_KEYWORD
-            } else {
-                listOf(NEW_KEYWORD, num(region.x), num(region.y), num(region.width), num(region.height)).joinToString(" ")
-            }
-        }
     }
 
 private const val CONTEXT_FILL_KEYWORD: String = "context-fill"
