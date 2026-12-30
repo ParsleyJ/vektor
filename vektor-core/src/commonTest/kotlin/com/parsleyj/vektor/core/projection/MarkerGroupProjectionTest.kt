@@ -299,6 +299,16 @@ class MarkerGroupProjectionTest {
     }
 
     @Test
+    fun `a slot box leaves markers and stroke out of a marked line`() {
+        val doc = svgDocOf(marker(), Build.line(100f, 20f, 120f, 20f, style = markedStyle, id = "line"))
+        val slot = NodeId.mint()
+
+        val spliced = render(doc).spliceSlots(listOf(slotAt(slot, SpliceAnchor.Replace(doc.id("line")))))
+
+        assertEquals(Rect(100f, 20f, 20f, 0f), spliced.elementBoxes[slot])
+    }
+
+    @Test
     fun `replacing a marked shape takes its markers away`() {
         val doc = markedDoc()
         val slot = NodeId.mint()

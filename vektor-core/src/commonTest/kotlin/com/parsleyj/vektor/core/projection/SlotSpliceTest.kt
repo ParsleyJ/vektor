@@ -619,6 +619,27 @@ class SlotSpliceTest {
         assertEquals(replacedBox(spanning, spanning.nodeId), replacedBox(group, group.nodeId))
     }
 
+    /** An inner group of crossed lines does not widen a group that has area, the same as the lines ungrouped. */
+    @Test
+    fun `replace_nested_group_of_crossed_lines_does_not_widen_box`() {
+        val shift = Affine.translate(20f, 0f)
+        val nested = group(listOf(leaf(), group(listOf(line(), verticalLine()), ctm = shift)))
+        val flat = group(listOf(leaf(), line(ctm = shift), verticalLine().withCtm(shift)))
+
+        assertEquals(square, replacedBox(nested, nested.nodeId))
+        assertEquals(replacedBox(flat, flat.nodeId), replacedBox(nested, nested.nodeId))
+    }
+
+    /** A group holding only an inner group with one line gives the same box as the line alone. */
+    @Test
+    fun `replace_group_of_group_with_one_line_matches_line_alone`() {
+        val line = line()
+        val outer = group(listOf(group(listOf(line)))).copy(bounds = Rect(-1f, -1f, 12f, 2f))
+
+        assertEquals(Rect(0f, 0f, 10f, 0f), replacedBox(outer, outer.nodeId))
+        assertEquals(replacedBox(line, line.nodeId), replacedBox(outer, outer.nodeId))
+    }
+
     /** A rotated child contributes the box of its rotated corners. */
     @Test
     fun `replace_group_box_of_rotated_child_corners`() {
@@ -882,8 +903,8 @@ class SlotSpliceTest {
             bounds = Rect(-1f, -1f, 12f, 2f),
         )
 
-    private fun verticalLine(ctm: Affine = Affine.identity()): PathLike =
-        leaf(ctm = ctm).copy(
+    private fun verticalLine(): PathLike =
+        leaf().copy(
             path = PathData(persistentListOf(PathCommand.MoveTo(5f, 0f), PathCommand.LineTo(5f, 10f))),
             bounds = Rect(4f, -1f, 2f, 12f),
         )

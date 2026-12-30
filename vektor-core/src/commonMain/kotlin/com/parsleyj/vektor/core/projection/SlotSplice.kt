@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.geometry.internal.domain.isCollapsed
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
 import com.parsleyj.vektor.core.projection.internal.domain.geometryChildren
+import com.parsleyj.vektor.core.projection.internal.domain.objectBoundingBox
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -385,10 +386,16 @@ private class MarkerInsertion(
                 if (wrapped != null && wrapped.nodeId == node.nodeId) {
                     envelope(wrapped, slots)?.let { inner -> node.copy(children = persistentListOf(inner)) }
                 } else {
-                    // The slot box is the union of the children's geometry boxes, not their stroke-outset bounds.
+                    // The slot box is the geometry box, not the stroke-outset bounds.
+                    // Two steps: geometryBox drops zero-area boxes, so a zero-area child never widens a box that has
+                    // area; when no child has area it returns null, and the object bounding box keeps the lines.
                     node.copy(
                         children =
-                            elementMarkers(slots, geometryBox(node) ?: node.bounds, SlotUnderlyingKind.Geometry),
+                            elementMarkers(
+                                slots,
+                                geometryBox(node) ?: node.objectBoundingBox() ?: node.bounds,
+                                SlotUnderlyingKind.Geometry,
+                            ),
                     )
                 }
             }
@@ -657,14 +664,17 @@ private class PaintWalk(
 }
 
 /**
- * The element's geometry box in its own local space, without stroke and markers; `null` when it has no geometry.
- * A container's box is the union of its children's boxes, keeping zero-area boxes (axis-aligned lines) when no
- * child has area, so a lone line or a cross of lines still has its geometry box.
+ * The element's geometry box in its own local space, without stroke and markers; `null` when it has no geometry
+ * with area. A container's box is the union of its children's boxes, leaving out zero-area boxes, so a zero-area
+ * child (an axis-aligned line) never widens a box that has area.
  */
 private fun geometryBox(node: Renderable): Rect? =
     when (node) {
         is Container -> {
-            containerGeometryBox(node)
+            node.geometryChildren
+                .mapNotNull { child -> geometryBox(child)?.let { box -> child.ctm.apply(box) } }
+                .filterNot { box -> box.isEmpty }
+                .reduceOrNull(Rect::union)
         }
 
         is PathLike -> {
@@ -683,25 +693,3 @@ private fun geometryBox(node: Renderable): Rect? =
             null
         }
     }
-
-/**
- * The union of a container's children's geometry boxes in the container's space, or `null` when no child has
- * geometry. Zero-area boxes do not widen a union that has area; when every child box is zero-area they are
- * unioned too, so the result matches the same line replaced alone and a cross of lines gets a box with area.
- */
-private fun containerGeometryBox(node: Container): Rect? {
-    val boxes: List<Rect> =
-        node.geometryChildren.mapNotNull { child -> geometryBox(child)?.let { box -> child.ctm.apply(box) } }
-    val withArea: List<Rect> = boxes.filterNot { box -> box.isEmpty }
-    val kept: List<Rect> =
-        if (withArea.isNotEmpty()) {
-            withArea
-        } else {
-            boxes
-        }
-    return kept.reduceOrNull { union, box ->
-        val left = minOf(union.x, box.x)
-        val top = minOf(union.y, box.y)
-        Rect(left, top, maxOf(union.right, box.right) - left, maxOf(union.bottom, box.bottom) - top)
-    }
-}
