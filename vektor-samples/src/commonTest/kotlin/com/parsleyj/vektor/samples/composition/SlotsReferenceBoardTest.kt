@@ -13,6 +13,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,7 +91,7 @@ class SlotsReferenceBoardTest {
                     ) {
                         BoardSlots(
                             recompositions = recompositions,
-                            live = Counter(),
+                            live = remember { mutableIntStateOf(0) },
                             geometryOf = { tile -> offsets[BOARD_TILES.indexOf(tile)].value.let { tile.geometryAt(it.x, it.y) } },
                             tileModifier = { index, tile -> Modifier.dragging(index, tile, viewState, offsets[index]) },
                         )
@@ -132,7 +134,7 @@ class SlotsReferenceBoardTest {
     fun load_proxy() =
         runComposeUiTest {
             lateinit var viewState: VektorViewState
-            val live = Counter()
+            val live = mutableIntStateOf(0)
             mainClock.autoAdvance = false
             var frames = 0
             setContent {
@@ -143,11 +145,11 @@ class SlotsReferenceBoardTest {
                     }
                 }
             }
-            while (frames < LOAD_FRAMES && live.value < SLOT_COUNT) {
+            while (frames < LOAD_FRAMES && live.intValue < SLOT_COUNT) {
                 mainClock.advanceTimeByFrame()
                 frames++
             }
-            assertEquals(SLOT_COUNT, live.value, "slots composed after $frames frames")
+            assertEquals(SLOT_COUNT, live.intValue, "slots composed after $frames frames")
             for (key in SLOT_KEYS) {
                 assertNotNull(viewState.slotBounds(key), "pose of slot $key within $LOAD_FRAMES frames")
             }
@@ -161,7 +163,7 @@ class SlotsReferenceBoardTest {
     @Test
     fun memory_proxy() =
         runComposeUiTest {
-            val live = Counter()
+            val live = mutableIntStateOf(0)
             lateinit var pager: PagerState
             lateinit var scrollTo: (Int) -> Unit
             setContent {
@@ -182,13 +184,13 @@ class SlotsReferenceBoardTest {
                     runOnUiThread { scrollTo(board) }
                     waitForIdle()
                     val visibleBoards = pager.layoutInfo.visiblePagesInfo.size + pager.layoutInfo.beyondViewportPageCount
-                    peak = max(peak, live.value)
+                    peak = max(peak, live.intValue)
                     assertTrue(
-                        live.value <= visibleBoards * SLOT_COUNT,
-                        "live slot contents ${live.value} on board $board, bound ${visibleBoards * SLOT_COUNT}",
+                        live.intValue <= visibleBoards * SLOT_COUNT,
+                        "live slot contents ${live.intValue} on board $board, bound ${visibleBoards * SLOT_COUNT}",
                     )
                 }
-                endOfPass += live.value
+                endOfPass += live.intValue
             }
             println("slots memory proxy: peak $peak live slot contents, end of each pass $endOfPass")
             assertTrue(endOfPass.last() <= endOfPass.first(), "live slot contents after pass 2 ($endOfPass) exceed pass 1")
@@ -303,7 +305,7 @@ private fun Modifier.dragging(
 @Composable
 private fun VektorSlotScope.BoardSlots(
     recompositions: List<Counter>,
-    live: Counter,
+    live: MutableIntState,
     geometryOf: (BoardTile) -> SlotGeometry? = { null },
     tileModifier: (Int, BoardTile) -> Modifier = { _, _ -> Modifier },
 ) {
