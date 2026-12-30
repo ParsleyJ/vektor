@@ -10,6 +10,7 @@ import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -17,32 +18,38 @@ import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.paint.docWithPattern
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.ProjectGeometry
-import com.parsleyj.vektor.core.projection.ProjectionCache
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
+import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
 import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.replace
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.asPathLike
+import com.parsleyj.vektor.testsupport.node
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.fail
@@ -93,7 +100,7 @@ class IncrementalProjectionTest {
     private val expectedMissesAfterSingleLeafMutation = 3
 
     // -------------------------------------------------------------------------
-    // (3c) Differential correctness — AC-4
+    // Differential correctness
     //
     // Projecting WITH the cache must return the same tree as projecting with
     // the zero-capacity (no-memo) cache. These are the master guard.
@@ -173,7 +180,7 @@ class IncrementalProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3a) SKIP via miss counter — AC-2
+    // SKIP via miss counter
     //
     // Fixture: a depth-2 spine (root svg > g-group > leaf) plus W wide
     // siblings at the leaf's parent. After warm-up, reset misses, mutate
@@ -338,7 +345,7 @@ class IncrementalProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3b) Reference reuse — AC-3
+    // Reference reuse
     //
     // Fixture: root svg with two children (a g-group holding a mutated leaf
     // + the leaf-under-test-for-reuse). After warm-up, capture the sibling's
@@ -458,7 +465,7 @@ class IncrementalProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3d) Definition-change invalidation — AC-5
+    // Definition-change invalidation
     //
     // A gradient definition is in a SEPARATE subtree from the referencing
     // shape. After warm-up, replace the gradient node (new identity → new
@@ -472,6 +479,18 @@ class IncrementalProjectionTest {
     // The referencing rect's subtree ref is untouched. A correct implementation
     // re-projects the rect; a broken one (constant defsEpoch=0) returns stale.
     // -------------------------------------------------------------------------
+
+    @Test
+    fun `defsEpoch invalidation - patternTransform edit is reflected after definition replacement`() {
+        val cache = ProjectionCache()
+        val doc = docWithPattern(tileChildren = listOf(Build.rect(x = 0f, y = 0f, width = 5f, height = 5f)))
+        val before = projectWith(cache, doc)
+        val pattern = assertIs<SvgPattern>(doc.node("pat"))
+        val edited = doc.replace(pattern.nodeId, pattern.copy(patternTransform = Affine.scale(2f, 3f)))
+        val after = projectWith(cache, edited)
+        assertNotEquals(before, after, "the edit must reach the filled rect")
+        assertEquals(projectFresh(edited), after, "cached re-projection vs fresh projection")
+    }
 
     @Test
     fun `defsEpoch invalidation - clip-path definition change is reflected after definition replacement`() {
@@ -549,7 +568,7 @@ class IncrementalProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3e) 60fps surrogate — count-based — AC-6
+    // 60fps surrogate — count-based
     //
     // Large flat fixture: N children directly under the root svg (no nesting).
     // After warm-up, mutate ONE child. Expect miss count ≤ D + C where:

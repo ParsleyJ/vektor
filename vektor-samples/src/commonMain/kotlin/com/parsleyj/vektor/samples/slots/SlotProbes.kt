@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -31,12 +32,12 @@ internal fun CountRecompositions(counter: Counter) {
     SideEffect { counter.value++ }
 }
 
-/** Counts the caller's presence in composition in [counter]: +1 on enter, -1 on leave. */
+/** Counts the caller's presence in snapshot state [counter], so readers see changes: +1 on enter, -1 on leave. */
 @Composable
-internal fun CountLive(counter: Counter) {
+internal fun CountLive(counter: MutableIntState) {
     DisposableEffect(counter) {
-        counter.value++
-        onDispose { counter.value-- }
+        counter.intValue++
+        onDispose { counter.intValue-- }
     }
 }
 
@@ -71,7 +72,8 @@ internal fun rememberFrameStats(): FrameStats {
     return stats
 }
 
-/** The heads-up display: fps and heap, then [extraLines] re-read once per second. */
+/** Displays fps, heap and [extraLines], re-reading them on recomposition from fps or snapshot-state changes.
+ * A plain [Counter] is not snapshot state, so its displayed value can lag. */
 @Composable
 internal fun Hud(extraLines: () -> List<String> = { emptyList() }) {
     val stats = rememberFrameStats()

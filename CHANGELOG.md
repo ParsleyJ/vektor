@@ -9,102 +9,17 @@ All notable changes to VeKTor are documented here. The format follows
 The first release. No artifact has been published yet; version tagging and
 any artifact publishing happen separately.
 
-### Changed — breaking
-
-- **Slots are declared with `Vektor(...) { Slot(...) }`** — the `slotResolver`
-  parameter, `SlotResolver`, `slotResolver { }` and `SlotInfo` are removed. Both
-  `Vektor` overloads take a trailing `slots: @Composable VektorSlotScope.() -> Unit`;
-  `Slot(key, placement = SlotPlacement.Element(id)) { … }` replaces element `id`.
-  Slot content now paints in the template's paint order, under its clips, masks,
-  opacity and blend (ADR-0034).
-- **Projection-time slot dispatch is removed** — the `isSlot` parameter is gone from
-  `VektorPipeline.renderTree`, `VektorRasterizer.prepareSvg` and
-  `VektorRasterizer.prepareSvgUnloaded`, so `renderTree` now takes
-  `(document, viewport, onIssue)` and `prepareSvg` takes
-  `(document, resolver, onIssue, fontResolver)`. Slots are spliced into the canvas
-  tree after projection (ADR-0034); a projected tree never contains a `SlotMarker`,
-  and the projection cache no longer keys on a slot predicate.
-- **A slot's box is the element's geometry box** — for a stroked shape, the slot
-  covers the shape's `x`/`y`/`width`/`height` (or path extent), no longer half the
-  stroke width beyond it, and a group's slot covers the union of its children's
-  geometry boxes. `slotBounds` and slot input follow the same box.
-- **`SplicedTree.consumedAnchors`** — a slot whose anchor sits inside an element
-  another slot replaces is now reported in the new `consumedAnchors` map (marker id
-  to the outermost replaced element's id) and no longer in `missingAnchors`. A `TopOf`
-  slot on an element another slot replaces is reported there too, mapped to that
-  element. `missingAnchors` keeps anchors absent from the painted tree and `TopOf`
-  anchors on a leaf, which has no children to paint above. `SplicedTree` gained the
-  parameter after `missingAnchors`, with no default, so direct constructor callers
-  must pass it; its later components shift by one.
-- **Links hit their painted shape** — a link's tap area is now the painted shape of
-  its content, not its bounding box, and links stack with slots and input targets
-  in paint order: whatever paints on top gets the tap first.
-- **Template decor no longer blocks slot input** — taps on template content painted
-  over a slot reach the slot. To make a template element capture taps, list its id
-  in the new `Vektor` parameter `inputTargets` and handle `onInputTarget`
-  (`InputTargetTap(id, position)`, position in template units).
-- **`Vektor` gained `onPointerEvent`** — both overloads take a new trailing parameter
-  `onPointerEvent: ((SvgPointerEvent) -> Unit)? = null`. Source-compatible for Kotlin
-  callers, but the JVM signature changed, so Java callers and prebuilt binaries that
-  link `Vektor` must be recompiled (ADR-0033).
-- **Parsing moved to `VektorParser`** — the top-level `parse(...)` function is removed.
-  Call `VektorParser.parse(...)` (the `companion object Default`) instead; the
-  parameters are unchanged (#272, ADR-0030).
-- **Rasterization moved to `VektorRasterizer`** — the top-level `rasterize`,
-  `rasterizeTo`, `rasterizeToPng`, `rasterizeSvg`, `rasterizeSvgTo`, `prepareSvg`
-  and `prepareSvgUnloaded` functions and the `SvgRenderer` object are removed. Call
-  them as methods of `VektorRasterizer` (the `companion object Default`), e.g.
-  `VektorRasterizer.rasterizeToPng(doc, size)`; `SvgRenderer.draw` becomes
-  `VektorRasterizer.draw`. Parameters are unchanged. Java callers only: the JVM facade class of `ImageBitmap.encode` moved from `RasterizeKt` to `VektorRasterizerKt` (#272, ADR-0030).
-- **Projection moved to `VektorPipeline`** — the `SvgDocument.renderTree(...)` and
-  `List<Renderable>.toCanvas(fit)` extensions are removed. Call
-  `VektorPipeline.renderTree(document, ...)` and `VektorPipeline.toCanvas(tree, fit)`
-  (the `companion object Default`) instead; the other parameters are unchanged
-  (#272, ADR-0030).
-- **An exception from an `AssetResolver` or `ImageDecoder` no longer comes out of the
-  call** — `loadAssets`, `rasterize` and its variants, `prepareSvg`, `Vektor` and
-  `rememberSvgPainter` leave that picture out, draw the rest and report a warning
-  that says why. A failed `fetch` in the browser, a timeout or cancellation inside the
-  resolver or decoder, and an SVG picture whose own drawing throws count too; only
-  cancelling the caller ends the load, and an `Error` still comes out. `rasterize` does
-  not remember such a drawing, so the next call tries again. Code that relied on the
-  exception must read the warnings (`onIssue` or `RasterizeResult.issues`).
-- **Content bounds moved to `VektorPipeline`** — replace `document.intrinsicBounds()`
-  with `VektorPipeline.intrinsicBounds(document)` or call it on an injected pipeline
-  to measure that pipeline's projection (ADR-0030).
-
-### Fixed
-
-- Drawing SVG text on several threads at once no longer ends the process or hangs on
-  Skiko targets. It happened when the texts differed only in colour, on the first use of
-  fonts from a `FontResolver`, and with many different text styles. Texts are now laid
-  out and painted one at a time; the rest of each drawing still runs in parallel. Compose
-  text that the application lays out on another thread at the same time is not covered and
-  can still hang or end the process.
-- A slot whose element sits inside an element another slot replaces now warns that
-  its element is inside that replaced element and names the replacing slot,
-  instead of claiming its element is not in the painted tree. A `TopOfGroup` slot on
-  an element another slot replaces warns that it is replaced, naming that slot.
-  Both still place nothing.
-- Horizontal `ideographic` alignment and dominant baselines approximate the em-box
-  bottom using normalized layout ascent and descent, instead of the layout-box bottom
-  used by `text-after-edge` (#353). Vertical layout still ignores baseline offsets.
-- A cancelled asset load stops once its `AssetResolver` returns, even when the
-  resolver ignores cancellation. Changing a `Vektor` or `rememberSvgPainter`
-  document no longer lets the previous document's late load replace the new one.
-- Re-projection after an edit no longer reuses stale output for an unchanged element.
-  This happened under an ancestor whose `transform` changed, or after the root `viewBox` changed.
-  - A `vector-effect: non-scaling-stroke` width now follows the new parent scale.
-  - With a viewport, an element moved into or out of view by its parent is now drawn or culled correctly.
-  - `transform-origin` pivots, marker sizes and filter regions now follow a new root `viewBox`.
-
 ### Added — core capabilities
 
+- Set a lower picture pixel limit with `DefaultImageDecoder.withMaxPixels`, passed as `imageDecoder` to rendering or Compose entry points.
+- **`VektorRasterizer.imageDecoder(resolver, onIssue, fontResolver, maxCreatedElements, imageDecoder)`** — the decoder
+  `prepareSvg` loads pictures with, SVG pictures included, for callers that run
+  `loadAssets` themselves.
 - **Hit testing** — `hitTest` and `hitTestAll` on a projected `List<Renderable>` map a
   document point to the topmost node under it, or to every node under it, topmost first
   (ADR-0032). Clips gate hits; the viewport does not.
 - **Move and reorder** — move and reorder primitives plus `parentOf`, `indexInParent` and
-  `childNodes` for typed child access (#396, ADR-0031).
+  `childNodes` for typed child access (ADR-0031).
 - **Pointer events in Compose** — `Vektor` accepts `onPointerEvent` and reports
   `SvgPointerEvent`s (`Down`, `Move`, `Up`, `Cancel`, `Scroll`) in document coordinates,
   with pointer capture per pointer id (ADR-0033). Each event carries the `viewBox` its
@@ -119,8 +34,8 @@ any artifact publishing happen separately.
   the list is walked past named families to the first generic keyword
   (`"Arial, serif"` renders as `serif`). Text inside nested-SVG `<image>`s uses the
   resolver too; for documents with such images a new resolver instance re-loads
-  their assets, so pass a stable one (#342). `prepareSvg` gained a trailing
-  `fontResolver` parameter (a trailing lambda after `onIssue` binds to it). New public `PreparedSvg.dependsOnFontResolver` reports whether the load rasterized
+  their assets, so pass a stable one. `prepareSvg` takes a `fontResolver`
+  parameter. `PreparedSvg.dependsOnFontResolver` reports whether the load rasterized
   a nested SVG, so the resolver affects the loaded tree.
 - **Data attribute map** — every node retains its `data-*` attributes (keys without
   the prefix, case-preserved) as `SvgNode.data`; read or swap one entry through
@@ -137,15 +52,27 @@ any artifact publishing happen separately.
   an element with a developer `@Composable` painted at the element's place in the
   template's paint order and clipped like a raster image there; unrelated
   mutations skip the slot's recomposition.
+- `SplicedTree.consumedAnchors` identifies slots whose anchors are consumed by replaced elements; `missingAnchors` reports other slots that could not be inserted.
+- **`maxCreatedElements`** sets how many elements references may create, on every function
+  that draws or measures: `VektorPipeline.renderTree` and `intrinsicBounds`, the
+  `VektorRasterizer` functions, `Vektor` and `rememberSvgPainter`. The default of 20,000
+  is enough for a chart of 10,000 points with a marker on each or for 6,600 letters that
+  reuse a glyph; a dense page exported from a PDF may need more.
 - **Headless rasterization** — `VektorRasterizer.rasterize(...)` → `ImageBitmap` and
   `rasterizeToPng(...)` → `ByteArray`, callable from a plain `main()` with no
   Compose runtime.
+- **SVG writing** — `writeSvg` serializes a document to normalized SVG text, retaining
+  supported model content and reporting omissions (ADR-0027).
 - **Lenient runtime** — unresolved `<use>`/paint references and undecodable images
   degrade gracefully and are reported through an observable issue sink instead of
   throwing.
+- **`SvgIssue.unsupportedFeature`** — the stable name of the feature an issue reports as not
+  supported, such as `element:foreignObject`, or `null`. `unsupportedFeatures()` reads it
+  instead of the message, whose wording may change between releases.
 
 ### Added — SVG features
 
+- Per-character rotation is supported on text paths.
 - Shapes: `<rect>` (incl. `rx`/`ry`), `<circle>`, `<ellipse>`, `<line>`,
   `<polyline>`, `<polygon>`, `<path>` (all commands incl. elliptical arcs).
 - Grouping & transforms: `<g>`, `transform=` (matrix/translate/scale/rotate/skew).
@@ -158,51 +85,46 @@ any artifact publishing happen separately.
 - Clipping: `<clipPath>`.
 - References: `<use>` expansion (incl. `<symbol>` / `<defs>`).
 - Text: `<text>` + `<tspan>` (pen controls, `text-anchor`).
+- Vertical text: `writing-mode` lays out text vertically.
+- Compositing: CSS `mix-blend-mode` and `isolation` control blending and isolated groups.
 - Images: `<image>` — built-in `data:` resolver; bring-your-own `AssetResolver`
-  for `https://` / `file://` / platform resources (5 platform recipes included).
+  for `https://` / `file://` / platform resources (platform recipes included).
 - Viewport: `viewBox` + `preserveAspectRatio` (all align × meet/slice).
 - Accessibility: `<title>`, `<desc>`, `<metadata>` parsed and retained (not drawn).
 - Masking: `<mask>` (luminance + alpha, `maskUnits`/`maskContentUnits`, `mask-type`).
 - Patterns: `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`,
-  `href` inheritance, `viewBox`).
+  `href` inheritance).
 - Markers: `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`,
   `refX`/`refY`, and `overflow` clip.
-- Filters: `<filter>` applying a single primitive — `feGaussianBlur`,
-  `feDropShadow`, `feFlood`, `feOffset`, `feColorMatrix`, `feComponentTransfer`,
-  `feMorphology`, `feConvolveMatrix` (only the first primitive is applied; the
-  last five render on Skia and no-op on Android).
+- Filters: `<filter>` graphs of `feGaussianBlur`, `feDropShadow`, `feFlood`,
+  `feOffset`, `feColorMatrix`, `feComponentTransfer`, `feMorphology`,
+  `feConvolveMatrix`, `feBlend`, `feComposite`, `feMerge`, `feDisplacementMap`,
+  `feDiffuseLighting`, `feSpecularLighting`, `feTurbulence`, `feImage` and `feTile`.
+  Skiko applies the graph; Android applies only the final primitive, with degraded
+  or no-op support for many primitives. See [filter support](docs/filters.md).
 - CSS: the `<style>` element + selector cascade (type/class/id/attribute/pseudo,
-  specificity) — enabled by default.
+  specificity) — enabled by default. `@media` and `<style media>` for screen, print,
+  size, orientation and dark mode.
 - Conditional processing: `<switch>` with `requiredFeatures` /
   `requiredExtensions` / `systemLanguage`.
 - Text on a path: `<textPath>` (`startOffset`, `href`) and `<tref>`.
-- Hyperlinks: `<a>` parsed as a transparent group (link activation deferred).
+- Hyperlinks: `<a>` content participates in hit testing; taps report link activation.
 - SVG Tiny 1.2 extras: `<view>`, `<solidColor>`,
   `vector-effect="non-scaling-stroke"`, and `viewport-fill`.
-
-### Tooling
-
-- Quality gates wired into `./gradlew check`: spotless (ktlint) formatting, a
-  detekt public-API KDoc gate, and `apiCheck` against the committed public-ABI
-  dumps; a GitHub Actions CI workflow.
-- `explicitApi()` (strict) on every library module: visibility and public
-  return types are stated in source rather than inferred, and the five
-  published modules commit JVM + klib ABI dumps under `<module>/api/`
-  (`./gradlew apiDump` to regenerate).
-- Rendering correctness measured against the vendored resvg test suite via SSIM;
-  Acceptance is ≥ 80% of in-scope entries at SSIM ≥ 90.
 
 ### Not currently supported
 
 SMIL animation, scripting, `<foreignObject>` (slots replace it), variable fonts,
-ICC color management, `<cursor>`, external stylesheet files, multi-primitive
-filter graphs (`in`/`result` chaining) and the remaining primitives
-(`feComposite`, `feMerge`, `feBlend`, `feTile`, `feImage`, lighting, turbulence),
-and `<a>` link *activation* (the element parses — only the interaction is
-deferred). No CLI binary, no batch rasterize API, no encoder other than PNG.
+ICC colours in SVG paint (`icc-color()`, `<color-profile>`), `<cursor>`, external
+stylesheet files. No CLI binary, no batch rasterize API.
 
 ### Known limitations
 
+- **Large embedded pictures** — the default decoder refuses pictures above 536,870,911 pixels; on iOS, desktop and web, PNGs are decoded in full before reduction and can use several GB. Lower the limit with `DefaultImageDecoder.withMaxPixels`.
+- **Bidirectional text across runs** keeps runs in logical order rather than
+  resolving their order across the text chunk.
+- **`transform-origin` on `<clipPath>`, gradients and `<pattern>`** is ignored. It is
+  an SVG 2 form outside the supported part of SVG 2.
 - **Cross-platform output is not byte-identical.** The contract is a per-surface
   SSIM ≥ 90 bar (±5 for text-heavy content), not pixel parity.
 - **Slot input ignores skew.** Slot content paints under the full template CTM, but
@@ -213,16 +135,13 @@ deferred). No CLI binary, no batch rasterize API, no encoder other than PNG.
 - **Resvg acceptance is JVM-measured in this release.** Desktop and headless JVM
   share the renderer; Android/iOS/Web run the same `commonMain` rendering code but
   the suite has not yet been executed on those device runners.
+- **Patterns in bounding-box units on text** measure an estimated box, which counts each
+  letter as one font size wide, so their tiles are too wide. Gradients measure the letters.
 - **Radial-gradient focal points** render exactly on Skia targets; the Android
   backend approximates with the plain center radial.
-- **Some filter primitives are Skia-only.** `feOffset`, `feColorMatrix`,
-  `feComponentTransfer`, `feMorphology`, and `feConvolveMatrix` render on the
-  Desktop/iOS/Web Skia backend but currently no-op on Android.
-- **Mask luminance fidelity.** Gradient / partial-alpha mask content renders
-  slightly bright versus a strict sRGB-luminance reference (a working-space gap).
-- **`<a>` link activation is not surfaced.** The element parses as a transparent
-  group; the hyperlink target is dropped pending an activation API.
+- **Some filter primitives are Skia-only.** Android draws only the last primitive of a
+  filter, and most primitives do nothing there, with a warning; `docs/filters.md` has the table.
 - **Text font-fallback** differs slightly between iOS/Wasm and the JVM/Android
   Skia stacks; covered by the ±5 SSIM text-heavy tolerance.
 
-[Unreleased]: https://github.com/ParsleyJ/vektor-svg
+[Unreleased]: https://github.com/ParsleyJ/vektor

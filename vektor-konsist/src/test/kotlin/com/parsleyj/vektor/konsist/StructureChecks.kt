@@ -3,20 +3,27 @@ package com.parsleyj.vektor.konsist
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnonymousInitializer
 import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtSecondaryConstructor
+import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.KtTypeReference
 import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 
 private val standardValueOperations: Set<String> = setOf("equals", "hashCode", "compareTo")
+private val standardObjectMethods: Set<String> = setOf("equals", "hashCode", "toString")
 private val binaryArithmetic: Set<String> = setOf("plus", "minus", "times", "div")
-private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.core.projection"
+private val nonPlainClassModifiers =
+    listOf(KtTokens.OPEN_KEYWORD, KtTokens.ABSTRACT_KEYWORD, KtTokens.SEALED_KEYWORD, KtTokens.DATA_KEYWORD, KtTokens.INNER_KEYWORD)
+private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.core.projection.internal.domain"
 
 // These interface methods are callable with operator syntax in the published API.
 private val publishedInvokeSignatures: Set<String> =
@@ -24,7 +31,7 @@ private val publishedInvokeSignatures: Set<String> =
         "$PROJECTION_PACKAGE.ExpandUses.invoke(SvgDocument,IssueSink):SvgDocument",
         "$PROJECTION_PACKAGE.ProjectGeometry.invoke(SvgDocument,Rect?,IssueSink):List<Renderable>",
         "$PROJECTION_PACKAGE.ToCanvas.invoke(List<Renderable>,Affine):List<Renderable>",
-        "com.parsleyj.vektor.core.style.CascadeStyle.invoke(SvgDocument,IssueSink):SvgDocument",
+        "com.parsleyj.vektor.core.style.internal.domain.CascadeStyle.invoke(SvgDocument,IssueSink):SvgDocument",
     )
 
 internal fun customOperators(source: Source): List<Finding> =
@@ -32,7 +39,7 @@ internal fun customOperators(source: Source): List<Finding> =
         .collectDescendantsOfType<KtNamedFunction> { fn ->
             val customOperator =
                 fn.hasModifier(KtTokens.OPERATOR_KEYWORD) && fn.name !in standardValueOperations &&
-                    !isValueArithmetic(source, fn) && !isPublishedOperator(fn)
+                    !isValueArithmetic(source, fn) && !isPublishedOperator(fn) && !isUseCaseInvoke(fn)
             fn.hasModifier(KtTokens.INFIX_KEYWORD) || customOperator
         }.map { Finding(it.nameIdentifier ?: it, "custom-operation") }
 
@@ -69,6 +76,87 @@ private fun isPublishedOperator(fn: KtNamedFunction): Boolean {
             false
         }
     }
+}
+
+// A use-case class carries one complete intention, exposed as `useCase(args)`.
+private fun isUseCaseInvoke(fn: KtNamedFunction): Boolean {
+    if (fn.name != "invoke" || !fn.hasModifier(KtTokens.OPERATOR_KEYWORD)) {
+        return false
+    }
+    if (!fn.hasModifier(KtTokens.PUBLIC_KEYWORD) && !fn.hasModifier(KtTokens.INTERNAL_KEYWORD)) {
+        return false
+    }
+    if (fn.receiverTypeReference != null || fn.contextParameters.isNotEmpty() || fn.typeParameters.isNotEmpty()) {
+        return false
+    }
+    val owner = (fn.parent as? KtClassBody)?.parent as? KtClass ?: return false
+    return !owner.isInterface() && isClosedPlainClass(owner) && isOnlyFunctionMember(owner, fn) && isStateless(owner) &&
+        owner.declarations.filterIsInstance<KtClassOrObject>().all(::isConstantCompanion)
+}
+
+// Subclasses of an open owner inherit invoke with their own state; a data or inner owner carries
+// generated methods or the outer instance.
+private fun isClosedPlainClass(owner: KtClass): Boolean = nonPlainClassModifiers.none { owner.hasModifier(it) }
+
+// A supertype can carry state, so only a bare companion of constants qualifies.
+private fun isConstantCompanion(nested: KtClassOrObject): Boolean =
+    nested is KtObjectDeclaration && nested.isCompanion() && nested.superTypeListEntries.isEmpty() &&
+        nested.declarations.all { it is KtProperty && isConstant(it, nested, emptySet()) }
+
+// A `const val`, or a `val` holding a literal or naming a constant of the same companion. Any
+// other reference, such as a top-level `val` or `Registry.cache`, may hold shared state.
+private fun isConstant(
+    property: KtProperty,
+    companion: KtObjectDeclaration,
+    visited: Set<KtProperty>,
+): Boolean {
+    if (!isPlainValue(property) || property in visited) {
+        return false
+    }
+    if (property.hasModifier(KtTokens.CONST_KEYWORD)) {
+        return true
+    }
+    return when (val initializer = property.initializer) {
+        is KtConstantExpression -> {
+            true
+        }
+
+        is KtStringTemplateExpression -> {
+            !initializer.hasInterpolation()
+        }
+
+        is KtNameReferenceExpression -> {
+            companion.declarations
+                .filterIsInstance<KtProperty>()
+                .filter { it.name == initializer.getReferencedName() }
+                .any { isConstant(it, companion, visited + property) }
+        }
+
+        else -> {
+            false
+        }
+    }
+}
+
+private fun isPlainValue(property: KtProperty): Boolean =
+    !property.isVar && !property.hasModifier(KtTokens.LATEINIT_KEYWORD) && property.accessors.isEmpty() && !property.hasDelegate()
+
+private fun isOnlyFunctionMember(
+    owner: KtClass,
+    fn: KtNamedFunction,
+): Boolean =
+    owner.declarations.filterIsInstance<KtNamedFunction>().all {
+        it == fn || (it.name in standardObjectMethods && it.hasModifier(KtTokens.OVERRIDE_KEYWORD))
+    }
+
+private fun isStateless(owner: KtClass): Boolean {
+    val bodyProperties = owner.declarations.filterIsInstance<KtProperty>()
+    val constructorProperties =
+        owner.primaryConstructor
+            ?.valueParameters
+            .orEmpty()
+            .filter { it.hasValOrVar() }
+    return bodyProperties.all(::isPlainValue) && constructorProperties.none { it.isMutable() }
 }
 
 private fun isValueArithmetic(
@@ -164,6 +252,7 @@ private val constantName: Regex = Regex("[A-Z][A-Z0-9_]*")
 private const val MODEL_PACKAGE = "com.parsleyj.vektor.core.model"
 private const val ATTRIBUTE_TYPE = "$MODEL_PACKAGE.Attribute"
 private const val AFFINE_COMPANION = "com.parsleyj.vektor.core.geometry.Affine.Companion"
+private const val CSS_POLICY_COMPANION = "com.parsleyj.vektor.parser.CssPolicy.Companion"
 private val existingFactories: Set<String> =
     setOf(
         "$AFFINE_COMPANION.identity():Affine",
@@ -175,7 +264,11 @@ private val existingFactories: Set<String> =
         "$AFFINE_COMPANION.translate(Float,Float):Affine",
         "$MODEL_PACKAGE.NodeId.Companion.mint():NodeId",
         "$MODEL_PACKAGE.SvgDocument.Companion.placeholder():SvgDocument",
+        "$CSS_POLICY_COMPANION.Inline(MediaSituation):CssPolicy",
     )
+
+/** Constants that keep the names they had as the entries of an enum. */
+private val existingConstants: Set<String> = setOf("$CSS_POLICY_COMPANION.None:CssPolicy", "$CSS_POLICY_COMPANION.Inline:CssPolicy")
 
 internal fun companionContents(source: Source): List<Finding> =
     source.psi
@@ -187,7 +280,9 @@ internal fun companionContents(source: Source): List<Finding> =
 private fun isConstantOrFactory(member: KtDeclaration): Boolean =
     when (member) {
         is KtProperty -> {
-            val constantNameOrType = member.name?.matches(constantName) == true || isAttributeDescriptor(member)
+            val constantNameOrType =
+                member.name?.matches(constantName) == true || isAttributeDescriptor(member) ||
+                    "${member.fqName?.asString()}:${member.typeReference?.text}" in existingConstants
             val constant = member.hasModifier(KtTokens.CONST_KEYWORD) || (member.initializer != null && constantNameOrType)
             !member.isVar && !member.hasDelegate() && member.getter == null && constant
         }

@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.projection.internal.domain.foldUseLayer
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.PresentationPropertyFixtures
 import com.parsleyj.vektor.core.style.Style
@@ -10,10 +11,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * AC1 — `<use>` fold preserves every one of [Style]'s 51 presentation
+ * `<use>` fold preserves every one of [Style]'s presentation
  * properties.
  *
- * [Style.foldUseLayer] is the layer [InliningExpandUses] folds a `<use>`
+ * [Style.foldUseLayer] is the layer [com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses] folds a `<use>`
  * element's own style UNDER its target's, once per clone (see the 9
  * `inline*` call sites in ExpandUses.kt). Before the table-driven rewrite,
  * `foldUseLayer` built its result with a `Style(...)` literal naming only
@@ -23,7 +24,7 @@ import kotlin.test.assertNotNull
  * that value silently discarded when folded onto an unset target.
  *
  * [use style folds onto a fully-unset target - every field survives] pins
- * the generic fold rule (`target.field ?: use.field`) across all 51 fields
+ * the generic fold rule (`target.field ?: use.field`) across all fields
  * at once via [PresentationPropertyFixtures].
  *
  * The remaining tests pin the four fields with BESPOKE fold semantics
@@ -65,7 +66,7 @@ class FoldUseLayerAllPropertiesTest {
                 "fontVariant" to (result.fontVariant == use.fontVariant),
                 "fontKerning" to (result.fontKerning == use.fontKerning),
                 "textAnchor" to (result.textAnchor == use.textAnchor),
-                "textDecoration" to (result.textDecoration == use.textDecoration),
+                "textDecoration" to (result.textDecoration?.copy() == use.textDecoration),
                 "letterSpacing" to (result.letterSpacing == use.letterSpacing),
                 "wordSpacing" to (result.wordSpacing == use.wordSpacing),
                 "baselineShift" to (result.baselineShift == use.baselineShift),
@@ -79,6 +80,7 @@ class FoldUseLayerAllPropertiesTest {
                 "markerMid" to (result.markerMid == use.markerMid),
                 "markerEnd" to (result.markerEnd == use.markerEnd),
                 "imageRendering" to (result.imageRendering == use.imageRendering),
+                "colorInterpolation" to (result.colorInterpolation == use.colorInterpolation),
                 "shapeRendering" to (result.shapeRendering == use.shapeRendering),
                 "transformOrigin" to (result.transformOrigin == use.transformOrigin),
                 "direction" to (result.direction == use.direction),
@@ -89,9 +91,10 @@ class FoldUseLayerAllPropertiesTest {
                 "vectorEffect" to (result.vectorEffect == use.vectorEffect),
                 "viewportFill" to (result.viewportFill == use.viewportFill),
                 "viewportFillOpacity" to (result.viewportFillOpacity == use.viewportFillOpacity),
+                "colorInterpolationLinear" to (result.colorInterpolationLinear == use.colorInterpolationLinear),
             )
 
-        assertEquals(51, checks.size, "sanity: this fixture must cover all 51 Style fields")
+        assertEquals(53, checks.size, "sanity: this fixture must cover all Style fields")
         val lost = checks.filterNot { it.second }.map { it.first }
         assertEquals(
             emptyList(),

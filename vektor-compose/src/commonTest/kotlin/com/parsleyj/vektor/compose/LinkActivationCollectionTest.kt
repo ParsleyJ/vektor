@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.compose
 
+import com.parsleyj.vektor.compose.internal.inbound.collectLinks
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
@@ -22,7 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * RED: `collectLinks` (`Link.kt`) is the pure, non-Compose
+ * RED: `collectLinks` (`internal/inbound/Link.kt`) is the pure, non-Compose
  * unit that walks a projected tree and resolves every activatable `<a>`
  * region; a link's children keep drawing normally.
  *
@@ -97,7 +98,7 @@ class LinkActivationCollectionTest {
     }
 
     @Test
-    fun `an anchor container's children still recurse into the walk`() {
+    fun `the children of an anchor container still recurse into the walk`() {
         // Unlike a slot, an anchor does NOT prune its subtree: a nested
         // anchor further down the tree must still be found.
         val deepBounds = Rect(1f, 1f, 2f, 2f)
@@ -129,7 +130,7 @@ class LinkActivationCollectionTest {
     }
 
     @Test
-    fun `an inline anchor run produces a LinkActivation at the enclosing text element's bounds`() {
+    fun `an inline anchor run produces a LinkActivation at the bounds of the enclosing text element`() {
         val textBounds = Rect(0f, 0f, 50f, 20f)
         val linkedRun =
             ResolvedTextRun(
@@ -156,7 +157,7 @@ class LinkActivationCollectionTest {
         assertEquals(
             textBounds,
             link.bounds,
-            "text hit-testing is coarse (R5, no glyph measurement in core): the region is the whole " +
+            "text hit-testing is coarse (no glyph measurement in core): the region is the whole " +
                 "<text> element's bounds, not a per-glyph rect",
         )
     }
@@ -196,6 +197,6 @@ class LinkActivationCollectionTest {
             fontWeight = 400,
             fontStyle = FontStyle.NORMAL,
             textAnchor = TextAnchor.START,
-            fill = Color.Resolved(0f, 0f, 0f, 1f),
+            fill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
         )
 }

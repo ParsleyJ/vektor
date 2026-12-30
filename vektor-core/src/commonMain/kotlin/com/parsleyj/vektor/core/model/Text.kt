@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.model
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.model.internal.domain.attribute
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
@@ -48,6 +49,11 @@ public sealed interface SvgTextRun {
      * hyperlink target rides as an optional field instead of a new
      * [SvgTextRun] variant. `null` for an ordinary `<tspan>`, or for an
      * inline `<a>` with no `href`/`xlink:href` attribute.
+     *
+     * One `<tspan>` in a file is one [Tspan], whatever it contains, so it
+     * keeps its own [id] and [data]. Being a run, it is found by neither
+     * [SvgDocument.getElementById] nor a `#id` reference; to edit it,
+     * replace [SvgText.runs] of the `<text>` around it.
      */
     public data class Tspan(
         val x: Float? = null,
@@ -79,6 +85,10 @@ public sealed interface SvgTextRun {
         val lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
         /** The inline `<a>` hyperlink target (`href`, after `xlink:href` fallback), or `null`. */
         val href: String? = null,
+        /** The `id=` string attribute, or `null`; see [SvgNode.id]. */
+        val id: String? = null,
+        /** The `data-*` attributes without the `data-` prefix; see [SvgNode.data]. */
+        val data: ImmutableMap<String, String> = persistentMapOf(),
     ) : SvgTextRun
 
     /**
@@ -119,9 +129,9 @@ public sealed interface SvgTextRun {
      * is placed; it is a [Length] so a `%` value resolves against the path's
      * total length (a `startOffset="50%"` starts halfway along the path).
      * [runs] are the nested content runs (literal text and `<tspan>`s); they
-     * INHERIT the on-path placement — their own absolute `x`/`y` resets are
-     * not meaningful on a path and are folded into the along-path advance by
-     * the layout stage.
+     * INHERIT the on-path placement — their `x` is a distance along the path
+     * from [startOffset], their `y` means nothing there, and `dx` and `dy` move
+     * the glyphs along the path and away from it.
      *
      * @property href the bare id of the referenced `<path>` (no leading `#`).
      * @property startOffset distance along the path to the first glyph;

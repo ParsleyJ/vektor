@@ -14,6 +14,9 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   (no shared global Koin; each module wires its own); partly superseded by 0030
 - [0030](0030-module-classes-and-constructor-injection.md) — One public class
   per module, constructor injection, Mokkery mocks in tests
+- [0035](0035-role-subpackages-inside-internal.md) — Role subpackages inside
+  `internal` (`domain` / `inbound` / `outbound` / `di`), inward dependencies,
+  `invoke` use cases
 
 ## Build DSL
 
@@ -22,8 +25,6 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
 - [0004](0004-attribute-dsls.md) — Attribute DSLs (Style / Transform / Color)
 - [0031](0031-reorder-move-and-typed-child-access.md) — `move` reorder primitive
   (keeps `NodeId`), `bringToFront`/`raise`/…, and `childNodes`/`parentOf`
-- [0032](0032-hit-testing-semantics.md) — `hitTest`/`hitTestAll` over the
-  Renderable tree: painted leaves, clips, and the stroke/text ceilings
 
 ## Model & style
 
@@ -51,10 +52,14 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
 
 ## Render & compositing
 
+- [0032](0032-hit-testing-semantics.md) — `hitTest`/`hitTestAll` over the
+  Renderable tree: painted leaves, clips, and the stroke/text ceilings
 - [0009](0009-mix-blend-mode-and-isolation-compositing.md) — `mix-blend-mode`
   and `isolation` compositing
 - [0014](0014-mask-element-projection-and-luminance-compositing.md) — `<mask>`:
   projection + luminance compositing
+- [0036](0036-gradients-mix-encoded-srgb.md) — Gradients mix encoded sRGB values;
+  linear light with `color-interpolation="linearRGB"`
 - [0015](0015-textpath-arc-length-glyph-placement.md) — `<textPath>` arc-length
   glyph placement
 - [0016](0016-marker-projection-time-expansion.md) — `<marker>` paint:

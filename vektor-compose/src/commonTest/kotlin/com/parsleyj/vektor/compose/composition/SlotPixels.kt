@@ -33,7 +33,7 @@ internal const val SLOT_HEX: String = "#0000ff"
 private const val CANVAS_DP = 100
 
 /**
- * Mounts [svg] with a slot of solid [SlotBlue] content replacing element `photo`, on a white
+ * Mounts [svg] with a slot of solid [SlotBlue] content replacing element `tile`, on a white
  * 100.dp canvas tagged [tag].
  */
 @Composable
@@ -45,7 +45,7 @@ internal fun SlottedCanvas(
 ) {
     Box(Modifier.size(CANVAS_DP.dp).testTag(tag).background(Color.White)) {
         Vektor(svg = svg, modifier = Modifier.fillMaxSize()) {
-            Slot(key = "photo", placement = SlotPlacement.Element("photo"), clipping = clipping, content = content)
+            Slot(key = "tile", placement = SlotPlacement.Element("tile"), clipping = clipping, content = content)
         }
     }
 }
@@ -62,7 +62,7 @@ internal fun TemplateCanvas(
 }
 
 /**
- * Mounts [slotted] with a [SlotBlue] slot replacing `photo`, and [reference] (the same
+ * Mounts [slotted] with a [SlotBlue] slot replacing `tile`, and [reference] (the same
  * template with a [SLOT_HEX] shape in place of the slot), side by side.
  */
 @OptIn(ExperimentalTestApi::class)

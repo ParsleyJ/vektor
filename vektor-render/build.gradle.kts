@@ -10,6 +10,11 @@ plugins {
 }
 
 kotlin {
+    // What the modules share among themselves (`@InternalVektorApi`).
+    compilerOptions {
+        optIn.add("com.parsleyj.vektor.core.InternalVektorApi")
+    }
+
     // baseName for the iOS frameworks (per-module artifact name).
     // The frameworks themselves (isStatic) are declared by the convention
     // plugin; here we only reconfigure the already-created binaries — a
@@ -98,12 +103,41 @@ tasks.named<Test>("jvmTest") {
     jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
 }
 
-// Compose-ui-graphics' wasm bundle pulls in skiko via webpack, which the
-// current karma-based wasm test runner can't load — the underlying karma
-// process for wasm tests crashes before any tests run (skiko bundle never
-// finishes loading). JS works (chrome-headless loads skiko fine), JVM is
-// the primary gate per AC, and real cross-target rendering is in place.
-// Disable the wasm browser test entirely until
-// compose-multiplatform's wasm-karma test infra catches up; JVM + JS are
-// exercised by allTests.
-tasks.matching { it.name == "wasmJsBrowserTest" }.configureEach { enabled = false }
+// Device tests on a connected Android device, opted in with `-PandroidDeviceTests=true`
+// (run `connectedAndroidDeviceTest`). They reuse `commonTest`. Without that value the
+// build is unchanged. Release AARs must come from a separate build without the flag.
+val deviceTestMinSdk = 31
+
+if (providers.gradleProperty("androidDeviceTests").orNull.toBoolean()) {
+    kotlin {
+        androidLibrary {
+            // D8 rejects the spaces in common test names below API 31. The DSL has no
+            // device-test minSdk, so this raises the whole library for the run; the
+            // guard on `bundleAndroidMainAar` below stops it producing a release AAR.
+            minSdk = deviceTestMinSdk
+            // The "test" tree makes `androidDeviceTest` share `commonTest`.
+            withDeviceTestBuilder { sourceSetTreeName = "test" }.configure {
+                instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            }
+        }
+        sourceSets {
+            getByName("androidDeviceTest") {
+                dependencies {
+                    implementation(libs.androidx.testRunner)
+                    implementation(libs.androidx.testExt.junit)
+                }
+            }
+        }
+    }
+    // The Compose resources plugin leaves this copy task's output unset for device tests,
+    // and the tests use no Compose resources.
+    tasks.matching { it.name == "copyAndroidDeviceTestComposeResourcesToAndroidAssets" }.configureEach { enabled = false }
+    tasks.matching { it.name == "bundleAndroidMainAar" }.configureEach {
+        doFirst {
+            throw GradleException(
+                "-PandroidDeviceTests=true raises minSdk to 31 for device tests. " +
+                    "Build the release AAR in a separate run without that flag.",
+            )
+        }
+    }
+}

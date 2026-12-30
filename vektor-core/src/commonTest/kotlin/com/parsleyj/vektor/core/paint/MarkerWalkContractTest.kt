@@ -34,8 +34,8 @@ import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.internal.PaintProjection
-import com.parsleyj.vektor.core.projection.ReferenceResolution
+import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
+import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

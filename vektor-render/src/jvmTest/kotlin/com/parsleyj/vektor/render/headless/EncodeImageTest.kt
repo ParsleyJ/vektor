@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
  */
 class EncodeImageTest {
     // ------------------------------------------------------------------
-    // AC1 + AC4: PNG seam returns non-empty bytes with PNG magic
+    // PNG seam returns non-empty bytes with PNG magic
     // ------------------------------------------------------------------
 
     @Test
@@ -47,7 +47,7 @@ class EncodeImageTest {
     }
 
     // ------------------------------------------------------------------
-    // AC2: WEBP has RIFF....WEBP framing
+    // WEBP has RIFF....WEBP framing
     // ------------------------------------------------------------------
 
     @Test
@@ -74,7 +74,7 @@ class EncodeImageTest {
     }
 
     // ------------------------------------------------------------------
-    // AC3: JPEG has SOI marker FF D8 FF
+    // JPEG has SOI marker FF D8 FF
     // ------------------------------------------------------------------
 
     @Test
@@ -93,7 +93,7 @@ class EncodeImageTest {
     }
 
     // ------------------------------------------------------------------
-    // AC5: all three formats produce DISTINCT, non-empty byte streams
+    // All three formats produce DISTINCT, non-empty byte streams
     // ------------------------------------------------------------------
 
     @Test
@@ -129,7 +129,7 @@ class EncodeImageTest {
     }
 
     // ------------------------------------------------------------------
-    // AC6: lower JPEG quality → smaller byte count than high quality
+    // Lower JPEG quality → smaller byte count than high quality
     // Note: Uses a 96×96 fixture to ensure JPEG size responds to quality.
     // If the gap is not reliable at 96×96, bump the fixture to 128×128 or
     // add additional colored rect elements.

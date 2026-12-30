@@ -5,14 +5,14 @@ import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgContainer
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.appendInternal
-import com.parsleyj.vektor.core.model.getAttrInternal
-import com.parsleyj.vektor.core.model.indexInParentInternal
-import com.parsleyj.vektor.core.model.nodeIdForSvgId
-import com.parsleyj.vektor.core.model.parentContainerInternal
-import com.parsleyj.vektor.core.model.removeInternal
-import com.parsleyj.vektor.core.model.replaceInternal
-import com.parsleyj.vektor.core.model.setAttrInternal
+import com.parsleyj.vektor.core.model.internal.domain.appendInternal
+import com.parsleyj.vektor.core.model.internal.domain.getAttrInternal
+import com.parsleyj.vektor.core.model.internal.domain.indexInParentInternal
+import com.parsleyj.vektor.core.model.internal.domain.nodeIdForSvgId
+import com.parsleyj.vektor.core.model.internal.domain.parentContainerInternal
+import com.parsleyj.vektor.core.model.internal.domain.removeInternal
+import com.parsleyj.vektor.core.model.internal.domain.replaceInternal
+import com.parsleyj.vektor.core.model.internal.domain.setAttrInternal
 
 /**
  * Replace one attribute on the node identified by [id] with [value],
@@ -51,8 +51,9 @@ public fun <N : SvgNode, V> SvgDocument.get(
  * Duplicated ids resolve to the first occurrence in document order (same
  * first-occurrence-wins index as [SvgDocument.getElementById]).
  *
- * @throws IllegalArgumentException when no node carries [svgId], or when the
- * matched node's type does not match [attr]'s receiver type.
+ * @throws IllegalArgumentException when no node carries [svgId] (a `<tspan>` is
+ * not a node), or when the matched node's type does not match [attr]'s
+ * receiver type.
  */
 public fun <N : SvgNode, V> SvgDocument.set(
     svgId: String,
@@ -67,8 +68,9 @@ public fun <N : SvgNode, V> SvgDocument.set(
  * Duplicated ids resolve to the first occurrence in document order (same
  * first-occurrence-wins index as [SvgDocument.getElementById]).
  *
- * @throws IllegalArgumentException when no node carries [svgId], or when the
- * matched node's type does not match [attr]'s receiver type.
+ * @throws IllegalArgumentException when no node carries [svgId] (a `<tspan>` is
+ * not a node), or when the matched node's type does not match [attr]'s
+ * receiver type.
  */
 public fun <N : SvgNode, V> SvgDocument.get(
     svgId: String,
@@ -81,7 +83,8 @@ public fun <N : SvgNode, V> SvgDocument.get(
  * Re-indexes the inserted subtree.
  *
  * @throws IllegalArgumentException when [parentId] is not in the
- * document or does not identify a container.
+ * document or does not identify a container, or when [child] would put a
+ * node beneath itself.
  */
 public fun SvgDocument.append(
     parentId: NodeId,
@@ -103,7 +106,8 @@ public fun SvgDocument.remove(nodeId: NodeId): SvgDocument = removeInternal(node
  * subtree under [nodeId] is dropped, and [new]'s subtree is indexed.
  *
  * @throws IllegalArgumentException when [nodeId] is the root or is not
- * in the document (the root cannot be replaced).
+ * in the document (the root cannot be replaced), or when [new] would put a
+ * node beneath itself.
  */
 public fun SvgDocument.replace(
     nodeId: NodeId,

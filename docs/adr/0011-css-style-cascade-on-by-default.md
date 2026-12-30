@@ -113,3 +113,43 @@ out of scope entirely — neither parsed nor evaluated.
   discarded) pass `css = CssPolicy.None` to `Parse.parse`. `SvgParser`'s
   internal default also remains `None` for call sites that bypass the public
   `parse` function directly.
+
+## Amendment — 2026-12-24
+
+- **Elements that are no stylable node of the tree take their rules while they
+  are read.** These are gradients, gradient stops, `<solidColor>`, text runs, and
+  the filter primitives with a colour. They use the matching and ordering code of
+  the cascade. When a `<style>` block comes after such an element, the tree is
+  built a second time, with all rules known. The cascade over the nodes still runs
+  once, after the walk (Decision 1).
+- **`!important` is honoured** in rules and in `style=""`.
+- **`initial`, `unset`, `revert` and `revert-layer` clear a property**, as
+  `inherit` does. So `initial` on an inherited property takes the value of the
+  parent, not the initial value.
+
+## Amendment — 2026-12-27
+
+- **Media conditions are checked, against a situation the caller can choose**
+  (replaces Decision 3). `CssPolicy.Inline` stands for a screen in light mode with
+  the size of the drawing. `CssPolicy.Inline(media = MediaSituation(…))` takes
+  print, dark mode and another size. For that, `CssPolicy` is a class now and no
+  longer an enum.
+- **They are checked once, at parse time** (Decision 1 stays). The document keeps
+  no conditions, so another situation means parsing the file again.
+- **The size of the drawing** is the `width` and `height` of the root `<svg>`, else
+  that of its `viewBox`. When the root has only one of the two, the `viewBox` gives
+  the aspect. A percentage counts as not given. An `em` is measured with the font
+  size from the root's own attributes and `style`, not from `<style>` rules, because
+  those can depend on the answer.
+- **What is read:** the media types (one other than `all`, `screen` and `print` is
+  false), `width` and `height` with `min-` and `max-` in absolute units and `em`,
+  `orientation` and `prefers-color-scheme`, combined with `not`, `only`, `and` and
+  commas. The `media` attribute of `<style>` follows the same rules; it had no effect
+  before.
+- **A condition that can't be checked is false, also behind `not`**, and its rules are
+  skipped with one warning. Before, they applied. The combinations follow Media
+  Queries 4: when one entry of the list is true, or when `print and (min-resolution: 2dppx)`
+  is false because the situation is a screen, the rest doesn't matter and there is no
+  warning.
+- **The rules in other at-rule blocks**, such as `@supports` and `@layer`, still apply
+  as if they stood outside the block.

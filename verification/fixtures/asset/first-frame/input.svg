@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50">
+  <rect id="bg" width="100" height="50" fill="#eeeeee"/>
+  <image id="tile" href="asset://tile.png" x="2" y="2" width="16" height="16"/>
+  <image id="missing" href="asset://missing.png" x="22" y="2" width="16" height="16"/>
+  <image id="garbage" href="asset://garbage.bin" x="42" y="2" width="16" height="16"/>
+  <image id="nested" href="asset://nested.svg" x="62" y="2" width="16" height="16"/>
+  <image id="loop" href="asset://loop.svg" x="82" y="2" width="16" height="16"/>
+  <image id="tile-again" href="asset://tile.png" x="2" y="30" width="16" height="16"/>
+</svg>

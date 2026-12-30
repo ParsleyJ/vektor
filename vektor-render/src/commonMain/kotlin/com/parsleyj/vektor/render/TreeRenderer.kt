@@ -11,7 +11,7 @@ import com.parsleyj.vektor.core.projection.SlotMarker
  * [DrawScope].
  *
  * The default binding is the Compose-canvas walker
- * ([ComposeCanvasRenderer]); an alternate backend (e.g. Skia-direct)
+ * ([com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer]); an alternate backend (e.g. Skia-direct)
  * swaps in by rebinding this interface in the render container —
  * callers go through [com.parsleyj.vektor.VektorRasterizer.draw] and never
  * see which implementation is live.

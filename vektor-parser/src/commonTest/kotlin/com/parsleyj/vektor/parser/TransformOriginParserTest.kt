@@ -6,7 +6,7 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.TransformOrigin
-import com.parsleyj.vektor.parser.internal.parseSvgTransformOrigin
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransformOrigin
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -24,8 +24,8 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind="photo"]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
+                    """<svg><style>rect[data-kind="image"]{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
                         """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -38,8 +38,8 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind='photo']{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
+                    """<svg><style>rect[data-kind='image']{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
                         """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -52,8 +52,8 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind=photo]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/></svg>""",
+                    """<svg><style>rect[data-kind=image]{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/></svg>""",
                     css = CssPolicy.Inline,
                 )
             assertEquals(RED, solidFillOf(result.doc, "p"))
@@ -64,13 +64,76 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind="photo"]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
-                        """<rect id="q" width="1" height="1" data-kind="&quot;photo&quot;"/></svg>""",
+                    """<svg><style>rect[data-kind="image"]{fill:red}</style>""" +
+                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
+                        """<rect id="q" width="1" height="1" data-kind="&quot;image&quot;"/></svg>""",
                     css = CssPolicy.Inline,
                 )
             assertEquals(RED, solidFillOf(result.doc, "p"))
             assertNotEquals(fillOf(result.doc, "p"), fillOf(result.doc, "q"))
+        }
+
+    @Test
+    fun `escaped quotes do not end selector strings or split the selector list`() =
+        runTest {
+            val doc =
+                VektorParser
+                    .parse(
+                        """<svg><style>rect[data-x="a\"b],c"],rect[data-x='d\'e],f'],#other{fill:red}</style>""" +
+                            """<rect id="double" data-x='a"b],c'/><rect id="single" data-x="d'e],f"/>""" +
+                            """<rect id="other"/><rect id="miss" data-x='a"b]'/></svg>""",
+                    ).doc
+            for (id in listOf("double", "single", "other")) {
+                assertEquals(RED, solidFillOf(doc, id))
+            }
+            assertNotEquals(fillOf(doc, "other"), fillOf(doc, "miss"))
+        }
+
+    @Test
+    fun `quoted escapes decode hex plain characters and escaped line breaks`() =
+        runTest {
+            val doc =
+                VektorParser
+                    .parse(
+                        """
+                        <svg><style>
+                        rect[data-x="a\22 b\]\
+                        ,\1F600\0\D800\110000"]{fill:red}
+                        </style>
+                        <rect id="p" data-x='a"b],😀���'/>
+                        </svg>
+                        """.trimIndent(),
+                    ).doc
+            assertEquals(RED, solidFillOf(doc, "p"))
+        }
+
+    @Test
+    fun `unquoted identifiers decode escaped brackets and hex with one trailing space`() =
+        runTest {
+            val doc =
+                VektorParser
+                    .parse(
+                        """<svg><style>rect[data-x=\61 b\]]{fill:red}</style>""" +
+                            """<rect id="p" data-x="ab]"/><rect id="miss" data-x="a b]"/></svg>""",
+                    ).doc
+            assertEquals(RED, solidFillOf(doc, "p"))
+            assertNotEquals(fillOf(doc, "p"), fillOf(doc, "miss"))
+        }
+
+    @Test
+    fun `id and class escapes stay in the selector name`() =
+        runTest {
+            val doc =
+                VektorParser
+                    .parse(
+                        """<svg><style>#a\:b,.a\+b,.a\2e b,#a\,c,#space\ ,#\31  rect{fill:red}</style>""" +
+                            """<rect id="a:b"/><rect id="plus" class="a+b"/><rect id="dot" class="a.b"/>""" +
+                            """<rect id="a,c"/><rect id="space "/><g id="1"><rect id="descendant"/></g>""" +
+                            """<rect id="miss" class="ab"/></svg>""",
+                    ).doc
+            val ids = listOf("a:b", "plus", "dot", "a,c", "space ", "descendant")
+            assertEquals(ids.associateWith { Paint.Solid(RED) }, ids.associateWith { fillOf(doc, it) })
+            assertNotEquals(fillOf(doc, "a:b"), fillOf(doc, "miss"))
         }
 }
 

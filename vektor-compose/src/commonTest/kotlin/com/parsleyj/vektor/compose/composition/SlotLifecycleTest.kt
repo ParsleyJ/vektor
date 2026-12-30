@@ -16,11 +16,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.compose.LocalVektorInstrumentation
 import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.compose.VektorInstrumentation
+import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
+import com.parsleyj.vektor.compose.internal.inbound.VektorInstrumentation
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 /** Slot identity, add and remove, reorder and warnings for runtime slots. */
 @OptIn(ExperimentalTestApi::class)
 class SlotLifecycleTest {
-    /** R3: under Compose's `key`, a slot keeps its content state when the declarations are reordered. */
+    /** Under Compose's `key`, a slot keeps its content state when the declarations are reordered. */
     @Test
     fun state_survives_reorder() =
         runComposeUiTest {
@@ -56,7 +56,7 @@ class SlotLifecycleTest {
             assertEquals(2, identities.size)
         }
 
-    /** R3: a slot keeps its content state when its placement and order change, a new key gets fresh state. */
+    /** A slot keeps its content state when its placement and order change, a new key gets fresh state. */
     @Test
     fun state_survives_placement_change() =
         runComposeUiTest {
@@ -79,7 +79,7 @@ class SlotLifecycleTest {
             assertEquals(setOf("a", "b", "fresh"), identities.keys)
         }
 
-    /** R4: emitting a slot adds it and stopping removes it. */
+    /** Emitting a slot adds it and stopping removes it. */
     @Test
     fun add_and_remove() =
         runComposeUiTest {
@@ -102,7 +102,7 @@ class SlotLifecycleTest {
         }
 
     /**
-     * R5: sixty-four runtime slots in an 8×8 grid all paint their own colour, and changing one
+     * Sixty-four runtime slots in an 8×8 grid all paint their own colour, and changing one
      * slot's content draws the template at most once.
      */
     @Test
@@ -141,7 +141,7 @@ class SlotLifecycleTest {
         }
 
     /**
-     * R9, AC5: swapping the `order` of two slots at one placement swaps which paints on top,
+     * Swapping the `order` of two slots at one placement swaps which paints on top,
      * without re-projecting the template.
      */
     @Test
@@ -197,6 +197,40 @@ class SlotLifecycleTest {
             }
             val warnings = issues.filter { it.severity == Severity.Warning && "nowhere" in it.message }
             assertEquals(1, warnings.size, "one warning for the missing anchor; got $issues")
+        }
+
+    /** A placement naming a piece of a text says what the id names instead of denying that it exists. */
+    @Test
+    fun tspan_anchor_says_what_it_names() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            var tick by mutableIntStateOf(0)
+            setContent {
+                Box(Modifier.size(100.dp)) {
+                    Vektor(svg = TEXT_PIECES, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                        check(tick >= 0)
+                        Slot("a", SlotPlacement.Element("name")) { Fill(Color.Red) }
+                        Slot("b", SlotPlacement.TopOfGroup("link"), geometry = { GRID_BOX }) { Fill(Color.Red) }
+                        Slot("c", SlotPlacement.Above("line")) { Fill(Color.Red) }
+                        Slot("d", SlotPlacement.Below("nowhere")) { Fill(Color.Red) }
+                    }
+                }
+            }
+            waitForIdle()
+            repeat(3) {
+                tick++
+                waitForIdle()
+            }
+            val reason = "which is a <tspan> or <a> inside a <text>; slots stand only on elements, such as that <text>; it places nothing"
+            assertEquals(
+                listOf(
+                    "slot 'a' names element id 'name', $reason",
+                    "slot 'b' names element id 'link', $reason",
+                    "slot 'c' has no geometry and no default box for element id 'line'; it is hidden",
+                    "slot 'd' names element id 'nowhere', which does not exist; it places nothing",
+                ),
+                issues.map { it.message },
+            )
         }
 
     /** An anchor in the document but not in the painted tree places nothing and warns once. */
@@ -280,7 +314,7 @@ class SlotLifecycleTest {
             val warnings = issues.filter { it.severity == Severity.Warning && "places nothing" in it.message }
             assertEquals(
                 listOf(
-                    "slot 'top' names group id 'group', which is replaced by slot 'a', slot 'b'; it places nothing",
+                    "slot 'top' names element id 'group', which is replaced by slot 'a', slot 'b'; it places nothing",
                     "slot 'deep' names element id 'child', which is inside element id 'group', " +
                         "replaced by slot 'a', slot 'b'; it places nothing",
                 ),
@@ -361,6 +395,13 @@ private const val WITH_DEFS =
 private const val NESTED =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g id="group">""" +
         """<rect id="child" x="0" y="0" width="100" height="100" fill="#00ff00"/></g></svg>"""
+
+/** An id on a `<tspan>` in a `<textPath>`, on an inline `<a>` and on the `<text>` around them. */
+private const val TEXT_PIECES =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path id="curve" d="M0 50H100"/>""" +
+        """<text id="line" y="50"><a id="link" href="#x">To</a>""" +
+        """<textPath href="#curve">Dear <tspan>you, <tspan id="name">Ada</tspan></tspan></textPath></text></svg>"""
+
 private val GRID_BOX = SlotGeometry(Rect(10f, 10f, 80f, 80f))
 
 private fun cell(

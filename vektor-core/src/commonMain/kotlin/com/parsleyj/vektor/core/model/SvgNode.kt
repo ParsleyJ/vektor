@@ -7,10 +7,14 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.core.model.internal.domain.attribute
+import com.parsleyj.vektor.core.model.internal.domain.withData
+import com.parsleyj.vektor.core.model.internal.domain.withStyle
+import com.parsleyj.vektor.core.model.internal.domain.withTransform
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentMap
 
@@ -58,7 +62,7 @@ public sealed interface SvgNode {
  * The direct children of this node in document order, or an empty list when
  * this node is a leaf. Typed read access, so callers never need a sealed `when`
  * to walk children. Delegates to the exhaustive container narrowing in
- * `SvgDocument.kt`, so a new container subtype is still a compile-time decision.
+ * `ContainerNarrowing.kt`, so a new container subtype is still a compile-time decision.
  */
 public val SvgNode.childNodes: List<SvgNode>
     get() = asContainerOrNull()?.children ?: emptyList()
@@ -194,9 +198,8 @@ public data class SvgG internal constructor(
     val href: String? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
     /**
-     * The nested-`<svg>` geometry when this group is the outer group of a
-     * lowered nested `<svg>` with a resolvable size (ADR-0019, ADR-0028),
-     * else `null`.
+     * The frame of a nested `<svg>` with a resolvable size, else `null`.
+     * Its children are the element's authored children.
      */
     val viewport: NestedSvgViewport? = null,
 ) : SvgContainer {
@@ -207,6 +210,13 @@ public data class SvgG internal constructor(
             attribute(
                 get = { it.href },
                 set = { node, value -> node.copy(href = value) },
+            )
+
+        /** The frame of a nested `<svg>`, or `null` for an ordinary group. */
+        public val Viewport: Attribute<SvgG, NestedSvgViewport?> =
+            attribute(
+                get = { it.viewport },
+                set = { node, value -> node.copy(viewport = value) },
             )
     }
 }
@@ -267,16 +277,15 @@ public data class SvgClipPath internal constructor(
  *
  * [OBJECT_BOUNDING_BOX] is the SVG default: region coordinates are
  * fractions of the masked element's geometry bounding box. When absent
- * on the `<mask>` element, all four region attrs default to the
- * `−10%..120%` outset regardless of which unit mode is in effect
+ * on the `<mask>` element, `x` and `y` stand for `−10%` and `width` and
+ * `height` for `120%` of what percentages measure in the unit mode in effect
  * (see [MaskProjection.project]).
  */
 public enum class MaskUnits {
     /**
      * Region rect is in the user coordinate system in place when the
      * mask is referenced. Coordinate values are absolute user-space
-     * lengths; `%` resolves against the masked element's bounding-box
-     * axis lengths.
+     * lengths; `%` measures the viewport the `<mask>` stands in.
      */
     USER_SPACE_ON_USE,
 
@@ -352,9 +361,8 @@ public enum class MaskType {
  *
  * **Region** ([x]/[y]/[width]/[height]): the mask's clipping rectangle,
  * interpreted in the [maskUnits] coordinate system. `null` on any
- * dimension means "use the SVG default −10%..120% outset of the masked
- * element's bounding box" (applied by the projection regardless of which
- * [maskUnits] mode is active).
+ * dimension means "use the SVG default": `−10%` for a position and `120%`
+ * for a size, applied by the projection in either [maskUnits] mode.
  *
  * **Content coordinate system** ([maskContentUnits]): selects whether
  * child geometry is in user space (default) or in fractions of the masked
@@ -373,7 +381,7 @@ public enum class MaskType {
  *
  * The primary constructor is `internal`; mint via [Build.mask].
  *
- * @see com.parsleyj.vektor.core.projection.internal.MaskProjection
+ * @see com.parsleyj.vektor.core.projection.internal.domain.MaskProjection
  * @see com.parsleyj.vektor.core.projection.MaskSpec
  * @see SvgDocument.maskById
  */
@@ -491,6 +499,20 @@ public data class SvgUse internal constructor(
             attribute(
                 get = { it.y },
                 set = { node, value -> node.copy(y = value) },
+            )
+
+        /** Viewport width of the referenced content (`width`); `null` = not given. */
+        public val Width: Attribute<SvgUse, Float?> =
+            attribute(
+                get = { it.width },
+                set = { node, value -> node.copy(width = value) },
+            )
+
+        /** Viewport height of the referenced content (`height`); `null` = not given. */
+        public val Height: Attribute<SvgUse, Float?> =
+            attribute(
+                get = { it.height },
+                set = { node, value -> node.copy(height = value) },
             )
     }
 }
@@ -703,28 +725,17 @@ public data class SvgMarker internal constructor(
  * The `<filter>` element: a DEFINITIONAL node carrying the supported
  * filter [primitives]. It is *definitional* like [SvgClipPath] / [SvgDefs]
  * — it projects to nothing and is reached only via `filter="url(#id)"`
- * ([Style.filter]); the projection resolves the reference through
- * [SvgDocument.getElementById] and attaches a [RenderEffectSpec] to the
- * referencing element's [Renderable.Container].
+ * ([Style.filter]); projection attaches the lowered filter graph to the
+ * referencing element.
  *
  * Modeled as a leaf-ish [SvgNode] (NOT an [SvgContainer]): its children
  * are TYPED [FilterPrimitive] values, not general [SvgNode]s, so it does
  * not participate in the container children machinery (`withChildren`,
- * `asContainerOrNull`, `walk` recursion). It is also NOT [SvgStylable] —
- * a `<filter>` carries no rendered style.
+ * `asContainerOrNull`, `walk` recursion). It carries a working colour
+ * space for its primitives and does not have a general [SvgStylable] style.
  *
- * Scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
- * `feColorMatrix`, `feComponentTransfer`,
- * `feOffset`, `feFlood`, `feMorphology`,
- * and `feConvolveMatrix` are modeled; every other `fe*` primitive
- * is silently dropped at parse time (an Info [SvgIssue]) and never becomes a
- * [FilterPrimitive] here.
- *
- * **Filter-region attributes ignored:** the SVG `x`, `y`, `width`,
- * `height`, `filterUnits`, and `primitiveUnits` attributes on `<filter>`
- * are not parsed and have no effect. The rendered spread is approximated
- * from the [primitives] alone — see [RenderEffectSpec] for the exact
- * approximation.
+ * An `fe*` element without a [FilterPrimitive] is dropped at parse time, with
+ * an Info [SvgIssue]. [RenderEffectSpec] lists the known limits.
  *
  * The primary constructor is `internal`; mint via [Build.filter].
  */
@@ -746,15 +757,16 @@ public data class SvgFilter internal constructor(
     val filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
     /** Unit space of primitive lengths/subregions; USER_SPACE_ON_USE lacuna (§15.7.4). */
     val primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
-    /**
-     * `color-interpolation-filters`: `true` = the linearRGB
-     * SVG default working space; `false` = authored `sRGB`. Read on the
-     * `<filter>` element; per-primitive overrides are a documented
-     * limitation (ADR-0018).
-     */
-    val colorInterpolationLinear: Boolean = true,
+    internal val colorInterpolationOverride: Boolean? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgNode {
+    /**
+     * The filter's working space (`true` for linearRGB, `false` for sRGB).
+     * An unset value inherits from the definition's parent during the cascade,
+     * with linearRGB as the initial value. Individual primitives may override it.
+     */
+    public val colorInterpolationLinear: Boolean get() = colorInterpolationOverride ?: true
+
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
         /** The primitive list — replaced whole by the asset pass (raster `feImage`). */
@@ -888,172 +900,22 @@ public data class SvgImage internal constructor(
                 get = { it.y },
                 set = { node, value -> node.copy(y = value) },
             )
+
+        /** Viewport rect width (`width`); `null` = not given. */
+        public val Width: Attribute<SvgImage, Float?> =
+            attribute(
+                get = { it.width },
+                set = { node, value -> node.copy(width = value) },
+            )
+
+        /** Viewport rect height (`height`); `null` = not given. */
+        public val Height: Attribute<SvgImage, Float?> =
+            attribute(
+                get = { it.height },
+                set = { node, value -> node.copy(height = value) },
+            )
     }
 }
-
-/**
- * Convenience: an empty children list as an [ImmutableList] of
- * [SvgNode]. Useful for `SvgSvg(viewBox = ..., children = emptyChildren())`
- * test fixtures.
- */
-internal fun emptyChildren(): ImmutableList<SvgNode> = persistentListOf()
-
-/**
- * Return a copy of [this] node carrying [nodeId] in place of its own —
- * the polymorphic identity rewrite the `<use>` deep-clone builds on
- * (one definition used twice must not produce colliding identities).
- * Pairs with [SvgContainer.withChildren] for whole-subtree re-minting.
- * The exhaustive `when` flags every newly-added node subtype at compile
- * time.
- */
-internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode =
-    when (this) {
-        is SvgSvg -> copy(nodeId = nodeId)
-        is SvgG -> copy(nodeId = nodeId)
-        is SvgDefs -> copy(nodeId = nodeId)
-        is SvgSymbol -> copy(nodeId = nodeId)
-        is SvgClipPath -> copy(nodeId = nodeId)
-        is SvgMask -> copy(nodeId = nodeId)
-        is SvgMarker -> copy(nodeId = nodeId)
-        is SvgFilter -> copy(nodeId = nodeId)
-        is SvgUse -> copy(nodeId = nodeId)
-        is SvgCircle -> copy(nodeId = nodeId)
-        is SvgRect -> copy(nodeId = nodeId)
-        is SvgEllipse -> copy(nodeId = nodeId)
-        is SvgLine -> copy(nodeId = nodeId)
-        is SvgPolygon -> copy(nodeId = nodeId)
-        is SvgPolyline -> copy(nodeId = nodeId)
-        is SvgPath -> copy(nodeId = nodeId)
-        is SvgImage -> copy(nodeId = nodeId)
-        is SvgText -> copy(nodeId = nodeId)
-        is SvgTitle -> copy(nodeId = nodeId)
-        is SvgDesc -> copy(nodeId = nodeId)
-        is SvgMetadata -> copy(nodeId = nodeId)
-        is SvgLinearGradient -> copy(nodeId = nodeId)
-        is SvgRadialGradient -> copy(nodeId = nodeId)
-        is SvgPattern -> copy(nodeId = nodeId)
-        is SvgSolidColor -> copy(nodeId = nodeId)
-        is SvgView -> copy(nodeId = nodeId)
-    }
-
-/**
- * Return a copy of [this] stylable node carrying [style] in place of its
- * own. The cross-cutting `style` rewriter — one member of the rewriter
- * family alongside [withNodeId], [SvgContainer.withChildren], and
- * [withTransform] — backing [Attributes.Style]'s set side. The exhaustive
- * `when` flags every newly-added stylable subtype at compile time.
- */
-internal fun SvgStylable.withStyle(style: Style): SvgStylable =
-    when (this) {
-        is SvgSvg -> copy(style = style)
-        is SvgG -> copy(style = style)
-        is SvgDefs -> copy(style = style)
-        is SvgSymbol -> copy(style = style)
-        is SvgClipPath -> copy(style = style)
-        is SvgMask -> copy(style = style)
-        is SvgMarker -> copy(style = style)
-        is SvgUse -> copy(style = style)
-        is SvgCircle -> copy(style = style)
-        is SvgRect -> copy(style = style)
-        is SvgEllipse -> copy(style = style)
-        is SvgLine -> copy(style = style)
-        is SvgPolygon -> copy(style = style)
-        is SvgPolyline -> copy(style = style)
-        is SvgPath -> copy(style = style)
-        is SvgImage -> copy(style = style)
-        is SvgText -> copy(style = style)
-    }
-
-/**
- * Return a copy of [this] node carrying [transform] in place of its own.
- * The cross-cutting `transform` rewriter — one member of the rewriter
- * family alongside [withNodeId], [SvgContainer.withChildren], and
- * [withStyle] — backing [Attributes.Transform]'s set side. The exhaustive
- * `when` flags every newly-added node subtype at compile time — the same
- * set [withNodeId] lists, including the gradient and a11y nodes whose
- * `transform` is present but meaningless.
- */
-internal fun SvgNode.withTransform(transform: Affine): SvgNode =
-    when (this) {
-        is SvgSvg -> copy(transform = transform)
-        is SvgG -> copy(transform = transform)
-        is SvgDefs -> copy(transform = transform)
-        is SvgSymbol -> copy(transform = transform)
-        is SvgClipPath -> copy(transform = transform)
-        is SvgMask -> copy(transform = transform)
-        is SvgMarker -> copy(transform = transform)
-        is SvgFilter -> copy(transform = transform)
-        is SvgUse -> copy(transform = transform)
-        is SvgCircle -> copy(transform = transform)
-        is SvgRect -> copy(transform = transform)
-        is SvgEllipse -> copy(transform = transform)
-        is SvgLine -> copy(transform = transform)
-        is SvgPolygon -> copy(transform = transform)
-        is SvgPolyline -> copy(transform = transform)
-        is SvgPath -> copy(transform = transform)
-        is SvgImage -> copy(transform = transform)
-        is SvgText -> copy(transform = transform)
-        is SvgTitle -> copy(transform = transform)
-        is SvgDesc -> copy(transform = transform)
-        is SvgMetadata -> copy(transform = transform)
-        is SvgLinearGradient -> copy(transform = transform)
-        is SvgRadialGradient -> copy(transform = transform)
-        is SvgPattern -> copy(transform = transform)
-        is SvgSolidColor -> copy(transform = transform)
-        is SvgView -> copy(transform = transform)
-    }
-
-/**
- * Return a copy of [this] node carrying [data] in place of its own. The
- * cross-cutting `data` rewriter, the same shape as [withTransform], backing
- * [Attributes.Data] and [Attributes.data].
- *
- * The 26 subtypes are split across the two sealed sub-hierarchies
- * ([SvgGraphic], [SvgContainer]) and the rest, so each exhaustive `when`
- * stays under the detekt complexity limit. None has an `else`, so a new
- * subtype still breaks the build at every site.
- */
-internal fun SvgNode.withData(data: ImmutableMap<String, String>): SvgNode =
-    when (this) {
-        is SvgGraphic -> withGraphicData(data)
-        is SvgContainer -> withContainerData(data)
-        is SvgUse -> copy(data = data)
-        is SvgFilter -> copy(data = data)
-        is SvgTitle -> copy(data = data)
-        is SvgDesc -> copy(data = data)
-        is SvgMetadata -> copy(data = data)
-        is SvgLinearGradient -> copy(data = data)
-        is SvgRadialGradient -> copy(data = data)
-        is SvgPattern -> copy(data = data)
-        is SvgSolidColor -> copy(data = data)
-        is SvgView -> copy(data = data)
-    }
-
-/** [withData] for the drawable leaves: one branch per [SvgGraphic] subtype. */
-private fun SvgGraphic.withGraphicData(data: ImmutableMap<String, String>): SvgNode =
-    when (this) {
-        is SvgCircle -> copy(data = data)
-        is SvgRect -> copy(data = data)
-        is SvgEllipse -> copy(data = data)
-        is SvgLine -> copy(data = data)
-        is SvgPolygon -> copy(data = data)
-        is SvgPolyline -> copy(data = data)
-        is SvgPath -> copy(data = data)
-        is SvgImage -> copy(data = data)
-        is SvgText -> copy(data = data)
-    }
-
-/** [withData] for the container nodes: one branch per [SvgContainer] subtype. */
-private fun SvgContainer.withContainerData(data: ImmutableMap<String, String>): SvgNode =
-    when (this) {
-        is SvgSvg -> copy(data = data)
-        is SvgG -> copy(data = data)
-        is SvgDefs -> copy(data = data)
-        is SvgSymbol -> copy(data = data)
-        is SvgClipPath -> copy(data = data)
-        is SvgMask -> copy(data = data)
-        is SvgMarker -> copy(data = data)
-    }
 
 /**
  * The cross-cutting [Attribute] lenses — `style` and `transform` —

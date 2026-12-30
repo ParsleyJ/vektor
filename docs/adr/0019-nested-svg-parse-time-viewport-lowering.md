@@ -1,6 +1,6 @@
 # ADR-0019 — Nested `<svg>`: parse-time viewport lowering
 
-- Status: Accepted (2026-07-02)
+- Status: Accepted (2026-07-02); tree shape superseded by the 2026-12-28 amendment
 - Deciders: ParsleyJ
 - Related: issue #179 (STR-4), ADR-0016 (marker projection-time
   expansion), the symbol-viewport synthesis in `ExpandUses.kt`
@@ -90,18 +90,54 @@ the wrapper is an ordinary `<g>` target.
 
 ## Known limitations (accepted)
 
-- `width`/`height` on a `<use>` referencing a nested `<svg>` should
-  override the target's size (SVG 1.1 §5.6); the viewport is baked
-  before `<use>` resolution, so the override does not apply
-  (`structure/use/xlink-to-svg-element-with-{rect,viewBox,width-height-on-use}`
-  stay `"fail"` sentinels).
+- *Amendment (2026-12-30):* A `<use>` can override the referenced nested
+  `<svg>` viewport size, as described below. The
+  `structure/use/xlink-to-svg-element-with-{rect,viewBox,width-height-on-use}`
+  fixtures are pinned at 98.
 - An `overflow: visible` delivered via a `<style>` CSS rule (not a bare
   attribute / inline `style=""`) is not seen — the same pre-cascade
   read limitation as the symbol path.
-- Percent resolution at parse time fixes the viewport reference but
-  keeps the 16px parse-time `font-size` for `em`/`ex` (the #234 trade);
-  font-relative shape coordinates stay out of scope.
+- Percentages and `em`/`ex` resolve at parse time, against the parent viewport
+  and the element's computed font size.
 - The XML-robustness tail of `structure/svg/` (ENTITY references,
   namespace prefixes, encoding, id validation) is parser
   infrastructure, tracked separately from #179 per the issue's scope
   note — explicit skips in `expected.toml` carry the live scores.
+
+## Amendment — 2026-12-24
+
+The decisions above are kept as written. The second known limitation no longer
+holds: an `overflow` that comes from a `<style>` rule is seen. The element's own
+attributes decide about the clip when the wrapper is built, and the author-CSS
+cascade decides again for each wrapper whose style a rule changes, adding or
+removing the middle group.
+
+That limitation also names the symbol path, which never had it: the clip of a
+`<symbol>` is made when its `<use>` is expanded, after the rules have been applied.
+
+## Amendment — 2026-12-27
+
+The viewport stack also serves the lengths that CSS sets and the stroke lengths, and a
+`<symbol>` with a `viewBox` pushes that `viewBox` while its content is parsed. A `<symbol>`
+without one gets its size from each `<use>`, which parsing does not know: percentages in it
+measure the viewport around the `<symbol>`.
+
+A nested `<svg>` whose percentages have no viewport to measure counts them as unset, with a
+warning, so it is drawn. Before, a `width` or `height` in percent disabled it there.
+
+## Amendment — 2026-12-28
+
+The viewport stack remains a parse-time decision, but the tree shape above is replaced.
+Each nested `<svg>` is one `SvgG`, carrying its resolved frame and the authored children
+directly. Projection computes the `viewBox` fit and viewport clip from that frame and
+the current `overflow`. The element's effects wrap the clipped content; its filter
+uses the `viewBox` coordinate space. A `<use>` can override the nested viewport's size.
+No synthetic viewport clip definition is stored in the document.
+
+2026-12-28: Clip-path and mask also use the nested `viewBox` coordinate space, like filter.
+SVG 2 says `viewBox` leaves the element's `x`, `y`, `width` and `height` alone but sets a new
+user coordinate system for its other attributes and its descendants, and CSS Masking resolves
+`userSpaceOnUse` in the user coordinate system of the referencing element. Neither names the
+nested `<svg>` case; this reading matches the filter handling and Chrome. The viewport clip
+itself stays in the parent's space.
+On the nested element, a `view-box` clip reference box is its own `viewBox`.

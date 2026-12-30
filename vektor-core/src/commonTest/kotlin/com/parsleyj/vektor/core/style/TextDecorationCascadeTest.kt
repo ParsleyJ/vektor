@@ -8,189 +8,112 @@ import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.projection.internal.TextFlattening
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.projection.ResolvedTextDecoration
+import com.parsleyj.vektor.core.projection.TextLinePaint
+import com.parsleyj.vektor.core.projection.internal.domain.TextFlattening
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Cascade and text-flattening tests for `text-decoration`.
+ * How the lines of `text-decoration` reach a text and its parts. A line runs along everything inside
+ * the element that declares it, with the paints of that element.
  *
- * The production cascade ([InheritingCascadeStyle.resolveStyle]) and
- * [TextFlattening.foldRunStyle] wire `textDecoration` via the standard
- * `own.textDecoration ?: inherited.textDecoration` pattern. The tests
- * covering those paths serve as regression guards confirming the wiring
- * is not accidentally removed.
- *
- * **Resolved-boundary defaulting (the `visibility` precedent):**
- * `textDecoration` is deliberately NOT seeded in [Style.INITIAL] — a `null`
- * propagates through the cascade so unset nodes preserve copy-on-write
- * identity (no rebuild). The `null → NONE` default lives at the resolved
- * boundary: [ResolvedStyle.textDecoration]. The test below pins that the
- * resolved view maps unset → [TextDecoration.NONE].
- *
- * Parser tests drive all the "text-decoration parses correctly and the
- * full stack works end-to-end" cases.
+ * `textDecoration` is not in [Style.INITIAL]: an unset value stays `null` through the cascade, so
+ * nodes without it aren't built again, and [ResolvedStyle.textDecoration] gives [TextDecoration.NONE].
  */
 class TextDecorationCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
-    // =========================================================================
-    // Resolved-boundary defaulting: unset textDecoration → NONE via ResolvedStyle
-    // (the `visibility` precedent — INITIAL is NOT seeded, so the raw cascaded
-    // Style keeps null and unset nodes preserve CoW identity).
-    // =========================================================================
+    @Test
+    fun `a text without decoration around it has none`() {
+        val style = cascadedText(around = Style(), own = Style())
+        assertEquals(TextDecoration.NONE, ResolvedStyle(style).textDecoration)
+        assertEquals(ResolvedTextDecoration.NONE, linesOf(Style.INITIAL, Style()))
+    }
 
     @Test
-    fun `unset text-decoration on text element resolves to NONE when no parent sets it`() {
-        // textDecoration is not seeded in Style.INITIAL (like visibility): the raw
-        // cascaded style.textDecoration stays null so unset nodes are not rebuilt.
-        // The null → NONE default lives at the resolved boundary (ResolvedStyle).
+    fun `a text has the line of the element around it`() {
+        assertEquals(UNDERLINE, cascadedText(around = Style(textDecoration = UNDERLINE), own = Style()).textDecoration?.copy())
+    }
+
+    @Test
+    fun `the lines of a text join those of the element around it`() {
+        val style = cascadedText(around = Style(textDecoration = UNDERLINE), own = Style(textDecoration = LINE_THROUGH))
+        assertEquals(UNDERLINE.copy(lineThrough = true), style.textDecoration?.copy())
+    }
+
+    @Test
+    fun `a second cascade changes nothing`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    text(x = 0f, y = 0f, style = Style()) { +"hi" }
-                }
-            }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
-        assertEquals(
-            TextDecoration.NONE,
-            ResolvedStyle(child.style).textDecoration,
-            "ResolvedStyle must default unset textDecoration to NONE; " +
-                "got ${ResolvedStyle(child.style).textDecoration}",
-        )
-    }
-
-    // =========================================================================
-    // Cascade wiring lives in resolveStyle
-    // These are regression guards — they must stay GREEN.
-    // =========================================================================
-
-    @Test
-    fun `text-decoration inherits so a text child of a decorated parent resolves the decoration`() {
-        // resolveStyle has textDecoration = own ?: inherited.
-        // Confirms the cascade inheritance wire is intact.
-        val underline = TextDecoration(underline = true, overline = false, lineThrough = false)
-        val doc =
-            Build.document {
-                svg(viewBox = null, style = Style(textDecoration = underline)) {
-                    text(x = 0f, y = 0f, style = Style()) { +"hi" }
-                }
-            }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
-        assertEquals(
-            underline,
-            child.style.textDecoration,
-            "text-decoration must inherit from parent (resolveStyle wire); got ${child.style.textDecoration}",
-        )
-    }
-
-    @Test
-    fun `text element explicit text-decoration wins over inherited parent decoration`() {
-        // Own value wins via the ?. chain.
-        val overline = TextDecoration(underline = false, overline = true, lineThrough = false)
-        val lineThrough = TextDecoration(underline = false, overline = false, lineThrough = true)
-        val doc =
-            Build.document {
-                svg(viewBox = null, style = Style(textDecoration = overline)) {
-                    text(x = 0f, y = 0f, style = Style(textDecoration = lineThrough)) { +"hi" }
-                }
-            }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
-        assertEquals(
-            lineThrough,
-            child.style.textDecoration,
-            "child's own textDecoration wins; expected lineThrough but got ${child.style.textDecoration}",
-        )
-    }
-
-    // =========================================================================
-    // TextFlattening.foldRunStyle — tspan decoration layering
-    // foldRunStyle has textDecoration = own ?: parent.
-    // =========================================================================
-
-    @Test
-    fun `tspan with line-through inside undecorated text yields lineThrough on the run`() {
-        // Confirms the foldRunStyle wire.
-        val lineThrough = TextDecoration(underline = false, overline = false, lineThrough = true)
-        val runs =
-            persistentListOf(
-                SvgTextRun.Tspan(
-                    style = Style(textDecoration = lineThrough),
-                    runs = persistentListOf(SvgTextRun.Text("strikeout")),
-                ),
+            document(
+                around = Style(textDecoration = UNDERLINE, fill = Paint.Solid(RED)),
+                own = Style(textDecoration = LINE_THROUGH, fill = Paint.Solid(BLUE)),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size, "one tspan run must flatten to one resolved run")
-        assertEquals(
-            lineThrough,
-            out.single().style.textDecoration,
-            "tspan textDecoration=lineThrough must fold into the run's ResolvedTextStyle; " +
-                "got ${out.single().style.textDecoration}",
-        )
+        val once = cascade(doc, NoopIssueSink)
+        assertEquals(once, cascade(once, NoopIssueSink))
     }
 
     @Test
-    fun `tspan with no decoration inside decorated text inherits the text element decoration`() {
-        // Confirms the foldRunStyle inheritance wire.
-        val underline = TextDecoration(underline = true, overline = false, lineThrough = false)
-        val parentStyle = Style(textDecoration = underline)
-        val runs =
-            persistentListOf(
-                SvgTextRun.Tspan(
-                    style = Style(),
-                    runs = persistentListOf(SvgTextRun.Text("inherited")),
-                ),
+    fun `a part of a text has its own line`() {
+        val lines = linesOf(Style.INITIAL, Style(textDecoration = LINE_THROUGH, fill = Paint.Solid(BLUE)))
+        assertEquals(ResolvedTextDecoration(underline = null, overline = null, lineThrough = line(BLUE)), lines)
+    }
+
+    @Test
+    fun `a part of a text has the line of the text`() {
+        val lines = linesOf(Style(textDecoration = UNDERLINE, fill = Paint.Solid(RED)), Style(fill = Paint.Solid(BLUE)))
+        assertEquals(ResolvedTextDecoration(underline = line(RED), overline = null, lineThrough = null), lines)
+    }
+
+    @Test
+    fun `the line of a part joins that of the text`() {
+        val lines =
+            linesOf(
+                Style(textDecoration = UNDERLINE, fill = Paint.Solid(RED)),
+                Style(textDecoration = LINE_THROUGH, fill = Paint.Solid(BLUE)),
             )
-        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size)
-        assertEquals(
-            underline,
-            out.single().style.textDecoration,
-            "unset tspan must inherit parent's underline decoration via foldRunStyle; " +
-                "got ${out.single().style.textDecoration}",
-        )
+        assertEquals(ResolvedTextDecoration(underline = line(RED), overline = null, lineThrough = line(BLUE)), lines)
     }
 
-    @Test
-    fun `tspan explicit decoration overrides the parent text element decoration`() {
-        // Own wins.
-        val underline = TextDecoration(underline = true, overline = false, lineThrough = false)
-        val lineThrough = TextDecoration(underline = false, overline = false, lineThrough = true)
-        val parentStyle = Style(textDecoration = underline)
-        val runs =
-            persistentListOf(
-                SvgTextRun.Tspan(
-                    style = Style(textDecoration = lineThrough),
-                    runs = persistentListOf(SvgTextRun.Text("override")),
-                ),
-            )
-        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size)
-        assertEquals(
-            lineThrough,
-            out.single().style.textDecoration,
-            "tspan own decoration must win over parent decoration via foldRunStyle; " +
-                "got ${out.single().style.textDecoration}",
-        )
+    private fun cascadedText(
+        around: Style,
+        own: Style,
+    ): Style = assertIs<SvgText>(cascade(document(around, own), NoopIssueSink).root.children.single()).style
+
+    private fun document(
+        around: Style,
+        own: Style,
+    ): SvgDocument =
+        Build.document {
+            svg(viewBox = null, style = around) {
+                text(x = 0f, y = 0f, style = own) { +"hi" }
+            }
+        }
+
+    private fun linesOf(
+        text: Style,
+        part: Style,
+    ): ResolvedTextDecoration {
+        val runs = persistentListOf(SvgTextRun.Tspan(style = part, runs = persistentListOf(SvgTextRun.Text("a"))))
+        return TextFlattening
+            .flatten(runs, cascadedText(Style(), text), SvgDocument.placeholder(), NoopIssueSink)
+            .single()
+            .style
+            .textDecoration
     }
 
-    @Test
-    fun `undecorated run in undecorated text resolves to NONE on the run`() {
-        // resolvedTextStyle() defaults textDecoration to NONE via the
-        // ResolvedTextStyle default parameter (textDecoration = TextDecoration.NONE).
-        val runs = persistentListOf(SvgTextRun.Text("plain"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size)
-        assertEquals(
-            TextDecoration.NONE,
-            out.single().style.textDecoration,
-            "a run with no decoration anywhere must carry NONE (ResolvedTextStyle default); " +
-                "got ${out.single().style.textDecoration}",
-        )
+    private fun line(color: Color.Resolved): TextLinePaint = TextLinePaint(ResolvedPaint.Solid(color), stroke = null)
+
+    private companion object {
+        private val UNDERLINE = TextDecoration(underline = true, overline = false, lineThrough = false)
+        private val LINE_THROUGH = TextDecoration(underline = false, overline = false, lineThrough = true)
+        private val RED = Color.Resolved(1f, 0f, 0f, 1f)
+        private val BLUE = Color.Resolved(0f, 0f, 1f, 1f)
     }
 }

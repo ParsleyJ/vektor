@@ -2,10 +2,10 @@ package com.parsleyj.vektor
 
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.ParseResult
-import com.parsleyj.vektor.parser.ParserKoin
 import com.parsleyj.vektor.parser.UnknownPolicy
-import com.parsleyj.vektor.parser.internal.DEFAULT_SYSTEM_LANGUAGE
-import com.parsleyj.vektor.parser.internal.SvgParserFactory
+import com.parsleyj.vektor.parser.internal.di.ParserKoin
+import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParserFactory
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_LANGUAGE
 
 /**
  * The `:vektor-parser` entry point: turns SVG source into a [ParseResult].
@@ -46,7 +46,10 @@ public open class VektorParser internal constructor(
      *   default) parses inline `<style>` blocks and cascades their rules into
      *   each element's resolved style. [CssPolicy.None] performs no CSS
      *   processing: `<style>` is dropped and no selector matching occurs.
-     *   See [CssPolicy].
+     *   See [CssPolicy]. Media conditions, such as `@media print`, are checked
+     *   now, against a screen in light mode with the size of the drawing.
+     *   Override with `CssPolicy.Inline(media = …)` for dark mode, print or
+     *   another size, see [com.parsleyj.vektor.parser.MediaSituation].
      * @param systemLanguages BCP-47 primary-subtag tags used for
      *   `<switch>`/conditional-processing selection (ADR-0012). An element's
      *   `systemLanguage` attribute passes when any of its tags prefix-matches

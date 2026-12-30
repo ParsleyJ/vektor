@@ -5,8 +5,12 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
+import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.node
@@ -140,6 +144,9 @@ internal fun projectThrough(
         BasicShapesProjectGeometry(cache),
         RootFitToCanvas(),
     ).renderTree(doc, viewport = viewport)
+
+/** Every edit-then-re-project case, for the pipeline parity probe. */
+internal fun allProjectionEdits(): List<ProjectionEdit> = strokeEdits() + visibilityEdits() + ctmEdits()
 
 /** The first renderable in [tree], depth-first, whose node id is [nodeId]. */
 internal fun findRenderable(

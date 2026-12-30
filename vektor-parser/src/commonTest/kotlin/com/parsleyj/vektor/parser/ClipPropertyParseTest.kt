@@ -6,7 +6,7 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipValue
-import com.parsleyj.vektor.parser.internal.parseSvgClip
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgClip
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

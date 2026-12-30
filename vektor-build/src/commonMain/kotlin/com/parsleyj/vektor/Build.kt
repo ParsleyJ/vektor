@@ -11,10 +11,10 @@
 //   their scope-appending `context(ContainerScope)` twins (BuildDslTwins.kt).
 package com.parsleyj.vektor
 
-import com.parsleyj.vektor.build.DetachedBlock
 import com.parsleyj.vektor.build.DocumentScope
-import com.parsleyj.vektor.build.DslTwin
 import com.parsleyj.vektor.build.PathScope
+import com.parsleyj.vektor.build.internal.inbound.DetachedBlock
+import com.parsleyj.vektor.build.internal.inbound.DslTwin
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
@@ -66,6 +66,7 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ColorInterpolation
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.LengthAdjust
@@ -360,16 +361,17 @@ public object Build {
      *
      * The produced node is definitional — it projects to nothing and is
      * resolved only when an element references it via
-     * `Style(filter = id)`. Typical usage: place the node inside a
-     * `<defs>` block and reference its [id] from one or more element
-     * styles. DSL consumers use its generated `filter(...)` twin.
+     * `Style(filter = FilterValue.Ref(id))`. DSL consumers use the generated
+     * `filter(...)` twin, typically inside a `<defs>` block.
      *
      * @param id The SVG `id=` string by which elements reference this
      *   filter (`url(#id)`). `null` means the filter is unreachable by
      *   reference — valid but useless.
-     * @param primitives The filter primitives ([FilterPrimitive.GaussianBlur]
-     *   or [FilterPrimitive.DropShadow]). An empty list produces a
-     *   no-op filter (no effect applied).
+     * @param primitives The filter primitives in execution order. An empty
+     *   list produces a no-op filter.
+     * @param colorInterpolationLinear Filter working space: `true` for linearRGB,
+     *   `false` for sRGB, or `null` to inherit from the definition's parent.
+     *   A primitive can override this via [FilterPrimitive.colorInterpolationLinear].
      */
     @DslTwin public fun filter(
         id: String? = null,
@@ -381,7 +383,7 @@ public object Build {
         height: Length? = null,
         filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
         primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
-        colorInterpolationLinear: Boolean = true,
+        colorInterpolationLinear: Boolean? = null,
     ): SvgFilter =
         SvgFilter(
             NodeId.mint(),
@@ -487,6 +489,7 @@ public object Build {
         href: String? = null,
         stops: ImmutableList<SvgStop> = persistentListOf(),
         color: Color? = null,
+        colorInterpolation: ColorInterpolation? = null,
     ): SvgLinearGradient =
         SvgLinearGradient(
             nodeId = NodeId.mint(),
@@ -501,6 +504,7 @@ public object Build {
             href = href?.removePrefix(LOCAL_REF_PREFIX),
             stops = stops,
             color = color,
+            colorInterpolation = colorInterpolation,
         )
 
     /** Mint a fresh [SvgRadialGradient] — see [linearGradient] for the contract. */
@@ -519,6 +523,7 @@ public object Build {
         href: String? = null,
         stops: ImmutableList<SvgStop> = persistentListOf(),
         color: Color? = null,
+        colorInterpolation: ColorInterpolation? = null,
     ): SvgRadialGradient =
         SvgRadialGradient(
             nodeId = NodeId.mint(),
@@ -535,6 +540,7 @@ public object Build {
             href = href?.removePrefix(LOCAL_REF_PREFIX),
             stops = stops,
             color = color,
+            colorInterpolation = colorInterpolation,
         )
 
     /**
@@ -555,6 +561,7 @@ public object Build {
         patternTransform: Affine? = null,
         href: String? = null,
         transform: Affine = Affine.identity(),
+        style: Style = Style(),
     ): SvgPattern =
         SvgPattern(
             nodeId = NodeId.mint(),
@@ -569,6 +576,7 @@ public object Build {
             patternTransform = patternTransform,
             href = href?.removePrefix(LOCAL_REF_PREFIX),
             transform = transform,
+            style = style,
         )
 
     /**

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40">
+  <rect width="80" height="40" fill="#ffffff"/>
+  <circle cx="64" cy="20" r="10" fill="#3366cc"/>
+  <text x="4" y="26" font-size="16" fill="#000000">Replay</text>
+</svg>

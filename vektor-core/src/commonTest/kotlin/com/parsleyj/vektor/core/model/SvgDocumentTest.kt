@@ -19,7 +19,6 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style

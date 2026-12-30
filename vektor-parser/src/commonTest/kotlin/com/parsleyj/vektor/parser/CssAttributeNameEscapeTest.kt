@@ -1,0 +1,24 @@
+package com.parsleyj.vektor.parser
+
+import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.core.model.SvgRect
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class CssAttributeNameEscapeTest {
+    @Test
+    fun `the name of an attribute in a selector can hold escapes`() =
+        runTest {
+            for (selector in listOf("[data-x='q']", """[data\-x='q']""", """[d\61ta-x='q']""", """[d\61 ta-x]""", """[data\-\78 ]""")) {
+                val svg = """<svg><style>$selector { opacity: .5 }</style><rect data-x="q" width="1" height="1"/></svg>"""
+                val rect =
+                    VektorParser
+                        .parse(svg)
+                        .doc.root.children
+                        .filterIsInstance<SvgRect>()
+                        .single()
+                assertEquals(.5f, rect.style.opacity, selector)
+            }
+        }
+}

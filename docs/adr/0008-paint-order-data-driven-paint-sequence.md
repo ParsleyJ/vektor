@@ -77,15 +77,16 @@ continue to pass.
 ## Consequences
 
 - **All 14 `painting/paint-order` resvg fixtures graduate at SSIM floors 88–93.**
-  The fill/stroke reorder is the dominant signal; the negligible MARKERS and
-  text-stroke gaps do not push any fixture below graduation.
+  The fill/stroke reorder is the dominant signal; the negligible MARKERS gap
+  does not push any fixture below graduation.
 - **MARKERS slot is inert.** `marker-start`/`-mid`/`-end` are
   unimplemented (deferred to PAI-9). The slot is parsed, cascaded, and
   positioned correctly in the permutation so that the authored paint sequence
   round-trips and is ready for PAI-9 with no model changes.
-- **Text-stroke is unimplemented.** `paint-order` on `<text>`/`<tspan>`
-  has no visible effect until text-stroke lands; both slots are dispatched but
-  the stroke resolver produces `null` for text nodes.
+- **Text has its own order.** Every resolved run of a `<text>` carries its fill, its
+  stroke and its `paint-order`; the renderer paints neighbouring runs of one style
+  together, first the underline and overline, then the letters, then the line through
+  them, each in that order. Text has no markers.
 - **Raise fixture floors when PAI-9 lands.** The SSIM gap attributable to
   missing markers should narrow once the MARKERS slot paints real marker
   geometry; re-baseline the `painting/paint-order` floors at that point.
@@ -93,3 +94,23 @@ continue to pass.
   `paintOrder` is null in `Style.INITIAL` and unset nodes stay null through
   the cascade, the copy-on-write identity test continues to hold without
   fixture changes.
+
+## Amendment — 2026-12-24
+
+The decisions above are kept as written. Two of their statements no longer
+hold: the MARKERS slot is no longer inert, and markers follow `paint-order`.
+
+### Decision 3 — Markers are placed by the projection
+
+A shape with markers projects to one `Container` that stands for the element
+(ADR-0016, amendment). Its children follow the resolved sequence: the slots
+before `MARKERS` in one `PathLike`, the marker instances, then the slots after
+`MARKERS` in a second `PathLike`. So fill and stroke are split in two parts only
+when the markers come between them. `drawShape` itself never paints a marker:
+its `MARKERS` arm stays empty.
+
+The container and both parts carry the shape's node id. Transform, clip,
+opacity, blend mode, mask and filter sit on the container or around it, so each
+applies once to fill, stroke and markers together. Hit testing reports the id
+once (ADR-0032, amendment), and a slot on the element takes the place of all of
+its parts.

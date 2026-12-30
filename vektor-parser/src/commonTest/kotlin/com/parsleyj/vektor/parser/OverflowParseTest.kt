@@ -5,7 +5,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.style.Overflow
-import com.parsleyj.vektor.parser.internal.parseSvgOverflow
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOverflow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,7 +1,5 @@
 package com.parsleyj.vektor.render
 
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.Severity
@@ -12,100 +10,15 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.forEachNode
+import com.parsleyj.vektor.render.internal.domain.forEachDrawnNode
+import com.parsleyj.vektor.render.internal.domain.issueValue
+import com.parsleyj.vektor.render.internal.outbound.matchFontFamily
+import com.parsleyj.vektor.render.internal.outbound.toComposeFontStyle
 import com.parsleyj.vektor.core.style.FontStyle as SvgFontStyle
 
-/** Pattern for a run of whitespace, collapsed to one space in family names. */
-private const val WHITESPACE_RUN_PATTERN: String = "\\s+"
-
-/** Generic family keywords and their platform fallbacks. */
-private const val GENERIC_SERIF: String = "serif"
-private const val GENERIC_SANS_SERIF: String = "sans-serif"
-private const val GENERIC_MONOSPACE: String = "monospace"
-private const val GENERIC_CURSIVE: String = "cursive"
-private const val GENERIC_FANTASY: String = "fantasy"
-private const val GENERIC_SYSTEM_UI: String = "system-ui"
-
-private val whitespace = Regex(WHITESPACE_RUN_PATTERN)
-
-private class FamilyList(
-    private val raw: String,
-) {
-    private var quote: Char? = null
-    private var start = 0
-    private val names = mutableListOf<String>()
-
-    internal fun parse(): List<String> {
-        raw.forEachIndexed { index, c ->
-            when {
-                c == quote -> quote = null
-                quote != null -> Unit
-                c == '\'' || c == '"' -> quote = c
-                c == ',' -> finish(index)
-            }
-        }
-        finish(raw.length)
-        return names
-    }
-
-    private fun finish(end: Int) {
-        val token = raw.substring(start, end).trim()
-        val first = token.firstOrNull()
-        val name =
-            if (token.length >= 2 && first == token.last() && (first == '"' || first == '\'')) {
-                token.removeSurrounding("\"").removeSurrounding("'").trim()
-            } else {
-                token.replace(whitespace, " ")
-            }
-        if (name.isNotEmpty()) {
-            names += name
-        }
-        start = end + 1
-    }
-}
-
-internal fun parseFontFamilyList(raw: String): List<String> = FamilyList(raw).parse()
-
-internal fun genericFontFamily(name: String): FontFamily? =
-    when (name.trim().lowercase()) {
-        GENERIC_SERIF -> FontFamily.Serif
-        GENERIC_SANS_SERIF -> FontFamily.SansSerif
-        GENERIC_MONOSPACE -> FontFamily.Monospace
-        GENERIC_CURSIVE -> FontFamily.Cursive
-        GENERIC_FANTASY, GENERIC_SYSTEM_UI -> FontFamily.Default
-        else -> null
-    }
-
-internal class FontMatch(
-    internal val family: FontFamily,
-    internal val missed: List<String>,
-    internal val stoppedOnNamed: Boolean,
-)
-
-internal fun matchFontFamily(
-    raw: String?,
-    weight: FontWeight,
-    style: FontStyle,
-    resolver: FontResolver?,
-): FontMatch {
-    val names = raw?.let(::parseFontFamilyList).orEmpty()
-    if (resolver == null) {
-        return FontMatch(names.firstNotNullOfOrNull(::genericFontFamily) ?: FontFamily.Default, emptyList(), stoppedOnNamed = false)
-    }
-    val missed = mutableListOf<String>()
-    for (name in names) {
-        val supplied = resolver.resolve(name, weight, style)
-        val generic = genericFontFamily(name)
-        if (supplied != null) {
-            return FontMatch(supplied, missed, generic == null)
-        }
-        if (generic != null) {
-            return FontMatch(generic, missed, stoppedOnNamed = false)
-        }
-        missed += name
-    }
-    return FontMatch(FontFamily.Default, missed, stoppedOnNamed = false)
-}
+private const val DATA_SCHEME = "data:"
+private const val ONE_NAME = "1 name"
+private const val NAMES_LABEL = " names"
 
 /** Report named-family misses that end in generic or default fallback, once per declaration, before drawing. */
 public fun reportUnresolvedFonts(
@@ -114,7 +27,7 @@ public fun reportUnresolvedFonts(
     onIssue: (SvgIssue) -> Unit,
 ) {
     val declarations = LinkedHashSet<Triple<String?, Int, SvgFontStyle>>()
-    tree.forEachNode(descendMaskContent = true) { node ->
+    tree.forEachDrawnNode { node ->
         when (node) {
             is TextLike -> {
                 node.runs.forEach { run ->
@@ -134,11 +47,26 @@ public fun reportUnresolvedFonts(
         val style = declaration.third
         val match = matchFontFamily(raw, FontWeight(weight), style.toComposeFontStyle(), fontResolver)
         if (match.missed.isNotEmpty() && !match.stoppedOnNamed) {
-            val tried = match.missed.joinToString { "\"$it\"" }
+            val family = raw?.issueValue()
+            // The names are pieces of [raw]: a data URI in it can be cut across them.
+            val tried =
+                when {
+                    !raw.orEmpty().contains(DATA_SCHEME, ignoreCase = true) -> {
+                        match.missed.joinToString { "\"$it\"" }.issueValue()
+                    }
+
+                    match.missed.size == 1 -> {
+                        ONE_NAME
+                    }
+
+                    else -> {
+                        match.missed.size.toString() + NAMES_LABEL
+                    }
+                }
             onIssue(
                 SvgIssue(
                     Severity.Warning,
-                    "font-family \"$raw\" (weight $weight, ${style.name.lowercase()}): no named family resolved by " +
+                    "font-family \"$family\" (weight $weight, ${style.name.lowercase()}): no named family resolved by " +
                         "the FontResolver (tried $tried); text uses a generic or the platform default face",
                     null,
                 ),

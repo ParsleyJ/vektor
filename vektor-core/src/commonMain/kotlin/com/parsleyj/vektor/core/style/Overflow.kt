@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
  * How a viewport-establishing element treats content painted outside its
  * viewport box (`overflow`).

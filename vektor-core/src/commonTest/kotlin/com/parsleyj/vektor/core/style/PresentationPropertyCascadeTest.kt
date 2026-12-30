@@ -13,15 +13,19 @@ import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
+import com.parsleyj.vektor.core.style.internal.domain.StyleAccumulator
+import com.parsleyj.vektor.core.style.internal.domain.presentationProps
+import com.parsleyj.vektor.core.style.internal.domain.resolved
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail
 
 /**
- * AC2/AC3 — the table drives both the cascade merge's inherit-vs-own-only
+ * The table drives both the cascade merge's inherit-vs-own-only
  * split and [Style.INITIAL]'s seeded rows. Every table-driven assertion
- * here is gated behind an explicit `assertEquals(51, ...)` /
+ * here is gated behind an explicit `assertEquals(53, ...)` /
  * `assertEquals(21, ...)` row-count check, so an empty or partial table
  * would fail loudly rather than passing vacuously by iterating zero rows.
  *
@@ -33,11 +37,11 @@ class PresentationPropertyCascadeTest {
 
     @Test
     fun `every row - an unset child resolves per the row's own inherited flag`() {
-        assertEquals(51, presentationProps.size, "table must be populated with all 51 rows before this test is meaningful")
+        assertEquals(53, presentationProps.size, "table must be populated before this test is meaningful")
 
         val genericRows = presentationProps.filter { it.cssName !in MERGE_SPECIAL_CSS_NAMES }
         assertEquals(
-            46,
+            48,
             genericRows.size,
             "5 rows (${MERGE_SPECIAL_CSS_NAMES.sorted()}) are documented cascade-merge specials " +
                 "and are exempt from the generic inherit-or-initial rule asserted here",
@@ -58,7 +62,8 @@ class PresentationPropertyCascadeTest {
                 }
             val out = cascade(doc, NoopIssueSink)
             val childStyle = stylable(out.root.children.single()).style
-            val resolvedOwn = row.get(childStyle)
+            // The lines of a text also know the paints of the parent.
+            val resolvedOwn = row.get(childStyle).let { (it as? TextDecoration)?.copy() ?: it }
 
             if (row.inherited) {
                 assertEquals(
@@ -78,7 +83,7 @@ class PresentationPropertyCascadeTest {
 
     @Test
     fun `Style INITIAL equals exactly the table's seeded-row reconstruction`() {
-        assertEquals(51, presentationProps.size, "table must be populated before this reconstruction is meaningful")
+        assertEquals(53, presentationProps.size, "table must be populated before this reconstruction is meaningful")
         assertEquals(
             SEEDED_CSS_NAMES,
             presentationProps.filter { it.seededInInitial }.map { it.cssName }.toSet(),
@@ -99,19 +104,19 @@ class PresentationPropertyCascadeTest {
         )
     }
 
-    // ---- AC2: every row, table-driven -----------------------------------------
+    // ---- Every row, table-driven -----------------------------------------
 
     @Test
     fun `exactly 21 rows are seeded into INITIAL`() {
-        assertEquals(51, presentationProps.size, "table must be populated before this count is meaningful")
+        assertEquals(53, presentationProps.size, "table must be populated before this count is meaningful")
         assertEquals(
             21,
             presentationProps.count { it.seededInInitial },
-            "Style.INITIAL currently seeds 21 of the 51 fields (ADR-0008); the table's flags must match that exactly",
+            "Style.INITIAL seeds 21 fields (ADR-0008); the table's flags must match that exactly",
         )
     }
 
-    // ---- AC3: Style.INITIAL is exactly the table's seeded rows -----------------
+    // ---- Style.INITIAL is exactly the table's seeded rows -----------------
 
     @Test
     fun `writingMode is inherited - unset child picks up the parent's value`() {
@@ -135,7 +140,7 @@ class PresentationPropertyCascadeTest {
         assertEquals(DominantBaseline.HANGING, child.style.resolved().dominantBaseline)
     }
 
-    // ---- AC2: named coverage for the six previously-untested fields ------------
+    // ---- Named coverage for the six previously-untested fields ------------
 
     @Test
     fun `alignmentBaseline is NOT inherited - unset child resolves to the initial`() {
@@ -233,7 +238,8 @@ class PresentationPropertyCascadeTest {
          *
          * Per the iteration spec's enumerated cascade specials: `color`
          * (resolved first — currentColor), `fill`/`stroke`
-         * (replacement-inherit + rewriteCurrentColor), `opacity`
+         * (replacement-inherit; a currentColor keyword survives the
+         * cascade and resolves at paint projection), `opacity`
          * (concretized `?: 1f` — neither inherits nor defers to the
          * resolved boundary; pinned by
          * `CascadeStyleTest."child with unset opacity resolves to 1

@@ -12,10 +12,10 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
-import com.parsleyj.vektor.compose.LocalVektorInstrumentation
 import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
-import com.parsleyj.vektor.compose.VektorInstrumentation
+import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
+import com.parsleyj.vektor.compose.internal.inbound.VektorInstrumentation
 import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +25,7 @@ import kotlin.test.assertNotEquals
 @OptIn(ExperimentalTestApi::class)
 class SlotRecompositionTest {
     /**
-     * R26: 60 frames of animated slot content, then 60 frames of a moving slot, draw the
+     * 60 frames of animated slot content, then 60 frames of a moving slot, draw the
      * template 0 times and run no projection and no splice. The slot pixels still follow both
      * changes, captures included, so on this platform a layer's content and property changes
      * refresh without a parent redraw.
@@ -68,7 +68,7 @@ class SlotRecompositionTest {
         }
 
     /**
-     * R27: changing slot A's content recomposes A and not B; changing A's geometry recomposes
+     * Changing slot A's content recomposes A and not B; changing A's geometry recomposes
      * neither.
      */
     @Test

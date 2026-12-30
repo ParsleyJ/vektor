@@ -17,10 +17,10 @@ import kotlin.test.assertSame
  */
 class DataAttributeRetentionTest {
     @Test
-    fun `data-page on a rect becomes the page entry of its data map`() =
+    fun `data-panel on a rect becomes the panel entry of its data map`() =
         runTest {
-            val result = VektorParser.parse("""<svg><rect id="r" width="1" height="1" data-page="2"/></svg>""")
-            assertEquals(mapOf("page" to "2"), dataById(result.doc, "r"))
+            val result = VektorParser.parse("""<svg><rect id="r" width="1" height="1" data-panel="2"/></svg>""")
+            assertEquals(mapOf("panel" to "2"), dataById(result.doc, "r"))
         }
 
     @Test
@@ -83,11 +83,11 @@ class DataAttributeRetentionTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>[data-kind=photo]{fill:red}</style>""" +
-                        """<rect id="r" width="1" height="1" data-kind="photo"/></svg>""",
+                    """<svg><style>[data-kind=image]{fill:red}</style>""" +
+                        """<rect id="r" width="1" height="1" data-kind="image"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            assertEquals(mapOf("kind" to "photo"), dataById(result.doc, "r"))
+            assertEquals(mapOf("kind" to "image"), dataById(result.doc, "r"))
         }
 
     @Test
@@ -95,10 +95,10 @@ class DataAttributeRetentionTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect id="r" width="1" height="1" data-kind="photo"/></svg>""",
+                    """<svg><rect id="r" width="1" height="1" data-kind="image"/></svg>""",
                     css = CssPolicy.None,
                 )
-            assertEquals(mapOf("kind" to "photo"), dataById(result.doc, "r"))
+            assertEquals(mapOf("kind" to "image"), dataById(result.doc, "r"))
         }
 
     @Test

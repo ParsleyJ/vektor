@@ -9,8 +9,6 @@ pointer events in document space, and replace any node with your own
 **Pre-release:** the API is still changing and there is no published artifact
 yet. Build from source, or use the sample app. See [CHANGELOG.md](CHANGELOG.md).
 
-Platforms: Android, Desktop (JVM), iOS, Web (Wasm), headless JVM.
-
 - [Render SVG in Compose](#quickstart) on Android, Desktop, iOS and Wasm.
 - [Edit one attribute at a time](#edit-one-attribute-at-a-time), with no re-parse (`doc.set`).
 - [Pointer input and hit testing](#pointer-input-and-hit-testing): drag, handles, pan and zoom.
@@ -50,7 +48,7 @@ fun Logo(svg: String) {
 ```
 
 `Vektor(svg: String, ...)` parses on the first composition and again when the
-string changes, and draws nothing until the parse completes. When you want to
+string changes, and draws nothing until the first parse completes. When you want to
 edit the document, parse it yourself and keep the `SvgDocument` in state:
 
 ```kotlin
@@ -95,6 +93,24 @@ plus interactive demos (editing, drag and drop, handles, pan and zoom, slots).
 The catalog source (`vektor-samples/src/commonMain/.../samples/Catalog.kt`) is
 also the quickest working example of most APIs below.
 
+## Dark mode and print
+
+`@media` rules in a file are checked once, while it is parsed. By default that is
+for a screen in light mode with the size of the drawing. For anything else, parse
+the file again with a `MediaSituation`:
+
+```kotlin
+import com.parsleyj.vektor.parser.CssPolicy
+import com.parsleyj.vektor.parser.MediaSituation
+
+val dark = MediaSituation(isDark = true) // also: isPrint, width, height
+val doc = VektorParser.parse(svgXml, css = CssPolicy.Inline(media = dark)).doc
+```
+
+Media types, `width` and `height` (with `min-` and `max-`), `orientation` and
+`prefers-color-scheme` are read, with `not`, `only`, `and` and commas. The rules
+under any other condition are skipped, with a warning in `issues`.
+
 ## Edit one attribute at a time
 
 `doc.set(...)` returns a **new** document in `O(depth-of-node)`, sharing
@@ -119,8 +135,7 @@ are pure functions too. To drive an edit from a Compose animation, see
 ### Data attributes
 
 Every parsed node keeps its `data-*` attributes as `SvgNode.data`, keyed without
-the `data-` prefix (`data-page="2"` is `data["page"] == "2"`). `<tspan>`, `<stop>`
-and filter primitives are not nodes, so theirs are dropped. Read and edit them
+the `data-` prefix (`data-panel="2"` is `data["panel"] == "2"`). Read and edit them
 with the same `get` / `set`, through `Attributes.data(name)`:
 
 ```kotlin
@@ -128,13 +143,20 @@ import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.set
 
-val page: String? = doc.get("photo-main", Attributes.data("page"))
+val panel: String? = doc.get("hero-image", Attributes.data("panel"))
 val next: SvgDocument = doc.set("color-bg", Attributes.data("theme"), "light")
 ```
 
 `set(..., null)` removes an entry. CSS `[data-x]` selectors are resolved at parse
-time, so a later data edit does not restyle. `TemplateSmokeTest` in
-`vektor-render` jvmTest is a working parse, edit and rasterize example.
+time, so a later data edit does not restyle.
+
+A `<tspan>` is a piece of its `<text>`, not a node. It keeps its `id` and `data-*` in
+`SvgTextRun.Tspan`, but lookups and edits by id do not find it: edit `SvgText.Runs`
+of the `<text>` instead. The `data-*` of the other elements that are not nodes
+(`<tref>`, `<textPath>`, `<stop>` and filter primitives) are dropped.
+
+`TemplateSmokeTest` in `vektor-render` jvmTest is a working parse, edit and rasterize
+example.
 
 ## Pointer input and hit testing
 
@@ -208,7 +230,14 @@ Vektor(document = doc) {
 The content is measured at the box's on-screen pixel size. Slot placement supports
 translate, scale and rotation; a skew on an ancestor transform is painted, but the
 slot's input and semantics are placed without it, and `onIssue` reports a
-`Warning`.
+`Warning`. A slot under a transform without an inverse, such as `scale(0)`, is left
+out with a `Warning` until the transform changes.
+
+Other placements keep the element: `Below` and `Above` paint next to it, and
+`TopOfGroup` paints right after everything it paints. In a group, that is above its
+children and under the group's own transform, clip, mask and opacity. A single element
+(a shape, an image, a text) holds no slot, so there `TopOfGroup` is the same as `Above`,
+and only the effects of the element's parents apply.
 
 ## Rasterize to PNG, headless
 
@@ -241,21 +270,21 @@ More: [asset loading](docs/assets.md) for `<image href>` beyond `data:` URIs,
 | Shapes | `<rect>` (incl. `rx`/`ry`), `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>`, `<path>` (all commands incl. elliptical arcs) |
 | Grouping & transforms | `<g>`, `transform=` (`matrix`/`translate`/`scale`/`rotate`/`skewX`/`skewY`) |
 | Styling | presentation attributes + per-element `style="…"`, the inheritance cascade, `currentColor` |
-| Data attributes | `data-*` retained as `SvgNode.data` on every element that parses to a node (not `<tspan>`, `<stop>` or filter primitives); read/edit via `doc.get` / `doc.set` with `Attributes.data(...)` |
+| Data attributes | `data-*` retained as `SvgNode.data` on every element that parses to a node; read/edit via `doc.get` / `doc.set` with `Attributes.data(...)`. A `<tspan>` keeps its own in `SvgTextRun.Tspan.data` |
 | Paint | solid colors (`#hex`, `rgb()/rgba()`, `hsl()/hsla()`, named), fill & stroke, `fill-opacity`/`stroke-opacity`/`opacity`, `fill-rule` |
 | Gradients | `<linearGradient>`, `<radialGradient>` (incl. `spreadMethod`, `gradientUnits`, `href` inheritance) |
 | Clipping | `<clipPath>` |
 | References | `<use>` (expansion, incl. `<symbol>`/`<defs>`) |
-| Text | `<text>` + `<tspan>` (pen controls, `text-anchor`) |
+| Text | `<text>` + `<tspan>` (pen controls, `text-anchor`, fill and stroke with colours, gradients and patterns, `text-decoration`) |
 | Fonts | app-supplied families via `FontResolver` (`fontResolverOf`) on `Vektor()` / `rememberSvgPainter` / `rasterize*` — in-order `font-family` list matching, prepare-time warning on an unresolved named family |
 | Images | `<image>` (`data:` built-in; bring your own resolver for the rest) |
 | Viewport | `viewBox`, `preserveAspectRatio` (all align × meet/slice) |
 | Accessibility | `<title>`, `<desc>`, `<metadata>` (parsed, kept in the tree, not rendered) |
 | Masking | `<mask>` (luminance + alpha, `maskUnits`/`maskContentUnits`, `mask-type`) |
-| Patterns | `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`, `href` inheritance, `viewBox`) |
+| Patterns | `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`, `href` inheritance) |
 | Markers | `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`, `refX`/`refY`, `overflow` clip |
-| Filters | `<filter>` graphs (`in`/`result` chaining) — every primitive from `feGaussianBlur` to `feTurbulence`, `feImage` and the lighting family. **Android applies only the graph's last node and no-ops most primitives** — see the per-primitive × per-platform table in [docs/filters.md](docs/filters.md) |
-| CSS | the `<style>` element + selector cascade (type/class/id/attribute/pseudo, specificity) — on by default |
+| Filters | `<filter>` graphs (`in`/`result` chaining) — every primitive from `feGaussianBlur` to `feTurbulence`, `feImage` and the lighting family. `color-interpolation-filters` works on each primitive and is inherited. **Android applies only the graph's last node, always in sRGB, and no-ops most primitives** — see the per-primitive × per-platform table in [docs/filters.md](docs/filters.md) |
+| CSS | the `<style>` element + selector cascade (type/class/id/attribute/pseudo, specificity) — on by default; `@media` and `<style media>` for screen, print, size, orientation and [dark mode](#dark-mode-and-print) |
 | Conditional | `<switch>` + `requiredFeatures` / `requiredExtensions` / `systemLanguage` |
 | Text on a path | `<textPath>` (`startOffset`, `href`) and `<tref>` |
 | Hyperlinks | `<a>` parsed as a transparent group that keeps its `href`; activation is reported through `onLinkActivate` on `Vektor` |
@@ -266,8 +295,28 @@ SMIL animation (`<animate>`, …), `<script>`, `<foreignObject>` (use slots inst
 variable fonts, system-font lookup by family name and `@font-face` / web
 (downloadable) fonts — supply a `FontResolver` for named families instead —
 ICC color profiles, `<cursor>`, external stylesheet files,
+`rem`, `ch` and viewport units such as `vw`,
 filter primitives outside the set above (dropped at parse time with an Info
 issue).
+
+Pattern tiles, elements drawn by `feImage`, and on Android masks, blurs and shadows
+are drawn less sharp when they need a temporary bitmap of more than 8 million pixels,
+or, except for tiles, of more than 4,096 pixels along one side.
+
+**Read but not drawn:** `shape-rendering`, `font-stretch`, `font-variant` and `font-kerning`
+are kept, inherited and written back, but do not change the drawing.
+
+**Known limits:**
+
+- The `middle`, `hanging` and `mathematical` baselines are fixed parts of the font size or
+  of the ascent, because Compose reports only the ascent and the descent of a font.
+- `unicode-bidi: bidi-override` is best effort.
+- On Android `rasterize` draws no text and says so in a warning. `Vektor` and
+  `rememberSvgPainter` do draw it.
+- On Android a radial gradient with a moved focus is drawn as if the focus were the centre.
+- Percentages in a gradient, `<pattern>`, `<mask>`, `<clipPath>` or `<marker>` measure the
+  viewport around the definition, not the one around the element that uses it. Those of a
+  `<filter>` measure the viewport around the filtered element.
 
 ## For maintainers
 
@@ -281,11 +330,6 @@ issue).
   table; the one stage with two backends and known Android gaps.
 - [`CONTEXT.md`](CONTEXT.md) is the domain glossary; [`docs/adr/`](docs/adr/) is
   the decision log. Code style rules are in [`docs/talkative-code.md`](docs/talkative-code.md).
-
-## Migration from the POC
-
-If you used the earlier `com.parsleyj.vektor.poc` API, see
-[docs/migration-from-poc.md](docs/migration-from-poc.md).
 
 ## License
 

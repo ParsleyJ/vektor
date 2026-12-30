@@ -55,9 +55,30 @@ These are deliberate simplifications, and each is documented at its site:
 
 - Public surface grows by `hitTest` and `hitTestAll` in
   `projection/HitTest.kt`. Helpers stay `internal`: point-in-outline and
-  segment distance in `projection/internal/PointInPath.kt`, and the per-variant
-  predicates in `projection/internal/HitTesting.kt` and `HitClip.kt`.
-- `path/PathLength.kt` gains an `internal` chord helper,
+  segment distance in `projection/internal/domain/PointInPath.kt`, and the per-variant
+  predicates in `projection/internal/domain/HitTesting.kt` and `HitClip.kt`.
+- `path/internal/domain/PathFlattening.kt` gains an `internal` chord helper,
   `flattenedChords(closeSubpaths)`, so hit testing reuses the existing curve
   flattening instead of copying it. The default stays the open geometry that
   `length` and `pointAtLength` rely on.
+
+## Amendment — 2026-12-24
+
+The decisions above are kept as written, with one addition to decision 1:
+`hitTestAll` returns each `NodeId` once, at its topmost hit. A shape with markers
+is painted in several parts that share its id (ADR-0008 and ADR-0016,
+amendments), and it is one element. Its hit area includes its markers.
+
+## Amendment — 2026-12-26
+
+Decision 3 said that `TextLike` hits inside `localBounds`. That box is made for
+layers, where a box too small cuts letters off: it reaches as far to the left of the
+start of a line as to the right, and two font sizes above and below the baseline.
+Text now hits inside the estimated box of its letters, the one that bounding-box
+units and slots measure. The ceiling stays: text is glyph-less, so a hit is a hit
+on an estimate, one font size for each letter, not on the drawn glyphs.
+
+## Amendment — 2026-12-28 — text clips
+
+Text clips gate hits using the estimated text box, together with the other
+clip silhouettes and intersections. Authored masks and filters remain ignored.

@@ -16,8 +16,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Parser coverage for `<filter>` elements (AC1–AC4) and the
- * `filter="url(#id)"` reference property (AC3).
+ * Parser coverage for `<filter>` elements and the
+ * `filter="url(#id)"` reference property.
  *
  * Subset: only `feGaussianBlur` and `feDropShadow` are
  * supported; every other `fe*` element produces exactly one
@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
  * `VektorParser.parse(svg)` → assert `result.doc` shape + `result.issues`.
  */
 class FilterParseTest {
-    // ---- AC1: feGaussianBlur parsing ----------------------------------------
+    // ---- feGaussianBlur parsing ----------------------------------------
 
     @Test
     fun `feGaussianBlur parses stdDeviation into GaussianBlur primitive`() =
@@ -70,7 +70,7 @@ class FilterParseTest {
             assertTrue(result.issues.isEmpty(), "got ${result.issues}")
         }
 
-    // ---- AC2: feDropShadow parsing ------------------------------------------
+    // ---- feDropShadow parsing ------------------------------------------
 
     @Test
     fun `feDropShadow parses dx dy stdDeviation flood-color flood-opacity`() =
@@ -117,7 +117,7 @@ class FilterParseTest {
             assertEquals(1f, shadow.floodOpacity, "default flood-opacity=1")
         }
 
-    // ---- AC3: filter url ref on elements ------------------------------------
+    // ---- Filter url ref on elements ------------------------------------
 
     @Test
     fun `filter url ref on rect parses to Style dot filter bare id`() =
@@ -170,7 +170,7 @@ class FilterParseTest {
             assertEquals(FilterValue.Ref("b"), rect.style.filter, "style declaration wins over attribute")
         }
 
-    // ---- AC4: unsupported filter primitive → Info issue ----------------------
+    // ---- Unsupported filter primitive → Info issue ----------------------
 
     @Test
     fun `unsupported filter primitive records exactly one Info issue`() =

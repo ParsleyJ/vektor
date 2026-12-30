@@ -1,17 +1,22 @@
 package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.defs
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TransformOrigin
+import com.parsleyj.vektor.core.writeSvg
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test
@@ -26,12 +31,12 @@ import kotlin.test.assertTrue
  *   effective ctm = T(ox, oy) · nodeTransform · T(−ox, −oy)
  *
  * where (ox, oy) is the resolved pivot:
- *   - [OriginComponent.Percent]: pivot = viewBox.min + fraction · viewBox.extent
- *   - [OriginComponent.Len]:     pivot = viewBox.min + length.value (absolute in
+ *   - [OriginComponent.Percent]: pivot = fraction · viewport.extent
+ *   - [OriginComponent.Len]:     pivot = length.value (absolute in
  *     viewport coords, NOT relative to the element bbox)
  *
  * SVG2 default `transform-box` is `view-box`, so the reference box for
- * `transform-origin` is the nearest SVG viewport (the root `<svg>` viewBox),
+ * `transform-origin` is the nearest SVG viewport (here the root `<svg>` viewBox),
  * NOT the element's own bounding box.
  *
  * All tests drive [BasicShapesProjectGeometry] directly (identity cascade) so
@@ -45,8 +50,8 @@ import kotlin.test.assertTrue
  *     is never entered.
  *  T3 `percentage origin resolves against the viewBox` — 100% resolves
  *     against the viewBox extent (200), not the bbox extent (80).
- *  T4 `length origin resolves against the viewBox origin` — the length is
- *     added to viewBox.min (0), not bbox.min (10).
+ *  T4 `length origin is a point in the viewport` — the length is
+ *     the coordinate, not added to bbox.min (10).
  *  T5 `element without transform-origin has unchanged ctm` — regression
  *     lock: no transform-origin → ctm stays node.transform.
  *  T6 `keyword origin on an off-center element pivots about the viewBox not the element bbox` —
@@ -156,6 +161,26 @@ class TransformOriginProjectionTest {
     }
 
     @Test
+    fun `an expanded copy keeps origins that measure a viewport of unknown size`() {
+        val center = Style(transformOrigin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Percent(0.5f)))
+        val twice = Affine.scale(2f, 2f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    defs { rect(x = 0f, y = 0f, width = 10f, height = 10f, id = "target", style = center, transform = twice) }
+                    use(href = "#target", style = center, transform = twice, id = "copy")
+                }
+            }
+
+        val expanded = InliningExpandUses()(doc, NoopIssueSink)
+
+        val placed = """transform="matrix(2 0 0 2 0 0)" transform-origin="50% 50%""""
+        val copy = """<g id="copy" $placed><rect x="0" y="0" width="10" height="10" $placed/></g>"""
+        val written = writeSvg(expanded).svg
+        assertTrue(copy in written, written)
+    }
+
+    @Test
     fun `zero zero default leaves ctm equal to node transform`() {
         // No transform-origin set → null → initial 0 0.
         // Pivot at (0,0): T(0,0)*m*T(0,0) == m, so ctm must equal node.transform exactly.
@@ -251,7 +276,7 @@ class TransformOriginProjectionTest {
     // =========================================================================
 
     @Test
-    fun `length origin resolves against the viewBox origin`() {
+    fun `length origin is a point in the viewport`() {
         // viewBox 0 0 200 200.
         // Rect at (10, 10, 80, 80); bbox.min = (10,10).
         // transform-origin="10px 10px".
@@ -291,7 +316,7 @@ class TransformOriginProjectionTest {
             expected = expectedCtm,
             actual = leaf.ctm,
             message =
-                "10px 10px length transform-origin must pivot about viewBox.min + 10 = (10,10), " +
+                "10px 10px length transform-origin must pivot about (10,10), " +
                     "not bbox.min + 10 = (20,20); expected $expectedCtm but got ${leaf.ctm}",
         )
 
@@ -400,7 +425,7 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T4 — length origin resolves against the viewBox origin, not bbox.min
+    // T4 — length origin is a point in the viewport, not one from bbox.min
     // =========================================================================
 
     @Test

@@ -13,6 +13,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.render.internal.domain.collectAndroidDroppedFilterPrimitives
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.runBlocking
@@ -58,7 +59,7 @@ class EffectDegradationSkikoTest {
         val tree = VektorRasterizer.prepareSvgUnloaded(degradingOnAndroidDoc()).tree
         assertEquals(
             listOf("feGaussianBlur", "feOffset"),
-            collectAndroidDroppedFilterPrimitives(tree, apiLevel = 34),
+            collectAndroidDroppedFilterPrimitives(tree),
             "sanity check on the fixture: Android drops the collapsed blur and stubs the offset",
         )
     }

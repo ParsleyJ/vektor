@@ -12,14 +12,14 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.internal.PaintProjection
+import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.ReferenceResolution
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.IssueRecorder
 import com.parsleyj.vektor.testsupport.TestColors
@@ -36,7 +36,8 @@ import kotlin.test.fail
 
 /**
  * Build a [SvgDocument] containing a `<pattern id="pat">` node (with
- * [tileChildren]) and a probe rect that references it via `fill="url(#pat)"`.
+ * [tileChildren]), the [definitions] its tile refers to, and a probe rect that
+ * references it via `fill="url(#pat)"`.
  * The rect occupies (10, 20, 40, 30) so OBB assertions match the [resolvePat]
  * default [bounds].
  */
@@ -51,6 +52,7 @@ internal fun docWithPattern(
     href: String? = null,
     id: String = "pat",
     tileChildren: List<SvgNode> = emptyList(),
+    definitions: List<SvgNode> = emptyList(),
 ): SvgDocument {
     val pat =
         Build.pattern(
@@ -73,7 +75,7 @@ internal fun docWithPattern(
             height = 30f,
             style = Style(fill = Paint.Ref(id)),
         )
-    return svgDocOf(pat, refRect, viewBox = Rect(0f, 0f, 200f, 100f))
+    return svgDocOf(*definitions.toTypedArray(), pat, refRect, viewBox = Rect(0f, 0f, 200f, 100f))
 }
 
 internal data class PatternResolution(

@@ -1,25 +1,10 @@
 package com.parsleyj.vektor.compose
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.anyNode
-import com.parsleyj.vektor.core.projection.walk
-
-// Link activation: the Compose activation hook for `<a>`
-// hyperlinks. A tree walk collects absolute placement information the
-// Compose adapter overlays a click region onto. A link does NOT replace its
-// subtree's rendered content: the canvas keeps drawing the anchor's
-// children/glyphs, and the activation region is layered on top purely for
-// hit-testing.
 
 /**
  * One activatable `<a>` region resolved from the projected tree
@@ -31,9 +16,12 @@ import com.parsleyj.vektor.core.projection.walk
  * element's generous, glyph-less estimate ([TextLike.localBounds]) for an
  * inline anchor ([com.parsleyj.vektor.core.projection.ResolvedTextRun.href]).
  * Text hit-testing is therefore coarser than shape hit-testing today: core
- * cannot measure glyphs (R5), so a `<text>` with only PART of its content
+ * cannot measure glyphs, so a `<text>` with only PART of its content
  * wrapped in an inline `<a>` reports the WHOLE element's bounds as the
- * activatable region, not just the linked run's glyphs. Per-run/per-glyph
+ * activatable region, not just the linked run's glyphs. Inside [bounds] a
+ * tap activates the link only on the estimated box of the text's letters,
+ * where the text is hit
+ * ([hitTest][com.parsleyj.vektor.core.projection.hitTest]). Per-run/per-glyph
  * precision is a known follow-up (a render-side re-measurement, mirroring
  * how [TextLike]'s own bounds are documented as re-measurable at draw
  * time), not addressed here.
@@ -42,7 +30,7 @@ import com.parsleyj.vektor.core.projection.walk
  * [bounds] into canvas pixels.
  *
  * @property href the hyperlink target, after `xlink:href` fallback.
- * @property bounds the node-local AABB the activation region covers.
+ * @property bounds the node-local AABB that holds the activation region.
  * @property ctm the absolute transform placing [bounds] in canvas space.
  */
 @Immutable
@@ -51,92 +39,3 @@ public data class LinkActivation(
     val bounds: Rect,
     val ctm: Affine,
 )
-
-/**
- * Walk this canvas-space tree and collect every activatable `<a>` region
- * A [Container] whose [Container.href] is non-null
- * contributes one [LinkActivation] at its own bounds; a [TextLike] with
- * at least one [com.parsleyj.vektor.core.projection.ResolvedTextRun.href]
- * contributes one [LinkActivation] per distinct href at the element's
- * [TextLike.localBounds] (see [LinkActivation]'s KDoc for the coarse
- * text-granularity rationale). A linked container's
- * children are NOT pruned from the canvas — the walk recurses into every
- * [Container]'s children regardless of whether the container itself
- * carries a link, so nesting one anchor inside another (or inside plain
- * groups) is fully supported.
- */
-internal fun List<Renderable>.collectLinks(): List<LinkActivation> = collectLinkTargets().map { link -> link.activation }
-
-/** One `<a>` region of [collectLinks] with the node it belongs to: the anchor container or the `<text>`. */
-internal data class LinkTarget(
-    val nodeId: NodeId,
-    val activation: LinkActivation,
-) {
-    /** The region a [LinkOverlayBox] catches taps on. */
-    val region: TapRegion
-        get() = TapRegion(nodeId, activation.bounds, activation.ctm)
-}
-
-/** [collectLinks] with each region's node. */
-internal fun List<Renderable>.collectLinkTargets(): List<LinkTarget> {
-    val out = ArrayList<LinkTarget>()
-    walk(Affine.identity()) { node, abs ->
-        when (node) {
-            is Container -> {
-                node.href?.let { out += LinkTarget(node.nodeId, LinkActivation(it, node.bounds, abs)) }
-            }
-
-            is TextLike -> {
-                node.runs.mapNotNull { it.href }.distinct().forEach { href ->
-                    out += LinkTarget(node.nodeId, LinkActivation(href, node.localBounds, abs))
-                }
-            }
-
-            is PathLike,
-            is ImageLike,
-            is SlotMarker,
-            -> {
-                Unit
-            }
-        }
-    }
-    return out
-}
-
-/**
- * True when this canvas-space tree holds any activatable `<a>` region — a
- * [Container] with a non-null [Container.href], or a [TextLike] with at
- * least one linked run. Lets [Vektor] gate the link-overlay path on a cheap
- * boolean without allocating [collectLinks]' full list when a document has no anchors at all.
- */
-internal fun List<Renderable>.anyLink(): Boolean =
-    anyNode { node ->
-        when (node) {
-            is Container -> node.href != null
-
-            is TextLike -> node.runs.any { it.href != null }
-
-            is PathLike,
-            is ImageLike,
-            is SlotMarker,
-            -> false
-        }
-    }
-
-/**
- * Lay an invisible click-catcher over the canvas at [link]'s region and
- * invoke [onActivate] with its activation on a tap on the anchor's painted
- * content. It is a [TemplateTapBox]: placed via [overlayPlacement] under
- * [viewState]'s view transform, stacked at the anchor's paint order among
- * the slots, and consuming only a down that hits the anchor's painted
- * subtree. It draws no content: the anchor's own children keep painting on
- * the canvas underneath.
- */
-@Composable
-internal fun LinkOverlayBox(
-    link: LinkTarget,
-    viewState: VektorViewState,
-    onActivate: (LinkActivation) -> Unit,
-) {
-    TemplateTapBox(link.region, viewState) { onActivate(link.activation) }
-}

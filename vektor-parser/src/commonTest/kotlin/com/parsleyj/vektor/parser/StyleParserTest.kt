@@ -5,16 +5,17 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
-import com.parsleyj.vektor.parser.internal.PaintParse
-import com.parsleyj.vektor.parser.internal.StyleDeclaration
-import com.parsleyj.vektor.parser.internal.parseStyleDeclarations
-import com.parsleyj.vektor.parser.internal.parseSvgDashArray
-import com.parsleyj.vektor.parser.internal.parseSvgFillRule
-import com.parsleyj.vektor.parser.internal.parseSvgLineCap
-import com.parsleyj.vektor.parser.internal.parseSvgLineJoin
-import com.parsleyj.vektor.parser.internal.parseSvgNumber
-import com.parsleyj.vektor.parser.internal.parseSvgOpacity
-import com.parsleyj.vektor.parser.internal.parseSvgPaint
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PaintParse
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseLengthInUserUnits
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDashArray
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFillRule
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLineCap
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLineJoin
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPaint
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.parseStyleDeclarations
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +25,7 @@ import kotlin.test.assertNull
 
 /**
  * Unit tests for the pure coercion functions in StyleParser.kt and
- * AttributeCoercion.kt: [parseStyleDeclarations], [parseSvgNumber],
+ * AttributeCoercion.kt: [parseStyleDeclarations], [parseLengthInUserUnits],
  * [parseSvgOpacity], [parseSvgDashArray], [parseSvgLineCap],
  * [parseSvgLineJoin], [parseSvgFillRule], and [parseSvgPaint].
  *
@@ -41,22 +42,22 @@ class StyleParserTest {
     fun `two declarations are returned in source order with trimmed names and values`() {
         val decls = parseStyleDeclarations("fill: red; stroke: blue")
         assertEquals(2, decls.size)
-        assertEquals(StyleDeclaration("fill", "red"), decls[0])
-        assertEquals(StyleDeclaration("stroke", "blue"), decls[1])
+        assertEquals(StyleDeclaration("fill", "red", followsDataUri = false), decls[0])
+        assertEquals(StyleDeclaration("stroke", "blue", followsDataUri = false), decls[1])
     }
 
     @Test
     fun `trailing semicolon produces no extra empty declaration`() {
         val decls = parseStyleDeclarations("fill: red;")
         assertEquals(1, decls.size)
-        assertEquals(StyleDeclaration("fill", "red"), decls[0])
+        assertEquals(StyleDeclaration("fill", "red", followsDataUri = false), decls[0])
     }
 
     @Test
     fun `consecutive semicolons produce no empty declarations`() {
         val decls = parseStyleDeclarations("color:red;;;")
         assertEquals(1, decls.size)
-        assertEquals(StyleDeclaration("color", "red"), decls[0])
+        assertEquals(StyleDeclaration("color", "red", followsDataUri = false), decls[0])
     }
 
     @Test
@@ -77,7 +78,7 @@ class StyleParserTest {
         // the second ':' inside the url() is part of the value.
         val decls = parseStyleDeclarations("background: url(a:b)")
         assertEquals(1, decls.size)
-        assertEquals(StyleDeclaration("background", "url(a:b)"), decls[0])
+        assertEquals(StyleDeclaration("background", "url(a:b)", followsDataUri = false), decls[0])
     }
 
     @Test
@@ -85,8 +86,8 @@ class StyleParserTest {
         // A declaration with no ':' is malformed — drop it.
         val decls = parseStyleDeclarations("fill: red; garbage; stroke: blue")
         assertEquals(2, decls.size)
-        assertEquals(StyleDeclaration("fill", "red"), decls[0])
-        assertEquals(StyleDeclaration("stroke", "blue"), decls[1])
+        assertEquals(StyleDeclaration("fill", "red", followsDataUri = false), decls[0])
+        assertEquals(StyleDeclaration("stroke", "blue", followsDataUri = false), decls[1])
     }
 
     @Test
@@ -94,62 +95,62 @@ class StyleParserTest {
         // Last-one-wins is the consumer's responsibility; this function returns all.
         val decls = parseStyleDeclarations("fill: red; fill: blue")
         assertEquals(2, decls.size)
-        assertEquals(StyleDeclaration("fill", "red"), decls[0])
-        assertEquals(StyleDeclaration("fill", "blue"), decls[1])
+        assertEquals(StyleDeclaration("fill", "red", followsDataUri = false), decls[0])
+        assertEquals(StyleDeclaration("fill", "blue", followsDataUri = false), decls[1])
     }
 
     @Test
     fun `surrounding whitespace on name and value is trimmed`() {
         val decls = parseStyleDeclarations("  fill  :  red  ")
         assertEquals(1, decls.size)
-        assertEquals(StyleDeclaration("fill", "red"), decls[0])
+        assertEquals(StyleDeclaration("fill", "red", followsDataUri = false), decls[0])
     }
 
     // =========================================================================
-    // parseSvgNumber
+    // parseLengthInUserUnits
     // =========================================================================
 
     @Test
     fun `bare integer is parsed to float`() {
-        val v = parseSvgNumber("3")
+        val v = parseLengthInUserUnits("3")
         assertNotNull(v)
         assertEquals(3f, v)
     }
 
     @Test
     fun `negative decimal is parsed correctly`() {
-        val v = parseSvgNumber("-1.5")
+        val v = parseLengthInUserUnits("-1.5")
         assertNotNull(v)
         assertEquals(-1.5f, v)
     }
 
     @Test
     fun `px suffix is stripped and the numeric part is returned`() {
-        val v = parseSvgNumber("3px")
+        val v = parseLengthInUserUnits("3px")
         assertNotNull(v)
         assertEquals(3f, v)
     }
 
     @Test
     fun `leading and trailing whitespace is tolerated`() {
-        val v = parseSvgNumber(" 2 ")
+        val v = parseLengthInUserUnits(" 2 ")
         assertNotNull(v)
         assertEquals(2f, v)
     }
 
     @Test
-    fun `em suffix returns null`() {
-        assertNull(parseSvgNumber("3em"))
+    fun `em suffix takes the font size`() {
+        assertEquals(60f, parseLengthInUserUnits("3em", FontSizes(ofElement = { 20f })))
     }
 
     @Test
     fun `percent suffix returns null`() {
-        assertNull(parseSvgNumber("50%"))
+        assertNull(parseLengthInUserUnits("50%"))
     }
 
     @Test
     fun `non-numeric string returns null`() {
-        assertNull(parseSvgNumber("abc"))
+        assertNull(parseLengthInUserUnits("abc"))
     }
 
     // =========================================================================
@@ -292,18 +293,13 @@ class StyleParserTest {
     }
 
     @Test
+    fun `capitalized Round is parsed to StrokeLineCap Round`() {
+        assertEquals(StrokeLineCap.Round, parseSvgLineCap("Round"))
+    }
+
+    @Test
     fun `square is parsed to StrokeLineCap Square`() {
         assertEquals(StrokeLineCap.Square, parseSvgLineCap("square"))
-    }
-
-    @Test
-    fun `capitalized Round is rejected — linecap keywords are case-sensitive`() {
-        assertNull(parseSvgLineCap("Round"))
-    }
-
-    @Test
-    fun `all-uppercase BUTT is rejected`() {
-        assertNull(parseSvgLineCap("BUTT"))
     }
 
     @Test
@@ -321,6 +317,11 @@ class StyleParserTest {
     }
 
     @Test
+    fun `capitalized Miter is parsed to StrokeLineJoin Miter`() {
+        assertEquals(StrokeLineJoin.Miter, parseSvgLineJoin("Miter"))
+    }
+
+    @Test
     fun `round is parsed to StrokeLineJoin Round`() {
         assertEquals(StrokeLineJoin.Round, parseSvgLineJoin("round"))
     }
@@ -329,16 +330,6 @@ class StyleParserTest {
     @Test
     fun `bevel is parsed to StrokeLineJoin Bevel`() {
         assertEquals(StrokeLineJoin.Bevel, parseSvgLineJoin("bevel"))
-    }
-
-    @Test
-    fun `capitalized Miter is rejected — linejoin keywords are case-sensitive`() {
-        assertNull(parseSvgLineJoin("Miter"))
-    }
-
-    @Test
-    fun `all-uppercase BEVEL is rejected`() {
-        assertNull(parseSvgLineJoin("BEVEL"))
     }
 
     @Test
@@ -356,18 +347,13 @@ class StyleParserTest {
     }
 
     @Test
+    fun `capitalized NonZero is parsed to FillRule NonZero`() {
+        assertEquals(FillRule.NonZero, parseSvgFillRule("NonZero"))
+    }
+
+    @Test
     fun `evenodd is parsed to FillRule EvenOdd`() {
         assertEquals(FillRule.EvenOdd, parseSvgFillRule("evenodd"))
-    }
-
-    @Test
-    fun `capitalized NonZero is rejected — fill-rule keywords are case-sensitive`() {
-        assertNull(parseSvgFillRule("NonZero"))
-    }
-
-    @Test
-    fun `all-uppercase EVENODD is rejected`() {
-        assertNull(parseSvgFillRule("EVENODD"))
     }
 
     @Test

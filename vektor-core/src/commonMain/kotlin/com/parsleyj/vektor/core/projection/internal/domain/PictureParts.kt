@@ -1,0 +1,106 @@
+package com.parsleyj.vektor.core.projection.internal.domain
+
+import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.internal.domain.DATA_URI_SCHEME
+import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgContainer
+import com.parsleyj.vektor.core.model.SvgDesc
+import com.parsleyj.vektor.core.model.SvgEllipse
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgGradient
+import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgLine
+import com.parsleyj.vektor.core.model.SvgMetadata
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPath
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgPolygon
+import com.parsleyj.vektor.core.model.SvgPolyline
+import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.style.FilterValue
+
+/**
+ * The parts of one document that hold a picture, decoded or as the text of its
+ * `data:` URI, and that the [ProjectionCache] therefore does not keep. The cache
+ * lives as long as the process, so it would hold pictures that nothing shows any
+ * more, and its limit in bytes does not count them.
+ *
+ * Little is lost: every load decodes a new picture, equal to no earlier one, so
+ * after a load such a part is found again only when the loaded document itself
+ * is edited. The parts without a picture are kept as always.
+ *
+ * A part holds what is beneath it and, through its key, every node of
+ * [defsEpoch]. With a picture in a definition no part of the document is kept.
+ */
+internal class PictureParts(
+    root: SvgNode,
+    defsEpoch: DefsEpoch,
+) {
+    private val holders: MutableSet<NodeId> = mutableSetOf()
+    private val isInDefinition: Boolean
+
+    init {
+        collect(root)
+        isInDefinition = holders.isNotEmpty() && defsEpoch.containsAny(holders)
+    }
+
+    /** Whether the cache entry of [node] would hold a picture. */
+    internal fun includes(node: SvgNode): Boolean = isInDefinition || node.nodeId in holders
+
+    /** Collect [node] and the nodes beneath it that hold a picture; `true` when [node] does. */
+    private fun collect(node: SvgNode): Boolean {
+        val isHolder =
+            when (node) {
+                is SvgImage -> isPicture(node.href)
+
+                is SvgFilter -> node.primitives.any(::drawsPicture)
+
+                is SvgPattern -> collectAll(node.tile)
+
+                is SvgContainer -> collectAll(node.children)
+
+                is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
+                is SvgPolyline, is SvgPath, is SvgText, is SvgUse, is SvgGradient,
+                is SvgSolidColor, is SvgView, is SvgTitle, is SvgDesc, is SvgMetadata,
+                -> false
+            }
+        if (isHolder || hasPictureInStyle(node)) {
+            holders += node.nodeId
+            return true
+        }
+        return false
+    }
+
+    /** Visits every one of [nodes], as each that holds a picture is a part of its own. */
+    private fun collectAll(nodes: List<SvgNode>): Boolean = nodes.count(::collect) > 0
+}
+
+private fun hasPictureInStyle(node: SvgNode): Boolean {
+    // SvgStylable is a capability interface, not a sealed subtype narrowing.
+    if (node !is SvgStylable) {
+        return false
+    }
+    return when (val filter = node.style.filter) {
+        is FilterValue.Inline -> filter.primitives.any(::drawsPicture)
+
+        is FilterValue.Ref,
+        null,
+        -> false
+    }
+}
+
+private fun drawsPicture(primitive: FilterPrimitive): Boolean = primitive is FilterPrimitive.Image && isPicture(primitive.image)
+
+private fun isPicture(image: ImageRef): Boolean =
+    when (image) {
+        is ImageRef.Resolved -> true
+        is ImageRef.Unresolved -> image.href.startsWith(DATA_URI_SCHEME)
+    }

@@ -2,7 +2,7 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.parser.internal.parseSvgWordSpacing
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgWordSpacing
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

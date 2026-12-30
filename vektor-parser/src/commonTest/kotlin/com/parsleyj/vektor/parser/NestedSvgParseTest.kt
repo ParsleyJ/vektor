@@ -2,33 +2,45 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.style.ClipPathValue
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.geometry.Rect as GeomRect
 
 /**
- * Parser coverage for nested `<svg>` viewports: the
- * parse-time lowering to the symbol-expansion shape — outer [SvgG]
- * (translate + synthetic viewport clip) holding an inner [SvgG]
- * (viewBox fit) — plus percentage resolution against the PARENT
- * viewport via the parse-time viewport stack.
+ * Parser coverage for nested `<svg>` frames and percentage resolution
+ * against the parent viewport.
  */
 class NestedSvgParseTest {
+    @Test
+    fun `nested svg keeps its authored children directly`() =
+        runTest {
+            val result =
+                VektorParser.parse(
+                    """<svg viewBox="0 0 200 200">
+                        <svg id="nested" width="100" height="50" viewBox="0 0 20 10"><rect id="child" width="20" height="10"/></svg>
+                    </svg>""",
+                )
+            val nested = outerOf(result)
+            assertEquals("child", assertIs<SvgRect>(nested.children.single()).id)
+            result.doc.walk { node ->
+                assertTrue(node !is SvgClipPath)
+                assertTrue(node.id?.startsWith("__vektor") != true)
+            }
+        }
+
     /** @covers SVG11.7.9.01 */
     @Test
-    fun `nested svg with authored size lowers to clip plus translate wrapper`() =
+    fun `nested svg with authored size stores its frame and translation`() =
         runTest {
             val result =
                 VektorParser.parse(
@@ -38,17 +50,8 @@ class NestedSvgParseTest {
                 )
             val outer = outerOf(result)
             assertEquals(Affine.translate(40f, 40f), outer.transform, "outer wrapper translates to (x, y)")
-            val viewportG = assertIs<SvgG>(outer.children.single(), "outer holds the synthetic viewport group")
-            val clipRef = assertIs<ClipPathValue.Ref>(viewportG.style.clipPath, "authored size establishes the viewport clip")
-            assertEquals(2, viewportG.children.size, "synthetic clipPath + inner fit group")
-            val clip = assertIs<SvgClipPath>(viewportG.children[0])
-            assertEquals(clipRef.id, clip.id, "the viewport group references its own synthetic clip")
-            val clipRect = assertIs<SvgRect>(clip.children.single())
-            assertEquals(80f, clipRect.width, "clip rect is the viewport box")
-            assertEquals(80f, clipRect.height)
-            val inner = assertIs<SvgG>(viewportG.children[1])
-            assertEquals(Affine.identity(), inner.transform, "no viewBox → identity fit")
-            assertIs<SvgCircle>(inner.children.single())
+            assertEquals(Size(80f, 80f), outer.viewport?.size)
+            assertIs<SvgCircle>(outer.children.single())
         }
 
     @Test
@@ -62,14 +65,10 @@ class NestedSvgParseTest {
                 )
             val outer = outerOf(result)
             assertEquals(Affine.translate(50f, 50f), outer.transform, "25% of the 200-unit root viewport")
-            val viewportG = assertIs<SvgG>(outer.children.single())
-            val clip = assertIs<SvgClipPath>(viewportG.children[0])
-            val clipRect = assertIs<SvgRect>(clip.children.single())
-            assertEquals(100f, clipRect.width, "50% of the 200-unit root viewport")
+            assertEquals(Size(100f, 100f), outer.viewport?.size)
             // The child rect's own percentages resolve against the NESTED
             // viewport (100×100), not the root.
-            val inner = assertIs<SvgG>(viewportG.children[1])
-            val rect = assertIs<SvgRect>(inner.children.single())
+            val rect = assertIs<SvgRect>(outer.children.single())
             assertEquals(100f, rect.width, "100% of the nested 100-unit viewport")
             assertEquals(100f, rect.height)
         }
@@ -85,12 +84,9 @@ class NestedSvgParseTest {
                     </svg>""",
                 )
             val outer = outerOf(result)
-            val inner = assertIs<SvgG>(assertIs<SvgG>(outer.children.single()).children[1])
-            assertEquals(
-                viewBoxFit(GeomRect(0f, 0f, 200f, 200f), Size(100f, 50f), PreserveAspectRatio.DEFAULT),
-                inner.transform,
-                "inner group carries the viewBox→viewport fit",
-            )
+            assertEquals(GeomRect(0f, 0f, 200f, 200f), outer.viewport?.viewBox)
+            assertEquals(Size(100f, 50f), outer.viewport?.size)
+            assertIs<SvgCircle>(outer.children.single())
         }
 
     @Test
@@ -104,8 +100,7 @@ class NestedSvgParseTest {
                 )
             val outer = outerOf(result)
             assertNull(outer.style.clipPath, "overflow:visible → no synthetic clip")
-            val inner = assertIs<SvgG>(outer.children.single(), "no viewport group, just the inner fit group")
-            assertNull(inner.style.clipPath, "the inner fit group carries no clip either")
+            assertIs<SvgCircle>(outer.children.single())
         }
 
     /** @covers SVG11.5.1.02 */
@@ -123,13 +118,9 @@ class NestedSvgParseTest {
                 )
             val outer = outerOf(result)
             assertNull(outer.style.clipPath, "unauthored size → no viewport clip")
-            val inner = assertIs<SvgG>(outer.children.single())
-            assertNull(inner.style.clipPath, "no synthetic viewport group on the unclipped path")
-            assertEquals(
-                viewBoxFit(GeomRect(0f, 0f, 200f, 100f), Size(200f, 100f), PreserveAspectRatio.DEFAULT),
-                inner.transform,
-                "the fit still applies against the inherited 100% viewport",
-            )
+            assertFalse(outer.viewport?.sizeAuthored ?: true)
+            assertEquals(Size(200f, 100f), outer.viewport?.size)
+            assertIs<SvgCircle>(outer.children.single())
         }
 
     /** @covers SVG11.5.1.03 */
@@ -163,8 +154,7 @@ class NestedSvgParseTest {
                     </svg>""",
                 )
             val outer = outerOf(result)
-            val innerFit = assertIs<SvgG>(assertIs<SvgG>(outer.children.single()).children[1])
-            val nested = assertIs<SvgG>(innerFit.children.single())
+            val nested = assertIs<SvgG>(outer.children.single())
             assertEquals(
                 Affine.translate(20f, 20f),
                 nested.transform,
@@ -214,7 +204,7 @@ class NestedSvgParseTest {
                 )
             val outer = outerOf(result)
             assertEquals("inner-svg", outer.id, "the wrapper keeps the authored id")
-            assertTrue(outer.children.isNotEmpty(), "even an empty nested svg keeps its synthetic viewport group")
+            assertTrue(outer.children.isEmpty(), "an empty nested svg has no authored children")
         }
 
     private fun outerOf(result: ParseResult): SvgG =

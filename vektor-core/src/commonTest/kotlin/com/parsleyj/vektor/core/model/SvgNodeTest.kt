@@ -17,9 +17,6 @@ import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.attribute
-import com.parsleyj.vektor.core.model.withStyle
-import com.parsleyj.vektor.core.model.withTransform
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style

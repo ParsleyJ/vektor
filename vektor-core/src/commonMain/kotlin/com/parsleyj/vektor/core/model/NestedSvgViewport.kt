@@ -5,12 +5,10 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 
 /**
- * The viewport geometry of a nested `<svg>` that the parse-time lowering
- * (ADR-0019) would otherwise bake away, kept on the outer [SvgG] so pages
- * can be re-rooted and the writer can emit the `<svg>` again (ADR-0028 §1).
+ * The viewport geometry of a nested `<svg>`, kept on its [SvgG].
+ * Drawing applies its fit and clip to the group's children.
  *
- * The `x`/`y` origin is not kept: it is folded into the outer group's
- * transform, and the writer emits it there with `x = y = 0`.
+ * The `x`/`y` origin is folded into the group's transform.
  */
 public data class NestedSvgViewport(
     /** The resolved viewport size in the parent's user units. */

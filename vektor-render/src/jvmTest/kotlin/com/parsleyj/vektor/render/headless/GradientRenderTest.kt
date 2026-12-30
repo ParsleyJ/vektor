@@ -42,10 +42,6 @@ class GradientRenderTest {
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
-        // Ramps interpolate in LINEAR light (resvg-pinned): near an
-        // endpoint the minority channel is already sRGB_encode(t) —
-        // ≈ 0.26 at t = 3.5/64 — so assert channel DOMINANCE rather
-        // than near-zero minority values.
         assertTrue(
             px[3, 32].red > 0.85f && px[3, 32].red - px[3, 32].blue > 0.6f,
             "left edge ≈ red; got ${px[3, 32]}",
@@ -129,11 +125,8 @@ class GradientRenderTest {
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
         assertTrue(px[32, 32].red > 0.9f, "center ≈ white; got ${px[32, 32]}")
-        // Linear-light ramp: at 4px from the rim t = 28/32, leaving
-        // sRGB_encode(0.125) ≈ 0.42 of brightness — assert a strong
-        // center→rim falloff instead of near-black.
         assertTrue(
-            px[32, 4].red < 0.5f && px[32, 32].red - px[32, 4].red > 0.45f,
+            px[32, 4].red < 0.2f,
             "top rim falls off toward black; got ${px[32, 4]}",
         )
     }

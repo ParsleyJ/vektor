@@ -31,16 +31,22 @@ List every sealed subtype explicitly in `when`; omit `else` so new subtypes requ
 
 ### Issue tracker
 
-Issues and PRDs live as GitHub issues in `ParsleyJ/vektor`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and PRDs live as GitHub issues in `ParsleyJ/vektor`; use the `gh` CLI.
+Fetch an issue with `gh issue view <number> --comments`, including labels, and
+publish to the issue tracker by creating a GitHub issue.
 
 ### Triage labels
 
-Five canonical triage roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+The canonical triage roles map directly to labels: `needs-triage` (awaiting
+evaluation), `needs-info` (awaiting reporter), `ready-for-agent`,
+`ready-for-human`, and `wontfix`.
 
 ### Domain docs
 
-Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: read `CONTEXT.md` and relevant `docs/adr/` entries before
+exploring. Use the glossary's vocabulary and flag conflicts with ADRs. If either
+is missing, proceed silently; note genuine vocabulary gaps.
 
 ### Conformance traceability
 
-The SVG 1.1 spec is catalogued as machine-readable requirements under `docs/conformance/`, and `ConformanceTraceabilityTest` (`:vektor-conformance`) enforces that every `implemented` requirement has a covering test. When a test verifies a specific SVG 1.1 normative statement, tag it with a `@covers SVG11.<section>.<ordinal>` KDoc marker (or inline `// covers: <id>`). See `docs/conformance/README.md` and `docs/agents/conformance.md`.
+The SVG 1.1 spec is catalogued as machine-readable requirements under `docs/conformance/`, and `ConformanceTraceabilityTest` (`:vektor-conformance`) enforces that every `implemented` requirement has a covering test. When a test verifies a specific SVG 1.1 normative statement, tag it with a `@covers SVG11.<section>.<ordinal>` KDoc marker (or inline `// covers: <id>`). See `docs/conformance/README.md`.

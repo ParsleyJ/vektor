@@ -28,7 +28,8 @@ public sealed interface Renderable {
     /**
      * Node-local axis-aligned bounding box. Exact projected geometry for
      * shapes/images/containers; the generous, glyph-less core estimate
-     * for text (core cannot measure glyphs — R5). Covers (supersets) the
+     * for text (core cannot measure glyphs), which is often much
+     * larger than the letters. Covers (supersets) the
      * drawn geometry rather than tightly bounding it, consistent with
      * [PathLike.bounds] and `PathBounds`.
      */

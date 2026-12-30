@@ -17,9 +17,10 @@ import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.render.ComposeCanvasRenderer
-import com.parsleyj.vektor.render.DocProjectionKey
-import com.parsleyj.vektor.render.DocumentProjectionCache
+import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
+import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
+import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
+import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -31,7 +32,7 @@ import kotlin.test.assertTrue
  * Integration tests for the document-keyed projection cache.
  *
  * Exercises the cache through [VektorRasterizer.rasterize] on a rasterizer
- * constructed with a spy [DocumentProjectionCache] (ADR-0030). Runs headlessly
+ * constructed with a spy [InMemoryDocumentProjectionCache] (ADR-0030). Runs headlessly
  * on the JVM/Skiko tier — no Compose runtime required.
  */
 class DocumentProjectionCacheTest {
@@ -42,14 +43,12 @@ class DocumentProjectionCacheTest {
     // instance. The cache must record exactly 1 miss (the first projection
     // computed from scratch).
     //
-    // An explicit resolver is required: the default DataUriAssetResolver()
-    // is minted fresh on every call and would always be a miss even on a
-    // warm cache, because resolverToken is compared by reference.
+    // The resolver is explicit here; I8 covers the default one.
     // -------------------------------------------------------------------------
 
     @Test
     fun `I1 first rasterize call is a cache miss`() {
-        val spyCache = DocumentProjectionCache()
+        val spyCache = InMemoryDocumentProjectionCache()
         val doc = simpleCircleDoc()
         // Hoist the resolver so it has a stable identity across calls.
         val resolver: AssetResolver = DataUriAssetResolver()
@@ -81,7 +80,7 @@ class DocumentProjectionCacheTest {
 
     @Test
     fun `I2 second rasterize of same doc and resolver is a cache hit`() {
-        val spyCache = DocumentProjectionCache()
+        val spyCache = InMemoryDocumentProjectionCache()
         val doc = simpleCircleDoc()
         val resolver: AssetResolver = DataUriAssetResolver()
 
@@ -129,7 +128,7 @@ class DocumentProjectionCacheTest {
 
     @Test
     fun `I3 rasterize at different densities reuses the cached projection`() {
-        val spyCache = DocumentProjectionCache()
+        val spyCache = InMemoryDocumentProjectionCache()
         val doc = simpleCircleDoc()
         val resolver: AssetResolver = DataUriAssetResolver()
 
@@ -204,7 +203,7 @@ class DocumentProjectionCacheTest {
         val resolver: AssetResolver = DataUriAssetResolver()
 
         // Cached path: warm up once, then rasterize again — second call hits cache.
-        val spyCache = DocumentProjectionCache()
+        val spyCache = InMemoryDocumentProjectionCache()
         val cachedPixels =
             with(rasterizerWith(spyCache)) {
                 runBlocking {
@@ -225,7 +224,7 @@ class DocumentProjectionCacheTest {
             }
 
         // Oracle path: maxEntries=0 always re-computes.
-        val disabledCache = DocumentProjectionCache(maxEntries = 0)
+        val disabledCache = InMemoryDocumentProjectionCache(maxEntries = 0)
         val freshPixels =
             with(rasterizerWith(disabledCache)) {
                 runBlocking {
@@ -289,7 +288,7 @@ class DocumentProjectionCacheTest {
         // Resolver B: returns a solid-blue 8×8 PNG for any href.
         val resolverB = BlueBlockResolver
 
-        val spyCache = DocumentProjectionCache()
+        val spyCache = InMemoryDocumentProjectionCache()
 
         // Warm-up with resolver A.
         with(rasterizerWith(spyCache)) {
@@ -338,7 +337,7 @@ class DocumentProjectionCacheTest {
     // nested SVG. Without one, any resolver instance hits.
     @Test
     fun `I6 a new font resolver hits when no nested svg image was rasterized`() {
-        val spyCache = DocumentProjectionCache()
+        val spyCache = InMemoryDocumentProjectionCache()
         val doc = simpleCircleDoc()
         val resolver: AssetResolver = DataUriAssetResolver()
 
@@ -356,7 +355,7 @@ class DocumentProjectionCacheTest {
     // I7 — a tree holding nested-SVG bitmaps hits only with the same resolver.
     @Test
     fun `I7 nested svg image tree hits with the same font resolver and misses with a new one`() {
-        val spyCache = DocumentProjectionCache()
+        val spyCache = InMemoryDocumentProjectionCache()
         val doc = nestedSvgImageDoc()
         val resolver: AssetResolver = DataUriAssetResolver()
         val fontsA = FontResolver { _, _, _ -> null }
@@ -368,15 +367,34 @@ class DocumentProjectionCacheTest {
                 spyCache.resetMisses()
                 rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsA)
                 assertEquals(0, spyCache.misses, "same font resolver instance must hit")
-                // Misses also count the nested document's own inner rasterize,
-                // which shares this cache, so only "some miss" is asserted.
                 rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsB)
-                assertTrue(spyCache.misses > 0, "a new font resolver instance must miss")
+                assertEquals(1, spyCache.misses, "a new font resolver instance must miss")
                 spyCache.resetMisses()
                 rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver)
-                assertTrue(spyCache.misses > 0, "dropping the font resolver must miss")
+                assertEquals(1, spyCache.misses, "dropping the font resolver must miss")
             }
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // I8 — default resolver
+    //
+    // The default argument is a new DataUriAssetResolver on every call. All of
+    // them load the same, so the second call must find the drawing of the first.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `I8 a second rasterize with default arguments is a cache hit`() {
+        val spyCache = InMemoryDocumentProjectionCache()
+        val doc = simpleCircleDoc()
+
+        with(rasterizerWith(spyCache)) {
+            runBlocking {
+                repeat(2) { rasterize(document = doc, size = DEFAULT_SIZE) }
+            }
+        }
+
+        assertEquals(1, spyCache.misses)
     }
 }
 

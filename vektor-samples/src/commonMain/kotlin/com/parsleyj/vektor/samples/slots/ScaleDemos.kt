@@ -7,6 +7,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -31,7 +32,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.geometry.Rect as ComposeRect
 
-private const val SPREAD_PAGES: Int = 60
+private const val BOARD_COUNT: Int = 60
 private const val NANOS_PER_MILLI: Long = 1_000_000L
 private const val SCROLLER_BADGES: Int = 2
 private const val BADGE_SIZE: Float = 10f
@@ -45,29 +46,29 @@ private const val MODE_FLAT: Int = 1
 private const val MODE_DIFF: Int = 2
 private const val BADGE_KEY_PREFIX: String = "badge"
 
-/** The same spread drawn with slots and with the template's own fills, and the difference of the two. */
+/** The same board drawn with slots and with the template's own fills, and the difference of the two. */
 @Composable
 internal fun ParityToggleDemo() {
     var mode by remember { mutableIntStateOf(MODE_SLOTS) }
     DemoColumn("Switch between Slots and Flat: nothing should change. Diff overlays them; it should be all black.") {
         ChoiceRow(PARITY_MODES, mode) { mode = it }
-        Box(Modifier.spreadFrame().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        Box(Modifier.boardFrame().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             if (mode == MODE_FLAT) {
-                Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.fillMaxSize())
+                Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize())
             } else {
-                SlottedSpread()
+                SlottedBoard()
             }
             if (mode == MODE_DIFF) {
-                Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.fillMaxSize().differenceBlend())
+                Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize().differenceBlend())
             }
         }
     }
 }
 
 @Composable
-private fun SlottedSpread() {
-    Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.fillMaxSize()) {
-        PhotoSlots { photo -> PhotoFill(photo.color) }
+private fun SlottedBoard() {
+    Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize()) {
+        TileSlots { tile -> TileFill(tile.color) }
     }
 }
 
@@ -81,50 +82,54 @@ private fun Modifier.differenceBlend(): Modifier =
         }
     }
 
-/** A pager of [SPREAD_PAGES] spreads with eight slots each: live slots and heap stay flat while paging. */
+/**
+ * A pager of [BOARD_COUNT] boards with eight slots each. The visible and prepared boards can both be composed:
+ * live slots read 8 or 16 at rest without climbing, and heap stays flat where the platform reports it.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun SpreadScrollerDemo() {
-    val pagerState = rememberPagerState(pageCount = { SPREAD_PAGES })
-    val liveSlots = remember { Counter() }
+internal fun BoardScrollerDemo() {
+    val pagerState = rememberPagerState(pageCount = { BOARD_COUNT })
+    val liveSlots = remember { mutableIntStateOf(0) }
     var loadMillis by remember { mutableLongStateOf(0L) }
-    var loadedPage by remember { mutableIntStateOf(0) }
+    var loadedBoard by remember { mutableIntStateOf(0) }
     DemoColumn(
-        "Flick through the spreads and back: 'live slots' stays at 8 (one page), heap does not climb, " +
-            "and the load time of each page is shown.",
+        "Flick through the boards and back: each has 8 slots, and the visible and prepared boards can both " +
+            "be composed. 'live slots' reads 8 or 16 at rest without climbing; heap stays flat where reported " +
+            "(not on iOS). Each board's load time is shown.",
     ) {
-        HorizontalPager(state = pagerState, modifier = Modifier.spreadFrame()) { page ->
-            ScrollerPage(page, liveSlots) { millis ->
+        HorizontalPager(state = pagerState, modifier = Modifier.boardFrame()) { board ->
+            ScrollerBoard(board, liveSlots) { millis ->
                 loadMillis = millis
-                loadedPage = page
+                loadedBoard = board
             }
         }
         Hud {
             listOf(
-                "page ${pagerState.currentPage + 1} of $SPREAD_PAGES | live slots ${liveSlots.value}",
-                "last load: page ${loadedPage + 1} in $loadMillis ms",
+                "board ${pagerState.currentPage + 1} of $BOARD_COUNT | live slots ${liveSlots.intValue}",
+                "last load: board ${loadedBoard + 1} in $loadMillis ms",
             )
         }
     }
 }
 
 @Composable
-private fun ScrollerPage(
-    page: Int,
-    liveSlots: Counter,
+private fun ScrollerBoard(
+    board: Int,
+    liveSlots: MutableIntState,
     onLoaded: (Long) -> Unit,
 ) {
     val viewState = rememberVektorViewState()
-    LaunchedEffect(page) {
+    LaunchedEffect(board) {
         val start = withFrameNanos { it }
-        snapshotFlow { viewState.slotBounds(SPREAD_PHOTOS.first().id) }.first { bounds -> bounds != null }
+        snapshotFlow { viewState.slotBounds(BOARD_TILES.first().id) }.first { bounds -> bounds != null }
         val end = withFrameNanos { it }
         onLoaded((end - start) / NANOS_PER_MILLI)
     }
-    Vektor(svg = REFERENCE_SPREAD_SVG, modifier = Modifier.fillMaxSize(), viewState = viewState) {
-        PhotoSlots { photo ->
+    Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize(), viewState = viewState) {
+        TileSlots { tile ->
             CountLive(liveSlots)
-            PhotoFill(photo.color)
+            TileFill(tile.color)
         }
         repeat(SCROLLER_BADGES) { index ->
             Slot(
@@ -133,7 +138,7 @@ private fun ScrollerPage(
                 geometry = { SlotGeometry(Rect(BADGE_SPACING * index + BADGE_SIZE, BADGE_Y, BADGE_SIZE, BADGE_SIZE)) },
             ) {
                 CountLive(liveSlots)
-                PhotoFill(BadgeColor)
+                TileFill(BadgeColor)
             }
         }
     }

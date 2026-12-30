@@ -25,12 +25,12 @@ import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
@@ -159,8 +159,10 @@ class GContainerTest {
     // ---- Cascade through the group -----------------------------------------
 
     @Test
-    fun `currentColor resolves across the g boundary`() {
+    fun `currentColor keeps its keyword across the g boundary`() {
         // color set on svg; fill=currentColor on a circle inside a g.
+        // The circle keeps the keyword and cascades the svg's color, which
+        // paint projection resolves it against.
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(color = TestColors.RED)) {
@@ -172,7 +174,8 @@ class GContainerTest {
         val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
         val child = stylable(g.children.single())
-        assertEquals(Paint.Solid(TestColors.RED), child.style.fill)
+        assertEquals(Paint.CurrentColor, child.style.fill)
+        assertEquals(TestColors.RED, child.style.color)
     }
 
     @Test

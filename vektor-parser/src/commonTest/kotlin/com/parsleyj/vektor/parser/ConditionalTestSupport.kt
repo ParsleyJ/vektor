@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.parser.internal.SvgParser
+import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParser
 
 // Shared parse helper for the conditional-processing scenario files (split
 // from the original SwitchConditionalTest; house rule: no local functions).

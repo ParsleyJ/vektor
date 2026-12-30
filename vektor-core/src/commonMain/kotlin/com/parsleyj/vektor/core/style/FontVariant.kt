@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
  * The `font-variant` presentation attribute (the supported small-caps subset):
  * whether lowercase letters are rendered as small capitals.
@@ -18,7 +20,7 @@ package com.parsleyj.vektor.core.style
  * parsed, cascaded, and resolvable for round-trip fidelity; honoring it in
  * layout is not yet implemented.
  *
- * @see com.parsleyj.vektor.core.style.SvgInitialValues.FONT_VARIANT
+ * @see com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.FONT_VARIANT
  * @see ResolvedStyle.fontVariant
  */
 public enum class FontVariant {

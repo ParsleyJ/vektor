@@ -3,11 +3,16 @@ package com.parsleyj.vektor.core.geometry
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.internal.domain.inverseOrNull
+import com.parsleyj.vektor.core.geometry.internal.domain.isCollapsed
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AffineTest {
     @Test
@@ -41,6 +46,48 @@ class AffineTest {
     fun `singular inverse throws`() {
         val singular = Affine.matrix(1f, 1f, 1f, 1f, 0f, 0f) // det = 0
         assertFails { singular.inverse() }
+    }
+
+    /** A drawing in metres that covers a country, shown in a window. */
+    @Test
+    fun `a very small scale has an inverse`() {
+        val small = Affine.scale(1e-5f, 1e-5f)
+        val smallAndTurned = Affine.rotate(0.7f) * Affine.scale(1e-5f, 1e-9f)
+        val smallAndSkewed = Affine.skewX(0.7f) * Affine.scale(1e-9f, 1e-9f)
+        for (m in listOf(small, smallAndTurned, smallAndSkewed)) {
+            assertAffineClose(Affine.identity(), m * m.inverse())
+        }
+    }
+
+    @Test
+    fun `a map onto a line or a point has no inverse`() {
+        val line = Affine.rotate(0.5f) * Affine.scale(1f, 0f) * Affine.rotate(0.3f)
+        for (m in listOf(line, Affine.scale(1000f, 1000f) * line, Affine.scale(0f, 0f), Affine.scale(Float.NaN, Float.NaN))) {
+            assertFailsWith<ArithmeticException>(m.toString()) { m.inverse() }
+        }
+    }
+
+    @Test
+    fun `an inverse with a coefficient too large for a Float has no inverse`() {
+        val m = Affine(1e-39f, 0f, 0f, 1e10f, 0f, 0f)
+        assertFailsWith<ArithmeticException> { m.inverse() }
+        assertNull(m.inverseOrNull())
+        assertTrue(m.isCollapsed)
+    }
+
+    @Test
+    fun `an inverse whose translation overflows a Float has no inverse`() {
+        val m = Affine(1e-10f, 0f, 0f, 1e-10f, 1e30f, 0f)
+        assertFailsWith<ArithmeticException> { m.inverse() }
+        assertNull(m.inverseOrNull())
+        assertTrue(m.isCollapsed)
+    }
+
+    @Test
+    fun `a determinant within rounding noise of zero stays collapsed`() {
+        val m = Affine(1f, 1f, 1f, 1.000001f, 0f, 0f)
+        assertFailsWith<ArithmeticException> { m.inverse() }
+        assertTrue(m.isCollapsed)
     }
 
     @Test

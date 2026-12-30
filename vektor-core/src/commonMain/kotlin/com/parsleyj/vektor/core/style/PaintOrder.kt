@@ -1,7 +1,9 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
- * One paintable layer of a shape, as ordered by `paint-order`: the
+ * One paintable layer of a shape or text, as ordered by `paint-order`: the
  * element's fill, its stroke, or its markers.
  *
  * The `paint-order` property carries an ordered list of these slots (a
@@ -15,14 +17,10 @@ package com.parsleyj.vektor.core.style
  * `null` → the canonical `FILL, STROKE, MARKERS` order via
  * [SvgInitialValues.PAINT_ORDER].
  *
- * **Known limitation: [MARKERS] is inert.** Markers (`marker-start`/`-mid`/`-end`)
- * are unimplemented (not yet implemented), so the [MARKERS] slot
- * paints nothing. The slot is still parsed, cascaded, and ordered for
- * round-trip fidelity, so that `paint-order` round-trips and the
- * fill/stroke sequence honours the authored order; honouring the
- * [MARKERS] position in the paint loop is a no-op until markers land.
+ * The projection honours the position of [MARKERS]: markers are drawn before,
+ * between or after the shape's fill and stroke (ADR-0008). Text has no markers.
  *
- * @see com.parsleyj.vektor.core.style.SvgInitialValues.PAINT_ORDER
+ * @see com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.PAINT_ORDER
  * @see ResolvedStyle.paintOrder
  */
 public enum class PaintOrderSlot {
@@ -32,6 +30,6 @@ public enum class PaintOrderSlot {
     /** The stroke layer. Second in the canonical initial order. */
     STROKE,
 
-    /** The markers layer. Last in the canonical initial order; inert (not yet implemented). */
+    /** The markers layer. Last in the canonical initial order. */
     MARKERS,
 }

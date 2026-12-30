@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.projection.ClipChild
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.render.internal.outbound.PathTranslator
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.test.Test

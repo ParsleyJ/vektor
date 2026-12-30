@@ -7,7 +7,7 @@ import kotlin.test.assertNotNull
 
 /**
  * Structural guard for the paint-resolution sources (the server/fallback logic lives
- * in the single owner `paint/internal/PaintProjection.kt`): reads the owner and the two
+ * in the single owner `paint/internal/domain/PaintProjection.kt`): reads the owner and the two
  * per-server-type lowering files as text and asserts the house rules hold at
  * the seam the refactor touches: no unsafe `!!`, no `as?` narrowing, and no
  * `as` cast to the sealed gradient template or `Svg` node types (the refactor
@@ -38,13 +38,13 @@ class PaintResolutionSourceGuardTest {
 }
 
 private const val GRADIENT_RESOLUTION_RELATIVE_PATH =
-    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/GradientResolution.kt"
+    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/domain/GradientResolution.kt"
 
 private const val PATTERN_RESOLUTION_RELATIVE_PATH =
-    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/PatternResolution.kt"
+    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/domain/PatternResolution.kt"
 
 private const val PAINT_PROJECTION_RELATIVE_PATH =
-    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/PaintProjection.kt"
+    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/domain/PaintProjection.kt"
 
 private fun assertBannedOperatorsAbsent(
     source: String,

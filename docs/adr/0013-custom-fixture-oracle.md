@@ -11,7 +11,7 @@ against the same input and asserts pixel-identical output. This is robust for
 features that resvg implements, but creates a gap for SVG Tiny 1.2 properties that
 resvg v0.47 does not implement.
 
-The tiny-4 batch (issues #224–#227) exposes three such gaps:
+SVG Tiny 1.2 features expose three such gaps:
 
 - `<solidColor>` (SVG Tiny 1.2 §11.8): resvg v0.47 does not render it.
 - `viewport-fill` / `viewport-fill-opacity` (SVG Tiny 1.2 §11.12): resvg v0.47
@@ -19,7 +19,7 @@ The tiny-4 batch (issues #224–#227) exposes three such gaps:
 - `vector-effect="non-scaling-stroke"` (SVG Tiny 1.2 §15.7): resvg v0.47 does not
   implement this effect.
 
-For `<view>` (#224), the situation is different: resvg IS capable of rendering an
+For `<view>`, the situation is different: resvg IS capable of rendering an
 SVG document that contains a `<view>` element as-is (the `<view>` element itself is
 inert in a plain render with no view-fragment selector). A custom resvg fixture can
 therefore serve as an oracle for the `<view>` parse + index path, even though
@@ -59,7 +59,7 @@ or `vektor-parser`) that verify:
   paint/stroke values are emitted).
 
 These unit tests are the authoritative acceptance path for the three non-resvg
-features in the tiny-4 batch:
+SVG Tiny 1.2 features:
 
 | Feature | resvg v0.47 | Acceptance path |
 |---|---|---|

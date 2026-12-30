@@ -69,13 +69,6 @@ class FeOffsetRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    filter(
-                        id = "shift-right",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.Offset(dx = 20f, dy = 0f),
-                            ),
-                    )
                     rect(
                         x = 40f,
                         y = 27f,
@@ -84,7 +77,12 @@ class FeOffsetRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("shift-right"),
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.Offset(dx = 20f, dy = 0f),
+                                        ),
+                                    ),
                             ),
                     )
                 }

@@ -6,15 +6,18 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.projection.internal.domain.TextBounds
+import com.parsleyj.vektor.core.projection.internal.domain.estimatedTextBounds
 import com.parsleyj.vektor.core.style.AlignmentBaseline
 import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.DominantBaseline
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.LengthAdjust
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.core.style.UnicodeBidi
 import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.ImmutableList
@@ -37,9 +40,11 @@ public data class TextLengthGroup(
 /**
  * Text content projected from a `<text>` source node.
  *
- * [localBounds] is the generous, GLYPH-LESS core estimate, computed
- * ONCE by the projector at construction (R5: core cannot measure
- * glyphs — the rendering adapter may re-measure at draw time). [anchor]
+ * [localBounds] is the generous, GLYPH-LESS core estimate for layers
+ * and culling, computed ONCE by the projector at construction (core
+ * cannot measure glyphs — the rendering adapter may re-measure at draw
+ * time). It is not the text's bounding box: bounding-box units, slots
+ * and hit tests use a closer estimate of the letters. [anchor]
  * is the pen origin ([SvgText.x]/[SvgText.y], a BASELINE point); [runs]
  * flatten the tspan tree in document order with per-run pen controls
  * and fully-resolved styles. [textAnchor] anchors the first text chunk;
@@ -66,14 +71,21 @@ public data class TextLike(
     val writingMode: WritingMode = WritingMode.HORIZONTAL_TB,
     /**
      * Generous glyph-less estimate, computed once at projection (core
-     * cannot measure glyphs — R5; the rendering adapter may re-measure
-     * at draw time).
+     * cannot measure glyphs; the rendering adapter may re-measure
+     * at draw time). It is meant to hold everything the text paints and
+     * is often much larger, to both sides of the start of each line. It includes
+     * the outlines of the letters.
      */
     override val localBounds: Rect,
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
-) : Renderable
+) : Renderable {
+    /** [TextBounds.geometry] of this text: what bounding-box units, slots and hit tests measure. */
+    internal val geometryBox: Rect? by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        estimatedTextBounds(anchor, runs, lengthGroups, writingMode).geometry
+    }
+}
 
 /**
  * The resolved geometry a `<textPath>` run is laid along: the referenced
@@ -84,8 +96,8 @@ public data class TextLike(
  * document during projection (where the id-map lives), pulls the referenced
  * `<path>`'s [PathData], and captures the transform that maps that path's
  * local coordinates into the `<text>` element's local space as
- * [pathTransform] (the referenced path's own `transform` and any ancestor
- * CTM delta are composed in). [startOffset] is the along-path distance to
+ * [pathTransform] (the referenced path's own `transform`, about its
+ * `transform-origin`). [startOffset] is the along-path distance to
  * the first glyph, carried unresolved as a [Length] so a `%` value resolves
  * against the path's total length at layout time.
  *
@@ -93,8 +105,8 @@ public data class TextLike(
  *   local coordinate space.
  * @property pathTransform maps [path]-local coordinates into the `<text>`
  *   element's local space (referenced-path transform composed in).
- * @property startOffset along-path distance to the first glyph; `%` resolves
- *   against [path]'s total length.
+ * @property startOffset along-path distance to the first glyph, measured
+ *   after [pathTransform]; `%` resolves against the total length there.
  */
 public data class TextPathPlacement(
     val path: PathData,
@@ -133,7 +145,7 @@ public data class ResolvedTextRun(
      * the run is laid along the straight `<text>` baseline (the existing
      * behaviour for every non-textPath run). When non-null, the renderer
      * lays the run's glyphs along [TextPathPlacement.path] instead of along
-     * the pen baseline.
+     * the pen baseline. The runs of one `<textPath>` hold the same instance.
      *
      * Defaulted so all pre-existing `ResolvedTextRun(...)` / `copy` call sites
      * remain source-compatible (mirrors the defaulted [direction]/[unicodeBidi]
@@ -144,7 +156,7 @@ public data class ResolvedTextRun(
      * Per-character rotation in degrees clockwise (SVG `rotate`),
      * applied by the renderer about the run's pen point. `null` (the default)
      * = no rotation. Non-null only on runs emitted by the flattener's
-     * per-character mode, where each run is a single character; rotation does
+     * per-character mode, where each run is a single grapheme; rotation does
      * not affect the pen advance (SVG 1.1 §10.5).
      */
     val rotate: Float? = null,
@@ -161,8 +173,9 @@ public data class ResolvedTextRun(
      * retain) an inline anchor target. The Compose adapter's
      * link-activation collector (`collectLinks` in `vektor-compose`)
      * reads this field; the activation REGION for a linked run is the
-     * enclosing [TextLike.localBounds] (core cannot measure glyphs —
-     * R5 — so per-run/per-glyph precision is not resolved here; see
+     * enclosing [TextLike.localBounds], of which only the estimated box
+     * of the text's letters takes taps (core cannot measure glyphs,
+     * so per-run/per-glyph precision is not resolved here; see
      * `collectLinks`'s KDoc for the known coarse-granularity
      * limitation).
      */
@@ -171,8 +184,7 @@ public data class ResolvedTextRun(
 
 /**
  * A run's fully-cascaded text style: no nulls except [fontFamily]
- * (`null` = the platform default face) and [fill] (`null` = the run
- * is not painted — `fill="none"` or an unresolvable paint).
+ * (`null` = the platform default face) and [stroke] (`null` = no outline).
  *
  * @property fontFamily declared `font-family` list as written; resolved at draw time (ADR-0026).
  * @property fontSize resolved font size in user units.
@@ -187,15 +199,10 @@ public data class ResolvedTextStyle(
     val fontStyle: FontStyle,
     val textAnchor: TextAnchor,
     /**
-     * Resolved decoration line set for this run.
-     *
-     * Defaults to [TextDecoration.NONE] (no lines). When one or more lines
-     * are active, the renderer paints them using this run's [fill] colour —
-     * no separate paint, no stroke, no independent opacity (known limitation).
-     * Overline is drawn manually by the renderer; underline and line-through
-     * are forwarded to the platform text decoration system.
+     * The lines along this run (`text-decoration`), each with the paints of the
+     * element that declares it. Defaults to no lines.
      */
-    val textDecoration: TextDecoration = TextDecoration.NONE,
+    val textDecoration: ResolvedTextDecoration = ResolvedTextDecoration.NONE,
     /**
      * Resolved `dominant-baseline` for this run: which font
      * baseline the pen's `y` anchors. The renderer approximates the named
@@ -220,9 +227,7 @@ public data class ResolvedTextStyle(
      * **Gotcha:** Compose adds the spacing after EVERY glyph, including the LAST one
      * in the run (trailing-space inclusion). This inflates the measured run width by
      * one `letterSpacing` unit beyond the final glyph's ink, which shifts
-     * MIDDLE/END-anchored chunks rightward and causes the core text bounding-box
-     * estimate to be wider than actual ink. The `filter-bbox` fixture is skipped
-     * for this reason (known limitation).
+     * MIDDLE/END-anchored chunks leftward (known limitation).
      */
     val letterSpacing: Float = 0f,
     /**
@@ -261,7 +266,12 @@ public data class ResolvedTextStyle(
      * paragraph-level bidi); see [UnicodeBidi].
      */
     val unicodeBidi: UnicodeBidi = UnicodeBidi.NORMAL,
-    val fill: Color.Resolved?,
+    /**
+     * What the inside of the letters is painted with. A gradient or pattern in bounding-box
+     * units spans the estimated box of the whole `<text>`, not that of the run
+     * ([ResolvedPaint.Gradient.boundingBox]).
+     */
+    val fill: ResolvedPaint,
     /**
      * Per-run paint suppression from `visibility:hidden`; `false` = this
      * run is not drawn. The run's contribution to [TextLike.localBounds]
@@ -269,4 +279,42 @@ public data class ResolvedTextStyle(
      * Default `true` (painted).
      */
     val visible: Boolean = true,
+    /** The outline of the letters; `null` = none. */
+    val stroke: ResolvedStroke? = null,
+    /** Whether [fill] or [stroke] is painted first; text has no markers. */
+    val paintOrder: ImmutableList<PaintOrderSlot> =
+        persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS),
+)
+
+/**
+ * The lines along a run of text and what paints each of them; `null` for a line that is not drawn.
+ *
+ * @property underline the line under the text.
+ * @property overline the line over the text.
+ * @property lineThrough the line through the text.
+ */
+public data class ResolvedTextDecoration(
+    val underline: TextLinePaint?,
+    val overline: TextLinePaint?,
+    val lineThrough: TextLinePaint?,
+) {
+    /** The paints of all lines that are drawn. */
+    public val paints: List<TextLinePaint> get() = listOfNotNull(underline, overline, lineThrough)
+
+    /** The value of a run without lines. */
+    public companion object {
+        /** No lines. */
+        public val NONE: ResolvedTextDecoration = ResolvedTextDecoration(underline = null, overline = null, lineThrough = null)
+    }
+}
+
+/**
+ * What fills and outlines the letters of a run of text or a line along them.
+ *
+ * @property fill the paint inside.
+ * @property stroke the outline, or `null` for none.
+ */
+public data class TextLinePaint(
+    val fill: ResolvedPaint,
+    val stroke: ResolvedStroke?,
 )

@@ -46,14 +46,14 @@ internal val BLEND_MODE_SVG: String =
   </defs>
   <rect x="0" y="0" width="200" height="100" fill="url(#backdrop)"/>
   <g>
-    <circle cx="36" cy="42" r="26" fill="#D0021B" mix-blend-mode="multiply"/>
-    <circle cx="62" cy="42" r="26" fill="#7ED321" mix-blend-mode="screen"/>
-    <circle cx="49" cy="68" r="26" fill="#9013FE" mix-blend-mode="overlay"/>
+    <circle cx="36" cy="42" r="26" fill="#D0021B" style="mix-blend-mode:multiply"/>
+    <circle cx="62" cy="42" r="26" fill="#7ED321" style="mix-blend-mode:screen"/>
+    <circle cx="49" cy="68" r="26" fill="#9013FE" style="mix-blend-mode:overlay"/>
   </g>
-  <g isolation="isolate">
-    <circle cx="138" cy="42" r="26" fill="#D0021B" mix-blend-mode="multiply"/>
-    <circle cx="164" cy="42" r="26" fill="#7ED321" mix-blend-mode="screen"/>
-    <circle cx="151" cy="68" r="26" fill="#9013FE" mix-blend-mode="overlay"/>
+  <g style="isolation:isolate">
+    <circle cx="138" cy="42" r="26" fill="#D0021B" style="mix-blend-mode:multiply"/>
+    <circle cx="164" cy="42" r="26" fill="#7ED321" style="mix-blend-mode:screen"/>
+    <circle cx="151" cy="68" r="26" fill="#9013FE" style="mix-blend-mode:overlay"/>
   </g>
 </svg>
     """.trimIndent()

@@ -26,8 +26,8 @@ git commit -m "Bump resvg-test-suite pin"
 ```
 
 After bumping, re-run the suite locally — entries previously passing may
-need their SSIM floors adjusted, and new fixtures will appear as implicit
-`skip`s in `expected.toml`.
+need their SSIM floors adjusted. Add an explicit entry for each new paired
+fixture: `ManifestCoverageLintTest` rejects missing or stale entries.
 
 ## How to initialize (fresh clone)
 
@@ -42,36 +42,9 @@ run it once.
 
 ---
 
-## Two-tier floor policy (issue #56)
+## Floor policy
 
-`expected.toml` uses a **two-tier floor policy** for SSIM floors:
-
-### Tier 1 — JVM-stable oracles
-
-Applies to: shapes, painting, structure, masking, paint-servers.
-These render deterministically through Skiko on JVM.
-
-```
-floor = floor(liveScore) − MARGIN
-```
-
-| Bucket | MARGIN | Typical floor |
-|---|---|---|
-| liveScore ≥ 99 | 1.0 | 98 |
-| liveScore in [95, 99) | 2.0 | 93–96 |
-| liveScore in [90, 95) | 2.0 | 92–93 |
-
-These are **tight oracles**: "this fixture is pixel-correct to within 1–2 SSIM points and must stay so."
-
-### Tier 2 — cross-surface / font-dependent sentinels
-
-Applies to: `text/*` (glyph geometry diverges across font environments).
-
-- Floor ≈ 90 (generous sentinel, not a pixel-correctness proof).
-- Text-heavy entries use the **rich form** with `text_heavy = true` and
-  `per_target` overrides so each future surface can carry its own leeway.
-  The `jvm` value equals the live JVM floor (≈ 90); non-jvm values are
-  policy leeway for pending on-device surfaces (android/ios/web).
+See the [two-tier floor policy](../../docs/testing.md#two-tier-floor-policy).
 
 ### How to re-graduate fixtures (probe-then-pin workflow)
 
@@ -82,7 +55,7 @@ RUN_SCORE_PROBE=1 ./gradlew :vektor-render:jvmTest --tests '*ShapeFixtureScorePr
 # Output: vektor-render/build/shape-fixture-scores.txt (sorted worst-first)
 ```
 
-Then update `expected.toml` floors following the MARGIN rules above.
+Then update `expected.toml` floors following the linked margin rules.
 Use the **lower** of local and CI scores as the baseline before subtracting
 MARGIN (CI Skiko may differ from local). If any fixture now fails with the
 new floor, lower the floor by the MARGIN and document why.

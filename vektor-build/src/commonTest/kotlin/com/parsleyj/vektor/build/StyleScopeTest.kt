@@ -142,7 +142,7 @@ class StyleScopeTest {
         assertEquals(TextAnchor.MIDDLE, style { textAnchor(TextAnchor.MIDDLE) }.textAnchor)
     }
 
-    // AC6 (presentation-property descriptor table): paintOrder and vectorEffect
+    // The presentation-property descriptor table: paintOrder and vectorEffect
     // gain DSL setters.
     @Test
     fun `paintOrder collects its vararg into an immutable list`() {

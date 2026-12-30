@@ -10,15 +10,16 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextDecoration
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
  * Pixel evidence for `text-decoration` rendering.
  *
  * All tests rasterize a 200×60 viewport at 1:1 pixels with black text
- * (`fontSize = 24f`, baseline at `y = 40`). Decoration lines painted by
- * Compose are also black, so any unexpected ink in the probe region is
- * a decoration-line pixel.
+ * (`fontSize = 24f`, baseline at `y = 40`). The lines are declared on the text
+ * itself and so are black too: any unexpected ink in the probe region is a
+ * decoration-line pixel.
  *
  * The probe strategy targets narrow horizontal bands where the spec says
  * the decoration line sits, not where glyph ink normally lands:
@@ -35,19 +36,11 @@ import kotlin.test.assertTrue
  * - Line-through: pixels at mid-glyph-height (y ≈ 24–35). Without
  *   decoration the strip is sparse glyph ink; with line-through there must
  *   be a solid stripe.
- * - Overline: pixels ABOVE the ascender (y < 10 when fontSize=24 at y=40).
+ * - Overline: pixels above the capitals, where the line's ascent is.
  *   Without decoration there is zero ink; with overline there must be ink.
  *
  * Because font metrics diverge per platform, all thresholds are conservative
- * (ink > small positive value), not tight; the GREEN implementor should tune
- * them if a platform produces narrower stripes.
- *
- * [toComposeTextStyle] (private in TextLayout.kt) maps [TextDecoration] to a
- * Compose [androidx.compose.ui.text.style.TextDecoration] for underline and
- * line-through — that is what puts decoration pixels in the probe regions.
- *
- * The overline test instead exercises the renderer's manual `drawOverline`
- * path, since Compose has no built-in overline decoration.
+ * (ink > small positive value), not tight.
  */
 class TextDecorationRenderTest {
     @Test
@@ -166,16 +159,10 @@ class TextDecorationRenderTest {
 
     @Test
     fun `overlined text has ink above the glyph ascender that is absent without decoration`() {
-        // "Mmm" at fontSize=24, baseline=40: ascenders reach roughly y≈17.
-        // The overline stripe sits at y ≈ 8..14 — above all glyph ink.
-        // Without decoration there must be zero ink in that band; with overline
-        // there must be a stripe.
-        //
-        // Note: the overline stripe is drawn by the manual drawOverline() path
-        // in the renderer (NOT by Compose TextDecoration.LineThrough/Underline),
-        // since Compose has no built-in overline.
-        val aboveGlyphY0 = 8
-        val aboveGlyphY1 = 14
+        // "Mmm" at fontSize=24, baseline=40: the capitals reach roughly y≈23, and the
+        // overline sits on the line's ascent, at y≈14..18 depending on the font.
+        val aboveGlyphY0 = 12
+        val aboveGlyphY1 = 20
         val x0 = 8
         val x1 = 100
 
@@ -222,8 +209,7 @@ class TextDecorationRenderTest {
         assertTrue(
             overlineInk > 5,
             "overlined text must have ink above the ascender (y=$aboveGlyphY0..$aboveGlyphY1); " +
-                "got $overlineInk — the drawOverline() path must draw a horizontal stripe " +
-                "above the glyph top-edge",
+                "got $overlineInk",
         )
     }
 
@@ -299,6 +285,27 @@ class TextDecorationRenderTest {
     // Overline: ink above the ascender
     // =========================================================================
 
+    @Test
+    fun `the overline of small text is as thin as its font size asks`() {
+        val large = """<text x="40" y="100" font-size="40" text-decoration="overline">...</text>"""
+        val small = """<g transform="scale(20)"><text x="2" y="5" font-size="2" text-decoration="overline">...</text></g>"""
+
+        assertEquals(0, RenderTestSupport.differingPixels(large, small))
+    }
+
+    @Test
+    fun `the lines have the colour of their text`() {
+        val decorated = """text-decoration="underline overline line-through" font-size="40">Same words</text>"""
+        val pixels =
+            RenderTestSupport.pixelsOf("""<text x="20" y="60" fill="#ff0000" $decorated<text x="20" y="140" fill="#00ff00" $decorated""")
+        val dark =
+            (0 until pixels.height).sumOf { y ->
+                (0 until pixels.width).count { x -> pixels[x, y].red + pixels[x, y].green < DARK }
+            }
+
+        assertEquals(0, dark)
+    }
+
     /** Count pixels in [x0..x1) × [y0..y1) darker than 0.5 luma. */
     private fun PixelMap.inkIn(
         x0: Int,
@@ -335,3 +342,6 @@ class TextDecorationRenderTest {
         y1: Int,
     ): String = (y0 until y1).joinToString(" ") { y -> "y=$y:${inkIn(x0, y, x1, y + 1)}" }
 }
+
+/** A pixel of pure red, of pure green or of the background is lighter in the two channels together. */
+private const val DARK: Float = 0.9f

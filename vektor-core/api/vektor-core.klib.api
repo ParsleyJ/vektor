@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <com.parsleyj:vektor-core>
+open annotation class com.parsleyj.vektor.core/InternalVektorApi : kotlin/Annotation { // com.parsleyj.vektor.core/InternalVektorApi|null[0]
+    constructor <init>() // com.parsleyj.vektor.core/InternalVektorApi.<init>|<init>(){}[0]
+}
+
 final enum class com.parsleyj.vektor.core.geometry/LengthUnit : kotlin/Enum<com.parsleyj.vektor.core.geometry/LengthUnit> { // com.parsleyj.vektor.core.geometry/LengthUnit|null[0]
     enum entry CM // com.parsleyj.vektor.core.geometry/LengthUnit.CM|null[0]
     enum entry EM // com.parsleyj.vektor.core.geometry/LengthUnit.EM|null[0]
@@ -164,6 +168,17 @@ final enum class com.parsleyj.vektor.core.model/SpreadMethod : kotlin/Enum<com.p
 
     final fun valueOf(kotlin/String): com.parsleyj.vektor.core.model/SpreadMethod // com.parsleyj.vektor.core.model/SpreadMethod.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<com.parsleyj.vektor.core.model/SpreadMethod> // com.parsleyj.vektor.core.model/SpreadMethod.values|values#static(){}[0]
+}
+
+final enum class com.parsleyj.vektor.core.paint/ColorInterpolation : kotlin/Enum<com.parsleyj.vektor.core.paint/ColorInterpolation> { // com.parsleyj.vektor.core.paint/ColorInterpolation|null[0]
+    enum entry LINEAR_RGB // com.parsleyj.vektor.core.paint/ColorInterpolation.LINEAR_RGB|null[0]
+    enum entry SRGB // com.parsleyj.vektor.core.paint/ColorInterpolation.SRGB|null[0]
+
+    final val entries // com.parsleyj.vektor.core.paint/ColorInterpolation.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.parsleyj.vektor.core.paint/ColorInterpolation> // com.parsleyj.vektor.core.paint/ColorInterpolation.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.parsleyj.vektor.core.paint/ColorInterpolation // com.parsleyj.vektor.core.paint/ColorInterpolation.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.parsleyj.vektor.core.paint/ColorInterpolation> // com.parsleyj.vektor.core.paint/ColorInterpolation.values|values#static(){}[0]
 }
 
 final enum class com.parsleyj.vektor.core.path/MarkerPlacement : kotlin/Enum<com.parsleyj.vektor.core.path/MarkerPlacement> { // com.parsleyj.vektor.core.path/MarkerPlacement|null[0]
@@ -631,6 +646,8 @@ sealed interface com.parsleyj.vektor.core.model/DisplacementChannel { // com.par
 }
 
 sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive|null[0]
+    abstract val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.colorInterpolationLinear|{}colorInterpolationLinear[0]
+        abstract fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
     abstract val input // com.parsleyj.vektor.core.model/FilterPrimitive.input|{}input[0]
         abstract fun <get-input>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.input.<get-input>|<get-input>(){}[0]
     abstract val result // com.parsleyj.vektor.core.model/FilterPrimitive.result|{}result[0]
@@ -639,8 +656,10 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         abstract fun <get-subregion>(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.subregion.<get-subregion>|<get-subregion>(){}[0]
 
     final class Blend : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.Blend|null[0]
-        constructor <init>(com.parsleyj.vektor.core.style/BlendMode, kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.<init>|<init>(com.parsleyj.vektor.core.style.BlendMode;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(com.parsleyj.vektor.core.style/BlendMode, kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.<init>|<init>(com.parsleyj.vektor.core.style.BlendMode;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.input|{}input[0]
             final fun <get-input>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.input.<get-input>|<get-input>(){}[0]
         final val input2 // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.input2|{}input2[0]
@@ -657,15 +676,18 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component3(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.component3|component3(){}[0]
         final fun component4(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.component4|component4(){}[0]
         final fun component5(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.component5|component5(){}[0]
-        final fun copy(com.parsleyj.vektor.core.style/BlendMode = ..., kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Blend // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.copy|copy(com.parsleyj.vektor.core.style.BlendMode;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component6(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.component6|component6(){}[0]
+        final fun copy(com.parsleyj.vektor.core.style/BlendMode = ..., kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Blend // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.copy|copy(com.parsleyj.vektor.core.style.BlendMode;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.Blend.toString|toString(){}[0]
     }
 
     final class ColorMatrix : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix|null[0]
-        constructor <init>(com.parsleyj.vektor.core.model/ColorMatrixType, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.<init>|<init>(com.parsleyj.vektor.core.model.ColorMatrixType;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(com.parsleyj.vektor.core.model/ColorMatrixType, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.<init>|<init>(com.parsleyj.vektor.core.model.ColorMatrixType;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.input|{}input[0]
             final fun <get-input>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.input.<get-input>|<get-input>(){}[0]
         final val result // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.result|{}result[0]
@@ -679,19 +701,22 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component2(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.component2|component2(){}[0]
         final fun component3(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.component3|component3(){}[0]
         final fun component4(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.component4|component4(){}[0]
-        final fun copy(com.parsleyj.vektor.core.model/ColorMatrixType = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.copy|copy(com.parsleyj.vektor.core.model.ColorMatrixType;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component5(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.component5|component5(){}[0]
+        final fun copy(com.parsleyj.vektor.core.model/ColorMatrixType = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.copy|copy(com.parsleyj.vektor.core.model.ColorMatrixType;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.ColorMatrix.toString|toString(){}[0]
     }
 
     final class ComponentTransfer : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer|null[0]
-        constructor <init>(com.parsleyj.vektor.core.model/TransferFunction, com.parsleyj.vektor.core.model/TransferFunction, com.parsleyj.vektor.core.model/TransferFunction, com.parsleyj.vektor.core.model/TransferFunction, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.<init>|<init>(com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(com.parsleyj.vektor.core.model/TransferFunction, com.parsleyj.vektor.core.model/TransferFunction, com.parsleyj.vektor.core.model/TransferFunction, com.parsleyj.vektor.core.model/TransferFunction, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.<init>|<init>(com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
         final val a // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.a|{}a[0]
             final fun <get-a>(): com.parsleyj.vektor.core.model/TransferFunction // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.a.<get-a>|<get-a>(){}[0]
         final val b // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.b|{}b[0]
             final fun <get-b>(): com.parsleyj.vektor.core.model/TransferFunction // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.b.<get-b>|<get-b>(){}[0]
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val g // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.g|{}g[0]
             final fun <get-g>(): com.parsleyj.vektor.core.model/TransferFunction // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.g.<get-g>|<get-g>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.input|{}input[0]
@@ -710,15 +735,18 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component5(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.component5|component5(){}[0]
         final fun component6(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.component6|component6(){}[0]
         final fun component7(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.component7|component7(){}[0]
-        final fun copy(com.parsleyj.vektor.core.model/TransferFunction = ..., com.parsleyj.vektor.core.model/TransferFunction = ..., com.parsleyj.vektor.core.model/TransferFunction = ..., com.parsleyj.vektor.core.model/TransferFunction = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.copy|copy(com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component8(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.component8|component8(){}[0]
+        final fun copy(com.parsleyj.vektor.core.model/TransferFunction = ..., com.parsleyj.vektor.core.model/TransferFunction = ..., com.parsleyj.vektor.core.model/TransferFunction = ..., com.parsleyj.vektor.core.model/TransferFunction = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.copy|copy(com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.TransferFunction;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.ComponentTransfer.toString|toString(){}[0]
     }
 
     final class Composite : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.Composite|null[0]
-        constructor <init>(com.parsleyj.vektor.core.model/CompositeOperator, kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.<init>|<init>(com.parsleyj.vektor.core.model.CompositeOperator;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(com.parsleyj.vektor.core.model/CompositeOperator, kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.<init>|<init>(com.parsleyj.vektor.core.model.CompositeOperator;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.input|{}input[0]
             final fun <get-input>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.input.<get-input>|<get-input>(){}[0]
         final val input2 // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.input2|{}input2[0]
@@ -739,6 +767,7 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
             final fun <get-subregion>(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.subregion.<get-subregion>|<get-subregion>(){}[0]
 
         final fun component1(): com.parsleyj.vektor.core.model/CompositeOperator // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.component1|component1(){}[0]
+        final fun component10(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.component10|component10(){}[0]
         final fun component2(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.component2|component2(){}[0]
         final fun component3(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.component3|component3(){}[0]
         final fun component4(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.component4|component4(){}[0]
@@ -747,17 +776,19 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component7(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.component7|component7(){}[0]
         final fun component8(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.component8|component8(){}[0]
         final fun component9(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.component9|component9(){}[0]
-        final fun copy(com.parsleyj.vektor.core.model/CompositeOperator = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Composite // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.copy|copy(com.parsleyj.vektor.core.model.CompositeOperator;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun copy(com.parsleyj.vektor.core.model/CompositeOperator = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Composite // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.copy|copy(com.parsleyj.vektor.core.model.CompositeOperator;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.Composite.toString|toString(){}[0]
     }
 
     final class ConvolveMatrix : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix|null[0]
-        constructor <init>(kotlin/Int, kotlin/Int, kotlinx.collections.immutable/ImmutableList<kotlin/Float>, kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Int, com.parsleyj.vektor.core.model/ConvolveEdgeMode, kotlin/Boolean, kotlin/Boolean, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.<init>|<init>(kotlin.Int;kotlin.Int;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Int;com.parsleyj.vektor.core.model.ConvolveEdgeMode;kotlin.Boolean;kotlin.Boolean;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlinx.collections.immutable/ImmutableList<kotlin/Float>, kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Int, com.parsleyj.vektor.core.model/ConvolveEdgeMode, kotlin/Boolean, kotlin/Boolean, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.<init>|<init>(kotlin.Int;kotlin.Int;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Int;com.parsleyj.vektor.core.model.ConvolveEdgeMode;kotlin.Boolean;kotlin.Boolean;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
         final val bias // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.bias|{}bias[0]
             final fun <get-bias>(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.bias.<get-bias>|<get-bias>(){}[0]
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val divisor // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.divisor|{}divisor[0]
             final fun <get-divisor>(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.divisor.<get-divisor>|<get-divisor>(){}[0]
         final val edgeMode // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.edgeMode|{}edgeMode[0]
@@ -788,6 +819,7 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component11(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.component11|component11(){}[0]
         final fun component12(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.component12|component12(){}[0]
         final fun component13(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.component13|component13(){}[0]
+        final fun component14(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.component14|component14(){}[0]
         final fun component2(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.component2|component2(){}[0]
         final fun component3(): kotlinx.collections.immutable/ImmutableList<kotlin/Float> // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.component3|component3(){}[0]
         final fun component4(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.component4|component4(){}[0]
@@ -796,15 +828,17 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component7(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.component7|component7(){}[0]
         final fun component8(): com.parsleyj.vektor.core.model/ConvolveEdgeMode // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.component8|component8(){}[0]
         final fun component9(): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.component9|component9(){}[0]
-        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Int = ..., kotlin/Int = ..., com.parsleyj.vektor.core.model/ConvolveEdgeMode = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.copy|copy(kotlin.Int;kotlin.Int;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Int;com.parsleyj.vektor.core.model.ConvolveEdgeMode;kotlin.Boolean;kotlin.Boolean;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Int = ..., kotlin/Int = ..., com.parsleyj.vektor.core.model/ConvolveEdgeMode = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.copy|copy(kotlin.Int;kotlin.Int;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Int;com.parsleyj.vektor.core.model.ConvolveEdgeMode;kotlin.Boolean;kotlin.Boolean;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.ConvolveMatrix.toString|toString(){}[0]
     }
 
     final class DiffuseLighting : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting|null[0]
-        constructor <init>(kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.paint/Color.Resolved, com.parsleyj.vektor.core.model/LightSource?, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.<init>|<init>(kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color.Resolved;com.parsleyj.vektor.core.model.LightSource?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.paint/Color, com.parsleyj.vektor.core.model/LightSource?, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.<init>|<init>(kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color;com.parsleyj.vektor.core.model.LightSource?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val diffuseConstant // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.diffuseConstant|{}diffuseConstant[0]
             final fun <get-diffuseConstant>(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.diffuseConstant.<get-diffuseConstant>|<get-diffuseConstant>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.input|{}input[0]
@@ -812,7 +846,7 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final val light // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.light|{}light[0]
             final fun <get-light>(): com.parsleyj.vektor.core.model/LightSource? // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.light.<get-light>|<get-light>(){}[0]
         final val lightingColor // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.lightingColor|{}lightingColor[0]
-            final fun <get-lightingColor>(): com.parsleyj.vektor.core.paint/Color.Resolved // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.lightingColor.<get-lightingColor>|<get-lightingColor>(){}[0]
+            final fun <get-lightingColor>(): com.parsleyj.vektor.core.paint/Color // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.lightingColor.<get-lightingColor>|<get-lightingColor>(){}[0]
         final val result // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.result|{}result[0]
             final fun <get-result>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.result.<get-result>|<get-result>(){}[0]
         final val subregion // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.subregion|{}subregion[0]
@@ -822,20 +856,23 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
 
         final fun component1(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.component1|component1(){}[0]
         final fun component2(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.component2|component2(){}[0]
-        final fun component3(): com.parsleyj.vektor.core.paint/Color.Resolved // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.component3|component3(){}[0]
+        final fun component3(): com.parsleyj.vektor.core.paint/Color // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.component3|component3(){}[0]
         final fun component4(): com.parsleyj.vektor.core.model/LightSource? // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.component4|component4(){}[0]
         final fun component5(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.component5|component5(){}[0]
         final fun component6(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.component6|component6(){}[0]
         final fun component7(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.component7|component7(){}[0]
-        final fun copy(kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.paint/Color.Resolved = ..., com.parsleyj.vektor.core.model/LightSource? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.copy|copy(kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color.Resolved;com.parsleyj.vektor.core.model.LightSource?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component8(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.component8|component8(){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.paint/Color = ..., com.parsleyj.vektor.core.model/LightSource? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.copy|copy(kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color;com.parsleyj.vektor.core.model.LightSource?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.DiffuseLighting.toString|toString(){}[0]
     }
 
     final class DisplacementMap : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap|null[0]
-        constructor <init>(kotlin/Float, com.parsleyj.vektor.core.model/DisplacementChannel, com.parsleyj.vektor.core.model/DisplacementChannel, kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.<init>|<init>(kotlin.Float;com.parsleyj.vektor.core.model.DisplacementChannel;com.parsleyj.vektor.core.model.DisplacementChannel;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(kotlin/Float, com.parsleyj.vektor.core.model/DisplacementChannel, com.parsleyj.vektor.core.model/DisplacementChannel, kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.<init>|<init>(kotlin.Float;com.parsleyj.vektor.core.model.DisplacementChannel;com.parsleyj.vektor.core.model.DisplacementChannel;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.input|{}input[0]
             final fun <get-input>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.input.<get-input>|<get-input>(){}[0]
         final val input2 // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.input2|{}input2[0]
@@ -858,21 +895,24 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component5(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.component5|component5(){}[0]
         final fun component6(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.component6|component6(){}[0]
         final fun component7(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.component7|component7(){}[0]
-        final fun copy(kotlin/Float = ..., com.parsleyj.vektor.core.model/DisplacementChannel = ..., com.parsleyj.vektor.core.model/DisplacementChannel = ..., kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.copy|copy(kotlin.Float;com.parsleyj.vektor.core.model.DisplacementChannel;com.parsleyj.vektor.core.model.DisplacementChannel;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component8(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.component8|component8(){}[0]
+        final fun copy(kotlin/Float = ..., com.parsleyj.vektor.core.model/DisplacementChannel = ..., com.parsleyj.vektor.core.model/DisplacementChannel = ..., kotlin/String? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.copy|copy(kotlin.Float;com.parsleyj.vektor.core.model.DisplacementChannel;com.parsleyj.vektor.core.model.DisplacementChannel;kotlin.String?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.DisplacementMap.toString|toString(){}[0]
     }
 
     final class DropShadow : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow|null[0]
-        constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.paint/Color.Resolved, kotlin/Float, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color.Resolved;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.paint/Color, kotlin/Float, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val dx // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.dx|{}dx[0]
             final fun <get-dx>(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.dx.<get-dx>|<get-dx>(){}[0]
         final val dy // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.dy|{}dy[0]
             final fun <get-dy>(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.dy.<get-dy>|<get-dy>(){}[0]
         final val floodColor // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.floodColor|{}floodColor[0]
-            final fun <get-floodColor>(): com.parsleyj.vektor.core.paint/Color.Resolved // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.floodColor.<get-floodColor>|<get-floodColor>(){}[0]
+            final fun <get-floodColor>(): com.parsleyj.vektor.core.paint/Color // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.floodColor.<get-floodColor>|<get-floodColor>(){}[0]
         final val floodOpacity // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.floodOpacity|{}floodOpacity[0]
             final fun <get-floodOpacity>(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.floodOpacity.<get-floodOpacity>|<get-floodOpacity>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.input|{}input[0]
@@ -887,22 +927,25 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component1(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.component1|component1(){}[0]
         final fun component2(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.component2|component2(){}[0]
         final fun component3(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.component3|component3(){}[0]
-        final fun component4(): com.parsleyj.vektor.core.paint/Color.Resolved // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.component4|component4(){}[0]
+        final fun component4(): com.parsleyj.vektor.core.paint/Color // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.component4|component4(){}[0]
         final fun component5(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.component5|component5(){}[0]
         final fun component6(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.component6|component6(){}[0]
         final fun component7(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.component7|component7(){}[0]
         final fun component8(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.component8|component8(){}[0]
-        final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.paint/Color.Resolved = ..., kotlin/Float = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color.Resolved;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component9(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.component9|component9(){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.paint/Color = ..., kotlin/Float = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.DropShadow.toString|toString(){}[0]
     }
 
     final class Flood : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.Flood|null[0]
-        constructor <init>(com.parsleyj.vektor.core.paint/Color.Resolved, kotlin/Float, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.<init>|<init>(com.parsleyj.vektor.core.paint.Color.Resolved;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(com.parsleyj.vektor.core.paint/Color, kotlin/Float, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.<init>|<init>(com.parsleyj.vektor.core.paint.Color;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val floodColor // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.floodColor|{}floodColor[0]
-            final fun <get-floodColor>(): com.parsleyj.vektor.core.paint/Color.Resolved // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.floodColor.<get-floodColor>|<get-floodColor>(){}[0]
+            final fun <get-floodColor>(): com.parsleyj.vektor.core.paint/Color // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.floodColor.<get-floodColor>|<get-floodColor>(){}[0]
         final val floodOpacity // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.floodOpacity|{}floodOpacity[0]
             final fun <get-floodOpacity>(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.floodOpacity.<get-floodOpacity>|<get-floodOpacity>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.input|{}input[0]
@@ -912,20 +955,23 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final val subregion // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.subregion|{}subregion[0]
             final fun <get-subregion>(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.subregion.<get-subregion>|<get-subregion>(){}[0]
 
-        final fun component1(): com.parsleyj.vektor.core.paint/Color.Resolved // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.component1|component1(){}[0]
+        final fun component1(): com.parsleyj.vektor.core.paint/Color // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.component1|component1(){}[0]
         final fun component2(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.component2|component2(){}[0]
         final fun component3(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.component3|component3(){}[0]
         final fun component4(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.component4|component4(){}[0]
         final fun component5(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.component5|component5(){}[0]
-        final fun copy(com.parsleyj.vektor.core.paint/Color.Resolved = ..., kotlin/Float = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Flood // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.copy|copy(com.parsleyj.vektor.core.paint.Color.Resolved;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component6(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.component6|component6(){}[0]
+        final fun copy(com.parsleyj.vektor.core.paint/Color = ..., kotlin/Float = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Flood // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.copy|copy(com.parsleyj.vektor.core.paint.Color;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.Flood.toString|toString(){}[0]
     }
 
     final class GaussianBlur : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur|null[0]
-        constructor <init>(kotlin/Float, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.<init>|<init>(kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(kotlin/Float, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.<init>|<init>(kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.input|{}input[0]
             final fun <get-input>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.input.<get-input>|<get-input>(){}[0]
         final val result // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.result|{}result[0]
@@ -939,15 +985,18 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component2(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.component2|component2(){}[0]
         final fun component3(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.component3|component3(){}[0]
         final fun component4(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.component4|component4(){}[0]
-        final fun copy(kotlin/Float = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.copy|copy(kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component5(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.component5|component5(){}[0]
+        final fun copy(kotlin/Float = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.copy|copy(kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.GaussianBlur.toString|toString(){}[0]
     }
 
     final class Image : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.Image|null[0]
-        constructor <init>(kotlin/String, com.parsleyj.vektor.core.geometry/PreserveAspectRatio, com.parsleyj.vektor.core/ImageRef, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Image.<init>|<init>(kotlin.String;com.parsleyj.vektor.core.geometry.PreserveAspectRatio;com.parsleyj.vektor.core.ImageRef;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(kotlin/String, com.parsleyj.vektor.core.geometry/PreserveAspectRatio, com.parsleyj.vektor.core/ImageRef, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Image.<init>|<init>(kotlin.String;com.parsleyj.vektor.core.geometry.PreserveAspectRatio;com.parsleyj.vektor.core.ImageRef;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.Image.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Image.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val href // com.parsleyj.vektor.core.model/FilterPrimitive.Image.href|{}href[0]
             final fun <get-href>(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.Image.href.<get-href>|<get-href>(){}[0]
         final val image // com.parsleyj.vektor.core.model/FilterPrimitive.Image.image|{}image[0]
@@ -967,15 +1016,18 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component4(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Image.component4|component4(){}[0]
         final fun component5(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Image.component5|component5(){}[0]
         final fun component6(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Image.component6|component6(){}[0]
-        final fun copy(kotlin/String = ..., com.parsleyj.vektor.core.geometry/PreserveAspectRatio = ..., com.parsleyj.vektor.core/ImageRef = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Image // com.parsleyj.vektor.core.model/FilterPrimitive.Image.copy|copy(kotlin.String;com.parsleyj.vektor.core.geometry.PreserveAspectRatio;com.parsleyj.vektor.core.ImageRef;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component7(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Image.component7|component7(){}[0]
+        final fun copy(kotlin/String = ..., com.parsleyj.vektor.core.geometry/PreserveAspectRatio = ..., com.parsleyj.vektor.core/ImageRef = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Image // com.parsleyj.vektor.core.model/FilterPrimitive.Image.copy|copy(kotlin.String;com.parsleyj.vektor.core.geometry.PreserveAspectRatio;com.parsleyj.vektor.core.ImageRef;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.Image.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.Image.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.Image.toString|toString(){}[0]
     }
 
     final class Merge : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.Merge|null[0]
-        constructor <init>(kotlinx.collections.immutable/ImmutableList<kotlin/String?>, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.<init>|<init>(kotlinx.collections.immutable.ImmutableList<kotlin.String?>;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(kotlinx.collections.immutable/ImmutableList<kotlin/String?>, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.<init>|<init>(kotlinx.collections.immutable.ImmutableList<kotlin.String?>;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.input|{}input[0]
             final fun <get-input>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.input.<get-input>|<get-input>(){}[0]
         final val nodeInputs // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.nodeInputs|{}nodeInputs[0]
@@ -989,15 +1041,18 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component2(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.component2|component2(){}[0]
         final fun component3(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.component3|component3(){}[0]
         final fun component4(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.component4|component4(){}[0]
-        final fun copy(kotlinx.collections.immutable/ImmutableList<kotlin/String?> = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Merge // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.copy|copy(kotlinx.collections.immutable.ImmutableList<kotlin.String?>;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component5(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.component5|component5(){}[0]
+        final fun copy(kotlinx.collections.immutable/ImmutableList<kotlin/String?> = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Merge // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.copy|copy(kotlinx.collections.immutable.ImmutableList<kotlin.String?>;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.Merge.toString|toString(){}[0]
     }
 
     final class Morphology : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology|null[0]
-        constructor <init>(com.parsleyj.vektor.core.model/MorphologyOperator, kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.<init>|<init>(com.parsleyj.vektor.core.model.MorphologyOperator;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(com.parsleyj.vektor.core.model/MorphologyOperator, kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.<init>|<init>(com.parsleyj.vektor.core.model.MorphologyOperator;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.input|{}input[0]
             final fun <get-input>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.input.<get-input>|<get-input>(){}[0]
         final val operator // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.operator|{}operator[0]
@@ -1017,15 +1072,18 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component4(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.component4|component4(){}[0]
         final fun component5(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.component5|component5(){}[0]
         final fun component6(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.component6|component6(){}[0]
-        final fun copy(com.parsleyj.vektor.core.model/MorphologyOperator = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Morphology // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.copy|copy(com.parsleyj.vektor.core.model.MorphologyOperator;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component7(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.component7|component7(){}[0]
+        final fun copy(com.parsleyj.vektor.core.model/MorphologyOperator = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Morphology // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.copy|copy(com.parsleyj.vektor.core.model.MorphologyOperator;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.Morphology.toString|toString(){}[0]
     }
 
     final class Offset : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.Offset|null[0]
-        constructor <init>(kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.<init>|<init>(kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.<init>|<init>(kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val dx // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.dx|{}dx[0]
             final fun <get-dx>(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.dx.<get-dx>|<get-dx>(){}[0]
         final val dy // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.dy|{}dy[0]
@@ -1042,21 +1100,24 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component3(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.component3|component3(){}[0]
         final fun component4(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.component4|component4(){}[0]
         final fun component5(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.component5|component5(){}[0]
-        final fun copy(kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Offset // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.copy|copy(kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component6(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.component6|component6(){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Offset // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.copy|copy(kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.Offset.toString|toString(){}[0]
     }
 
     final class SpecularLighting : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting|null[0]
-        constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.paint/Color.Resolved, com.parsleyj.vektor.core.model/LightSource?, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color.Resolved;com.parsleyj.vektor.core.model.LightSource?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.paint/Color, com.parsleyj.vektor.core.model/LightSource?, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color;com.parsleyj.vektor.core.model.LightSource?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.input|{}input[0]
             final fun <get-input>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.input.<get-input>|<get-input>(){}[0]
         final val light // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.light|{}light[0]
             final fun <get-light>(): com.parsleyj.vektor.core.model/LightSource? // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.light.<get-light>|<get-light>(){}[0]
         final val lightingColor // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.lightingColor|{}lightingColor[0]
-            final fun <get-lightingColor>(): com.parsleyj.vektor.core.paint/Color.Resolved // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.lightingColor.<get-lightingColor>|<get-lightingColor>(){}[0]
+            final fun <get-lightingColor>(): com.parsleyj.vektor.core.paint/Color // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.lightingColor.<get-lightingColor>|<get-lightingColor>(){}[0]
         final val result // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.result|{}result[0]
             final fun <get-result>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.result.<get-result>|<get-result>(){}[0]
         final val specularConstant // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.specularConstant|{}specularConstant[0]
@@ -1071,20 +1132,23 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component1(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.component1|component1(){}[0]
         final fun component2(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.component2|component2(){}[0]
         final fun component3(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.component3|component3(){}[0]
-        final fun component4(): com.parsleyj.vektor.core.paint/Color.Resolved // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.component4|component4(){}[0]
+        final fun component4(): com.parsleyj.vektor.core.paint/Color // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.component4|component4(){}[0]
         final fun component5(): com.parsleyj.vektor.core.model/LightSource? // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.component5|component5(){}[0]
         final fun component6(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.component6|component6(){}[0]
         final fun component7(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.component7|component7(){}[0]
         final fun component8(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.component8|component8(){}[0]
-        final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.paint/Color.Resolved = ..., com.parsleyj.vektor.core.model/LightSource? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color.Resolved;com.parsleyj.vektor.core.model.LightSource?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component9(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.component9|component9(){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.paint/Color = ..., com.parsleyj.vektor.core.model/LightSource? = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.paint.Color;com.parsleyj.vektor.core.model.LightSource?;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.SpecularLighting.toString|toString(){}[0]
     }
 
     final class Tile : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.Tile|null[0]
-        constructor <init>(com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.<init>|<init>(com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.<init>|<init>(com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.input|{}input[0]
             final fun <get-input>(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.input.<get-input>|<get-input>(){}[0]
         final val result // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.result|{}result[0]
@@ -1095,19 +1159,22 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component1(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.component1|component1(){}[0]
         final fun component2(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.component2|component2(){}[0]
         final fun component3(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.component3|component3(){}[0]
-        final fun copy(com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Tile // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.copy|copy(com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun component4(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.component4|component4(){}[0]
+        final fun copy(com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Tile // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.copy|copy(com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.Tile.toString|toString(){}[0]
     }
 
     final class Turbulence : com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence|null[0]
-        constructor <init>(kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Float, kotlin/Boolean, kotlin/Boolean, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Float;kotlin.Boolean;kotlin.Boolean;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        constructor <init>(kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Float, kotlin/Boolean, kotlin/Boolean, com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Float;kotlin.Boolean;kotlin.Boolean;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
 
         final val baseFrequencyX // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.baseFrequencyX|{}baseFrequencyX[0]
             final fun <get-baseFrequencyX>(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.baseFrequencyX.<get-baseFrequencyX>|<get-baseFrequencyX>(){}[0]
         final val baseFrequencyY // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.baseFrequencyY|{}baseFrequencyY[0]
             final fun <get-baseFrequencyY>(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.baseFrequencyY.<get-baseFrequencyY>|<get-baseFrequencyY>(){}[0]
+        final val colorInterpolationLinear // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.colorInterpolationLinear|{}colorInterpolationLinear[0]
+            final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
         final val fractalNoise // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.fractalNoise|{}fractalNoise[0]
             final fun <get-fractalNoise>(): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.fractalNoise.<get-fractalNoise>|<get-fractalNoise>(){}[0]
         final val input // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.input|{}input[0]
@@ -1124,6 +1191,7 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
             final fun <get-subregion>(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.subregion.<get-subregion>|<get-subregion>(){}[0]
 
         final fun component1(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.component1|component1(){}[0]
+        final fun component10(): kotlin/Boolean? // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.component10|component10(){}[0]
         final fun component2(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.component2|component2(){}[0]
         final fun component3(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.component3|component3(){}[0]
         final fun component4(): kotlin/Float // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.component4|component4(){}[0]
@@ -1132,7 +1200,7 @@ sealed interface com.parsleyj.vektor.core.model/FilterPrimitive { // com.parsley
         final fun component7(): com.parsleyj.vektor.core.model/FilterSubregion? // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.component7|component7(){}[0]
         final fun component8(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.component8|component8(){}[0]
         final fun component9(): kotlin/String? // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.component9|component9(){}[0]
-        final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.copy|copy(kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Float;kotlin.Boolean;kotlin.Boolean;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., com.parsleyj.vektor.core.model/FilterSubregion? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.copy|copy(kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Float;kotlin.Boolean;kotlin.Boolean;com.parsleyj.vektor.core.model.FilterSubregion?;kotlin.String?;kotlin.String?;kotlin.Boolean?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterPrimitive.Turbulence.toString|toString(){}[0]
@@ -1259,6 +1327,8 @@ sealed interface com.parsleyj.vektor.core.model/SvgContainer : com.parsleyj.vekt
 sealed interface com.parsleyj.vektor.core.model/SvgGradient : com.parsleyj.vektor.core.model/SvgNode { // com.parsleyj.vektor.core.model/SvgGradient|null[0]
     abstract val color // com.parsleyj.vektor.core.model/SvgGradient.color|{}color[0]
         abstract fun <get-color>(): com.parsleyj.vektor.core.paint/Color? // com.parsleyj.vektor.core.model/SvgGradient.color.<get-color>|<get-color>(){}[0]
+    abstract val colorInterpolation // com.parsleyj.vektor.core.model/SvgGradient.colorInterpolation|{}colorInterpolation[0]
+        abstract fun <get-colorInterpolation>(): com.parsleyj.vektor.core.paint/ColorInterpolation? // com.parsleyj.vektor.core.model/SvgGradient.colorInterpolation.<get-colorInterpolation>|<get-colorInterpolation>(){}[0]
     abstract val gradientTransform // com.parsleyj.vektor.core.model/SvgGradient.gradientTransform|{}gradientTransform[0]
         abstract fun <get-gradientTransform>(): com.parsleyj.vektor.core.geometry/Affine? // com.parsleyj.vektor.core.model/SvgGradient.gradientTransform.<get-gradientTransform>|<get-gradientTransform>(){}[0]
     abstract val gradientUnits // com.parsleyj.vektor.core.model/SvgGradient.gradientUnits|{}gradientUnits[0]
@@ -1354,8 +1424,10 @@ sealed interface com.parsleyj.vektor.core.model/SvgTextRun { // com.parsleyj.vek
     }
 
     final class Tspan : com.parsleyj.vektor.core.model/SvgTextRun { // com.parsleyj.vektor.core.model/SvgTextRun.Tspan|null[0]
-        constructor <init>(kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float = ..., kotlin/Float = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.model/SvgTextRun> = ..., com.parsleyj.vektor.core.style/Style = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., com.parsleyj.vektor.core.geometry/Length? = ..., com.parsleyj.vektor.core.style/LengthAdjust = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.<init>|<init>(kotlin.Float?;kotlin.Float?;kotlin.Float;kotlin.Float;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.model.SvgTextRun>;com.parsleyj.vektor.core.style.Style;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;com.parsleyj.vektor.core.geometry.Length?;com.parsleyj.vektor.core.style.LengthAdjust;kotlin.String?){}[0]
+        constructor <init>(kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float = ..., kotlin/Float = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.model/SvgTextRun> = ..., com.parsleyj.vektor.core.style/Style = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., com.parsleyj.vektor.core.geometry/Length? = ..., com.parsleyj.vektor.core.style/LengthAdjust = ..., kotlin/String? = ..., kotlin/String? = ..., kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> = ...) // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.<init>|<init>(kotlin.Float?;kotlin.Float?;kotlin.Float;kotlin.Float;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.model.SvgTextRun>;com.parsleyj.vektor.core.style.Style;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;com.parsleyj.vektor.core.geometry.Length?;com.parsleyj.vektor.core.style.LengthAdjust;kotlin.String?;kotlin.String?;kotlinx.collections.immutable.ImmutableMap<kotlin.String,kotlin.String>){}[0]
 
+        final val data // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.data|{}data[0]
+            final fun <get-data>(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.data.<get-data>|<get-data>(){}[0]
         final val dx // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.dx|{}dx[0]
             final fun <get-dx>(): kotlin/Float // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.dx.<get-dx>|<get-dx>(){}[0]
         final val dxList // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.dxList|{}dxList[0]
@@ -1366,6 +1438,8 @@ sealed interface com.parsleyj.vektor.core.model/SvgTextRun { // com.parsleyj.vek
             final fun <get-dyList>(): kotlinx.collections.immutable/ImmutableList<kotlin/Float> // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.dyList.<get-dyList>|<get-dyList>(){}[0]
         final val href // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.href|{}href[0]
             final fun <get-href>(): kotlin/String? // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.href.<get-href>|<get-href>(){}[0]
+        final val id // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.id|{}id[0]
+            final fun <get-id>(): kotlin/String? // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.id.<get-id>|<get-id>(){}[0]
         final val lengthAdjust // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.lengthAdjust|{}lengthAdjust[0]
             final fun <get-lengthAdjust>(): com.parsleyj.vektor.core.style/LengthAdjust // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.lengthAdjust.<get-lengthAdjust>|<get-lengthAdjust>(){}[0]
         final val rotate // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.rotate|{}rotate[0]
@@ -1391,6 +1465,8 @@ sealed interface com.parsleyj.vektor.core.model/SvgTextRun { // com.parsleyj.vek
         final fun component12(): com.parsleyj.vektor.core.geometry/Length? // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component12|component12(){}[0]
         final fun component13(): com.parsleyj.vektor.core.style/LengthAdjust // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component13|component13(){}[0]
         final fun component14(): kotlin/String? // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component14|component14(){}[0]
+        final fun component15(): kotlin/String? // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component15|component15(){}[0]
+        final fun component16(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component16|component16(){}[0]
         final fun component2(): kotlin/Float? // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component2|component2(){}[0]
         final fun component3(): kotlin/Float // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component3|component3(){}[0]
         final fun component4(): kotlin/Float // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component4|component4(){}[0]
@@ -1399,7 +1475,7 @@ sealed interface com.parsleyj.vektor.core.model/SvgTextRun { // com.parsleyj.vek
         final fun component7(): kotlinx.collections.immutable/ImmutableList<kotlin/Float> // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component7|component7(){}[0]
         final fun component8(): kotlinx.collections.immutable/ImmutableList<kotlin/Float> // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component8|component8(){}[0]
         final fun component9(): kotlinx.collections.immutable/ImmutableList<kotlin/Float> // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.component9|component9(){}[0]
-        final fun copy(kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float = ..., kotlin/Float = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.model/SvgTextRun> = ..., com.parsleyj.vektor.core.style/Style = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., com.parsleyj.vektor.core.geometry/Length? = ..., com.parsleyj.vektor.core.style/LengthAdjust = ..., kotlin/String? = ...): com.parsleyj.vektor.core.model/SvgTextRun.Tspan // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.copy|copy(kotlin.Float?;kotlin.Float?;kotlin.Float;kotlin.Float;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.model.SvgTextRun>;com.parsleyj.vektor.core.style.Style;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;com.parsleyj.vektor.core.geometry.Length?;com.parsleyj.vektor.core.style.LengthAdjust;kotlin.String?){}[0]
+        final fun copy(kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float = ..., kotlin/Float = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.model/SvgTextRun> = ..., com.parsleyj.vektor.core.style/Style = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float> = ..., com.parsleyj.vektor.core.geometry/Length? = ..., com.parsleyj.vektor.core.style/LengthAdjust = ..., kotlin/String? = ..., kotlin/String? = ..., kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> = ...): com.parsleyj.vektor.core.model/SvgTextRun.Tspan // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.copy|copy(kotlin.Float?;kotlin.Float?;kotlin.Float;kotlin.Float;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.model.SvgTextRun>;com.parsleyj.vektor.core.style.Style;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;kotlinx.collections.immutable.ImmutableList<kotlin.Float>;com.parsleyj.vektor.core.geometry.Length?;com.parsleyj.vektor.core.style.LengthAdjust;kotlin.String?;kotlin.String?;kotlinx.collections.immutable.ImmutableMap<kotlin.String,kotlin.String>){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/SvgTextRun.Tspan.toString|toString(){}[0]
@@ -1568,6 +1644,8 @@ sealed interface com.parsleyj.vektor.core.paint/ResolvedPaint { // com.parsleyj.
     sealed interface Gradient : com.parsleyj.vektor.core.paint/ResolvedPaint { // com.parsleyj.vektor.core.paint/ResolvedPaint.Gradient|null[0]
         abstract val alpha // com.parsleyj.vektor.core.paint/ResolvedPaint.Gradient.alpha|{}alpha[0]
             abstract fun <get-alpha>(): kotlin/Float // com.parsleyj.vektor.core.paint/ResolvedPaint.Gradient.alpha.<get-alpha>|<get-alpha>(){}[0]
+        abstract val boundingBox // com.parsleyj.vektor.core.paint/ResolvedPaint.Gradient.boundingBox|{}boundingBox[0]
+            abstract fun <get-boundingBox>(): com.parsleyj.vektor.core.geometry/Rect? // com.parsleyj.vektor.core.paint/ResolvedPaint.Gradient.boundingBox.<get-boundingBox>|<get-boundingBox>(){}[0]
         abstract val spread // com.parsleyj.vektor.core.paint/ResolvedPaint.Gradient.spread|{}spread[0]
             abstract fun <get-spread>(): com.parsleyj.vektor.core.model/SpreadMethod // com.parsleyj.vektor.core.paint/ResolvedPaint.Gradient.spread.<get-spread>|<get-spread>(){}[0]
         abstract val stops // com.parsleyj.vektor.core.paint/ResolvedPaint.Gradient.stops|{}stops[0]
@@ -1577,10 +1655,12 @@ sealed interface com.parsleyj.vektor.core.paint/ResolvedPaint { // com.parsleyj.
     }
 
     final class Linear : com.parsleyj.vektor.core.paint/ResolvedPaint.Gradient { // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear|null[0]
-        constructor <init>(com.parsleyj.vektor.core.geometry/Point, com.parsleyj.vektor.core.geometry/Point, kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.paint/ResolvedStop>, com.parsleyj.vektor.core.geometry/Affine, com.parsleyj.vektor.core.model/SpreadMethod, kotlin/Float) // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.<init>|<init>(com.parsleyj.vektor.core.geometry.Point;com.parsleyj.vektor.core.geometry.Point;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.paint.ResolvedStop>;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.model.SpreadMethod;kotlin.Float){}[0]
+        constructor <init>(com.parsleyj.vektor.core.geometry/Point, com.parsleyj.vektor.core.geometry/Point, kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.paint/ResolvedStop>, com.parsleyj.vektor.core.geometry/Affine, com.parsleyj.vektor.core.model/SpreadMethod, kotlin/Float, com.parsleyj.vektor.core.geometry/Rect? = ...) // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.<init>|<init>(com.parsleyj.vektor.core.geometry.Point;com.parsleyj.vektor.core.geometry.Point;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.paint.ResolvedStop>;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.model.SpreadMethod;kotlin.Float;com.parsleyj.vektor.core.geometry.Rect?){}[0]
 
         final val alpha // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.alpha|{}alpha[0]
             final fun <get-alpha>(): kotlin/Float // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.alpha.<get-alpha>|<get-alpha>(){}[0]
+        final val boundingBox // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.boundingBox|{}boundingBox[0]
+            final fun <get-boundingBox>(): com.parsleyj.vektor.core.geometry/Rect? // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.boundingBox.<get-boundingBox>|<get-boundingBox>(){}[0]
         final val from // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.from|{}from[0]
             final fun <get-from>(): com.parsleyj.vektor.core.geometry/Point // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.from.<get-from>|<get-from>(){}[0]
         final val spread // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.spread|{}spread[0]
@@ -1598,7 +1678,8 @@ sealed interface com.parsleyj.vektor.core.paint/ResolvedPaint { // com.parsleyj.
         final fun component4(): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.component4|component4(){}[0]
         final fun component5(): com.parsleyj.vektor.core.model/SpreadMethod // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.component5|component5(){}[0]
         final fun component6(): kotlin/Float // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.component6|component6(){}[0]
-        final fun copy(com.parsleyj.vektor.core.geometry/Point = ..., com.parsleyj.vektor.core.geometry/Point = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.paint/ResolvedStop> = ..., com.parsleyj.vektor.core.geometry/Affine = ..., com.parsleyj.vektor.core.model/SpreadMethod = ..., kotlin/Float = ...): com.parsleyj.vektor.core.paint/ResolvedPaint.Linear // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.copy|copy(com.parsleyj.vektor.core.geometry.Point;com.parsleyj.vektor.core.geometry.Point;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.paint.ResolvedStop>;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.model.SpreadMethod;kotlin.Float){}[0]
+        final fun component7(): com.parsleyj.vektor.core.geometry/Rect? // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.component7|component7(){}[0]
+        final fun copy(com.parsleyj.vektor.core.geometry/Point = ..., com.parsleyj.vektor.core.geometry/Point = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.paint/ResolvedStop> = ..., com.parsleyj.vektor.core.geometry/Affine = ..., com.parsleyj.vektor.core.model/SpreadMethod = ..., kotlin/Float = ..., com.parsleyj.vektor.core.geometry/Rect? = ...): com.parsleyj.vektor.core.paint/ResolvedPaint.Linear // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.copy|copy(com.parsleyj.vektor.core.geometry.Point;com.parsleyj.vektor.core.geometry.Point;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.paint.ResolvedStop>;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.model.SpreadMethod;kotlin.Float;com.parsleyj.vektor.core.geometry.Rect?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.paint/ResolvedPaint.Linear.toString|toString(){}[0]
@@ -1627,10 +1708,12 @@ sealed interface com.parsleyj.vektor.core.paint/ResolvedPaint { // com.parsleyj.
     }
 
     final class Radial : com.parsleyj.vektor.core.paint/ResolvedPaint.Gradient { // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial|null[0]
-        constructor <init>(com.parsleyj.vektor.core.geometry/Point, kotlin/Float, com.parsleyj.vektor.core.geometry/Point?, kotlin/Float = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.paint/ResolvedStop>, com.parsleyj.vektor.core.geometry/Affine, com.parsleyj.vektor.core.model/SpreadMethod, kotlin/Float) // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.<init>|<init>(com.parsleyj.vektor.core.geometry.Point;kotlin.Float;com.parsleyj.vektor.core.geometry.Point?;kotlin.Float;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.paint.ResolvedStop>;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.model.SpreadMethod;kotlin.Float){}[0]
+        constructor <init>(com.parsleyj.vektor.core.geometry/Point, kotlin/Float, com.parsleyj.vektor.core.geometry/Point?, kotlin/Float = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.paint/ResolvedStop>, com.parsleyj.vektor.core.geometry/Affine, com.parsleyj.vektor.core.model/SpreadMethod, kotlin/Float, com.parsleyj.vektor.core.geometry/Rect? = ...) // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.<init>|<init>(com.parsleyj.vektor.core.geometry.Point;kotlin.Float;com.parsleyj.vektor.core.geometry.Point?;kotlin.Float;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.paint.ResolvedStop>;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.model.SpreadMethod;kotlin.Float;com.parsleyj.vektor.core.geometry.Rect?){}[0]
 
         final val alpha // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.alpha|{}alpha[0]
             final fun <get-alpha>(): kotlin/Float // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.alpha.<get-alpha>|<get-alpha>(){}[0]
+        final val boundingBox // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.boundingBox|{}boundingBox[0]
+            final fun <get-boundingBox>(): com.parsleyj.vektor.core.geometry/Rect? // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.boundingBox.<get-boundingBox>|<get-boundingBox>(){}[0]
         final val center // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.center|{}center[0]
             final fun <get-center>(): com.parsleyj.vektor.core.geometry/Point // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.center.<get-center>|<get-center>(){}[0]
         final val focal // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.focal|{}focal[0]
@@ -1654,7 +1737,8 @@ sealed interface com.parsleyj.vektor.core.paint/ResolvedPaint { // com.parsleyj.
         final fun component6(): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.component6|component6(){}[0]
         final fun component7(): com.parsleyj.vektor.core.model/SpreadMethod // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.component7|component7(){}[0]
         final fun component8(): kotlin/Float // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.component8|component8(){}[0]
-        final fun copy(com.parsleyj.vektor.core.geometry/Point = ..., kotlin/Float = ..., com.parsleyj.vektor.core.geometry/Point? = ..., kotlin/Float = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.paint/ResolvedStop> = ..., com.parsleyj.vektor.core.geometry/Affine = ..., com.parsleyj.vektor.core.model/SpreadMethod = ..., kotlin/Float = ...): com.parsleyj.vektor.core.paint/ResolvedPaint.Radial // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.copy|copy(com.parsleyj.vektor.core.geometry.Point;kotlin.Float;com.parsleyj.vektor.core.geometry.Point?;kotlin.Float;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.paint.ResolvedStop>;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.model.SpreadMethod;kotlin.Float){}[0]
+        final fun component9(): com.parsleyj.vektor.core.geometry/Rect? // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.component9|component9(){}[0]
+        final fun copy(com.parsleyj.vektor.core.geometry/Point = ..., kotlin/Float = ..., com.parsleyj.vektor.core.geometry/Point? = ..., kotlin/Float = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.paint/ResolvedStop> = ..., com.parsleyj.vektor.core.geometry/Affine = ..., com.parsleyj.vektor.core.model/SpreadMethod = ..., kotlin/Float = ..., com.parsleyj.vektor.core.geometry/Rect? = ...): com.parsleyj.vektor.core.paint/ResolvedPaint.Radial // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.copy|copy(com.parsleyj.vektor.core.geometry.Point;kotlin.Float;com.parsleyj.vektor.core.geometry.Point?;kotlin.Float;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.paint.ResolvedStop>;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.model.SpreadMethod;kotlin.Float;com.parsleyj.vektor.core.geometry.Rect?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.paint/ResolvedPaint.Radial.toString|toString(){}[0]
@@ -2348,18 +2432,16 @@ sealed interface com.parsleyj.vektor.core.style/BasicShape { // com.parsleyj.vek
     }
 
     final class Inset : com.parsleyj.vektor.core.style/BasicShape { // com.parsleyj.vektor.core.style/BasicShape.Inset|null[0]
-        constructor <init>(com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length) // com.parsleyj.vektor.core.style/BasicShape.Inset.<init>|<init>(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length){}[0]
+        constructor <init>(com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.style/InsetRadii) // com.parsleyj.vektor.core.style/BasicShape.Inset.<init>|<init>(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.style.InsetRadii){}[0]
 
         final val bottom // com.parsleyj.vektor.core.style/BasicShape.Inset.bottom|{}bottom[0]
             final fun <get-bottom>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.bottom.<get-bottom>|<get-bottom>(){}[0]
         final val left // com.parsleyj.vektor.core.style/BasicShape.Inset.left|{}left[0]
             final fun <get-left>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.left.<get-left>|<get-left>(){}[0]
+        final val radii // com.parsleyj.vektor.core.style/BasicShape.Inset.radii|{}radii[0]
+            final fun <get-radii>(): com.parsleyj.vektor.core.style/InsetRadii // com.parsleyj.vektor.core.style/BasicShape.Inset.radii.<get-radii>|<get-radii>(){}[0]
         final val right // com.parsleyj.vektor.core.style/BasicShape.Inset.right|{}right[0]
             final fun <get-right>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.right.<get-right>|<get-right>(){}[0]
-        final val rx // com.parsleyj.vektor.core.style/BasicShape.Inset.rx|{}rx[0]
-            final fun <get-rx>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.rx.<get-rx>|<get-rx>(){}[0]
-        final val ry // com.parsleyj.vektor.core.style/BasicShape.Inset.ry|{}ry[0]
-            final fun <get-ry>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.ry.<get-ry>|<get-ry>(){}[0]
         final val top // com.parsleyj.vektor.core.style/BasicShape.Inset.top|{}top[0]
             final fun <get-top>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.top.<get-top>|<get-top>(){}[0]
 
@@ -2367,9 +2449,8 @@ sealed interface com.parsleyj.vektor.core.style/BasicShape { // com.parsleyj.vek
         final fun component2(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.component2|component2(){}[0]
         final fun component3(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.component3|component3(){}[0]
         final fun component4(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.component4|component4(){}[0]
-        final fun component5(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.component5|component5(){}[0]
-        final fun component6(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/BasicShape.Inset.component6|component6(){}[0]
-        final fun copy(com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ...): com.parsleyj.vektor.core.style/BasicShape.Inset // com.parsleyj.vektor.core.style/BasicShape.Inset.copy|copy(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length){}[0]
+        final fun component5(): com.parsleyj.vektor.core.style/InsetRadii // com.parsleyj.vektor.core.style/BasicShape.Inset.component5|component5(){}[0]
+        final fun copy(com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.style/InsetRadii = ...): com.parsleyj.vektor.core.style/BasicShape.Inset // com.parsleyj.vektor.core.style/BasicShape.Inset.copy|copy(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.style.InsetRadii){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.style/BasicShape.Inset.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.style/BasicShape.Inset.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.style/BasicShape.Inset.toString|toString(){}[0]
@@ -3155,7 +3236,6 @@ final class com.parsleyj.vektor.core.model/SvgFilter : com.parsleyj.vektor.core.
 
     final fun component1(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.model/SvgFilter.component1|component1(){}[0]
     final fun component10(): com.parsleyj.vektor.core.model/FilterUnits // com.parsleyj.vektor.core.model/SvgFilter.component10|component10(){}[0]
-    final fun component11(): kotlin/Boolean // com.parsleyj.vektor.core.model/SvgFilter.component11|component11(){}[0]
     final fun component12(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgFilter.component12|component12(){}[0]
     final fun component2(): kotlin/String? // com.parsleyj.vektor.core.model/SvgFilter.component2|component2(){}[0]
     final fun component3(): kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.model/FilterPrimitive> // com.parsleyj.vektor.core.model/SvgFilter.component3|component3(){}[0]
@@ -3208,6 +3288,8 @@ final class com.parsleyj.vektor.core.model/SvgG : com.parsleyj.vektor.core.model
     final object Companion { // com.parsleyj.vektor.core.model/SvgG.Companion|null[0]
         final val Href // com.parsleyj.vektor.core.model/SvgG.Companion.Href|{}Href[0]
             final fun <get-Href>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgG, kotlin/String?> // com.parsleyj.vektor.core.model/SvgG.Companion.Href.<get-Href>|<get-Href>(){}[0]
+        final val Viewport // com.parsleyj.vektor.core.model/SvgG.Companion.Viewport|{}Viewport[0]
+            final fun <get-Viewport>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgG, com.parsleyj.vektor.core.model/NestedSvgViewport?> // com.parsleyj.vektor.core.model/SvgG.Companion.Viewport.<get-Viewport>|<get-Viewport>(){}[0]
     }
 }
 
@@ -3251,8 +3333,12 @@ final class com.parsleyj.vektor.core.model/SvgImage : com.parsleyj.vektor.core.m
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/SvgImage.toString|toString(){}[0]
 
     final object Companion { // com.parsleyj.vektor.core.model/SvgImage.Companion|null[0]
+        final val Height // com.parsleyj.vektor.core.model/SvgImage.Companion.Height|{}Height[0]
+            final fun <get-Height>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgImage, kotlin/Float?> // com.parsleyj.vektor.core.model/SvgImage.Companion.Height.<get-Height>|<get-Height>(){}[0]
         final val Href // com.parsleyj.vektor.core.model/SvgImage.Companion.Href|{}Href[0]
             final fun <get-Href>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgImage, com.parsleyj.vektor.core/ImageRef> // com.parsleyj.vektor.core.model/SvgImage.Companion.Href.<get-Href>|<get-Href>(){}[0]
+        final val Width // com.parsleyj.vektor.core.model/SvgImage.Companion.Width|{}Width[0]
+            final fun <get-Width>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgImage, kotlin/Float?> // com.parsleyj.vektor.core.model/SvgImage.Companion.Width.<get-Width>|<get-Width>(){}[0]
         final val X // com.parsleyj.vektor.core.model/SvgImage.Companion.X|{}X[0]
             final fun <get-X>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgImage, kotlin/Float> // com.parsleyj.vektor.core.model/SvgImage.Companion.X.<get-X>|<get-X>(){}[0]
         final val Y // com.parsleyj.vektor.core.model/SvgImage.Companion.Y|{}Y[0]
@@ -3308,6 +3394,8 @@ final class com.parsleyj.vektor.core.model/SvgLine : com.parsleyj.vektor.core.mo
 final class com.parsleyj.vektor.core.model/SvgLinearGradient : com.parsleyj.vektor.core.model/SvgGradient { // com.parsleyj.vektor.core.model/SvgLinearGradient|null[0]
     final val color // com.parsleyj.vektor.core.model/SvgLinearGradient.color|{}color[0]
         final fun <get-color>(): com.parsleyj.vektor.core.paint/Color? // com.parsleyj.vektor.core.model/SvgLinearGradient.color.<get-color>|<get-color>(){}[0]
+    final val colorInterpolation // com.parsleyj.vektor.core.model/SvgLinearGradient.colorInterpolation|{}colorInterpolation[0]
+        final fun <get-colorInterpolation>(): com.parsleyj.vektor.core.paint/ColorInterpolation? // com.parsleyj.vektor.core.model/SvgLinearGradient.colorInterpolation.<get-colorInterpolation>|<get-colorInterpolation>(){}[0]
     final val data // com.parsleyj.vektor.core.model/SvgLinearGradient.data|{}data[0]
         final fun <get-data>(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgLinearGradient.data.<get-data>|<get-data>(){}[0]
     final val gradientTransform // com.parsleyj.vektor.core.model/SvgLinearGradient.gradientTransform|{}gradientTransform[0]
@@ -3341,6 +3429,7 @@ final class com.parsleyj.vektor.core.model/SvgLinearGradient : com.parsleyj.vekt
     final fun component12(): com.parsleyj.vektor.core.paint/Color? // com.parsleyj.vektor.core.model/SvgLinearGradient.component12|component12(){}[0]
     final fun component13(): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.model/SvgLinearGradient.component13|component13(){}[0]
     final fun component14(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgLinearGradient.component14|component14(){}[0]
+    final fun component15(): com.parsleyj.vektor.core.paint/ColorInterpolation? // com.parsleyj.vektor.core.model/SvgLinearGradient.component15|component15(){}[0]
     final fun component2(): kotlin/String? // com.parsleyj.vektor.core.model/SvgLinearGradient.component2|component2(){}[0]
     final fun component3(): com.parsleyj.vektor.core.geometry/Length? // com.parsleyj.vektor.core.model/SvgLinearGradient.component3|component3(){}[0]
     final fun component4(): com.parsleyj.vektor.core.geometry/Length? // com.parsleyj.vektor.core.model/SvgLinearGradient.component4|component4(){}[0]
@@ -3546,7 +3635,7 @@ final class com.parsleyj.vektor.core.model/SvgPath : com.parsleyj.vektor.core.mo
     }
 }
 
-final class com.parsleyj.vektor.core.model/SvgPattern : com.parsleyj.vektor.core.model/SvgNode { // com.parsleyj.vektor.core.model/SvgPattern|null[0]
+final class com.parsleyj.vektor.core.model/SvgPattern : com.parsleyj.vektor.core.model/SvgStylable { // com.parsleyj.vektor.core.model/SvgPattern|null[0]
     final val data // com.parsleyj.vektor.core.model/SvgPattern.data|{}data[0]
         final fun <get-data>(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgPattern.data.<get-data>|<get-data>(){}[0]
     final val height // com.parsleyj.vektor.core.model/SvgPattern.height|{}height[0]
@@ -3563,6 +3652,8 @@ final class com.parsleyj.vektor.core.model/SvgPattern : com.parsleyj.vektor.core
         final fun <get-patternTransform>(): com.parsleyj.vektor.core.geometry/Affine? // com.parsleyj.vektor.core.model/SvgPattern.patternTransform.<get-patternTransform>|<get-patternTransform>(){}[0]
     final val patternUnits // com.parsleyj.vektor.core.model/SvgPattern.patternUnits|{}patternUnits[0]
         final fun <get-patternUnits>(): com.parsleyj.vektor.core.model/PatternUnits? // com.parsleyj.vektor.core.model/SvgPattern.patternUnits.<get-patternUnits>|<get-patternUnits>(){}[0]
+    final val style // com.parsleyj.vektor.core.model/SvgPattern.style|{}style[0]
+        final fun <get-style>(): com.parsleyj.vektor.core.style/Style // com.parsleyj.vektor.core.model/SvgPattern.style.<get-style>|<get-style>(){}[0]
     final val tile // com.parsleyj.vektor.core.model/SvgPattern.tile|{}tile[0]
         final fun <get-tile>(): kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.model/SvgNode> // com.parsleyj.vektor.core.model/SvgPattern.tile.<get-tile>|<get-tile>(){}[0]
     final val transform // com.parsleyj.vektor.core.model/SvgPattern.transform|{}transform[0]
@@ -3579,6 +3670,7 @@ final class com.parsleyj.vektor.core.model/SvgPattern : com.parsleyj.vektor.core
     final fun component11(): kotlin/String? // com.parsleyj.vektor.core.model/SvgPattern.component11|component11(){}[0]
     final fun component12(): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.model/SvgPattern.component12|component12(){}[0]
     final fun component13(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgPattern.component13|component13(){}[0]
+    final fun component14(): com.parsleyj.vektor.core.style/Style // com.parsleyj.vektor.core.model/SvgPattern.component14|component14(){}[0]
     final fun component2(): kotlin/String? // com.parsleyj.vektor.core.model/SvgPattern.component2|component2(){}[0]
     final fun component3(): kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.model/SvgNode> // com.parsleyj.vektor.core.model/SvgPattern.component3|component3(){}[0]
     final fun component4(): com.parsleyj.vektor.core.geometry/Length? // com.parsleyj.vektor.core.model/SvgPattern.component4|component4(){}[0]
@@ -3657,6 +3749,8 @@ final class com.parsleyj.vektor.core.model/SvgPolyline : com.parsleyj.vektor.cor
 final class com.parsleyj.vektor.core.model/SvgRadialGradient : com.parsleyj.vektor.core.model/SvgGradient { // com.parsleyj.vektor.core.model/SvgRadialGradient|null[0]
     final val color // com.parsleyj.vektor.core.model/SvgRadialGradient.color|{}color[0]
         final fun <get-color>(): com.parsleyj.vektor.core.paint/Color? // com.parsleyj.vektor.core.model/SvgRadialGradient.color.<get-color>|<get-color>(){}[0]
+    final val colorInterpolation // com.parsleyj.vektor.core.model/SvgRadialGradient.colorInterpolation|{}colorInterpolation[0]
+        final fun <get-colorInterpolation>(): com.parsleyj.vektor.core.paint/ColorInterpolation? // com.parsleyj.vektor.core.model/SvgRadialGradient.colorInterpolation.<get-colorInterpolation>|<get-colorInterpolation>(){}[0]
     final val cx // com.parsleyj.vektor.core.model/SvgRadialGradient.cx|{}cx[0]
         final fun <get-cx>(): com.parsleyj.vektor.core.geometry/Length? // com.parsleyj.vektor.core.model/SvgRadialGradient.cx.<get-cx>|<get-cx>(){}[0]
     final val cy // com.parsleyj.vektor.core.model/SvgRadialGradient.cy|{}cy[0]
@@ -3696,6 +3790,7 @@ final class com.parsleyj.vektor.core.model/SvgRadialGradient : com.parsleyj.vekt
     final fun component14(): com.parsleyj.vektor.core.paint/Color? // com.parsleyj.vektor.core.model/SvgRadialGradient.component14|component14(){}[0]
     final fun component15(): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.model/SvgRadialGradient.component15|component15(){}[0]
     final fun component16(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgRadialGradient.component16|component16(){}[0]
+    final fun component17(): com.parsleyj.vektor.core.paint/ColorInterpolation? // com.parsleyj.vektor.core.model/SvgRadialGradient.component17|component17(){}[0]
     final fun component2(): kotlin/String? // com.parsleyj.vektor.core.model/SvgRadialGradient.component2|component2(){}[0]
     final fun component3(): com.parsleyj.vektor.core.geometry/Length? // com.parsleyj.vektor.core.model/SvgRadialGradient.component3|component3(){}[0]
     final fun component4(): com.parsleyj.vektor.core.geometry/Length? // com.parsleyj.vektor.core.model/SvgRadialGradient.component4|component4(){}[0]
@@ -4013,8 +4108,12 @@ final class com.parsleyj.vektor.core.model/SvgUse : com.parsleyj.vektor.core.mod
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/SvgUse.toString|toString(){}[0]
 
     final object Companion { // com.parsleyj.vektor.core.model/SvgUse.Companion|null[0]
+        final val Height // com.parsleyj.vektor.core.model/SvgUse.Companion.Height|{}Height[0]
+            final fun <get-Height>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgUse, kotlin/Float?> // com.parsleyj.vektor.core.model/SvgUse.Companion.Height.<get-Height>|<get-Height>(){}[0]
         final val Href // com.parsleyj.vektor.core.model/SvgUse.Companion.Href|{}Href[0]
             final fun <get-Href>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgUse, kotlin/String> // com.parsleyj.vektor.core.model/SvgUse.Companion.Href.<get-Href>|<get-Href>(){}[0]
+        final val Width // com.parsleyj.vektor.core.model/SvgUse.Companion.Width|{}Width[0]
+            final fun <get-Width>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgUse, kotlin/Float?> // com.parsleyj.vektor.core.model/SvgUse.Companion.Width.<get-Width>|<get-Width>(){}[0]
         final val X // com.parsleyj.vektor.core.model/SvgUse.Companion.X|{}X[0]
             final fun <get-X>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgUse, kotlin/Float> // com.parsleyj.vektor.core.model/SvgUse.Companion.X.<get-X>|<get-X>(){}[0]
         final val Y // com.parsleyj.vektor.core.model/SvgUse.Companion.Y|{}Y[0]
@@ -4287,10 +4386,12 @@ final class com.parsleyj.vektor.core.projection/FilterGraphSpec { // com.parsley
 }
 
 final class com.parsleyj.vektor.core.projection/FilterNodeSpec { // com.parsleyj.vektor.core.projection/FilterNodeSpec|null[0]
-    constructor <init>(com.parsleyj.vektor.core.projection/RenderEffectSpec, kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.projection/FilterInputSpec>, com.parsleyj.vektor.core.geometry/Rect? = ...) // com.parsleyj.vektor.core.projection/FilterNodeSpec.<init>|<init>(com.parsleyj.vektor.core.projection.RenderEffectSpec;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.projection.FilterInputSpec>;com.parsleyj.vektor.core.geometry.Rect?){}[0]
+    constructor <init>(com.parsleyj.vektor.core.projection/RenderEffectSpec, kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.projection/FilterInputSpec>, com.parsleyj.vektor.core.geometry/Rect? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.projection/FilterNodeSpec.<init>|<init>(com.parsleyj.vektor.core.projection.RenderEffectSpec;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.projection.FilterInputSpec>;com.parsleyj.vektor.core.geometry.Rect?;kotlin.Boolean?){}[0]
 
     final val inputs // com.parsleyj.vektor.core.projection/FilterNodeSpec.inputs|{}inputs[0]
         final fun <get-inputs>(): kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.projection/FilterInputSpec> // com.parsleyj.vektor.core.projection/FilterNodeSpec.inputs.<get-inputs>|<get-inputs>(){}[0]
+    final val linearRgb // com.parsleyj.vektor.core.projection/FilterNodeSpec.linearRgb|{}linearRgb[0]
+        final fun <get-linearRgb>(): kotlin/Boolean? // com.parsleyj.vektor.core.projection/FilterNodeSpec.linearRgb.<get-linearRgb>|<get-linearRgb>(){}[0]
     final val op // com.parsleyj.vektor.core.projection/FilterNodeSpec.op|{}op[0]
         final fun <get-op>(): com.parsleyj.vektor.core.projection/RenderEffectSpec // com.parsleyj.vektor.core.projection/FilterNodeSpec.op.<get-op>|<get-op>(){}[0]
     final val subregion // com.parsleyj.vektor.core.projection/FilterNodeSpec.subregion|{}subregion[0]
@@ -4299,7 +4400,8 @@ final class com.parsleyj.vektor.core.projection/FilterNodeSpec { // com.parsleyj
     final fun component1(): com.parsleyj.vektor.core.projection/RenderEffectSpec // com.parsleyj.vektor.core.projection/FilterNodeSpec.component1|component1(){}[0]
     final fun component2(): kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.projection/FilterInputSpec> // com.parsleyj.vektor.core.projection/FilterNodeSpec.component2|component2(){}[0]
     final fun component3(): com.parsleyj.vektor.core.geometry/Rect? // com.parsleyj.vektor.core.projection/FilterNodeSpec.component3|component3(){}[0]
-    final fun copy(com.parsleyj.vektor.core.projection/RenderEffectSpec = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.projection/FilterInputSpec> = ..., com.parsleyj.vektor.core.geometry/Rect? = ...): com.parsleyj.vektor.core.projection/FilterNodeSpec // com.parsleyj.vektor.core.projection/FilterNodeSpec.copy|copy(com.parsleyj.vektor.core.projection.RenderEffectSpec;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.projection.FilterInputSpec>;com.parsleyj.vektor.core.geometry.Rect?){}[0]
+    final fun component4(): kotlin/Boolean? // com.parsleyj.vektor.core.projection/FilterNodeSpec.component4|component4(){}[0]
+    final fun copy(com.parsleyj.vektor.core.projection/RenderEffectSpec = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.projection/FilterInputSpec> = ..., com.parsleyj.vektor.core.geometry/Rect? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.projection/FilterNodeSpec // com.parsleyj.vektor.core.projection/FilterNodeSpec.copy|copy(com.parsleyj.vektor.core.projection.RenderEffectSpec;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.projection.FilterInputSpec>;com.parsleyj.vektor.core.geometry.Rect?;kotlin.Boolean?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/FilterNodeSpec.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/FilterNodeSpec.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/FilterNodeSpec.toString|toString(){}[0]
@@ -4427,6 +4529,32 @@ final class com.parsleyj.vektor.core.projection/PathLike : com.parsleyj.vektor.c
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/PathLike.toString|toString(){}[0]
 }
 
+final class com.parsleyj.vektor.core.projection/ResolvedTextDecoration { // com.parsleyj.vektor.core.projection/ResolvedTextDecoration|null[0]
+    constructor <init>(com.parsleyj.vektor.core.projection/TextLinePaint?, com.parsleyj.vektor.core.projection/TextLinePaint?, com.parsleyj.vektor.core.projection/TextLinePaint?) // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.<init>|<init>(com.parsleyj.vektor.core.projection.TextLinePaint?;com.parsleyj.vektor.core.projection.TextLinePaint?;com.parsleyj.vektor.core.projection.TextLinePaint?){}[0]
+
+    final val lineThrough // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.lineThrough|{}lineThrough[0]
+        final fun <get-lineThrough>(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.lineThrough.<get-lineThrough>|<get-lineThrough>(){}[0]
+    final val overline // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.overline|{}overline[0]
+        final fun <get-overline>(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.overline.<get-overline>|<get-overline>(){}[0]
+    final val paints // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.paints|{}paints[0]
+        final fun <get-paints>(): kotlin.collections/List<com.parsleyj.vektor.core.projection/TextLinePaint> // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.paints.<get-paints>|<get-paints>(){}[0]
+    final val underline // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.underline|{}underline[0]
+        final fun <get-underline>(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.underline.<get-underline>|<get-underline>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.component2|component2(){}[0]
+    final fun component3(): com.parsleyj.vektor.core.projection/TextLinePaint? // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.component3|component3(){}[0]
+    final fun copy(com.parsleyj.vektor.core.projection/TextLinePaint? = ..., com.parsleyj.vektor.core.projection/TextLinePaint? = ..., com.parsleyj.vektor.core.projection/TextLinePaint? = ...): com.parsleyj.vektor.core.projection/ResolvedTextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.copy|copy(com.parsleyj.vektor.core.projection.TextLinePaint?;com.parsleyj.vektor.core.projection.TextLinePaint?;com.parsleyj.vektor.core.projection.TextLinePaint?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.toString|toString(){}[0]
+
+    final object Companion { // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.Companion|null[0]
+        final val NONE // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.Companion.NONE|{}NONE[0]
+            final fun <get-NONE>(): com.parsleyj.vektor.core.projection/ResolvedTextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextDecoration.Companion.NONE.<get-NONE>|<get-NONE>(){}[0]
+    }
+}
+
 final class com.parsleyj.vektor.core.projection/ResolvedTextRun { // com.parsleyj.vektor.core.projection/ResolvedTextRun|null[0]
     constructor <init>(kotlin/String, kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.projection/ResolvedTextStyle, com.parsleyj.vektor.core.projection/TextPathPlacement? = ..., kotlin/Float? = ..., kotlin/Int? = ..., kotlin/String? = ...) // com.parsleyj.vektor.core.projection/ResolvedTextRun.<init>|<init>(kotlin.String;kotlin.Float?;kotlin.Float?;kotlin.Float;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.projection.ResolvedTextStyle;com.parsleyj.vektor.core.projection.TextPathPlacement?;kotlin.Float?;kotlin.Int?;kotlin.String?){}[0]
 
@@ -4471,7 +4599,7 @@ final class com.parsleyj.vektor.core.projection/ResolvedTextRun { // com.parsley
 }
 
 final class com.parsleyj.vektor.core.projection/ResolvedTextStyle { // com.parsleyj.vektor.core.projection/ResolvedTextStyle|null[0]
-    constructor <init>(kotlin/String?, kotlin/Float, kotlin/Int, com.parsleyj.vektor.core.style/FontStyle, com.parsleyj.vektor.core.style/TextAnchor, com.parsleyj.vektor.core.style/TextDecoration = ..., com.parsleyj.vektor.core.style/DominantBaseline = ..., com.parsleyj.vektor.core.style/AlignmentBaseline = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.style/Direction = ..., com.parsleyj.vektor.core.style/UnicodeBidi = ..., com.parsleyj.vektor.core.paint/Color.Resolved?, kotlin/Boolean = ...) // com.parsleyj.vektor.core.projection/ResolvedTextStyle.<init>|<init>(kotlin.String?;kotlin.Float;kotlin.Int;com.parsleyj.vektor.core.style.FontStyle;com.parsleyj.vektor.core.style.TextAnchor;com.parsleyj.vektor.core.style.TextDecoration;com.parsleyj.vektor.core.style.DominantBaseline;com.parsleyj.vektor.core.style.AlignmentBaseline;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.style.Direction;com.parsleyj.vektor.core.style.UnicodeBidi;com.parsleyj.vektor.core.paint.Color.Resolved?;kotlin.Boolean){}[0]
+    constructor <init>(kotlin/String?, kotlin/Float, kotlin/Int, com.parsleyj.vektor.core.style/FontStyle, com.parsleyj.vektor.core.style/TextAnchor, com.parsleyj.vektor.core.projection/ResolvedTextDecoration = ..., com.parsleyj.vektor.core.style/DominantBaseline = ..., com.parsleyj.vektor.core.style/AlignmentBaseline = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.style/Direction = ..., com.parsleyj.vektor.core.style/UnicodeBidi = ..., com.parsleyj.vektor.core.paint/ResolvedPaint, kotlin/Boolean = ..., com.parsleyj.vektor.core.paint/ResolvedStroke? = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot> = ...) // com.parsleyj.vektor.core.projection/ResolvedTextStyle.<init>|<init>(kotlin.String?;kotlin.Float;kotlin.Int;com.parsleyj.vektor.core.style.FontStyle;com.parsleyj.vektor.core.style.TextAnchor;com.parsleyj.vektor.core.projection.ResolvedTextDecoration;com.parsleyj.vektor.core.style.DominantBaseline;com.parsleyj.vektor.core.style.AlignmentBaseline;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.style.Direction;com.parsleyj.vektor.core.style.UnicodeBidi;com.parsleyj.vektor.core.paint.ResolvedPaint;kotlin.Boolean;com.parsleyj.vektor.core.paint.ResolvedStroke?;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.style.PaintOrderSlot>){}[0]
 
     final val alignmentBaseline // com.parsleyj.vektor.core.projection/ResolvedTextStyle.alignmentBaseline|{}alignmentBaseline[0]
         final fun <get-alignmentBaseline>(): com.parsleyj.vektor.core.style/AlignmentBaseline // com.parsleyj.vektor.core.projection/ResolvedTextStyle.alignmentBaseline.<get-alignmentBaseline>|<get-alignmentBaseline>(){}[0]
@@ -4480,7 +4608,7 @@ final class com.parsleyj.vektor.core.projection/ResolvedTextStyle { // com.parsl
     final val dominantBaseline // com.parsleyj.vektor.core.projection/ResolvedTextStyle.dominantBaseline|{}dominantBaseline[0]
         final fun <get-dominantBaseline>(): com.parsleyj.vektor.core.style/DominantBaseline // com.parsleyj.vektor.core.projection/ResolvedTextStyle.dominantBaseline.<get-dominantBaseline>|<get-dominantBaseline>(){}[0]
     final val fill // com.parsleyj.vektor.core.projection/ResolvedTextStyle.fill|{}fill[0]
-        final fun <get-fill>(): com.parsleyj.vektor.core.paint/Color.Resolved? // com.parsleyj.vektor.core.projection/ResolvedTextStyle.fill.<get-fill>|<get-fill>(){}[0]
+        final fun <get-fill>(): com.parsleyj.vektor.core.paint/ResolvedPaint // com.parsleyj.vektor.core.projection/ResolvedTextStyle.fill.<get-fill>|<get-fill>(){}[0]
     final val fontFamily // com.parsleyj.vektor.core.projection/ResolvedTextStyle.fontFamily|{}fontFamily[0]
         final fun <get-fontFamily>(): kotlin/String? // com.parsleyj.vektor.core.projection/ResolvedTextStyle.fontFamily.<get-fontFamily>|<get-fontFamily>(){}[0]
     final val fontSize // com.parsleyj.vektor.core.projection/ResolvedTextStyle.fontSize|{}fontSize[0]
@@ -4491,10 +4619,14 @@ final class com.parsleyj.vektor.core.projection/ResolvedTextStyle { // com.parsl
         final fun <get-fontWeight>(): kotlin/Int // com.parsleyj.vektor.core.projection/ResolvedTextStyle.fontWeight.<get-fontWeight>|<get-fontWeight>(){}[0]
     final val letterSpacing // com.parsleyj.vektor.core.projection/ResolvedTextStyle.letterSpacing|{}letterSpacing[0]
         final fun <get-letterSpacing>(): kotlin/Float // com.parsleyj.vektor.core.projection/ResolvedTextStyle.letterSpacing.<get-letterSpacing>|<get-letterSpacing>(){}[0]
+    final val paintOrder // com.parsleyj.vektor.core.projection/ResolvedTextStyle.paintOrder|{}paintOrder[0]
+        final fun <get-paintOrder>(): kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot> // com.parsleyj.vektor.core.projection/ResolvedTextStyle.paintOrder.<get-paintOrder>|<get-paintOrder>(){}[0]
+    final val stroke // com.parsleyj.vektor.core.projection/ResolvedTextStyle.stroke|{}stroke[0]
+        final fun <get-stroke>(): com.parsleyj.vektor.core.paint/ResolvedStroke? // com.parsleyj.vektor.core.projection/ResolvedTextStyle.stroke.<get-stroke>|<get-stroke>(){}[0]
     final val textAnchor // com.parsleyj.vektor.core.projection/ResolvedTextStyle.textAnchor|{}textAnchor[0]
         final fun <get-textAnchor>(): com.parsleyj.vektor.core.style/TextAnchor // com.parsleyj.vektor.core.projection/ResolvedTextStyle.textAnchor.<get-textAnchor>|<get-textAnchor>(){}[0]
     final val textDecoration // com.parsleyj.vektor.core.projection/ResolvedTextStyle.textDecoration|{}textDecoration[0]
-        final fun <get-textDecoration>(): com.parsleyj.vektor.core.style/TextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextStyle.textDecoration.<get-textDecoration>|<get-textDecoration>(){}[0]
+        final fun <get-textDecoration>(): com.parsleyj.vektor.core.projection/ResolvedTextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextStyle.textDecoration.<get-textDecoration>|<get-textDecoration>(){}[0]
     final val unicodeBidi // com.parsleyj.vektor.core.projection/ResolvedTextStyle.unicodeBidi|{}unicodeBidi[0]
         final fun <get-unicodeBidi>(): com.parsleyj.vektor.core.style/UnicodeBidi // com.parsleyj.vektor.core.projection/ResolvedTextStyle.unicodeBidi.<get-unicodeBidi>|<get-unicodeBidi>(){}[0]
     final val visible // com.parsleyj.vektor.core.projection/ResolvedTextStyle.visible|{}visible[0]
@@ -4506,17 +4638,19 @@ final class com.parsleyj.vektor.core.projection/ResolvedTextStyle { // com.parsl
     final fun component10(): kotlin/Float // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component10|component10(){}[0]
     final fun component11(): com.parsleyj.vektor.core.style/Direction // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component11|component11(){}[0]
     final fun component12(): com.parsleyj.vektor.core.style/UnicodeBidi // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component12|component12(){}[0]
-    final fun component13(): com.parsleyj.vektor.core.paint/Color.Resolved? // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component13|component13(){}[0]
+    final fun component13(): com.parsleyj.vektor.core.paint/ResolvedPaint // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component13|component13(){}[0]
     final fun component14(): kotlin/Boolean // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component14|component14(){}[0]
+    final fun component15(): com.parsleyj.vektor.core.paint/ResolvedStroke? // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component15|component15(){}[0]
+    final fun component16(): kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot> // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component16|component16(){}[0]
     final fun component2(): kotlin/Float // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component2|component2(){}[0]
     final fun component3(): kotlin/Int // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component3|component3(){}[0]
     final fun component4(): com.parsleyj.vektor.core.style/FontStyle // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component4|component4(){}[0]
     final fun component5(): com.parsleyj.vektor.core.style/TextAnchor // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component5|component5(){}[0]
-    final fun component6(): com.parsleyj.vektor.core.style/TextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component6|component6(){}[0]
+    final fun component6(): com.parsleyj.vektor.core.projection/ResolvedTextDecoration // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component6|component6(){}[0]
     final fun component7(): com.parsleyj.vektor.core.style/DominantBaseline // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component7|component7(){}[0]
     final fun component8(): com.parsleyj.vektor.core.style/AlignmentBaseline // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component8|component8(){}[0]
     final fun component9(): kotlin/Float // com.parsleyj.vektor.core.projection/ResolvedTextStyle.component9|component9(){}[0]
-    final fun copy(kotlin/String? = ..., kotlin/Float = ..., kotlin/Int = ..., com.parsleyj.vektor.core.style/FontStyle = ..., com.parsleyj.vektor.core.style/TextAnchor = ..., com.parsleyj.vektor.core.style/TextDecoration = ..., com.parsleyj.vektor.core.style/DominantBaseline = ..., com.parsleyj.vektor.core.style/AlignmentBaseline = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.style/Direction = ..., com.parsleyj.vektor.core.style/UnicodeBidi = ..., com.parsleyj.vektor.core.paint/Color.Resolved? = ..., kotlin/Boolean = ...): com.parsleyj.vektor.core.projection/ResolvedTextStyle // com.parsleyj.vektor.core.projection/ResolvedTextStyle.copy|copy(kotlin.String?;kotlin.Float;kotlin.Int;com.parsleyj.vektor.core.style.FontStyle;com.parsleyj.vektor.core.style.TextAnchor;com.parsleyj.vektor.core.style.TextDecoration;com.parsleyj.vektor.core.style.DominantBaseline;com.parsleyj.vektor.core.style.AlignmentBaseline;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.style.Direction;com.parsleyj.vektor.core.style.UnicodeBidi;com.parsleyj.vektor.core.paint.Color.Resolved?;kotlin.Boolean){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/Float = ..., kotlin/Int = ..., com.parsleyj.vektor.core.style/FontStyle = ..., com.parsleyj.vektor.core.style/TextAnchor = ..., com.parsleyj.vektor.core.projection/ResolvedTextDecoration = ..., com.parsleyj.vektor.core.style/DominantBaseline = ..., com.parsleyj.vektor.core.style/AlignmentBaseline = ..., kotlin/Float = ..., kotlin/Float = ..., com.parsleyj.vektor.core.style/Direction = ..., com.parsleyj.vektor.core.style/UnicodeBidi = ..., com.parsleyj.vektor.core.paint/ResolvedPaint = ..., kotlin/Boolean = ..., com.parsleyj.vektor.core.paint/ResolvedStroke? = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot> = ...): com.parsleyj.vektor.core.projection/ResolvedTextStyle // com.parsleyj.vektor.core.projection/ResolvedTextStyle.copy|copy(kotlin.String?;kotlin.Float;kotlin.Int;com.parsleyj.vektor.core.style.FontStyle;com.parsleyj.vektor.core.style.TextAnchor;com.parsleyj.vektor.core.projection.ResolvedTextDecoration;com.parsleyj.vektor.core.style.DominantBaseline;com.parsleyj.vektor.core.style.AlignmentBaseline;kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.style.Direction;com.parsleyj.vektor.core.style.UnicodeBidi;com.parsleyj.vektor.core.paint.ResolvedPaint;kotlin.Boolean;com.parsleyj.vektor.core.paint.ResolvedStroke?;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.style.PaintOrderSlot>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/ResolvedTextStyle.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/ResolvedTextStyle.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/ResolvedTextStyle.toString|toString(){}[0]
@@ -4664,6 +4798,22 @@ final class com.parsleyj.vektor.core.projection/TextLike : com.parsleyj.vektor.c
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/TextLike.toString|toString(){}[0]
 }
 
+final class com.parsleyj.vektor.core.projection/TextLinePaint { // com.parsleyj.vektor.core.projection/TextLinePaint|null[0]
+    constructor <init>(com.parsleyj.vektor.core.paint/ResolvedPaint, com.parsleyj.vektor.core.paint/ResolvedStroke?) // com.parsleyj.vektor.core.projection/TextLinePaint.<init>|<init>(com.parsleyj.vektor.core.paint.ResolvedPaint;com.parsleyj.vektor.core.paint.ResolvedStroke?){}[0]
+
+    final val fill // com.parsleyj.vektor.core.projection/TextLinePaint.fill|{}fill[0]
+        final fun <get-fill>(): com.parsleyj.vektor.core.paint/ResolvedPaint // com.parsleyj.vektor.core.projection/TextLinePaint.fill.<get-fill>|<get-fill>(){}[0]
+    final val stroke // com.parsleyj.vektor.core.projection/TextLinePaint.stroke|{}stroke[0]
+        final fun <get-stroke>(): com.parsleyj.vektor.core.paint/ResolvedStroke? // com.parsleyj.vektor.core.projection/TextLinePaint.stroke.<get-stroke>|<get-stroke>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.paint/ResolvedPaint // com.parsleyj.vektor.core.projection/TextLinePaint.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.paint/ResolvedStroke? // com.parsleyj.vektor.core.projection/TextLinePaint.component2|component2(){}[0]
+    final fun copy(com.parsleyj.vektor.core.paint/ResolvedPaint = ..., com.parsleyj.vektor.core.paint/ResolvedStroke? = ...): com.parsleyj.vektor.core.projection/TextLinePaint // com.parsleyj.vektor.core.projection/TextLinePaint.copy|copy(com.parsleyj.vektor.core.paint.ResolvedPaint;com.parsleyj.vektor.core.paint.ResolvedStroke?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/TextLinePaint.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/TextLinePaint.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/TextLinePaint.toString|toString(){}[0]
+}
+
 final class com.parsleyj.vektor.core.projection/TextPathPlacement { // com.parsleyj.vektor.core.projection/TextPathPlacement|null[0]
     constructor <init>(com.parsleyj.vektor.core.path/PathData, com.parsleyj.vektor.core.geometry/Affine, com.parsleyj.vektor.core.geometry/Length) // com.parsleyj.vektor.core.projection/TextPathPlacement.<init>|<init>(com.parsleyj.vektor.core.path.PathData;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.geometry.Length){}[0]
 
@@ -4683,8 +4833,51 @@ final class com.parsleyj.vektor.core.projection/TextPathPlacement { // com.parsl
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/TextPathPlacement.toString|toString(){}[0]
 }
 
+final class com.parsleyj.vektor.core.style/InsetCorner { // com.parsleyj.vektor.core.style/InsetCorner|null[0]
+    constructor <init>(com.parsleyj.vektor.core.geometry/Length, com.parsleyj.vektor.core.geometry/Length) // com.parsleyj.vektor.core.style/InsetCorner.<init>|<init>(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length){}[0]
+
+    final val horizontal // com.parsleyj.vektor.core.style/InsetCorner.horizontal|{}horizontal[0]
+        final fun <get-horizontal>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/InsetCorner.horizontal.<get-horizontal>|<get-horizontal>(){}[0]
+    final val vertical // com.parsleyj.vektor.core.style/InsetCorner.vertical|{}vertical[0]
+        final fun <get-vertical>(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/InsetCorner.vertical.<get-vertical>|<get-vertical>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/InsetCorner.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.geometry/Length // com.parsleyj.vektor.core.style/InsetCorner.component2|component2(){}[0]
+    final fun copy(com.parsleyj.vektor.core.geometry/Length = ..., com.parsleyj.vektor.core.geometry/Length = ...): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetCorner.copy|copy(com.parsleyj.vektor.core.geometry.Length;com.parsleyj.vektor.core.geometry.Length){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.style/InsetCorner.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.style/InsetCorner.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.style/InsetCorner.toString|toString(){}[0]
+}
+
+final class com.parsleyj.vektor.core.style/InsetRadii { // com.parsleyj.vektor.core.style/InsetRadii|null[0]
+    constructor <init>(com.parsleyj.vektor.core.style/InsetCorner, com.parsleyj.vektor.core.style/InsetCorner, com.parsleyj.vektor.core.style/InsetCorner, com.parsleyj.vektor.core.style/InsetCorner) // com.parsleyj.vektor.core.style/InsetRadii.<init>|<init>(com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner){}[0]
+
+    final val bottomLeft // com.parsleyj.vektor.core.style/InsetRadii.bottomLeft|{}bottomLeft[0]
+        final fun <get-bottomLeft>(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.bottomLeft.<get-bottomLeft>|<get-bottomLeft>(){}[0]
+    final val bottomRight // com.parsleyj.vektor.core.style/InsetRadii.bottomRight|{}bottomRight[0]
+        final fun <get-bottomRight>(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.bottomRight.<get-bottomRight>|<get-bottomRight>(){}[0]
+    final val topLeft // com.parsleyj.vektor.core.style/InsetRadii.topLeft|{}topLeft[0]
+        final fun <get-topLeft>(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.topLeft.<get-topLeft>|<get-topLeft>(){}[0]
+    final val topRight // com.parsleyj.vektor.core.style/InsetRadii.topRight|{}topRight[0]
+        final fun <get-topRight>(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.topRight.<get-topRight>|<get-topRight>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.component2|component2(){}[0]
+    final fun component3(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.component3|component3(){}[0]
+    final fun component4(): com.parsleyj.vektor.core.style/InsetCorner // com.parsleyj.vektor.core.style/InsetRadii.component4|component4(){}[0]
+    final fun copy(com.parsleyj.vektor.core.style/InsetCorner = ..., com.parsleyj.vektor.core.style/InsetCorner = ..., com.parsleyj.vektor.core.style/InsetCorner = ..., com.parsleyj.vektor.core.style/InsetCorner = ...): com.parsleyj.vektor.core.style/InsetRadii // com.parsleyj.vektor.core.style/InsetRadii.copy|copy(com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner;com.parsleyj.vektor.core.style.InsetCorner){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.style/InsetRadii.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.style/InsetRadii.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.style/InsetRadii.toString|toString(){}[0]
+
+    final object Companion { // com.parsleyj.vektor.core.style/InsetRadii.Companion|null[0]
+        final val SHARP // com.parsleyj.vektor.core.style/InsetRadii.Companion.SHARP|{}SHARP[0]
+            final fun <get-SHARP>(): com.parsleyj.vektor.core.style/InsetRadii // com.parsleyj.vektor.core.style/InsetRadii.Companion.SHARP.<get-SHARP>|<get-SHARP>(){}[0]
+    }
+}
+
 final class com.parsleyj.vektor.core.style/Style { // com.parsleyj.vektor.core.style/Style|null[0]
-    constructor <init>(com.parsleyj.vektor.core.paint/Paint? = ..., com.parsleyj.vektor.core.paint/Paint? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/StrokeLineCap? = ..., com.parsleyj.vektor.core.style/StrokeLineJoin? = ..., kotlin/Float? = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float>? = ..., kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/FillRule? = ..., com.parsleyj.vektor.core.paint/Color? = ..., com.parsleyj.vektor.core.style/ClipPathValue? = ..., com.parsleyj.vektor.core.style/ClipValue? = ..., com.parsleyj.vektor.core.style/FillRule? = ..., com.parsleyj.vektor.core.style/FilterValue? = ..., com.parsleyj.vektor.core.style/MaskValue? = ..., com.parsleyj.vektor.core.model/MaskType? = ..., kotlin/String? = ..., kotlin/Float? = ..., kotlin/Int? = ..., com.parsleyj.vektor.core.style/FontStyle? = ..., com.parsleyj.vektor.core.style/FontStretch? = ..., com.parsleyj.vektor.core.style/FontVariant? = ..., com.parsleyj.vektor.core.style/FontKerning? = ..., com.parsleyj.vektor.core.style/TextAnchor? = ..., com.parsleyj.vektor.core.style/TextDecoration? = ..., kotlin/Float? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/BaselineShift? = ..., com.parsleyj.vektor.core.style/BlendMode? = ..., com.parsleyj.vektor.core.style/Isolation? = ..., com.parsleyj.vektor.core.style/Overflow? = ..., com.parsleyj.vektor.core.style/Display? = ..., com.parsleyj.vektor.core.style/Visibility? = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot>? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., com.parsleyj.vektor.core.style/ImageRendering? = ..., com.parsleyj.vektor.core.style/ShapeRendering? = ..., com.parsleyj.vektor.core.style/TransformOrigin? = ..., com.parsleyj.vektor.core.style/Direction? = ..., com.parsleyj.vektor.core.style/WritingMode? = ..., com.parsleyj.vektor.core.style/DominantBaseline? = ..., com.parsleyj.vektor.core.style/AlignmentBaseline? = ..., com.parsleyj.vektor.core.style/UnicodeBidi? = ..., com.parsleyj.vektor.core.style/VectorEffect? = ..., com.parsleyj.vektor.core.paint/Paint? = ..., kotlin/Float? = ...) // com.parsleyj.vektor.core.style/Style.<init>|<init>(com.parsleyj.vektor.core.paint.Paint?;com.parsleyj.vektor.core.paint.Paint?;kotlin.Float?;com.parsleyj.vektor.core.style.StrokeLineCap?;com.parsleyj.vektor.core.style.StrokeLineJoin?;kotlin.Float?;kotlinx.collections.immutable.ImmutableList<kotlin.Float>?;kotlin.Float?;kotlin.Float?;kotlin.Float?;kotlin.Float?;com.parsleyj.vektor.core.style.FillRule?;com.parsleyj.vektor.core.paint.Color?;com.parsleyj.vektor.core.style.ClipPathValue?;com.parsleyj.vektor.core.style.ClipValue?;com.parsleyj.vektor.core.style.FillRule?;com.parsleyj.vektor.core.style.FilterValue?;com.parsleyj.vektor.core.style.MaskValue?;com.parsleyj.vektor.core.model.MaskType?;kotlin.String?;kotlin.Float?;kotlin.Int?;com.parsleyj.vektor.core.style.FontStyle?;com.parsleyj.vektor.core.style.FontStretch?;com.parsleyj.vektor.core.style.FontVariant?;com.parsleyj.vektor.core.style.FontKerning?;com.parsleyj.vektor.core.style.TextAnchor?;com.parsleyj.vektor.core.style.TextDecoration?;kotlin.Float?;kotlin.Float?;com.parsleyj.vektor.core.style.BaselineShift?;com.parsleyj.vektor.core.style.BlendMode?;com.parsleyj.vektor.core.style.Isolation?;com.parsleyj.vektor.core.style.Overflow?;com.parsleyj.vektor.core.style.Display?;com.parsleyj.vektor.core.style.Visibility?;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.style.PaintOrderSlot>?;kotlin.String?;kotlin.String?;kotlin.String?;com.parsleyj.vektor.core.style.ImageRendering?;com.parsleyj.vektor.core.style.ShapeRendering?;com.parsleyj.vektor.core.style.TransformOrigin?;com.parsleyj.vektor.core.style.Direction?;com.parsleyj.vektor.core.style.WritingMode?;com.parsleyj.vektor.core.style.DominantBaseline?;com.parsleyj.vektor.core.style.AlignmentBaseline?;com.parsleyj.vektor.core.style.UnicodeBidi?;com.parsleyj.vektor.core.style.VectorEffect?;com.parsleyj.vektor.core.paint.Paint?;kotlin.Float?){}[0]
+    constructor <init>(com.parsleyj.vektor.core.paint/Paint? = ..., com.parsleyj.vektor.core.paint/Paint? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/StrokeLineCap? = ..., com.parsleyj.vektor.core.style/StrokeLineJoin? = ..., kotlin/Float? = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float>? = ..., kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/FillRule? = ..., com.parsleyj.vektor.core.paint/Color? = ..., com.parsleyj.vektor.core.style/ClipPathValue? = ..., com.parsleyj.vektor.core.style/ClipValue? = ..., com.parsleyj.vektor.core.style/FillRule? = ..., com.parsleyj.vektor.core.style/FilterValue? = ..., com.parsleyj.vektor.core.style/MaskValue? = ..., com.parsleyj.vektor.core.model/MaskType? = ..., kotlin/String? = ..., kotlin/Float? = ..., kotlin/Int? = ..., com.parsleyj.vektor.core.style/FontStyle? = ..., com.parsleyj.vektor.core.style/FontStretch? = ..., com.parsleyj.vektor.core.style/FontVariant? = ..., com.parsleyj.vektor.core.style/FontKerning? = ..., com.parsleyj.vektor.core.style/TextAnchor? = ..., com.parsleyj.vektor.core.style/TextDecoration? = ..., kotlin/Float? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/BaselineShift? = ..., com.parsleyj.vektor.core.style/BlendMode? = ..., com.parsleyj.vektor.core.style/Isolation? = ..., com.parsleyj.vektor.core.style/Overflow? = ..., com.parsleyj.vektor.core.style/Display? = ..., com.parsleyj.vektor.core.style/Visibility? = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot>? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., com.parsleyj.vektor.core.style/ImageRendering? = ..., com.parsleyj.vektor.core.style/ShapeRendering? = ..., com.parsleyj.vektor.core.style/TransformOrigin? = ..., com.parsleyj.vektor.core.style/Direction? = ..., com.parsleyj.vektor.core.style/WritingMode? = ..., com.parsleyj.vektor.core.style/DominantBaseline? = ..., com.parsleyj.vektor.core.style/AlignmentBaseline? = ..., com.parsleyj.vektor.core.style/UnicodeBidi? = ..., com.parsleyj.vektor.core.style/VectorEffect? = ..., com.parsleyj.vektor.core.paint/Paint? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.paint/ColorInterpolation? = ..., kotlin/Boolean? = ...) // com.parsleyj.vektor.core.style/Style.<init>|<init>(com.parsleyj.vektor.core.paint.Paint?;com.parsleyj.vektor.core.paint.Paint?;kotlin.Float?;com.parsleyj.vektor.core.style.StrokeLineCap?;com.parsleyj.vektor.core.style.StrokeLineJoin?;kotlin.Float?;kotlinx.collections.immutable.ImmutableList<kotlin.Float>?;kotlin.Float?;kotlin.Float?;kotlin.Float?;kotlin.Float?;com.parsleyj.vektor.core.style.FillRule?;com.parsleyj.vektor.core.paint.Color?;com.parsleyj.vektor.core.style.ClipPathValue?;com.parsleyj.vektor.core.style.ClipValue?;com.parsleyj.vektor.core.style.FillRule?;com.parsleyj.vektor.core.style.FilterValue?;com.parsleyj.vektor.core.style.MaskValue?;com.parsleyj.vektor.core.model.MaskType?;kotlin.String?;kotlin.Float?;kotlin.Int?;com.parsleyj.vektor.core.style.FontStyle?;com.parsleyj.vektor.core.style.FontStretch?;com.parsleyj.vektor.core.style.FontVariant?;com.parsleyj.vektor.core.style.FontKerning?;com.parsleyj.vektor.core.style.TextAnchor?;com.parsleyj.vektor.core.style.TextDecoration?;kotlin.Float?;kotlin.Float?;com.parsleyj.vektor.core.style.BaselineShift?;com.parsleyj.vektor.core.style.BlendMode?;com.parsleyj.vektor.core.style.Isolation?;com.parsleyj.vektor.core.style.Overflow?;com.parsleyj.vektor.core.style.Display?;com.parsleyj.vektor.core.style.Visibility?;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.style.PaintOrderSlot>?;kotlin.String?;kotlin.String?;kotlin.String?;com.parsleyj.vektor.core.style.ImageRendering?;com.parsleyj.vektor.core.style.ShapeRendering?;com.parsleyj.vektor.core.style.TransformOrigin?;com.parsleyj.vektor.core.style.Direction?;com.parsleyj.vektor.core.style.WritingMode?;com.parsleyj.vektor.core.style.DominantBaseline?;com.parsleyj.vektor.core.style.AlignmentBaseline?;com.parsleyj.vektor.core.style.UnicodeBidi?;com.parsleyj.vektor.core.style.VectorEffect?;com.parsleyj.vektor.core.paint.Paint?;kotlin.Float?;com.parsleyj.vektor.core.paint.ColorInterpolation?;kotlin.Boolean?){}[0]
 
     final val alignmentBaseline // com.parsleyj.vektor.core.style/Style.alignmentBaseline|{}alignmentBaseline[0]
         final fun <get-alignmentBaseline>(): com.parsleyj.vektor.core.style/AlignmentBaseline? // com.parsleyj.vektor.core.style/Style.alignmentBaseline.<get-alignmentBaseline>|<get-alignmentBaseline>(){}[0]
@@ -4698,6 +4891,10 @@ final class com.parsleyj.vektor.core.style/Style { // com.parsleyj.vektor.core.s
         final fun <get-clipRule>(): com.parsleyj.vektor.core.style/FillRule? // com.parsleyj.vektor.core.style/Style.clipRule.<get-clipRule>|<get-clipRule>(){}[0]
     final val color // com.parsleyj.vektor.core.style/Style.color|{}color[0]
         final fun <get-color>(): com.parsleyj.vektor.core.paint/Color? // com.parsleyj.vektor.core.style/Style.color.<get-color>|<get-color>(){}[0]
+    final val colorInterpolation // com.parsleyj.vektor.core.style/Style.colorInterpolation|{}colorInterpolation[0]
+        final fun <get-colorInterpolation>(): com.parsleyj.vektor.core.paint/ColorInterpolation? // com.parsleyj.vektor.core.style/Style.colorInterpolation.<get-colorInterpolation>|<get-colorInterpolation>(){}[0]
+    final val colorInterpolationLinear // com.parsleyj.vektor.core.style/Style.colorInterpolationLinear|{}colorInterpolationLinear[0]
+        final fun <get-colorInterpolationLinear>(): kotlin/Boolean? // com.parsleyj.vektor.core.style/Style.colorInterpolationLinear.<get-colorInterpolationLinear>|<get-colorInterpolationLinear>(){}[0]
     final val direction // com.parsleyj.vektor.core.style/Style.direction|{}direction[0]
         final fun <get-direction>(): com.parsleyj.vektor.core.style/Direction? // com.parsleyj.vektor.core.style/Style.direction.<get-direction>|<get-direction>(){}[0]
     final val display // com.parsleyj.vektor.core.style/Style.display|{}display[0]
@@ -4836,11 +5033,13 @@ final class com.parsleyj.vektor.core.style/Style { // com.parsleyj.vektor.core.s
     final fun component5(): com.parsleyj.vektor.core.style/StrokeLineJoin? // com.parsleyj.vektor.core.style/Style.component5|component5(){}[0]
     final fun component50(): com.parsleyj.vektor.core.paint/Paint? // com.parsleyj.vektor.core.style/Style.component50|component50(){}[0]
     final fun component51(): kotlin/Float? // com.parsleyj.vektor.core.style/Style.component51|component51(){}[0]
+    final fun component52(): com.parsleyj.vektor.core.paint/ColorInterpolation? // com.parsleyj.vektor.core.style/Style.component52|component52(){}[0]
+    final fun component53(): kotlin/Boolean? // com.parsleyj.vektor.core.style/Style.component53|component53(){}[0]
     final fun component6(): kotlin/Float? // com.parsleyj.vektor.core.style/Style.component6|component6(){}[0]
     final fun component7(): kotlinx.collections.immutable/ImmutableList<kotlin/Float>? // com.parsleyj.vektor.core.style/Style.component7|component7(){}[0]
     final fun component8(): kotlin/Float? // com.parsleyj.vektor.core.style/Style.component8|component8(){}[0]
     final fun component9(): kotlin/Float? // com.parsleyj.vektor.core.style/Style.component9|component9(){}[0]
-    final fun copy(com.parsleyj.vektor.core.paint/Paint? = ..., com.parsleyj.vektor.core.paint/Paint? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/StrokeLineCap? = ..., com.parsleyj.vektor.core.style/StrokeLineJoin? = ..., kotlin/Float? = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float>? = ..., kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/FillRule? = ..., com.parsleyj.vektor.core.paint/Color? = ..., com.parsleyj.vektor.core.style/ClipPathValue? = ..., com.parsleyj.vektor.core.style/ClipValue? = ..., com.parsleyj.vektor.core.style/FillRule? = ..., com.parsleyj.vektor.core.style/FilterValue? = ..., com.parsleyj.vektor.core.style/MaskValue? = ..., com.parsleyj.vektor.core.model/MaskType? = ..., kotlin/String? = ..., kotlin/Float? = ..., kotlin/Int? = ..., com.parsleyj.vektor.core.style/FontStyle? = ..., com.parsleyj.vektor.core.style/FontStretch? = ..., com.parsleyj.vektor.core.style/FontVariant? = ..., com.parsleyj.vektor.core.style/FontKerning? = ..., com.parsleyj.vektor.core.style/TextAnchor? = ..., com.parsleyj.vektor.core.style/TextDecoration? = ..., kotlin/Float? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/BaselineShift? = ..., com.parsleyj.vektor.core.style/BlendMode? = ..., com.parsleyj.vektor.core.style/Isolation? = ..., com.parsleyj.vektor.core.style/Overflow? = ..., com.parsleyj.vektor.core.style/Display? = ..., com.parsleyj.vektor.core.style/Visibility? = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot>? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., com.parsleyj.vektor.core.style/ImageRendering? = ..., com.parsleyj.vektor.core.style/ShapeRendering? = ..., com.parsleyj.vektor.core.style/TransformOrigin? = ..., com.parsleyj.vektor.core.style/Direction? = ..., com.parsleyj.vektor.core.style/WritingMode? = ..., com.parsleyj.vektor.core.style/DominantBaseline? = ..., com.parsleyj.vektor.core.style/AlignmentBaseline? = ..., com.parsleyj.vektor.core.style/UnicodeBidi? = ..., com.parsleyj.vektor.core.style/VectorEffect? = ..., com.parsleyj.vektor.core.paint/Paint? = ..., kotlin/Float? = ...): com.parsleyj.vektor.core.style/Style // com.parsleyj.vektor.core.style/Style.copy|copy(com.parsleyj.vektor.core.paint.Paint?;com.parsleyj.vektor.core.paint.Paint?;kotlin.Float?;com.parsleyj.vektor.core.style.StrokeLineCap?;com.parsleyj.vektor.core.style.StrokeLineJoin?;kotlin.Float?;kotlinx.collections.immutable.ImmutableList<kotlin.Float>?;kotlin.Float?;kotlin.Float?;kotlin.Float?;kotlin.Float?;com.parsleyj.vektor.core.style.FillRule?;com.parsleyj.vektor.core.paint.Color?;com.parsleyj.vektor.core.style.ClipPathValue?;com.parsleyj.vektor.core.style.ClipValue?;com.parsleyj.vektor.core.style.FillRule?;com.parsleyj.vektor.core.style.FilterValue?;com.parsleyj.vektor.core.style.MaskValue?;com.parsleyj.vektor.core.model.MaskType?;kotlin.String?;kotlin.Float?;kotlin.Int?;com.parsleyj.vektor.core.style.FontStyle?;com.parsleyj.vektor.core.style.FontStretch?;com.parsleyj.vektor.core.style.FontVariant?;com.parsleyj.vektor.core.style.FontKerning?;com.parsleyj.vektor.core.style.TextAnchor?;com.parsleyj.vektor.core.style.TextDecoration?;kotlin.Float?;kotlin.Float?;com.parsleyj.vektor.core.style.BaselineShift?;com.parsleyj.vektor.core.style.BlendMode?;com.parsleyj.vektor.core.style.Isolation?;com.parsleyj.vektor.core.style.Overflow?;com.parsleyj.vektor.core.style.Display?;com.parsleyj.vektor.core.style.Visibility?;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.style.PaintOrderSlot>?;kotlin.String?;kotlin.String?;kotlin.String?;com.parsleyj.vektor.core.style.ImageRendering?;com.parsleyj.vektor.core.style.ShapeRendering?;com.parsleyj.vektor.core.style.TransformOrigin?;com.parsleyj.vektor.core.style.Direction?;com.parsleyj.vektor.core.style.WritingMode?;com.parsleyj.vektor.core.style.DominantBaseline?;com.parsleyj.vektor.core.style.AlignmentBaseline?;com.parsleyj.vektor.core.style.UnicodeBidi?;com.parsleyj.vektor.core.style.VectorEffect?;com.parsleyj.vektor.core.paint.Paint?;kotlin.Float?){}[0]
+    final fun copy(com.parsleyj.vektor.core.paint/Paint? = ..., com.parsleyj.vektor.core.paint/Paint? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/StrokeLineCap? = ..., com.parsleyj.vektor.core.style/StrokeLineJoin? = ..., kotlin/Float? = ..., kotlinx.collections.immutable/ImmutableList<kotlin/Float>? = ..., kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/FillRule? = ..., com.parsleyj.vektor.core.paint/Color? = ..., com.parsleyj.vektor.core.style/ClipPathValue? = ..., com.parsleyj.vektor.core.style/ClipValue? = ..., com.parsleyj.vektor.core.style/FillRule? = ..., com.parsleyj.vektor.core.style/FilterValue? = ..., com.parsleyj.vektor.core.style/MaskValue? = ..., com.parsleyj.vektor.core.model/MaskType? = ..., kotlin/String? = ..., kotlin/Float? = ..., kotlin/Int? = ..., com.parsleyj.vektor.core.style/FontStyle? = ..., com.parsleyj.vektor.core.style/FontStretch? = ..., com.parsleyj.vektor.core.style/FontVariant? = ..., com.parsleyj.vektor.core.style/FontKerning? = ..., com.parsleyj.vektor.core.style/TextAnchor? = ..., com.parsleyj.vektor.core.style/TextDecoration? = ..., kotlin/Float? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.style/BaselineShift? = ..., com.parsleyj.vektor.core.style/BlendMode? = ..., com.parsleyj.vektor.core.style/Isolation? = ..., com.parsleyj.vektor.core.style/Overflow? = ..., com.parsleyj.vektor.core.style/Display? = ..., com.parsleyj.vektor.core.style/Visibility? = ..., kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.style/PaintOrderSlot>? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., com.parsleyj.vektor.core.style/ImageRendering? = ..., com.parsleyj.vektor.core.style/ShapeRendering? = ..., com.parsleyj.vektor.core.style/TransformOrigin? = ..., com.parsleyj.vektor.core.style/Direction? = ..., com.parsleyj.vektor.core.style/WritingMode? = ..., com.parsleyj.vektor.core.style/DominantBaseline? = ..., com.parsleyj.vektor.core.style/AlignmentBaseline? = ..., com.parsleyj.vektor.core.style/UnicodeBidi? = ..., com.parsleyj.vektor.core.style/VectorEffect? = ..., com.parsleyj.vektor.core.paint/Paint? = ..., kotlin/Float? = ..., com.parsleyj.vektor.core.paint/ColorInterpolation? = ..., kotlin/Boolean? = ...): com.parsleyj.vektor.core.style/Style // com.parsleyj.vektor.core.style/Style.copy|copy(com.parsleyj.vektor.core.paint.Paint?;com.parsleyj.vektor.core.paint.Paint?;kotlin.Float?;com.parsleyj.vektor.core.style.StrokeLineCap?;com.parsleyj.vektor.core.style.StrokeLineJoin?;kotlin.Float?;kotlinx.collections.immutable.ImmutableList<kotlin.Float>?;kotlin.Float?;kotlin.Float?;kotlin.Float?;kotlin.Float?;com.parsleyj.vektor.core.style.FillRule?;com.parsleyj.vektor.core.paint.Color?;com.parsleyj.vektor.core.style.ClipPathValue?;com.parsleyj.vektor.core.style.ClipValue?;com.parsleyj.vektor.core.style.FillRule?;com.parsleyj.vektor.core.style.FilterValue?;com.parsleyj.vektor.core.style.MaskValue?;com.parsleyj.vektor.core.model.MaskType?;kotlin.String?;kotlin.Float?;kotlin.Int?;com.parsleyj.vektor.core.style.FontStyle?;com.parsleyj.vektor.core.style.FontStretch?;com.parsleyj.vektor.core.style.FontVariant?;com.parsleyj.vektor.core.style.FontKerning?;com.parsleyj.vektor.core.style.TextAnchor?;com.parsleyj.vektor.core.style.TextDecoration?;kotlin.Float?;kotlin.Float?;com.parsleyj.vektor.core.style.BaselineShift?;com.parsleyj.vektor.core.style.BlendMode?;com.parsleyj.vektor.core.style.Isolation?;com.parsleyj.vektor.core.style.Overflow?;com.parsleyj.vektor.core.style.Display?;com.parsleyj.vektor.core.style.Visibility?;kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.style.PaintOrderSlot>?;kotlin.String?;kotlin.String?;kotlin.String?;com.parsleyj.vektor.core.style.ImageRendering?;com.parsleyj.vektor.core.style.ShapeRendering?;com.parsleyj.vektor.core.style.TransformOrigin?;com.parsleyj.vektor.core.style.Direction?;com.parsleyj.vektor.core.style.WritingMode?;com.parsleyj.vektor.core.style.DominantBaseline?;com.parsleyj.vektor.core.style.AlignmentBaseline?;com.parsleyj.vektor.core.style.UnicodeBidi?;com.parsleyj.vektor.core.style.VectorEffect?;com.parsleyj.vektor.core.paint.Paint?;kotlin.Float?;com.parsleyj.vektor.core.paint.ColorInterpolation?;kotlin.Boolean?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.style/Style.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.style/Style.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.style/Style.toString|toString(){}[0]
@@ -4894,6 +5093,8 @@ final class com.parsleyj.vektor.core.style/TransformOrigin { // com.parsleyj.vek
 final class com.parsleyj.vektor.core/DataUriAssetResolver : com.parsleyj.vektor.core/AssetResolver { // com.parsleyj.vektor.core/DataUriAssetResolver|null[0]
     constructor <init>() // com.parsleyj.vektor.core/DataUriAssetResolver.<init>|<init>(){}[0]
 
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core/DataUriAssetResolver.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core/DataUriAssetResolver.hashCode|hashCode(){}[0]
     final suspend fun resolve(kotlin/String): kotlin/ByteArray? // com.parsleyj.vektor.core/DataUriAssetResolver.resolve|resolve(kotlin.String){}[0]
 }
 
@@ -4936,7 +5137,7 @@ final class com.parsleyj.vektor.core/SourceLoc { // com.parsleyj.vektor.core/Sou
 }
 
 final class com.parsleyj.vektor.core/SvgIssue { // com.parsleyj.vektor.core/SvgIssue|null[0]
-    constructor <init>(com.parsleyj.vektor.core/Severity, kotlin/String, com.parsleyj.vektor.core/SourceLoc?) // com.parsleyj.vektor.core/SvgIssue.<init>|<init>(com.parsleyj.vektor.core.Severity;kotlin.String;com.parsleyj.vektor.core.SourceLoc?){}[0]
+    constructor <init>(com.parsleyj.vektor.core/Severity, kotlin/String, com.parsleyj.vektor.core/SourceLoc?, kotlin/String? = ...) // com.parsleyj.vektor.core/SvgIssue.<init>|<init>(com.parsleyj.vektor.core.Severity;kotlin.String;com.parsleyj.vektor.core.SourceLoc?;kotlin.String?){}[0]
 
     final val message // com.parsleyj.vektor.core/SvgIssue.message|{}message[0]
         final fun <get-message>(): kotlin/String // com.parsleyj.vektor.core/SvgIssue.message.<get-message>|<get-message>(){}[0]
@@ -4944,11 +5145,14 @@ final class com.parsleyj.vektor.core/SvgIssue { // com.parsleyj.vektor.core/SvgI
         final fun <get-severity>(): com.parsleyj.vektor.core/Severity // com.parsleyj.vektor.core/SvgIssue.severity.<get-severity>|<get-severity>(){}[0]
     final val source // com.parsleyj.vektor.core/SvgIssue.source|{}source[0]
         final fun <get-source>(): com.parsleyj.vektor.core/SourceLoc? // com.parsleyj.vektor.core/SvgIssue.source.<get-source>|<get-source>(){}[0]
+    final val unsupportedFeature // com.parsleyj.vektor.core/SvgIssue.unsupportedFeature|{}unsupportedFeature[0]
+        final fun <get-unsupportedFeature>(): kotlin/String? // com.parsleyj.vektor.core/SvgIssue.unsupportedFeature.<get-unsupportedFeature>|<get-unsupportedFeature>(){}[0]
 
     final fun component1(): com.parsleyj.vektor.core/Severity // com.parsleyj.vektor.core/SvgIssue.component1|component1(){}[0]
     final fun component2(): kotlin/String // com.parsleyj.vektor.core/SvgIssue.component2|component2(){}[0]
     final fun component3(): com.parsleyj.vektor.core/SourceLoc? // com.parsleyj.vektor.core/SvgIssue.component3|component3(){}[0]
-    final fun copy(com.parsleyj.vektor.core/Severity = ..., kotlin/String = ..., com.parsleyj.vektor.core/SourceLoc? = ...): com.parsleyj.vektor.core/SvgIssue // com.parsleyj.vektor.core/SvgIssue.copy|copy(com.parsleyj.vektor.core.Severity;kotlin.String;com.parsleyj.vektor.core.SourceLoc?){}[0]
+    final fun component4(): kotlin/String? // com.parsleyj.vektor.core/SvgIssue.component4|component4(){}[0]
+    final fun copy(com.parsleyj.vektor.core/Severity = ..., kotlin/String = ..., com.parsleyj.vektor.core/SourceLoc? = ..., kotlin/String? = ...): com.parsleyj.vektor.core/SvgIssue // com.parsleyj.vektor.core/SvgIssue.copy|copy(com.parsleyj.vektor.core.Severity;kotlin.String;com.parsleyj.vektor.core.SourceLoc?;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core/SvgIssue.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core/SvgIssue.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.parsleyj.vektor.core/SvgIssue.toString|toString(){}[0]
@@ -5017,6 +5221,8 @@ final value class com.parsleyj.vektor.core.style/ResolvedStyle { // com.parsleyj
         final fun <get-clipRule>(): com.parsleyj.vektor.core.style/FillRule // com.parsleyj.vektor.core.style/ResolvedStyle.clipRule.<get-clipRule>|<get-clipRule>(){}[0]
     final val color // com.parsleyj.vektor.core.style/ResolvedStyle.color|{}color[0]
         final fun <get-color>(): com.parsleyj.vektor.core.paint/Color // com.parsleyj.vektor.core.style/ResolvedStyle.color.<get-color>|<get-color>(){}[0]
+    final val colorInterpolation // com.parsleyj.vektor.core.style/ResolvedStyle.colorInterpolation|{}colorInterpolation[0]
+        final fun <get-colorInterpolation>(): com.parsleyj.vektor.core.paint/ColorInterpolation // com.parsleyj.vektor.core.style/ResolvedStyle.colorInterpolation.<get-colorInterpolation>|<get-colorInterpolation>(){}[0]
     final val direction // com.parsleyj.vektor.core.style/ResolvedStyle.direction|{}direction[0]
         final fun <get-direction>(): com.parsleyj.vektor.core.style/Direction // com.parsleyj.vektor.core.style/ResolvedStyle.direction.<get-direction>|<get-direction>(){}[0]
     final val display // com.parsleyj.vektor.core.style/ResolvedStyle.display|{}display[0]
@@ -5112,8 +5318,8 @@ final value class com.parsleyj.vektor.core.style/ResolvedStyle { // com.parsleyj
 }
 
 open class com.parsleyj.vektor.core/VektorPipeline { // com.parsleyj.vektor.core/VektorPipeline|null[0]
-    final fun intrinsicBounds(com.parsleyj.vektor.core.model/SvgDocument): com.parsleyj.vektor.core.geometry/Rect // com.parsleyj.vektor.core/VektorPipeline.intrinsicBounds|intrinsicBounds(com.parsleyj.vektor.core.model.SvgDocument){}[0]
-    final fun renderTree(com.parsleyj.vektor.core.model/SvgDocument, com.parsleyj.vektor.core.geometry/Rect? = ..., kotlin/Function1<com.parsleyj.vektor.core/SvgIssue, kotlin/Unit> = ...): kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable> // com.parsleyj.vektor.core/VektorPipeline.renderTree|renderTree(com.parsleyj.vektor.core.model.SvgDocument;com.parsleyj.vektor.core.geometry.Rect?;kotlin.Function1<com.parsleyj.vektor.core.SvgIssue,kotlin.Unit>){}[0]
+    final fun intrinsicBounds(com.parsleyj.vektor.core.model/SvgDocument, kotlin/Int = ...): com.parsleyj.vektor.core.geometry/Rect // com.parsleyj.vektor.core/VektorPipeline.intrinsicBounds|intrinsicBounds(com.parsleyj.vektor.core.model.SvgDocument;kotlin.Int){}[0]
+    final fun renderTree(com.parsleyj.vektor.core.model/SvgDocument, com.parsleyj.vektor.core.geometry/Rect? = ..., kotlin/Int = ..., kotlin/Function1<com.parsleyj.vektor.core/SvgIssue, kotlin/Unit> = ...): kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable> // com.parsleyj.vektor.core/VektorPipeline.renderTree|renderTree(com.parsleyj.vektor.core.model.SvgDocument;com.parsleyj.vektor.core.geometry.Rect?;kotlin.Int;kotlin.Function1<com.parsleyj.vektor.core.SvgIssue,kotlin.Unit>){}[0]
     final fun toCanvas(kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable>, com.parsleyj.vektor.core.geometry/Affine): kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable> // com.parsleyj.vektor.core/VektorPipeline.toCanvas|toCanvas(kotlin.collections.List<com.parsleyj.vektor.core.projection.Renderable>;com.parsleyj.vektor.core.geometry.Affine){}[0]
 
     final object Default : com.parsleyj.vektor.core/VektorPipeline // com.parsleyj.vektor.core/VektorPipeline.Default|null[0]
@@ -5129,6 +5335,9 @@ final object com.parsleyj.vektor.core.model/Attributes { // com.parsleyj.vektor.
 
     final fun data(kotlin/String): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgNode, kotlin/String?> // com.parsleyj.vektor.core.model/Attributes.data|data(kotlin.String){}[0]
 }
+
+final const val com.parsleyj.vektor.core/DEFAULT_MAX_CREATED_ELEMENTS // com.parsleyj.vektor.core/DEFAULT_MAX_CREATED_ELEMENTS|{}DEFAULT_MAX_CREATED_ELEMENTS[0]
+    final fun <get-DEFAULT_MAX_CREATED_ELEMENTS>(): kotlin/Int // com.parsleyj.vektor.core/DEFAULT_MAX_CREATED_ELEMENTS.<get-DEFAULT_MAX_CREATED_ELEMENTS>|<get-DEFAULT_MAX_CREATED_ELEMENTS>(){}[0]
 
 final val com.parsleyj.vektor.core.model/childNodes // com.parsleyj.vektor.core.model/childNodes|@com.parsleyj.vektor.core.model.SvgNode{}childNodes[0]
     final fun (com.parsleyj.vektor.core.model/SvgNode).<get-childNodes>(): kotlin.collections/List<com.parsleyj.vektor.core.model/SvgNode> // com.parsleyj.vektor.core.model/childNodes.<get-childNodes>|<get-childNodes>@com.parsleyj.vektor.core.model.SvgNode(){}[0]

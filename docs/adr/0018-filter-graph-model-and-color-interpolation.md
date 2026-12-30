@@ -68,8 +68,10 @@ the resvg-graded reference; Android chain parity is future work.
 
 **Bounds:** the layer outset is the **sum** of every node's spread padding —
 a conservative superset of any input chain, and exactly the pre-graph outset
-for single-node graphs. Real filter regions replace this in the F3 wave
-(filterUnits/subregions, #235/#215).
+for single-node graphs. This holds only for the CSS filter functions, which have
+no region. A `<filter>` always has one: `x`, `y`, `width` and `height` resolved
+against `filterUnits`, with −10% and 120% for absent ones. That region is the
+layer, and nothing of the result is drawn outside it.
 
 ## Decision 2 — sRGB first, linearRGB as its own re-pin PR
 
@@ -133,3 +135,17 @@ above); no floor was lowered, 16 floors ROSE 2–13 points (the turbulence
 tranche, arithmetic composites, two `filters/filter/` chains) and
 `feDiffuseLighting/linearRGB-color-interpolation` graduated from skip.
 Issue #196 closes with this step.
+
+## Amendment (2026-12-27) — working space on each primitive
+
+`color-interpolation-filters` now participates in the cascade on the filter
+definition, its ancestors, and its primitives. Inheritance follows the
+definition's ancestors. Presentation attributes, inline declarations and
+matching stylesheet rules share the normal cascade precedence. This removes
+the filter-level-only limitation described in the addendum.
+
+Each projected node can override `FilterGraphSpec.linearRgb`, which remains the
+fallback for inherited nodes and existing hand-built graphs. Skiko keeps the
+existing sRGB boundary between nodes, including in mixed chains. Linear nodes
+still incur an 8-bit transfer-table round trip when their operation needs it.
+CSS filter functions stay sRGB. Android still ignores the working space.

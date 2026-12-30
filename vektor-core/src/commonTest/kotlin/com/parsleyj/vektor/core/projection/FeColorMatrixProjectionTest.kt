@@ -9,10 +9,10 @@ import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
@@ -213,6 +213,16 @@ class FeColorMatrixProjectionTest {
         assertFloatEquals(0f, m[19], message = "m[19] (Abias) must be 0")
     }
 
+    @Test
+    fun `feColorMatrix hueRotate stays finite at any angle`() {
+        for (degrees in listOf(3e38f, -3e38f)) {
+            val m = resolveMatrix(docWithColorMatrix(ColorMatrixType.HueRotate(degrees)))
+            assertTrue(m.all { it.isFinite() }, "$degrees: $m")
+        }
+        val turned = resolveMatrix(docWithColorMatrix(ColorMatrixType.HueRotate(450f)))
+        assertEquals(resolveMatrix(docWithColorMatrix(ColorMatrixType.HueRotate(90f))), turned)
+    }
+
     // ---- T5: LuminanceToAlpha lowering ----------------------------------
 
     /**
@@ -280,19 +290,20 @@ class FeColorMatrixProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "cm",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(identityMatrix)),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = 20f,
                         height = 10f,
-                        style = Style(filter = FilterValue.Ref("cm")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(identityMatrix)),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }

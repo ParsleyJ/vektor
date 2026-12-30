@@ -18,40 +18,40 @@ import kotlin.test.assertSame
 class DataAttributeEditTest {
     @Test
     fun `data set and get work through the svg id overload`() {
-        val doc = pagedDocument().set("photo-1", Attributes.data("page"), "3")
-        assertEquals("3", doc.get("photo-1", Attributes.data("page")))
+        val doc = panelDocument().set("image-1", Attributes.data("panel"), "3")
+        assertEquals("3", doc.get("image-1", Attributes.data("panel")))
     }
 
     @Test
     fun `data set and get work through the NodeId overload`() {
-        val doc = pagedDocument()
-        val nodeId = assertNotNull(doc.getElementById("photo-1")).nodeId
-        val edited = doc.set(nodeId, Attributes.data("page"), "4")
-        assertEquals("4", edited.get(nodeId, Attributes.data("page")))
+        val doc = panelDocument()
+        val nodeId = assertNotNull(doc.getElementById("image-1")).nodeId
+        val edited = doc.set(nodeId, Attributes.data("panel"), "4")
+        assertEquals("4", edited.get(nodeId, Attributes.data("panel")))
     }
 
     @Test
     fun `setting null removes the entry`() {
-        val doc = pagedDocument().set("photo-1", Attributes.data("page"), "2")
-        val removed = doc.set("photo-1", Attributes.data("page"), null)
-        assertNull(removed.get("photo-1", Attributes.data("page")))
-        assertEquals(emptyMap(), assertNotNull(removed.getElementById("photo-1")).data)
+        val doc = panelDocument().set("image-1", Attributes.data("panel"), "2")
+        val removed = doc.set("image-1", Attributes.data("panel"), null)
+        assertNull(removed.get("image-1", Attributes.data("panel")))
+        assertEquals(emptyMap(), assertNotNull(removed.getElementById("image-1")).data)
     }
 
     @Test
     fun `removing an absent key returns the same node instance`() {
-        val doc = pagedDocument()
-        val before = assertNotNull(doc.getElementById("photo-1"))
-        val after = doc.set("photo-1", Attributes.data("missing"), null)
-        assertSame(before, assertNotNull(after.getElementById("photo-1")))
+        val doc = panelDocument()
+        val before = assertNotNull(doc.getElementById("image-1"))
+        val after = doc.set("image-1", Attributes.data("missing"), null)
+        assertSame(before, assertNotNull(after.getElementById("image-1")))
     }
 
     @Test
     fun `editing one key keeps the other keys the nodeId and the other fields`() {
-        val base = pagedDocument().set("photo-1", Attributes.Data, persistentMapOf("a" to "1", "b" to "2"))
-        val before = assertIs<SvgRect>(assertNotNull(base.getElementById("photo-1")))
-        val edited = base.set("photo-1", Attributes.data("a"), "9")
-        val after = assertIs<SvgRect>(assertNotNull(edited.getElementById("photo-1")))
+        val base = panelDocument().set("image-1", Attributes.Data, persistentMapOf("a" to "1", "b" to "2"))
+        val before = assertIs<SvgRect>(assertNotNull(base.getElementById("image-1")))
+        val edited = base.set("image-1", Attributes.data("a"), "9")
+        val after = assertIs<SvgRect>(assertNotNull(edited.getElementById("image-1")))
         assertEquals(mapOf("a" to "9", "b" to "2"), after.data)
         assertEquals(before.nodeId, after.nodeId)
         assertEquals(before.width, after.width)
@@ -60,17 +60,17 @@ class DataAttributeEditTest {
 
     @Test
     fun `Attributes Data replaces the whole map`() {
-        val doc = pagedDocument().set("photo-1", Attributes.data("old"), "x")
-        val replaced = doc.set("photo-1", Attributes.Data, persistentMapOf("new" to "y"))
-        assertEquals(persistentMapOf("new" to "y"), assertNotNull(replaced.getElementById("photo-1")).data)
+        val doc = panelDocument().set("image-1", Attributes.data("old"), "x")
+        val replaced = doc.set("image-1", Attributes.Data, persistentMapOf("new" to "y"))
+        assertEquals(persistentMapOf("new" to "y"), assertNotNull(replaced.getElementById("image-1")).data)
     }
 
     @Test
     fun `sibling subtrees are the same instances after a data edit`() {
-        val doc = pagedDocument()
-        val sibling = assertNotNull(doc.getElementById("photo-2"))
-        val edited = doc.set("photo-1", Attributes.data("page"), "5")
-        assertSame(sibling, assertNotNull(edited.getElementById("photo-2")))
+        val doc = panelDocument()
+        val sibling = assertNotNull(doc.getElementById("image-2"))
+        val edited = doc.set("image-1", Attributes.data("panel"), "5")
+        assertSame(sibling, assertNotNull(edited.getElementById("image-2")))
     }
 
     @Test
@@ -79,11 +79,11 @@ class DataAttributeEditTest {
     }
 }
 
-/** Two rects with SVG ids `photo-1` and `photo-2`, and no data attributes yet. */
-private fun pagedDocument(): SvgDocument =
+/** Two rects with SVG ids `image-1` and `image-2`, and no data attributes yet. */
+private fun panelDocument(): SvgDocument =
     Build.document {
         svg(viewBox = null) {
-            rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "photo-1")
-            rect(x = 2f, y = 0f, width = 1f, height = 1f, id = "photo-2")
+            rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "image-1")
+            rect(x = 2f, y = 0f, width = 1f, height = 1f, id = "image-2")
         }
     }

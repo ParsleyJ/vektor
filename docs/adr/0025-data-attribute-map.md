@@ -8,8 +8,8 @@
 ## Context
 
 A design-editor SDK built on VeKTor ships templates as plain SVGs. Their
-editable parts are found by id convention (`photo-…`, `text-…`, `color-…`), and
-the metadata rides in `data-*` attributes (`data-page`, slot hints, …). The app
+editable parts are found by id convention (`image-…`, `text-…`, `color-…`), and
+the metadata rides in `data-*` attributes (`data-panel`, slot hints, …). The app
 has to read that metadata from the parsed `SvgDocument`, and it has to set or
 remove one attribute through the edit API, without re-parsing.
 
@@ -62,7 +62,7 @@ through every existing rewriter, the cascade and conditional pruning for free.
   and a `<use>` clone has a fresh `NodeId` that no document table knows. Data
   that lives on the node travels wherever the node goes.
 - **Keys** are stored **without** the `data-` prefix and **case-preserved**:
-  `data-page` becomes `"page"`, and `data-slotHint` becomes `"slotHint"`. The
+  `data-panel` becomes `"panel"`, and `data-slotHint` becomes `"slotHint"`. The
   HTML dataset camel-casing is not applied, because SVG is XML and its
   attribute names are case-sensitive.
   - Only attributes with no namespace prefix whose raw name starts with `data-`
@@ -97,14 +97,14 @@ An app reads and writes through the public `vektor-build` edit API it already
 uses, with both the `NodeId` and the svg-`id` overloads:
 
 ```kotlin
-doc.get("photo-1", Attributes.data("page"))        // "2" or null
-val next = doc.set("photo-1", Attributes.data("page"), "3")
-val gone = next.set("photo-1", Attributes.data("page"), null)  // removes
-node.data["page"]                                   // direct read on a node
+doc.get("image-1", Attributes.data("panel"))        // "2" or null
+val next = doc.set("image-1", Attributes.data("panel"), "3")
+val gone = next.set("image-1", Attributes.data("panel"), null)  // removes
+node.data["panel"]                                   // direct read on a node
 ```
 
 - `data(name)` calls `require(name.isNotEmpty())`. It takes the suffix only,
-  so `data("data-page")` addresses `data-data-page`, which is what the KDoc
+  so `data("data-panel")` addresses `data-data-panel`, which is what the KDoc
   says.
 - The one-key setter returns the **same node instance** when the map would not
   change: a remove of an absent key, or a put of the same value. A no-op edit
@@ -118,7 +118,8 @@ node.data["page"]                                   // direct read on a node
 
 **Invalidation.** A data edit goes through `setAttrInternal`, like any lens:
 it rebuilds the root spine and reuses the indices. The projection cost is
-bounded by §5. There is no document-wide invalidation and no defs-epoch bump.
+bounded by §5. There is no document-wide invalidation and no defs-epoch bump,
+unless the element is inside a definition or an `<feImage>` target (§5).
 
 ### 3 — `<use>` clones carry the `<use>`'s identity, including its data
 
@@ -172,26 +173,26 @@ What the cache sees:
   the projected output is identical. Zero misses would need a second,
   data-blind equality over all 26 classes, and it would be unsound for slots
   as shown above. It is rejected.
-- **Defs epoch (`computeDefsEpochForDoc`).** The epoch folds each definition
-  node's `hashCode()`, so a data edit on a `color-…` gradient would bump it and
-  invalidate *every* cache entry. To prevent that, `DefsEpochAccumulator.visit`
-  hashes definitions with their **own** data stripped:
+- **Defs epoch (`computeDefsEpochForDoc`).** The epoch holds each definition
+  node and compares it by value, so a data edit on a `color-…` gradient would
+  change it and invalidate *every* cache entry. To prevent that,
+  `DefsEpochAccumulator` collects definitions with their **own** data stripped:
 
   ```kotlin
   if (node.data.isEmpty()) {
-      node.hashCode()
+      node
   } else {
-      node.withData(persistentMapOf()).hashCode()
+      node.withData(persistentMapOf())
   }
   ```
 
   This is sound because a definition's top-level data never reaches projection
   output (§3). Data on a definition's *descendants* (pattern, marker or mask
   content) still counts, because those nodes are projected, and a slot
-  predicate may read them.
-  *Note:* the parser does not yet write `data-*` onto `<pattern>` tile children,
-  since the tile is outside the document's node index, so the parser drops it
-  (no parse failure). Restore it when the tile can be rewritten.
+  predicate may read them. The epoch also holds the targets of `<textPath>`,
+  `<tref>` and `<feImage>`, without their own data.
+  *Note:* `<pattern>` tile children are outside the document's node index, so the
+  parser writes their `data-*` before it builds the pattern.
 - **`DocumentProjectionCache`** (render) is keyed by document reference, so it
   is unchanged: every edit already mints a new document.
 - **The `elementsById` index** is unaffected, because data is not an id.
@@ -228,9 +229,10 @@ module and the compose module expose nothing new.
   `node.data[...]` or with `doc.get(id, Attributes.data(...))`.
 - One-attribute edits reuse the existing `set`/`get` lens API with no new
   verbs. Each edit costs one spine rebuild, like any other edit.
-- A data edit never bumps the defs epoch and never changes rendered pixels. It
-  does cost O(depth) memo misses. That is the deliberate price of keeping slot
-  nodes fresh, and it is documented here rather than optimised away.
+- A data edit never changes rendered pixels, and it bumps the defs epoch only
+  inside a definition or an `<feImage>` target (§5). Elsewhere it costs O(depth)
+  memo misses. That is the deliberate price of keeping slot nodes fresh, and it
+  is documented here rather than optimised away.
 - `<use>` clones present the use's identity triple: nodeId, id and data.
 - Post-parse data edits do not re-run CSS attribute selectors. This is the
   existing baked-cascade contract.
@@ -238,135 +240,3 @@ module and the compose module expose nothing new.
   order with no further model change.
 - Unknown elements (`handleUnknownStart`) and `<style>` produce no node, so
   their `data-*` is dropped, as it was before.
-
-## Implementation checklist
-
-**Model (`vektor-core`)**
-
-- `core/model/SvgNode.kt`:
-  - Add `public val data: ImmutableMap<String, String>` to `SvgNode`, with KDoc
-    covering the prefix-free, case-preserved keys and the raw values.
-  - Add `override val data: ImmutableMap<String, String> = persistentMapOf()`
-    as the last constructor parameter of every node data class defined here.
-  - Add `internal fun SvgNode.withData(data: ImmutableMap<String, String>):
-    SvgNode`, an exhaustive `when` over all 26 types with no `else`, each branch
-    `copy(data = data)`, placed beside `withTransform`.
-  - Add `public val Data: Attribute<SvgNode, ImmutableMap<String, String>> =
-    attribute(get = { it.data }, set = { node, value -> node.withData(value) })`
-    to `Attributes`.
-  - Add `public fun data(name: String): Attribute<SvgNode, String?>` to
-    `Attributes`.
-    - It calls `require(name.isNotEmpty())`.
-    - get: `it.data[name]`.
-    - set: `val old = node.data.toPersistentMap()`, then `val new = if (value
-      == null) old.remove(name) else old.put(name, value)`, then `if (new ===
-      old) node else node.withData(new)`.
-    - Its KDoc says that a post-parse edit does not restyle.
-- Do the same constructor change in the node classes defined in `Shapes.kt`,
-  `Text.kt`, `Gradients.kt`, `Patterns.kt`, `A11yNodes.kt`, `SvgSolidColor.kt`
-  and `SvgView.kt`. `SvgStop` is not an `SvgNode`, so leave it alone.
-- `core/projection/DefsEpoch.kt`: in `DefsEpochAccumulator.visit`, fold
-  `defHash(node)` instead of `node.hashCode()`. Add `private fun
-  defHash(node: SvgNode): Int = if (node.data.isEmpty()) node.hashCode() else
-  node.withData(persistentMapOf()).hashCode()`, and update the KDoc to say a
-  definition's own data is excluded.
-- `core/projection/ExpandUses.kt`: pass `data = use.data` at every site that
-  sets `id = use.id`. That is:
-  - each `inlineShape` branch, or one `.withData(use.data)` on its result;
-  - `useWrapper`;
-  - the clip-wrapping `SvgG`.
-
-**Parser (`vektor-parser`, public API only)**
-
-- Create `parser/internal/DataAttributes.kt` with two functions:
-  - `internal fun ParseContext.readDataAttributes():
-    ImmutableMap<String, String>` loops over `pull.attributeCount`. It keeps
-    names that start with `data-`, have a length greater than 5 and contain no
-    `:`. It stores `name.removePrefix("data-")` mapped to the value, and
-    returns `persistentMapOf()` when there are none.
-  - `internal fun applyDataAttributes(ctx: ParseContext, root: SvgSvg): SvgSvg`
-    returns `root` unchanged when `ctx.dataAttrs` is empty. Otherwise it folds
-    `Build.document(root).set(nodeId, Attributes.Data, map)` over the entries
-    and returns the new root.
-- `parser/internal/ParseContext.kt`:
-  - Add `val dataAttrs: MutableMap<NodeId, ImmutableMap<String, String>> =
-    mutableMapOf()`, next to `matchKeys` and `conditionalAttrs`.
-  - In `parseStartTag()`, for table handlers only, capture `val data =
-    readDataAttributes()` before calling `handler.handle(...)`, while START is
-    current. After the call, if `data` is non-empty, record it for each
-    returned node (`dataAttrs[node.nodeId] = data`).
-- `parser/internal/SvgParser.kt`:
-  - In `parse()`, capture `ctx.readDataAttributes()` for the root before
-    `parseSvg(ctx)`, and record it under `root.nodeId`.
-  - Insert `val tagged = applyDataAttributes(ctx, root)` between `parseSvg` and
-    the cascade, and feed `tagged` into `applyCssCascade` and the CSS-off
-    branch. Applying the data first means every `NodeId` still exists.
-  - The cascade, conditional pruning and `Build.document` all rebuild by
-    `copy`/`set`, so the data survives them.
-- Leave `CssCascade.kt` and `CssSelectorModel.kt` as they are (§4).
-
-**API dumps**
-
-- Run `./gradlew apiDump` and commit `vektor-core/api/jvm/vektor-core.api` and
-  `vektor-core/api/vektor-core.klib.api`.
-- Verify that no other module's dump changes, and that `./gradlew check`
-  passes.
-
-**Docs**
-
-- `CONTEXT.md`: add a short glossary entry `### data-* attribute map
-  (ADR-0025)` with a summary and a pointer.
-
-**Tests** (house rules: no `!!`, use `.let(::assertNotNull)`, exhaustive
-`when`, no local functions)
-
-- `vektor-parser/.../DataAttributeRetentionTest.kt`:
-  - `data-page="2"` on `<rect>` gives `data == {"page": "2"}`.
-  - The prefix is stripped, and case is preserved (`data-slotHint` gives the
-    key `"slotHint"`).
-  - The data is retained on the root `<svg>`, on `<g>`, on `<a>` (which becomes
-    `SvgG`), on `<use>`, `<image>`, `<text>`, `<linearGradient>`, `<symbol>`
-    and `<defs>`.
-  - Non-data attributes (`id`, `fill`, `xlink:href`, `foo:data-x`, a bare
-    `data-`) are not in the map.
-  - Values are kept raw (spaces, an empty string).
-  - Data survives a CSS rule that restyles the same node, and survives
-    `CssPolicy.None`.
-  - Data survives on a `<switch>` branch that conditional processing keeps.
-  - A node with no `data-*` has `data` that is the shared empty map
-    (`assertSame(persistentMapOf(), …)` or `isEmpty()`).
-- `vektor-build/.../DataAttributeEditTest.kt`:
-  - `set`/`get` work through both the `NodeId` and the svg-`id` overloads.
-  - `set(null)` removes the entry.
-  - Removing an absent key returns a document whose node is `assertSame` as
-    before.
-  - Editing one key keeps the others, the `nodeId` and the other fields.
-  - `Attributes.Data` replaces the whole map.
-  - Sibling subtrees are `assertSame` after a data edit.
-  - `Attributes.data("")` throws `IllegalArgumentException`.
-- `vektor-core/.../projection/UseDataExpansionTest.kt`:
-  - Expanding a `<use data-slot="a">` that references a `<rect data-slot="b">`
-    yields a top node with `nodeId == use.nodeId` and `data == {"slot": "a"}`.
-  - The wrapper `SvgG` case has the same result.
-  - A cloned `<g>` child keeps its own data.
-  - The document's referent keeps `{"slot": "b"}`.
-- `vektor-parser/.../DataSelectorParityTest.kt`:
-  - `[data-kind]` and `[data-kind="photo"]` rules still apply (the style is
-    resolved).
-  - The matched node carries `data["kind"]` equal to the value that the
-    selector matched.
-  - A post-parse `set(… data("kind"), "other")` leaves the resolved style
-    unchanged (the baked cascade).
-- `vektor-core/.../projection/DataCacheTest.kt` (reuse the
-  `IncrementalProjectionTest` counting cache and `ProjectionTestScope`):
-  - `computeDefsEpochForDoc` is unchanged after a data edit on a gradient, and
-    it does change after a stop or color edit (a guard).
-  - After a data edit on one leaf, the number of misses is at most the spine
-    depth, and unchanged sibling `Renderable`s are `===`.
-  - The render tree projected after a data-only edit equals the one projected
-    before it (`assertEquals`). `Renderable` carries no data, and a lens edit
-    keeps every `nodeId`.
-- `vektor-compose/.../SlotCollectionTest.kt`: add a case where a
-  `slotResolver` matches on `node.data["slot"]`. After a data edit that changes
-  the value, `SlotInfo.node.data` reflects the new value (no stale cached
-  marker).

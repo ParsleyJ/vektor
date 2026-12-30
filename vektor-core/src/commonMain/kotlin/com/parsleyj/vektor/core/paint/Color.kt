@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.core.paint
 
-import com.parsleyj.vektor.core.internal.CURRENT_COLOR_KEYWORD
-import com.parsleyj.vektor.core.paint.internal.CssNamedColors
-import com.parsleyj.vektor.core.paint.internal.parseHex
-import com.parsleyj.vektor.core.paint.internal.parseHsl
-import com.parsleyj.vektor.core.paint.internal.parseRgb
+import com.parsleyj.vektor.core.internal.domain.CURRENT_COLOR_KEYWORD
+import com.parsleyj.vektor.core.internal.domain.HEX_COLOR_PREFIX
+import com.parsleyj.vektor.core.internal.domain.RGBA_FUNCTION_PREFIX
+import com.parsleyj.vektor.core.internal.domain.RGB_FUNCTION_PREFIX
+import com.parsleyj.vektor.core.paint.internal.inbound.CssNamedColors
+import com.parsleyj.vektor.core.paint.internal.inbound.parseHex
+import com.parsleyj.vektor.core.paint.internal.inbound.parseHsl
+import com.parsleyj.vektor.core.paint.internal.inbound.parseRgb
 
-internal const val HEX_COLOR_PREFIX: String = "#"
-private const val RGB_FUNCTION_PREFIX: String = "rgb("
-internal const val RGBA_FUNCTION_PREFIX: String = "rgba("
 private const val HSL_FUNCTION_PREFIX: String = "hsl("
 private const val HSLA_FUNCTION_PREFIX: String = "hsla("
 
@@ -49,12 +49,13 @@ public sealed interface Color {
     /** Color parsing entry point ([parse]). */
     public companion object {
         /**
-         * Parse a CSS Level 3 color string.
+         * Parse a CSS color string.
          *
          * Accepts: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`; `rgb(...)`
-         * and `rgba(...)` with either integer (`0..255`) or percent
-         * (`0%..100%`) channels; `hsl(...)` and `hsla(...)` in both
-         * comma and space-separated forms; CSS named colors (including
+         * with number (`0..255`) or percent (`0%..100%`) channels and
+         * `hsl(...)`, both as `a, b, c`, `a, b, c, alpha`, `a b c` or
+         * `a b c / alpha`; `rgba(...)` and `hsla(...)`, which mean the
+         * same as those two; CSS named colors (including
          * `rebeccapurple` and `transparent`); and the `currentColor`
          * keyword (returns [CurrentColor]). Surrounding whitespace is
          * tolerated; keyword matching is case-insensitive.
@@ -74,17 +75,11 @@ public sealed interface Color {
                 return parseHex(trimmed)
             }
             val lower = trimmed.lowercase()
-            if (lower.startsWith(RGBA_FUNCTION_PREFIX)) {
-                return parseRgb(lower, alpha = true)
+            if (lower.startsWith(RGB_FUNCTION_PREFIX) || lower.startsWith(RGBA_FUNCTION_PREFIX)) {
+                return parseRgb(lower)
             }
-            if (lower.startsWith(RGB_FUNCTION_PREFIX)) {
-                return parseRgb(lower, alpha = false)
-            }
-            if (lower.startsWith(HSLA_FUNCTION_PREFIX)) {
-                return parseHsl(lower, alpha = true)
-            }
-            if (lower.startsWith(HSL_FUNCTION_PREFIX)) {
-                return parseHsl(lower, alpha = false)
+            if (lower.startsWith(HSL_FUNCTION_PREFIX) || lower.startsWith(HSLA_FUNCTION_PREFIX)) {
+                return parseHsl(lower)
             }
             return CssNamedColors.all[lower]
         }

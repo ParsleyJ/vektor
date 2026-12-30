@@ -3,20 +3,36 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.linearGradient
+import com.parsleyj.vektor.build.moveTo
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.core.model.NestedSvgViewport
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.DefsEpoch
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
+import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
+import com.parsleyj.vektor.core.projection.internal.domain.ReadFrame
+import com.parsleyj.vektor.core.projection.internal.domain.ReadNode
+import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
+import com.parsleyj.vektor.core.projection.internal.domain.computeDefsEpochForDoc
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.svgDoc
+import com.parsleyj.vektor.testsupport.svgDocOf
+import com.parsleyj.vektor.viewportG
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -25,14 +41,34 @@ import kotlin.test.assertTrue
 
 /**
  * ADR-0025 §5: a `data-*` edit is part of node equality, so it misses the
- * projection memo along the edited spine, but it never bumps the defs epoch
- * and never changes the projected render tree.
+ * projection memo along the edited spine. On a definition itself it does not
+ * bump the defs epoch, and it never changes the projected render tree.
  */
 class DataCacheTest {
+    @Test
+    fun `definition frames run from nearest viewport to outermost`() {
+        val gradient = Build.linearGradient(id = "grad")
+        val inner = NestedSvgViewport(Size(30f, 20f), null, PreserveAspectRatio.DEFAULT, sizeAuthored = true)
+        val outer = NestedSvgViewport(Size(80f, 60f), null, PreserveAspectRatio.DEFAULT, sizeAuthored = true)
+        val doc = svgDocOf(Build.viewportG(persistentListOf(Build.viewportG(persistentListOf(gradient), inner)), outer))
+
+        val expected = DefsEpoch(listOf(ReadNode(gradient, inner.size, listOf(ReadFrame(inner, null), ReadFrame(outer, null)))))
+        assertEquals(expected, computeDefsEpochForDoc(doc))
+    }
+
     @Test
     fun `a data edit on a gradient leaves the defs epoch unchanged`() {
         val doc = gradientDocument()
         val edited = doc.set("grad", Attributes.data("slot"), "hero")
+        assertEquals(computeDefsEpochForDoc(doc), computeDefsEpochForDoc(edited))
+    }
+
+    @Test
+    fun `a data edit on the path of a textPath leaves the defs epoch unchanged`() {
+        val path = Build.path(id = "line") { moveTo(0f, 0f) }
+        val text = Build.text(runs = persistentListOf(SvgTextRun.TextPath(href = "line")))
+        val doc = svgDocOf(path, text)
+        val edited = doc.set("line", Attributes.data("slot"), "hero")
         assertEquals(computeDefsEpochForDoc(doc), computeDefsEpochForDoc(edited))
     }
 

@@ -28,28 +28,23 @@ import kotlinx.collections.immutable.ImmutableList
  * the filter's output. Renderers lower the list front-to-back, memoizing each
  * node's platform filter, and composite the last node's output.
  *
- * **Colour space:** the graph is evaluated in encoded sRGB — the
- * `color-interpolation-filters` linearRGB default is a documented known
- * limitation (see [RenderEffectSpec]); the flip is staged separately so graph
- * regressions and colour-space regressions stay attributable (ADR-0018).
+ * A node can override the graph's working colour space. Inputs and outputs
+ * between nodes are sRGB; Skiko converts at each node that needs linearRGB.
  */
 public data class FilterGraphSpec(
     /** The lowered primitives in document order; never empty; last = output. */
     val nodes: ImmutableList<FilterNodeSpec>,
     /**
-     * The resolved user-space filter region: explicit
-     * `x`/`y`/`width`/`height` on `<filter>` resolved against `filterUnits`,
-     * or the −10%/+120% default of the subject bbox. The renderer's
-     * `saveLayer` rect and the projection's bounds outset both use it; `null`
-     * only for graphs built without a subject bbox (defensive callers).
+     * The filter region in user space: `x`/`y`/`width`/`height` of `<filter>`
+     * resolved against `filterUnits`, with −10% and 120% for absent ones.
+     * Nothing of the result is drawn outside. `null` for a list of CSS filter
+     * functions, which has no region.
      */
     val region: Rect? = null,
     /**
-     * `true` when the graph evaluates in the linearRGB working space (the
-     * `color-interpolation-filters` SVG default): renderers
-     * bracket colour-mixing nodes with sRGB↔linear transfer LUTs. `false`
-     * for authored `sRGB` filters and CSS filter functions (which the spec
-     * defines in sRGB).
+     * Working space for nodes without an override. SVG projection uses the
+     * filter definition's `color-interpolation-filters` (initial: linearRGB).
+     * CSS filter functions and default hand-built graphs use sRGB.
      */
     val linearRgb: Boolean = false,
 ) {
@@ -84,6 +79,8 @@ public data class FilterNodeSpec(
      * components fall back to the filter-region edges at resolution time.
      */
     val subregion: Rect? = null,
+    /** `true` for linearRGB, `false` for sRGB, or `null` to use [FilterGraphSpec.linearRgb]. */
+    val linearRgb: Boolean? = null,
 )
 
 /**
@@ -119,30 +116,16 @@ public sealed interface FilterInputSpec {
  * `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam; core
  * stays Compose-free.
  *
- * Subset: [Blur], [DropShadow], [ColorMatrix],
- * [ComponentTransfer], [Offset],
- * [Flood], [Morphology], and [ConvolveMatrix].
  * Sealed → callers branch with an exhaustive `when` (no `else`).
  *
  * **Known limitations (canonical list):**
- * - Supported primitives: `feGaussianBlur`, the `feDropShadow` shorthand,
- *   `feColorMatrix`, `feComponentTransfer`, `feOffset`, `feFlood` (GENERATOR —
- *   no input, fills the default filter region), `feMorphology`,
- *   `feConvolveMatrix`, and — on the filter graph — the two/N-input `feBlend`,
- *   `feComposite`, `feMerge`, and `feDisplacementMap`. All other `fe*`
- *   primitives are dropped at parse time
- *   (the parser reports each unsupported primitive as an Info issue).
+ * - The parser drops an `fe*` element it does not know and reports it as an
+ *   Info issue.
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
- * - Blur, `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
- *   `luminanceToAlpha`), `feComponentTransfer`, and `feConvolveMatrix` are
- *   computed in **sRGB**, not the SVG-default linearRGB
- *   `color-interpolation-filters`. Colours near soft edges (blur),
- *   channel-mixing boundaries (feColorMatrix/feConvolveMatrix), or transfer
- *   knots (feComponentTransfer) will differ from a spec-compliant or resvg
- *   reference. The `table-on-blue-with-sRGB-interpolation` fixture validates
- *   RGB transfers at score 100; the sRGB offset is a documented known limitation.
- *   [Morphology] is a monotonic min/max op and has NO sRGB/linearRGB gap.
+ * - Skiko honours each node's `color-interpolation-filters` using 8-bit
+ *   transfer tables (ADR-0018). Android computes every primitive in sRGB,
+ *   whatever the file says.
  * - Element `opacity` on a filtered element multiplies the FILTERED RESULT
  *   (SVG rendering model: filter, then clip/mask/group opacity), never the
  *   filter's input — so a `feFuncA` transfer reads the element's intrinsic
@@ -159,24 +142,13 @@ public sealed interface FilterInputSpec {
  *   spec-exact reimplementation is not worth its cost.
  * - `filter` does NOT apply to `<clipPath>` children (per SVG spec) and is
  *   non-inherited.
- * - SVG's filter-region attributes (`x`, `y`, `width`, `height`,
- *   `filterUnits`, `primitiveUnits`) are ignored. Spread is approximated as
- *   source-content bounds outset by `3σ` plus the absolute offset for
- *   [DropShadow] and [Offset] (both shift geometry); [ColorMatrix] and
- *   [ComponentTransfer] are per-pixel ops and cause no geometric outset;
- *   [Flood] outsets by 10% of each bbox dimension (the SVG default filter region,
- *   computed in `outsetBounds` where the bbox is available); [Morphology]
- *   (`dilate`) outsets by the kernel radius — `erode` shrinks inward and needs
- *   no outset; [ConvolveMatrix] outsets by the kernel cell extent
- *   ([ConvolveMatrix.orderX] × [ConvolveMatrix.orderY]).
- *   [Container.bounds] is pre-outset accordingly so the effect is not clipped.
- *   Results diverge from spec when the authored filter region is non-default.
- * - The `primitiveUnits=objectBoundingBox` scaling is NOT applied to
- *   [Offset], [Morphology], or [ConvolveMatrix] — those values are always
- *   treated as user-coordinate units. `kernelUnitLength` on `feConvolveMatrix`
- *   is also NOT applied.
- * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or a CPU
- *   stack-blur fallback; the Skiko backends are the resvg-graded reference.
+ * - CSS filter functions have no filter region: [Container.bounds] is outset by
+ *   how far they spread, `3σ` for a blur plus the absolute offset for
+ *   [DropShadow], so that nothing is cut.
+ * - `primitiveUnits=objectBoundingBox` and `kernelUnitLength` do NOT scale a
+ *   [ConvolveMatrix].
+ * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or blurs on
+ *   the CPU; the Skiko backends are the resvg-graded reference.
  */
 public sealed interface RenderEffectSpec {
     /**
@@ -221,12 +193,7 @@ public sealed interface RenderEffectSpec {
      * The FIRST GENERATOR effect in this subset. Unlike every other variant
      * (which transforms the rendered source), [Flood] ignores the source entirely
      * and paints a constant-colour rectangle, then returns WITHOUT calling
-     * `drawChildren`. The bounds filled are the DEFAULT SVG filter region
-     * (bbox −10%/+10%), computed by `outsetBounds` in `FilterProjection` rather
-     * than `spreadPadding` — because the outset is proportional to the bbox
-     * dimensions, which are only available at projection time (not in the
-     * per-spec padding table). The `spreadPadding` Flood arm returns `(0, 0)` and
-     * is never reached in practice.
+     * `drawChildren`. The bounds filled are the filter region.
      *
      * [color] is the flood colour with `flood-opacity` already pre-multiplied into
      * alpha — the projection folds [com.parsleyj.vektor.core.model.FilterPrimitive.Flood.floodOpacity]

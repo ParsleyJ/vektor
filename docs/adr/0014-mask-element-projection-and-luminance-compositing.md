@@ -11,6 +11,9 @@ mask's own content. This is fundamentally different from `<clipPath>`, which
 produces a hard 1-bit boundary: a clip either fully includes or fully excludes
 each pixel; a mask can produce any coverage from 0 to 1.
 
+An anti-aliased clip can have partial coverage at its boundary. Clips containing
+text are represented by alpha masks because the projection cannot obtain glyph outlines.
+
 Two coverage channels are defined by the SVG spec:
 
 - **Luminance** (the SVG default, `mask-type="luminance"`): coverage equals
@@ -90,6 +93,9 @@ mask( filter( raw ) )
 
 `<clipPath>` children bypass BOTH filter and mask (`applyFilter = false`):
 they contribute only silhouette geometry; neither effect applies per SVG §14.
+Their own clip remains effective. For a clip containing text, projection uses an
+unbounded alpha mask and applies the filter, glyph clip, authored mask, opacity
+and blend in that order.
 
 The `Container` render-tree node carries a nullable `mask: MaskSpec?` field
 alongside the existing `clip: ClipDefinition?` and `effect: RenderEffectSpec?`
@@ -198,3 +204,68 @@ paint-server tranche and the solid/image mask floors — the hard gate the
 issue set. Remaining skips are unrelated structural gaps (mask-on-self,
 region-under-rotation, `color-interpolation=linearRGB` on the mask
 element) with corrected reasons in `expected.toml`.
+
+## Amendment (2026-12-24) — the element's box and percentages
+
+The decisions above are kept as written. This changes one part of decision 2, the
+default region in user space, and adds what the box and the percentages are:
+
+- **Without `x`, `y`, `width` or `height`, a `userSpaceOnUse` region starts at
+  `−10%` and is `120%` large, both of the viewport's size**, the same as if the
+  values were written out. It is measured from the origin of the user space, not
+  from the corner of the `viewBox`: with `viewBox="-100 -100 200 200"` it runs
+  from −20 to 220. Decision 2 takes the masked element's box for both
+  `maskUnits` modes. SVG 1.1 §14.4 says that an absent attribute has the effect of
+  `−10%` or `120%`, and in user space a percentage is a share of the viewport. The
+  box also cut off what an element draws outside it, such as markers and the spread
+  of a filter. The reference pictures decision 2 followed show the same thing
+  either way: what they mask and what the mask holds stay inside both regions.
+  `objectBoundingBox` keeps the outset of the box.
+- **The box of a masked element is the bounding box of decision 2**, taken before
+  anything is added to it: the box of a shape includes its stroke, but neither its
+  markers nor the spread of its filter.
+- **A percentage in `maskUnits=userSpaceOnUse` measures the viewport the
+  `<mask>` stands in**: the `viewBox` size of the nearest nested `<svg>` around
+  it, else that `<svg>`'s own size, else the root `viewBox`, else the root's
+  absolute `width` and `height`. The masked element's box is the last resort,
+  for a document with none of these. `<pattern>` with
+  `patternUnits=userSpaceOnUse` uses the same lookup.
+- **Where the box is the last resort, a percentage position of the mask counts from
+  its corner**, so a region written out as `−10%` and `120%` is the default one. A
+  position given as a number counts from the origin, so
+  `x="0" y="0" width="100%" height="100%"` still misses an element that stands
+  elsewhere in such a document.
+- **The model keeps the percentage.** It is resolved at projection, so writing a
+  document gives back the authored text, and an edit of a `viewBox`, of
+  `maskUnits` or of the mask's place in the tree takes effect. The hash of the
+  definitions that keys the projection cache covers the measured viewports.
+- **A `<symbol>` around the definition does not count** as a viewport. Chrome
+  and resvg measure the one outside it. Counting it would also make the result
+  depend on the order of `<symbol>` and `<use>`, because the id then names both
+  the original and its expanded copy.
+
+**Known limitation.** The viewport is the one around the `<mask>`, not around
+the masked element. A mask defined outside a nested `<svg>` and used inside it
+measures the outer viewport, where the specification asks for the viewport in
+force at the masked element. Patterns have the same limit.
+
+## Amendment (2026-12-25) — geometry box without stroke
+
+The masked element's box is its geometry box, without stroke, markers or filter
+spread. This corrects the shape-box statement in the preceding amendment.
+
+## Amendment (2026-12-25) — one group for an element's effects
+
+Decision 3 nests two containers around a shape, `mask( filter( raw ) )`, with the clip and
+the blend mode inside the filter. A filter then blurred the clip's edge or painted beyond it,
+and the blend mode had no backdrop. The projection now makes one container, the same as for a
+`<g>`. It carries filter, opacity, mask, blend mode and clip, and the renderer applies them in
+that order. The order of filter and mask from decision 3 stays. The blend mode of a masked
+container goes around the mask, whose layer has no backdrop either.
+
+## Amendment (2026-12-27) — no gradient path for masks
+
+[ADR-0036](0036-gradients-mix-encoded-srgb.md) makes every gradient mix encoded
+sRGB values. `linearLightStops`, `srgbUnpremulStops` and the `srgbGradients` flag
+that the known limitation and the addendum above describe are gone from the
+renderer, and mask content is drawn like everything else.

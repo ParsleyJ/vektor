@@ -24,10 +24,10 @@ import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.internal.PaintProjection
+import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.ReferenceResolution
+import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.TestColors
@@ -144,6 +144,24 @@ class GradientResolutionTest {
         val (paint, issues) = resolve(d)
         assertEquals(ResolvedPaint.None, paint)
         assertEquals(Severity.Warning, issues.single().severity)
+    }
+
+    @Test
+    fun `gradientTransform without a usable inverse paints nothing with a warning`() {
+        val tooSmall = Affine.rotate(90f) * Affine.scale(1e-9f, 1e-9f)
+        val tooFar = Affine.translate(3e38f, 0f) * Affine.scale(1e-3f, 1e-3f)
+        for (transform in listOf(tooSmall, tooFar, Affine.scale(Float.POSITIVE_INFINITY, 1f))) {
+            val d =
+                doc {
+                    linearGradient(id = "g", gradientTransform = transform, gradientUnits = GradientUnits.USER_SPACE_ON_USE) {
+                        stop(0f, TestColors.RED)
+                        stop(1f, TestColors.BLUE)
+                    }
+                }
+            val (paint, issues) = resolve(d)
+            assertEquals(ResolvedPaint.None, paint, "$transform")
+            assertEquals(Severity.Warning, issues.single().severity)
+        }
     }
 
     @Test

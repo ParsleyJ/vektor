@@ -10,6 +10,8 @@ public abstract interface class com/parsleyj/vektor/core/AssetResolver {
 
 public final class com/parsleyj/vektor/core/DataUriAssetResolver : com/parsleyj/vektor/core/AssetResolver {
 	public fun <init> ()V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
 	public fun resolve (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -79,6 +81,9 @@ public final class com/parsleyj/vektor/core/ImagesKt {
 	public static synthetic fun loadAssets$default (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/core/ImageDecoder;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public abstract interface annotation class com/parsleyj/vektor/core/InternalVektorApi : java/lang/annotation/Annotation {
+}
+
 public abstract interface class com/parsleyj/vektor/core/IssueSink {
 	public abstract fun report (Lcom/parsleyj/vektor/core/SvgIssue;)V
 }
@@ -110,16 +115,19 @@ public final class com/parsleyj/vektor/core/SourceLoc {
 }
 
 public final class com/parsleyj/vektor/core/SvgIssue {
-	public fun <init> (Lcom/parsleyj/vektor/core/Severity;Ljava/lang/String;Lcom/parsleyj/vektor/core/SourceLoc;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/Severity;Ljava/lang/String;Lcom/parsleyj/vektor/core/SourceLoc;Ljava/lang/String;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/Severity;Ljava/lang/String;Lcom/parsleyj/vektor/core/SourceLoc;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/Severity;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/SourceLoc;
-	public final fun copy (Lcom/parsleyj/vektor/core/Severity;Ljava/lang/String;Lcom/parsleyj/vektor/core/SourceLoc;)Lcom/parsleyj/vektor/core/SvgIssue;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/SvgIssue;Lcom/parsleyj/vektor/core/Severity;Ljava/lang/String;Lcom/parsleyj/vektor/core/SourceLoc;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/SvgIssue;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Lcom/parsleyj/vektor/core/Severity;Ljava/lang/String;Lcom/parsleyj/vektor/core/SourceLoc;Ljava/lang/String;)Lcom/parsleyj/vektor/core/SvgIssue;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/SvgIssue;Lcom/parsleyj/vektor/core/Severity;Ljava/lang/String;Lcom/parsleyj/vektor/core/SourceLoc;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/SvgIssue;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMessage ()Ljava/lang/String;
 	public final fun getSeverity ()Lcom/parsleyj/vektor/core/Severity;
 	public final fun getSource ()Lcom/parsleyj/vektor/core/SourceLoc;
+	public final fun getUnsupportedFeature ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -143,13 +151,18 @@ public final class com/parsleyj/vektor/core/SvgWriterKt {
 
 public class com/parsleyj/vektor/core/VektorPipeline {
 	public static final field Default Lcom/parsleyj/vektor/core/VektorPipeline$Default;
-	public final fun intrinsicBounds (Lcom/parsleyj/vektor/core/model/SvgDocument;)Lcom/parsleyj/vektor/core/geometry/Rect;
-	public final fun renderTree (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
-	public static synthetic fun renderTree$default (Lcom/parsleyj/vektor/core/VektorPipeline;Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
+	public final fun intrinsicBounds (Lcom/parsleyj/vektor/core/model/SvgDocument;I)Lcom/parsleyj/vektor/core/geometry/Rect;
+	public static synthetic fun intrinsicBounds$default (Lcom/parsleyj/vektor/core/VektorPipeline;Lcom/parsleyj/vektor/core/model/SvgDocument;IILjava/lang/Object;)Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun renderTree (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/geometry/Rect;ILkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static synthetic fun renderTree$default (Lcom/parsleyj/vektor/core/VektorPipeline;Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/geometry/Rect;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
 	public final fun toCanvas (Ljava/util/List;Lcom/parsleyj/vektor/core/geometry/Affine;)Ljava/util/List;
 }
 
 public final class com/parsleyj/vektor/core/VektorPipeline$Default : com/parsleyj/vektor/core/VektorPipeline {
+}
+
+public final class com/parsleyj/vektor/core/VektorPipelineKt {
+	public static final field DEFAULT_MAX_CREATED_ELEMENTS I
 }
 
 public final class com/parsleyj/vektor/core/geometry/Affine {
@@ -546,22 +559,25 @@ public final class com/parsleyj/vektor/core/model/DisplacementChannel$R : com/pa
 }
 
 public abstract interface class com/parsleyj/vektor/core/model/FilterPrimitive {
+	public abstract fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public abstract fun getInput ()Ljava/lang/String;
 	public abstract fun getResult ()Ljava/lang/String;
 	public abstract fun getSubregion ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$Blend : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (Lcom/parsleyj/vektor/core/style/BlendMode;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Lcom/parsleyj/vektor/core/style/BlendMode;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/style/BlendMode;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/style/BlendMode;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/style/BlendMode;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
-	public final fun copy (Lcom/parsleyj/vektor/core/style/BlendMode;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Blend;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Blend;Lcom/parsleyj/vektor/core/style/BlendMode;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Blend;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun copy (Lcom/parsleyj/vektor/core/style/BlendMode;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Blend;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Blend;Lcom/parsleyj/vektor/core/style/BlendMode;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Blend;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public fun getInput ()Ljava/lang/String;
 	public final fun getInput2 ()Ljava/lang/String;
 	public final fun getMode ()Lcom/parsleyj/vektor/core/style/BlendMode;
@@ -572,15 +588,17 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$Blend : com/pa
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$ColorMatrix : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (Lcom/parsleyj/vektor/core/model/ColorMatrixType;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Lcom/parsleyj/vektor/core/model/ColorMatrixType;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/model/ColorMatrixType;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/model/ColorMatrixType;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/model/ColorMatrixType;
 	public final fun component2 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Lcom/parsleyj/vektor/core/model/ColorMatrixType;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ColorMatrix;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$ColorMatrix;Lcom/parsleyj/vektor/core/model/ColorMatrixType;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ColorMatrix;
+	public final fun component5 ()Ljava/lang/Boolean;
+	public final fun copy (Lcom/parsleyj/vektor/core/model/ColorMatrixType;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ColorMatrix;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$ColorMatrix;Lcom/parsleyj/vektor/core/model/ColorMatrixType;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ColorMatrix;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public fun getInput ()Ljava/lang/String;
 	public fun getResult ()Ljava/lang/String;
 	public fun getSubregion ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
@@ -590,8 +608,8 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$ColorMatrix : 
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$ComponentTransfer : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/model/TransferFunction;
 	public final fun component2 ()Lcom/parsleyj/vektor/core/model/TransferFunction;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/model/TransferFunction;
@@ -599,11 +617,13 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$ComponentTrans
 	public final fun component5 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Ljava/lang/String;
-	public final fun copy (Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ComponentTransfer;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$ComponentTransfer;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ComponentTransfer;
+	public final fun component8 ()Ljava/lang/Boolean;
+	public final fun copy (Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ComponentTransfer;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$ComponentTransfer;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/TransferFunction;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ComponentTransfer;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getA ()Lcom/parsleyj/vektor/core/model/TransferFunction;
 	public final fun getB ()Lcom/parsleyj/vektor/core/model/TransferFunction;
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public final fun getG ()Lcom/parsleyj/vektor/core/model/TransferFunction;
 	public fun getInput ()Ljava/lang/String;
 	public final fun getR ()Lcom/parsleyj/vektor/core/model/TransferFunction;
@@ -614,9 +634,10 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$ComponentTrans
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$Composite : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (Lcom/parsleyj/vektor/core/model/CompositeOperator;FFFFLjava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Lcom/parsleyj/vektor/core/model/CompositeOperator;FFFFLjava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/model/CompositeOperator;FFFFLjava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/model/CompositeOperator;FFFFLjava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/model/CompositeOperator;
+	public final fun component10 ()Ljava/lang/Boolean;
 	public final fun component2 ()F
 	public final fun component3 ()F
 	public final fun component4 ()F
@@ -625,9 +646,10 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$Composite : co
 	public final fun component7 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Lcom/parsleyj/vektor/core/model/CompositeOperator;FFFFLjava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Composite;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Composite;Lcom/parsleyj/vektor/core/model/CompositeOperator;FFFFLjava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Composite;
+	public final fun copy (Lcom/parsleyj/vektor/core/model/CompositeOperator;FFFFLjava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Composite;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Composite;Lcom/parsleyj/vektor/core/model/CompositeOperator;FFFFLjava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Composite;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public fun getInput ()Ljava/lang/String;
 	public final fun getInput2 ()Ljava/lang/String;
 	public final fun getK1 ()F
@@ -642,13 +664,14 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$Composite : co
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$ConvolveMatrix : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/core/model/ConvolveEdgeMode;ZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/core/model/ConvolveEdgeMode;ZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/core/model/ConvolveEdgeMode;ZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/core/model/ConvolveEdgeMode;ZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component10 ()Z
 	public final fun component11 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component12 ()Ljava/lang/String;
 	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/Boolean;
 	public final fun component2 ()I
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component4 ()F
@@ -657,10 +680,11 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$ConvolveMatrix
 	public final fun component7 ()I
 	public final fun component8 ()Lcom/parsleyj/vektor/core/model/ConvolveEdgeMode;
 	public final fun component9 ()Z
-	public final fun copy (IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/core/model/ConvolveEdgeMode;ZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ConvolveMatrix;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$ConvolveMatrix;IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/core/model/ConvolveEdgeMode;ZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ConvolveMatrix;
+	public final fun copy (IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/core/model/ConvolveEdgeMode;ZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ConvolveMatrix;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$ConvolveMatrix;IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/core/model/ConvolveEdgeMode;ZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$ConvolveMatrix;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBias ()F
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public final fun getDivisor ()F
 	public final fun getEdgeMode ()Lcom/parsleyj/vektor/core/model/ConvolveEdgeMode;
 	public final fun getInError ()Z
@@ -678,22 +702,24 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$ConvolveMatrix
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$DiffuseLighting : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (FFLcom/parsleyj/vektor/core/paint/Color$Resolved;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (FFLcom/parsleyj/vektor/core/paint/Color$Resolved;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FFLcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (FFLcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()F
-	public final fun component3 ()Lcom/parsleyj/vektor/core/paint/Color$Resolved;
+	public final fun component3 ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/model/LightSource;
 	public final fun component5 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Ljava/lang/String;
-	public final fun copy (FFLcom/parsleyj/vektor/core/paint/Color$Resolved;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DiffuseLighting;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$DiffuseLighting;FFLcom/parsleyj/vektor/core/paint/Color$Resolved;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DiffuseLighting;
+	public final fun component8 ()Ljava/lang/Boolean;
+	public final fun copy (FFLcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DiffuseLighting;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$DiffuseLighting;FFLcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DiffuseLighting;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public final fun getDiffuseConstant ()F
 	public fun getInput ()Ljava/lang/String;
 	public final fun getLight ()Lcom/parsleyj/vektor/core/model/LightSource;
-	public final fun getLightingColor ()Lcom/parsleyj/vektor/core/paint/Color$Resolved;
+	public final fun getLightingColor ()Lcom/parsleyj/vektor/core/paint/Color;
 	public fun getResult ()Ljava/lang/String;
 	public fun getSubregion ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun getSurfaceScale ()F
@@ -702,8 +728,8 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$DiffuseLightin
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$DisplacementMap : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (FLcom/parsleyj/vektor/core/model/DisplacementChannel;Lcom/parsleyj/vektor/core/model/DisplacementChannel;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (FLcom/parsleyj/vektor/core/model/DisplacementChannel;Lcom/parsleyj/vektor/core/model/DisplacementChannel;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FLcom/parsleyj/vektor/core/model/DisplacementChannel;Lcom/parsleyj/vektor/core/model/DisplacementChannel;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (FLcom/parsleyj/vektor/core/model/DisplacementChannel;Lcom/parsleyj/vektor/core/model/DisplacementChannel;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()Lcom/parsleyj/vektor/core/model/DisplacementChannel;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/model/DisplacementChannel;
@@ -711,9 +737,11 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$DisplacementMa
 	public final fun component5 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Ljava/lang/String;
-	public final fun copy (FLcom/parsleyj/vektor/core/model/DisplacementChannel;Lcom/parsleyj/vektor/core/model/DisplacementChannel;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DisplacementMap;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$DisplacementMap;FLcom/parsleyj/vektor/core/model/DisplacementChannel;Lcom/parsleyj/vektor/core/model/DisplacementChannel;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DisplacementMap;
+	public final fun component8 ()Ljava/lang/Boolean;
+	public final fun copy (FLcom/parsleyj/vektor/core/model/DisplacementChannel;Lcom/parsleyj/vektor/core/model/DisplacementChannel;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DisplacementMap;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$DisplacementMap;FLcom/parsleyj/vektor/core/model/DisplacementChannel;Lcom/parsleyj/vektor/core/model/DisplacementChannel;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DisplacementMap;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public fun getInput ()Ljava/lang/String;
 	public final fun getInput2 ()Ljava/lang/String;
 	public fun getResult ()Ljava/lang/String;
@@ -726,22 +754,24 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$DisplacementMa
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$DropShadow : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (FFFLcom/parsleyj/vektor/core/paint/Color$Resolved;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (FFFLcom/parsleyj/vektor/core/paint/Color$Resolved;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FFFLcom/parsleyj/vektor/core/paint/Color;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (FFFLcom/parsleyj/vektor/core/paint/Color;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()F
 	public final fun component3 ()F
-	public final fun component4 ()Lcom/parsleyj/vektor/core/paint/Color$Resolved;
+	public final fun component4 ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun component5 ()F
 	public final fun component6 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
-	public final fun copy (FFFLcom/parsleyj/vektor/core/paint/Color$Resolved;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DropShadow;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$DropShadow;FFFLcom/parsleyj/vektor/core/paint/Color$Resolved;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DropShadow;
+	public final fun component9 ()Ljava/lang/Boolean;
+	public final fun copy (FFFLcom/parsleyj/vektor/core/paint/Color;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DropShadow;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$DropShadow;FFFLcom/parsleyj/vektor/core/paint/Color;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$DropShadow;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public final fun getDx ()F
 	public final fun getDy ()F
-	public final fun getFloodColor ()Lcom/parsleyj/vektor/core/paint/Color$Resolved;
+	public final fun getFloodColor ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun getFloodOpacity ()F
 	public fun getInput ()Ljava/lang/String;
 	public fun getResult ()Ljava/lang/String;
@@ -752,17 +782,19 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$DropShadow : c
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$Flood : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (Lcom/parsleyj/vektor/core/paint/Color$Resolved;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Lcom/parsleyj/vektor/core/paint/Color$Resolved;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lcom/parsleyj/vektor/core/paint/Color$Resolved;
+	public fun <init> (Lcom/parsleyj/vektor/core/paint/Color;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/paint/Color;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun component2 ()F
 	public final fun component3 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
-	public final fun copy (Lcom/parsleyj/vektor/core/paint/Color$Resolved;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Flood;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Flood;Lcom/parsleyj/vektor/core/paint/Color$Resolved;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Flood;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun copy (Lcom/parsleyj/vektor/core/paint/Color;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Flood;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Flood;Lcom/parsleyj/vektor/core/paint/Color;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Flood;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFloodColor ()Lcom/parsleyj/vektor/core/paint/Color$Resolved;
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
+	public final fun getFloodColor ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun getFloodOpacity ()F
 	public fun getInput ()Ljava/lang/String;
 	public fun getResult ()Ljava/lang/String;
@@ -772,15 +804,17 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$Flood : com/pa
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$GaussianBlur : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$GaussianBlur;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$GaussianBlur;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$GaussianBlur;
+	public final fun component5 ()Ljava/lang/Boolean;
+	public final fun copy (FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$GaussianBlur;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$GaussianBlur;FLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$GaussianBlur;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public fun getInput ()Ljava/lang/String;
 	public fun getResult ()Ljava/lang/String;
 	public final fun getStdDeviation ()F
@@ -790,17 +824,19 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$GaussianBlur :
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$Image : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/ImageRef;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/ImageRef;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/ImageRef;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/ImageRef;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/ImageRef;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/ImageRef;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Image;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Image;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/ImageRef;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Image;
+	public final fun component7 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/ImageRef;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Image;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Image;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/ImageRef;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Image;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public final fun getHref ()Ljava/lang/String;
 	public final fun getImage ()Lcom/parsleyj/vektor/core/ImageRef;
 	public fun getInput ()Ljava/lang/String;
@@ -812,15 +848,17 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$Image : com/pa
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$Merge : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component2 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Merge;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Merge;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Merge;
+	public final fun component5 ()Ljava/lang/Boolean;
+	public final fun copy (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Merge;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Merge;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Merge;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public fun getInput ()Ljava/lang/String;
 	public final fun getNodeInputs ()Lkotlinx/collections/immutable/ImmutableList;
 	public fun getResult ()Ljava/lang/String;
@@ -830,17 +868,19 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$Merge : com/pa
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$Morphology : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (Lcom/parsleyj/vektor/core/model/MorphologyOperator;FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Lcom/parsleyj/vektor/core/model/MorphologyOperator;FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/model/MorphologyOperator;FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/model/MorphologyOperator;FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/model/MorphologyOperator;
 	public final fun component2 ()F
 	public final fun component3 ()F
 	public final fun component4 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Ljava/lang/String;
-	public final fun copy (Lcom/parsleyj/vektor/core/model/MorphologyOperator;FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Morphology;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Morphology;Lcom/parsleyj/vektor/core/model/MorphologyOperator;FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Morphology;
+	public final fun component7 ()Ljava/lang/Boolean;
+	public final fun copy (Lcom/parsleyj/vektor/core/model/MorphologyOperator;FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Morphology;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Morphology;Lcom/parsleyj/vektor/core/model/MorphologyOperator;FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Morphology;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public fun getInput ()Ljava/lang/String;
 	public final fun getOperator ()Lcom/parsleyj/vektor/core/model/MorphologyOperator;
 	public final fun getRadiusX ()F
@@ -852,16 +892,18 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$Morphology : c
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$Offset : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()F
 	public final fun component3 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
-	public final fun copy (FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Offset;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Offset;FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Offset;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun copy (FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Offset;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Offset;FFLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Offset;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public final fun getDx ()F
 	public final fun getDy ()F
 	public fun getInput ()Ljava/lang/String;
@@ -872,22 +914,24 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$Offset : com/p
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$SpecularLighting : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (FFFLcom/parsleyj/vektor/core/paint/Color$Resolved;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (FFFLcom/parsleyj/vektor/core/paint/Color$Resolved;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FFFLcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (FFFLcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()F
 	public final fun component3 ()F
-	public final fun component4 ()Lcom/parsleyj/vektor/core/paint/Color$Resolved;
+	public final fun component4 ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun component5 ()Lcom/parsleyj/vektor/core/model/LightSource;
 	public final fun component6 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
-	public final fun copy (FFFLcom/parsleyj/vektor/core/paint/Color$Resolved;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$SpecularLighting;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$SpecularLighting;FFFLcom/parsleyj/vektor/core/paint/Color$Resolved;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$SpecularLighting;
+	public final fun component9 ()Ljava/lang/Boolean;
+	public final fun copy (FFFLcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$SpecularLighting;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$SpecularLighting;FFFLcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/model/LightSource;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$SpecularLighting;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public fun getInput ()Ljava/lang/String;
 	public final fun getLight ()Lcom/parsleyj/vektor/core/model/LightSource;
-	public final fun getLightingColor ()Lcom/parsleyj/vektor/core/paint/Color$Resolved;
+	public final fun getLightingColor ()Lcom/parsleyj/vektor/core/paint/Color;
 	public fun getResult ()Ljava/lang/String;
 	public final fun getSpecularConstant ()F
 	public final fun getSpecularExponent ()F
@@ -899,14 +943,16 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$SpecularLighti
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$Tile : com/parsleyj/vektor/core/model/FilterPrimitive {
 	public fun <init> ()V
-	public fun <init> (Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Tile;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Tile;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Tile;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun copy (Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Tile;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Tile;Lcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Tile;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public fun getInput ()Ljava/lang/String;
 	public fun getResult ()Ljava/lang/String;
 	public fun getSubregion ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
@@ -915,9 +961,10 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$Tile : com/par
 }
 
 public final class com/parsleyj/vektor/core/model/FilterPrimitive$Turbulence : com/parsleyj/vektor/core/model/FilterPrimitive {
-	public fun <init> (FFIFZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (FFIFZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FFIFZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (FFIFZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
+	public final fun component10 ()Ljava/lang/Boolean;
 	public final fun component2 ()F
 	public final fun component3 ()I
 	public final fun component4 ()F
@@ -926,11 +973,12 @@ public final class com/parsleyj/vektor/core/model/FilterPrimitive$Turbulence : c
 	public final fun component7 ()Lcom/parsleyj/vektor/core/model/FilterSubregion;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (FFIFZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Turbulence;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Turbulence;FFIFZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Turbulence;
+	public final fun copy (FFIFZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Turbulence;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/FilterPrimitive$Turbulence;FFIFZZLcom/parsleyj/vektor/core/model/FilterSubregion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/FilterPrimitive$Turbulence;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBaseFrequencyX ()F
 	public final fun getBaseFrequencyY ()F
+	public fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public final fun getFractalNoise ()Z
 	public fun getInput ()Ljava/lang/String;
 	public final fun getNumOctaves ()I
@@ -1319,10 +1367,9 @@ public final class com/parsleyj/vektor/core/model/SvgEllipse$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgFilter : com/parsleyj/vektor/core/model/SvgNode {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgFilter$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/FilterUnits;Lcom/parsleyj/vektor/core/model/FilterUnits;ZLkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/FilterUnits;Lcom/parsleyj/vektor/core/model/FilterUnits;Ljava/lang/Boolean;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Lcom/parsleyj/vektor/core/model/FilterUnits;
-	public final fun component11 ()Z
 	public final fun component12 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
@@ -1379,10 +1426,12 @@ public final class com/parsleyj/vektor/core/model/SvgG : com/parsleyj/vektor/cor
 
 public final class com/parsleyj/vektor/core/model/SvgG$Companion {
 	public final fun getHref ()Lcom/parsleyj/vektor/core/model/Attribute;
+	public final fun getViewport ()Lcom/parsleyj/vektor/core/model/Attribute;
 }
 
 public abstract interface class com/parsleyj/vektor/core/model/SvgGradient : com/parsleyj/vektor/core/model/SvgNode {
 	public abstract fun getColor ()Lcom/parsleyj/vektor/core/paint/Color;
+	public abstract fun getColorInterpolation ()Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
 	public abstract fun getGradientTransform ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public abstract fun getGradientUnits ()Lcom/parsleyj/vektor/core/model/GradientUnits;
 	public abstract fun getHref ()Ljava/lang/String;
@@ -1424,7 +1473,9 @@ public final class com/parsleyj/vektor/core/model/SvgImage : com/parsleyj/vektor
 }
 
 public final class com/parsleyj/vektor/core/model/SvgImage$Companion {
+	public final fun getHeight ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getHref ()Lcom/parsleyj/vektor/core/model/Attribute;
+	public final fun getWidth ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getX ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getY ()Lcom/parsleyj/vektor/core/model/Attribute;
 }
@@ -1463,13 +1514,14 @@ public final class com/parsleyj/vektor/core/model/SvgLine$Companion {
 }
 
 public final class com/parsleyj/vektor/core/model/SvgLinearGradient : com/parsleyj/vektor/core/model/SvgGradient {
-	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/GradientUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/GradientUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;Lcom/parsleyj/vektor/core/paint/ColorInterpolation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component12 ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun component13 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component14 ()Lkotlinx/collections/immutable/ImmutableMap;
+	public final fun component15 ()Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Length;
@@ -1480,6 +1532,7 @@ public final class com/parsleyj/vektor/core/model/SvgLinearGradient : com/parsle
 	public final fun component9 ()Lcom/parsleyj/vektor/core/model/SpreadMethod;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getColor ()Lcom/parsleyj/vektor/core/paint/Color;
+	public fun getColorInterpolation ()Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
 	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getGradientTransform ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public fun getGradientUnits ()Lcom/parsleyj/vektor/core/model/GradientUnits;
@@ -1657,14 +1710,15 @@ public final class com/parsleyj/vektor/core/model/SvgPath$Companion {
 	public final fun getD ()Lcom/parsleyj/vektor/core/model/Attribute;
 }
 
-public final class com/parsleyj/vektor/core/model/SvgPattern : com/parsleyj/vektor/core/model/SvgNode {
+public final class com/parsleyj/vektor/core/model/SvgPattern : com/parsleyj/vektor/core/model/SvgStylable {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgPattern$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/PatternUnits;Lcom/parsleyj/vektor/core/model/PatternContentUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/PatternUnits;Lcom/parsleyj/vektor/core/model/PatternContentUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;Lcom/parsleyj/vektor/core/style/Style;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component11 ()Ljava/lang/String;
 	public final fun component12 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component13 ()Lkotlinx/collections/immutable/ImmutableMap;
+	public final fun component14 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Length;
@@ -1682,6 +1736,7 @@ public final class com/parsleyj/vektor/core/model/SvgPattern : com/parsleyj/vekt
 	public final fun getPatternContentUnits ()Lcom/parsleyj/vektor/core/model/PatternContentUnits;
 	public final fun getPatternTransform ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun getPatternUnits ()Lcom/parsleyj/vektor/core/model/PatternUnits;
+	public fun getStyle ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun getTile ()Lkotlinx/collections/immutable/ImmutableList;
 	public fun getTransform ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun getWidth ()Lcom/parsleyj/vektor/core/geometry/Length;
@@ -1743,7 +1798,7 @@ public final class com/parsleyj/vektor/core/model/SvgPolyline$Companion {
 }
 
 public final class com/parsleyj/vektor/core/model/SvgRadialGradient : com/parsleyj/vektor/core/model/SvgGradient {
-	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/GradientUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/GradientUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;Lcom/parsleyj/vektor/core/paint/ColorInterpolation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component11 ()Lcom/parsleyj/vektor/core/model/SpreadMethod;
@@ -1752,6 +1807,7 @@ public final class com/parsleyj/vektor/core/model/SvgRadialGradient : com/parsle
 	public final fun component14 ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun component15 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component16 ()Lkotlinx/collections/immutable/ImmutableMap;
+	public final fun component17 ()Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Length;
@@ -1762,6 +1818,7 @@ public final class com/parsleyj/vektor/core/model/SvgRadialGradient : com/parsle
 	public final fun component9 ()Lcom/parsleyj/vektor/core/model/GradientUnits;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getColor ()Lcom/parsleyj/vektor/core/paint/Color;
+	public fun getColorInterpolation ()Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
 	public final fun getCx ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getCy ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
@@ -2020,14 +2077,16 @@ public final class com/parsleyj/vektor/core/model/SvgTextRun$Tref : com/parsleyj
 
 public final class com/parsleyj/vektor/core/model/SvgTextRun$Tspan : com/parsleyj/vektor/core/model/SvgTextRun {
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/Float;Ljava/lang/Float;FFLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/LengthAdjust;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/Float;Ljava/lang/Float;FFLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/LengthAdjust;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/Float;Ljava/lang/Float;FFLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/LengthAdjust;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;)V
+	public synthetic fun <init> (Ljava/lang/Float;Ljava/lang/Float;FFLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/LengthAdjust;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Float;
 	public final fun component10 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component11 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component12 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component13 ()Lcom/parsleyj/vektor/core/style/LengthAdjust;
 	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Ljava/lang/Float;
 	public final fun component3 ()F
 	public final fun component4 ()F
@@ -2036,14 +2095,16 @@ public final class com/parsleyj/vektor/core/model/SvgTextRun$Tspan : com/parsley
 	public final fun component7 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component8 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component9 ()Lkotlinx/collections/immutable/ImmutableList;
-	public final fun copy (Ljava/lang/Float;Ljava/lang/Float;FFLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/LengthAdjust;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/SvgTextRun$Tspan;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/SvgTextRun$Tspan;Ljava/lang/Float;Ljava/lang/Float;FFLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/LengthAdjust;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/SvgTextRun$Tspan;
+	public final fun copy (Ljava/lang/Float;Ljava/lang/Float;FFLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/LengthAdjust;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;)Lcom/parsleyj/vektor/core/model/SvgTextRun$Tspan;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/model/SvgTextRun$Tspan;Ljava/lang/Float;Ljava/lang/Float;FFLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/LengthAdjust;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/SvgTextRun$Tspan;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getDx ()F
 	public final fun getDxList ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun getDy ()F
 	public final fun getDyList ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun getHref ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
 	public final fun getLengthAdjust ()Lcom/parsleyj/vektor/core/style/LengthAdjust;
 	public final fun getRotate ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun getRuns ()Lkotlinx/collections/immutable/ImmutableList;
@@ -2108,7 +2169,9 @@ public final class com/parsleyj/vektor/core/model/SvgUse : com/parsleyj/vektor/c
 }
 
 public final class com/parsleyj/vektor/core/model/SvgUse$Companion {
+	public final fun getHeight ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getHref ()Lcom/parsleyj/vektor/core/model/Attribute;
+	public final fun getWidth ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getX ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getY ()Lcom/parsleyj/vektor/core/model/Attribute;
 }
@@ -2224,6 +2287,14 @@ public final class com/parsleyj/vektor/core/paint/Color$Resolved : com/parsleyj/
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/parsleyj/vektor/core/paint/ColorInterpolation : java/lang/Enum {
+	public static final field LINEAR_RGB Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
+	public static final field SRGB Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
+	public static fun values ()[Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
+}
+
 public abstract interface class com/parsleyj/vektor/core/paint/Paint {
 }
 
@@ -2285,23 +2356,27 @@ public abstract interface class com/parsleyj/vektor/core/paint/ResolvedPaint {
 
 public abstract interface class com/parsleyj/vektor/core/paint/ResolvedPaint$Gradient : com/parsleyj/vektor/core/paint/ResolvedPaint {
 	public abstract fun getAlpha ()F
+	public abstract fun getBoundingBox ()Lcom/parsleyj/vektor/core/geometry/Rect;
 	public abstract fun getSpread ()Lcom/parsleyj/vektor/core/model/SpreadMethod;
 	public abstract fun getStops ()Lkotlinx/collections/immutable/ImmutableList;
 	public abstract fun getTransform ()Lcom/parsleyj/vektor/core/geometry/Affine;
 }
 
 public final class com/parsleyj/vektor/core/paint/ResolvedPaint$Linear : com/parsleyj/vektor/core/paint/ResolvedPaint$Gradient {
-	public synthetic fun <init> (JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FLcom/parsleyj/vektor/core/geometry/Rect;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FLcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-kQP9Fec ()J
 	public final fun component2-kQP9Fec ()J
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component5 ()Lcom/parsleyj/vektor/core/model/SpreadMethod;
 	public final fun component6 ()F
-	public final fun copy-PX43tlc (JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;F)Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Linear;
-	public static synthetic fun copy-PX43tlc$default (Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Linear;JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FILjava/lang/Object;)Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Linear;
+	public final fun component7 ()Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun copy-2ye7NXk (JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FLcom/parsleyj/vektor/core/geometry/Rect;)Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Linear;
+	public static synthetic fun copy-2ye7NXk$default (Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Linear;JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FLcom/parsleyj/vektor/core/geometry/Rect;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Linear;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getAlpha ()F
+	public fun getBoundingBox ()Lcom/parsleyj/vektor/core/geometry/Rect;
 	public final fun getFrom-kQP9Fec ()J
 	public fun getSpread ()Lcom/parsleyj/vektor/core/model/SpreadMethod;
 	public fun getStops ()Lkotlinx/collections/immutable/ImmutableList;
@@ -2336,8 +2411,8 @@ public final class com/parsleyj/vektor/core/paint/ResolvedPaint$Pattern : com/pa
 }
 
 public final class com/parsleyj/vektor/core/paint/ResolvedPaint$Radial : com/parsleyj/vektor/core/paint/ResolvedPaint$Gradient {
-	public synthetic fun <init> (JFLcom/parsleyj/vektor/core/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JFLcom/parsleyj/vektor/core/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JFLcom/parsleyj/vektor/core/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FLcom/parsleyj/vektor/core/geometry/Rect;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JFLcom/parsleyj/vektor/core/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FLcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-kQP9Fec ()J
 	public final fun component2 ()F
 	public final fun component3-DxpFOao ()Lcom/parsleyj/vektor/core/geometry/Point;
@@ -2346,10 +2421,12 @@ public final class com/parsleyj/vektor/core/paint/ResolvedPaint$Radial : com/par
 	public final fun component6 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component7 ()Lcom/parsleyj/vektor/core/model/SpreadMethod;
 	public final fun component8 ()F
-	public final fun copy-1uX1k0I (JFLcom/parsleyj/vektor/core/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;F)Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Radial;
-	public static synthetic fun copy-1uX1k0I$default (Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Radial;JFLcom/parsleyj/vektor/core/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FILjava/lang/Object;)Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Radial;
+	public final fun component9 ()Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun copy-EnEO_yc (JFLcom/parsleyj/vektor/core/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FLcom/parsleyj/vektor/core/geometry/Rect;)Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Radial;
+	public static synthetic fun copy-EnEO_yc$default (Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Radial;JFLcom/parsleyj/vektor/core/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;FLcom/parsleyj/vektor/core/geometry/Rect;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/paint/ResolvedPaint$Radial;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getAlpha ()F
+	public fun getBoundingBox ()Lcom/parsleyj/vektor/core/geometry/Rect;
 	public final fun getCenter-kQP9Fec ()J
 	public final fun getFocal-DxpFOao ()Lcom/parsleyj/vektor/core/geometry/Point;
 	public final fun getFocalRadius ()F
@@ -2713,15 +2790,17 @@ public final class com/parsleyj/vektor/core/projection/FilterInputSpec$SourceGra
 }
 
 public final class com/parsleyj/vektor/core/projection/FilterNodeSpec {
-	public fun <init> (Lcom/parsleyj/vektor/core/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Rect;)V
-	public synthetic fun <init> (Lcom/parsleyj/vektor/core/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Rect;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Rect;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Rect;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/projection/RenderEffectSpec;
 	public final fun component2 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Rect;
-	public final fun copy (Lcom/parsleyj/vektor/core/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Rect;)Lcom/parsleyj/vektor/core/projection/FilterNodeSpec;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/projection/FilterNodeSpec;Lcom/parsleyj/vektor/core/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Rect;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/projection/FilterNodeSpec;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun copy (Lcom/parsleyj/vektor/core/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Rect;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/projection/FilterNodeSpec;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/projection/FilterNodeSpec;Lcom/parsleyj/vektor/core/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Rect;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/projection/FilterNodeSpec;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getInputs ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getLinearRgb ()Ljava/lang/Boolean;
 	public final fun getOp ()Lcom/parsleyj/vektor/core/projection/RenderEffectSpec;
 	public final fun getSubregion ()Lcom/parsleyj/vektor/core/geometry/Rect;
 	public fun hashCode ()I
@@ -3113,6 +3192,27 @@ public final class com/parsleyj/vektor/core/projection/RenderableKt {
 	public static final fun withCtm (Lcom/parsleyj/vektor/core/projection/Renderable;Lcom/parsleyj/vektor/core/geometry/Affine;)Lcom/parsleyj/vektor/core/projection/Renderable;
 }
 
+public final class com/parsleyj/vektor/core/projection/ResolvedTextDecoration {
+	public static final field Companion Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration$Companion;
+	public fun <init> (Lcom/parsleyj/vektor/core/projection/TextLinePaint;Lcom/parsleyj/vektor/core/projection/TextLinePaint;Lcom/parsleyj/vektor/core/projection/TextLinePaint;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/core/projection/TextLinePaint;
+	public final fun component2 ()Lcom/parsleyj/vektor/core/projection/TextLinePaint;
+	public final fun component3 ()Lcom/parsleyj/vektor/core/projection/TextLinePaint;
+	public final fun copy (Lcom/parsleyj/vektor/core/projection/TextLinePaint;Lcom/parsleyj/vektor/core/projection/TextLinePaint;Lcom/parsleyj/vektor/core/projection/TextLinePaint;)Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration;Lcom/parsleyj/vektor/core/projection/TextLinePaint;Lcom/parsleyj/vektor/core/projection/TextLinePaint;Lcom/parsleyj/vektor/core/projection/TextLinePaint;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLineThrough ()Lcom/parsleyj/vektor/core/projection/TextLinePaint;
+	public final fun getOverline ()Lcom/parsleyj/vektor/core/projection/TextLinePaint;
+	public final fun getPaints ()Ljava/util/List;
+	public final fun getUnderline ()Lcom/parsleyj/vektor/core/projection/TextLinePaint;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/core/projection/ResolvedTextDecoration$Companion {
+	public final fun getNONE ()Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration;
+}
+
 public final class com/parsleyj/vektor/core/projection/ResolvedTextRun {
 	public fun <init> (Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Float;FFFLcom/parsleyj/vektor/core/projection/ResolvedTextStyle;Lcom/parsleyj/vektor/core/projection/TextPathPlacement;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Float;FFFLcom/parsleyj/vektor/core/projection/ResolvedTextStyle;Lcom/parsleyj/vektor/core/projection/TextPathPlacement;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -3146,36 +3246,40 @@ public final class com/parsleyj/vektor/core/projection/ResolvedTextRun {
 }
 
 public final class com/parsleyj/vektor/core/projection/ResolvedTextStyle {
-	public fun <init> (Ljava/lang/String;FILcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;FFLcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/paint/Color$Resolved;Z)V
-	public synthetic fun <init> (Ljava/lang/String;FILcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;FFLcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/paint/Color$Resolved;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;FILcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;FFLcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/paint/ResolvedPaint;ZLcom/parsleyj/vektor/core/paint/ResolvedStroke;Lkotlinx/collections/immutable/ImmutableList;)V
+	public synthetic fun <init> (Ljava/lang/String;FILcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;FFLcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/paint/ResolvedPaint;ZLcom/parsleyj/vektor/core/paint/ResolvedStroke;Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()F
 	public final fun component11 ()Lcom/parsleyj/vektor/core/style/Direction;
 	public final fun component12 ()Lcom/parsleyj/vektor/core/style/UnicodeBidi;
-	public final fun component13 ()Lcom/parsleyj/vektor/core/paint/Color$Resolved;
+	public final fun component13 ()Lcom/parsleyj/vektor/core/paint/ResolvedPaint;
 	public final fun component14 ()Z
+	public final fun component15 ()Lcom/parsleyj/vektor/core/paint/ResolvedStroke;
+	public final fun component16 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component2 ()F
 	public final fun component3 ()I
 	public final fun component4 ()Lcom/parsleyj/vektor/core/style/FontStyle;
 	public final fun component5 ()Lcom/parsleyj/vektor/core/style/TextAnchor;
-	public final fun component6 ()Lcom/parsleyj/vektor/core/style/TextDecoration;
+	public final fun component6 ()Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration;
 	public final fun component7 ()Lcom/parsleyj/vektor/core/style/DominantBaseline;
 	public final fun component8 ()Lcom/parsleyj/vektor/core/style/AlignmentBaseline;
 	public final fun component9 ()F
-	public final fun copy (Ljava/lang/String;FILcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;FFLcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/paint/Color$Resolved;Z)Lcom/parsleyj/vektor/core/projection/ResolvedTextStyle;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/projection/ResolvedTextStyle;Ljava/lang/String;FILcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;FFLcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/paint/Color$Resolved;ZILjava/lang/Object;)Lcom/parsleyj/vektor/core/projection/ResolvedTextStyle;
+	public final fun copy (Ljava/lang/String;FILcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;FFLcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/paint/ResolvedPaint;ZLcom/parsleyj/vektor/core/paint/ResolvedStroke;Lkotlinx/collections/immutable/ImmutableList;)Lcom/parsleyj/vektor/core/projection/ResolvedTextStyle;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/projection/ResolvedTextStyle;Ljava/lang/String;FILcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;FFLcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/paint/ResolvedPaint;ZLcom/parsleyj/vektor/core/paint/ResolvedStroke;Lkotlinx/collections/immutable/ImmutableList;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/projection/ResolvedTextStyle;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAlignmentBaseline ()Lcom/parsleyj/vektor/core/style/AlignmentBaseline;
 	public final fun getDirection ()Lcom/parsleyj/vektor/core/style/Direction;
 	public final fun getDominantBaseline ()Lcom/parsleyj/vektor/core/style/DominantBaseline;
-	public final fun getFill ()Lcom/parsleyj/vektor/core/paint/Color$Resolved;
+	public final fun getFill ()Lcom/parsleyj/vektor/core/paint/ResolvedPaint;
 	public final fun getFontFamily ()Ljava/lang/String;
 	public final fun getFontSize ()F
 	public final fun getFontStyle ()Lcom/parsleyj/vektor/core/style/FontStyle;
 	public final fun getFontWeight ()I
 	public final fun getLetterSpacing ()F
+	public final fun getPaintOrder ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getStroke ()Lcom/parsleyj/vektor/core/paint/ResolvedStroke;
 	public final fun getTextAnchor ()Lcom/parsleyj/vektor/core/style/TextAnchor;
-	public final fun getTextDecoration ()Lcom/parsleyj/vektor/core/style/TextDecoration;
+	public final fun getTextDecoration ()Lcom/parsleyj/vektor/core/projection/ResolvedTextDecoration;
 	public final fun getUnicodeBidi ()Lcom/parsleyj/vektor/core/style/UnicodeBidi;
 	public final fun getVisible ()Z
 	public final fun getWordSpacing ()F
@@ -3373,6 +3477,19 @@ public final class com/parsleyj/vektor/core/projection/TextLike : com/parsleyj/v
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/parsleyj/vektor/core/projection/TextLinePaint {
+	public fun <init> (Lcom/parsleyj/vektor/core/paint/ResolvedPaint;Lcom/parsleyj/vektor/core/paint/ResolvedStroke;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/core/paint/ResolvedPaint;
+	public final fun component2 ()Lcom/parsleyj/vektor/core/paint/ResolvedStroke;
+	public final fun copy (Lcom/parsleyj/vektor/core/paint/ResolvedPaint;Lcom/parsleyj/vektor/core/paint/ResolvedStroke;)Lcom/parsleyj/vektor/core/projection/TextLinePaint;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/projection/TextLinePaint;Lcom/parsleyj/vektor/core/paint/ResolvedPaint;Lcom/parsleyj/vektor/core/paint/ResolvedStroke;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/projection/TextLinePaint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFill ()Lcom/parsleyj/vektor/core/paint/ResolvedPaint;
+	public final fun getStroke ()Lcom/parsleyj/vektor/core/paint/ResolvedStroke;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/parsleyj/vektor/core/projection/TextPathPlacement {
 	public fun <init> (Lcom/parsleyj/vektor/core/path/PathData;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/geometry/Length;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/path/PathData;
@@ -3487,21 +3604,19 @@ public final class com/parsleyj/vektor/core/style/BasicShape$Ellipse : com/parsl
 }
 
 public final class com/parsleyj/vektor/core/style/BasicShape$Inset : com/parsleyj/vektor/core/style/BasicShape {
-	public fun <init> (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/InsetRadii;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component2 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Length;
-	public final fun component5 ()Lcom/parsleyj/vektor/core/geometry/Length;
-	public final fun component6 ()Lcom/parsleyj/vektor/core/geometry/Length;
-	public final fun copy (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;)Lcom/parsleyj/vektor/core/style/BasicShape$Inset;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/style/BasicShape$Inset;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/style/BasicShape$Inset;
+	public final fun component5 ()Lcom/parsleyj/vektor/core/style/InsetRadii;
+	public final fun copy (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/InsetRadii;)Lcom/parsleyj/vektor/core/style/BasicShape$Inset;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/style/BasicShape$Inset;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/InsetRadii;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/style/BasicShape$Inset;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBottom ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getLeft ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public final fun getRadii ()Lcom/parsleyj/vektor/core/style/InsetRadii;
 	public final fun getRight ()Lcom/parsleyj/vektor/core/geometry/Length;
-	public final fun getRx ()Lcom/parsleyj/vektor/core/geometry/Length;
-	public final fun getRy ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getTop ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -3817,6 +3932,41 @@ public final class com/parsleyj/vektor/core/style/ImageRendering : java/lang/Enu
 	public static fun values ()[Lcom/parsleyj/vektor/core/style/ImageRendering;
 }
 
+public final class com/parsleyj/vektor/core/style/InsetCorner {
+	public fun <init> (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public final fun component2 ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public final fun copy (Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;)Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHorizontal ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public final fun getVertical ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/core/style/InsetRadii {
+	public static final field Companion Lcom/parsleyj/vektor/core/style/InsetRadii$Companion;
+	public fun <init> (Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun component2 ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun component3 ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun component4 ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun copy (Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;)Lcom/parsleyj/vektor/core/style/InsetRadii;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/style/InsetRadii;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;Lcom/parsleyj/vektor/core/style/InsetCorner;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/style/InsetRadii;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottomLeft ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun getBottomRight ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun getTopLeft ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public final fun getTopRight ()Lcom/parsleyj/vektor/core/style/InsetCorner;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/core/style/InsetRadii$Companion {
+	public final fun getSHARP ()Lcom/parsleyj/vektor/core/style/InsetRadii;
+}
+
 public final class com/parsleyj/vektor/core/style/Isolation : java/lang/Enum {
 	public static final field AUTO Lcom/parsleyj/vektor/core/style/Isolation;
 	public static final field ISOLATE Lcom/parsleyj/vektor/core/style/Isolation;
@@ -3910,6 +4060,7 @@ public final class com/parsleyj/vektor/core/style/ResolvedStyle {
 	public static final fun getClipPath-impl (Lcom/parsleyj/vektor/core/style/Style;)Lcom/parsleyj/vektor/core/style/ClipPathValue;
 	public static final fun getClipRule-impl (Lcom/parsleyj/vektor/core/style/Style;)Lcom/parsleyj/vektor/core/style/FillRule;
 	public static final fun getColor-impl (Lcom/parsleyj/vektor/core/style/Style;)Lcom/parsleyj/vektor/core/paint/Color;
+	public static final fun getColorInterpolation-impl (Lcom/parsleyj/vektor/core/style/Style;)Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
 	public static final fun getDirection-impl (Lcom/parsleyj/vektor/core/style/Style;)Lcom/parsleyj/vektor/core/style/Direction;
 	public static final fun getDisplay-impl (Lcom/parsleyj/vektor/core/style/Style;)Lcom/parsleyj/vektor/core/style/Display;
 	public static final fun getDominantBaseline-impl (Lcom/parsleyj/vektor/core/style/Style;)Lcom/parsleyj/vektor/core/style/DominantBaseline;
@@ -4018,8 +4169,8 @@ public final class com/parsleyj/vektor/core/style/StrokeLineJoin : java/lang/Enu
 public final class com/parsleyj/vektor/core/style/Style {
 	public static final field Companion Lcom/parsleyj/vektor/core/style/Style$Companion;
 	public fun <init> ()V
-	public fun <init> (Lcom/parsleyj/vektor/core/paint/Paint;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/StrokeLineCap;Lcom/parsleyj/vektor/core/style/StrokeLineJoin;Ljava/lang/Float;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/style/ClipPathValue;Lcom/parsleyj/vektor/core/style/ClipValue;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/style/FilterValue;Lcom/parsleyj/vektor/core/style/MaskValue;Lcom/parsleyj/vektor/core/model/MaskType;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Integer;Lcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/FontStretch;Lcom/parsleyj/vektor/core/style/FontVariant;Lcom/parsleyj/vektor/core/style/FontKerning;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/BaselineShift;Lcom/parsleyj/vektor/core/style/BlendMode;Lcom/parsleyj/vektor/core/style/Isolation;Lcom/parsleyj/vektor/core/style/Overflow;Lcom/parsleyj/vektor/core/style/Display;Lcom/parsleyj/vektor/core/style/Visibility;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/parsleyj/vektor/core/style/ImageRendering;Lcom/parsleyj/vektor/core/style/ShapeRendering;Lcom/parsleyj/vektor/core/style/TransformOrigin;Lcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/WritingMode;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/style/VectorEffect;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;)V
-	public synthetic fun <init> (Lcom/parsleyj/vektor/core/paint/Paint;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/StrokeLineCap;Lcom/parsleyj/vektor/core/style/StrokeLineJoin;Ljava/lang/Float;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/style/ClipPathValue;Lcom/parsleyj/vektor/core/style/ClipValue;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/style/FilterValue;Lcom/parsleyj/vektor/core/style/MaskValue;Lcom/parsleyj/vektor/core/model/MaskType;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Integer;Lcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/FontStretch;Lcom/parsleyj/vektor/core/style/FontVariant;Lcom/parsleyj/vektor/core/style/FontKerning;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/BaselineShift;Lcom/parsleyj/vektor/core/style/BlendMode;Lcom/parsleyj/vektor/core/style/Isolation;Lcom/parsleyj/vektor/core/style/Overflow;Lcom/parsleyj/vektor/core/style/Display;Lcom/parsleyj/vektor/core/style/Visibility;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/parsleyj/vektor/core/style/ImageRendering;Lcom/parsleyj/vektor/core/style/ShapeRendering;Lcom/parsleyj/vektor/core/style/TransformOrigin;Lcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/WritingMode;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/style/VectorEffect;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/parsleyj/vektor/core/paint/Paint;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/StrokeLineCap;Lcom/parsleyj/vektor/core/style/StrokeLineJoin;Ljava/lang/Float;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/style/ClipPathValue;Lcom/parsleyj/vektor/core/style/ClipValue;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/style/FilterValue;Lcom/parsleyj/vektor/core/style/MaskValue;Lcom/parsleyj/vektor/core/model/MaskType;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Integer;Lcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/FontStretch;Lcom/parsleyj/vektor/core/style/FontVariant;Lcom/parsleyj/vektor/core/style/FontKerning;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/BaselineShift;Lcom/parsleyj/vektor/core/style/BlendMode;Lcom/parsleyj/vektor/core/style/Isolation;Lcom/parsleyj/vektor/core/style/Overflow;Lcom/parsleyj/vektor/core/style/Display;Lcom/parsleyj/vektor/core/style/Visibility;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/parsleyj/vektor/core/style/ImageRendering;Lcom/parsleyj/vektor/core/style/ShapeRendering;Lcom/parsleyj/vektor/core/style/TransformOrigin;Lcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/WritingMode;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/style/VectorEffect;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/paint/ColorInterpolation;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/paint/Paint;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/StrokeLineCap;Lcom/parsleyj/vektor/core/style/StrokeLineJoin;Ljava/lang/Float;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/style/ClipPathValue;Lcom/parsleyj/vektor/core/style/ClipValue;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/style/FilterValue;Lcom/parsleyj/vektor/core/style/MaskValue;Lcom/parsleyj/vektor/core/model/MaskType;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Integer;Lcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/FontStretch;Lcom/parsleyj/vektor/core/style/FontVariant;Lcom/parsleyj/vektor/core/style/FontKerning;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/BaselineShift;Lcom/parsleyj/vektor/core/style/BlendMode;Lcom/parsleyj/vektor/core/style/Isolation;Lcom/parsleyj/vektor/core/style/Overflow;Lcom/parsleyj/vektor/core/style/Display;Lcom/parsleyj/vektor/core/style/Visibility;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/parsleyj/vektor/core/style/ImageRendering;Lcom/parsleyj/vektor/core/style/ShapeRendering;Lcom/parsleyj/vektor/core/style/TransformOrigin;Lcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/WritingMode;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/style/VectorEffect;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/paint/ColorInterpolation;Ljava/lang/Boolean;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/core/paint/Paint;
 	public final fun component10 ()Ljava/lang/Float;
 	public final fun component11 ()Ljava/lang/Float;
@@ -4067,12 +4218,14 @@ public final class com/parsleyj/vektor/core/style/Style {
 	public final fun component5 ()Lcom/parsleyj/vektor/core/style/StrokeLineJoin;
 	public final fun component50 ()Lcom/parsleyj/vektor/core/paint/Paint;
 	public final fun component51 ()Ljava/lang/Float;
+	public final fun component52 ()Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
+	public final fun component53 ()Ljava/lang/Boolean;
 	public final fun component6 ()Ljava/lang/Float;
 	public final fun component7 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component8 ()Ljava/lang/Float;
 	public final fun component9 ()Ljava/lang/Float;
-	public final fun copy (Lcom/parsleyj/vektor/core/paint/Paint;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/StrokeLineCap;Lcom/parsleyj/vektor/core/style/StrokeLineJoin;Ljava/lang/Float;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/style/ClipPathValue;Lcom/parsleyj/vektor/core/style/ClipValue;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/style/FilterValue;Lcom/parsleyj/vektor/core/style/MaskValue;Lcom/parsleyj/vektor/core/model/MaskType;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Integer;Lcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/FontStretch;Lcom/parsleyj/vektor/core/style/FontVariant;Lcom/parsleyj/vektor/core/style/FontKerning;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/BaselineShift;Lcom/parsleyj/vektor/core/style/BlendMode;Lcom/parsleyj/vektor/core/style/Isolation;Lcom/parsleyj/vektor/core/style/Overflow;Lcom/parsleyj/vektor/core/style/Display;Lcom/parsleyj/vektor/core/style/Visibility;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/parsleyj/vektor/core/style/ImageRendering;Lcom/parsleyj/vektor/core/style/ShapeRendering;Lcom/parsleyj/vektor/core/style/TransformOrigin;Lcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/WritingMode;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/style/VectorEffect;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;)Lcom/parsleyj/vektor/core/style/Style;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/paint/Paint;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/StrokeLineCap;Lcom/parsleyj/vektor/core/style/StrokeLineJoin;Ljava/lang/Float;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/style/ClipPathValue;Lcom/parsleyj/vektor/core/style/ClipValue;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/style/FilterValue;Lcom/parsleyj/vektor/core/style/MaskValue;Lcom/parsleyj/vektor/core/model/MaskType;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Integer;Lcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/FontStretch;Lcom/parsleyj/vektor/core/style/FontVariant;Lcom/parsleyj/vektor/core/style/FontKerning;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/BaselineShift;Lcom/parsleyj/vektor/core/style/BlendMode;Lcom/parsleyj/vektor/core/style/Isolation;Lcom/parsleyj/vektor/core/style/Overflow;Lcom/parsleyj/vektor/core/style/Display;Lcom/parsleyj/vektor/core/style/Visibility;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/parsleyj/vektor/core/style/ImageRendering;Lcom/parsleyj/vektor/core/style/ShapeRendering;Lcom/parsleyj/vektor/core/style/TransformOrigin;Lcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/WritingMode;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/style/VectorEffect;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;IILjava/lang/Object;)Lcom/parsleyj/vektor/core/style/Style;
+	public final fun copy (Lcom/parsleyj/vektor/core/paint/Paint;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/StrokeLineCap;Lcom/parsleyj/vektor/core/style/StrokeLineJoin;Ljava/lang/Float;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/style/ClipPathValue;Lcom/parsleyj/vektor/core/style/ClipValue;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/style/FilterValue;Lcom/parsleyj/vektor/core/style/MaskValue;Lcom/parsleyj/vektor/core/model/MaskType;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Integer;Lcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/FontStretch;Lcom/parsleyj/vektor/core/style/FontVariant;Lcom/parsleyj/vektor/core/style/FontKerning;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/BaselineShift;Lcom/parsleyj/vektor/core/style/BlendMode;Lcom/parsleyj/vektor/core/style/Isolation;Lcom/parsleyj/vektor/core/style/Overflow;Lcom/parsleyj/vektor/core/style/Display;Lcom/parsleyj/vektor/core/style/Visibility;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/parsleyj/vektor/core/style/ImageRendering;Lcom/parsleyj/vektor/core/style/ShapeRendering;Lcom/parsleyj/vektor/core/style/TransformOrigin;Lcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/WritingMode;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/style/VectorEffect;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/paint/ColorInterpolation;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/core/style/Style;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/paint/Paint;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/StrokeLineCap;Lcom/parsleyj/vektor/core/style/StrokeLineJoin;Ljava/lang/Float;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/style/ClipPathValue;Lcom/parsleyj/vektor/core/style/ClipValue;Lcom/parsleyj/vektor/core/style/FillRule;Lcom/parsleyj/vektor/core/style/FilterValue;Lcom/parsleyj/vektor/core/style/MaskValue;Lcom/parsleyj/vektor/core/model/MaskType;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Integer;Lcom/parsleyj/vektor/core/style/FontStyle;Lcom/parsleyj/vektor/core/style/FontStretch;Lcom/parsleyj/vektor/core/style/FontVariant;Lcom/parsleyj/vektor/core/style/FontKerning;Lcom/parsleyj/vektor/core/style/TextAnchor;Lcom/parsleyj/vektor/core/style/TextDecoration;Ljava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/BaselineShift;Lcom/parsleyj/vektor/core/style/BlendMode;Lcom/parsleyj/vektor/core/style/Isolation;Lcom/parsleyj/vektor/core/style/Overflow;Lcom/parsleyj/vektor/core/style/Display;Lcom/parsleyj/vektor/core/style/Visibility;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/parsleyj/vektor/core/style/ImageRendering;Lcom/parsleyj/vektor/core/style/ShapeRendering;Lcom/parsleyj/vektor/core/style/TransformOrigin;Lcom/parsleyj/vektor/core/style/Direction;Lcom/parsleyj/vektor/core/style/WritingMode;Lcom/parsleyj/vektor/core/style/DominantBaseline;Lcom/parsleyj/vektor/core/style/AlignmentBaseline;Lcom/parsleyj/vektor/core/style/UnicodeBidi;Lcom/parsleyj/vektor/core/style/VectorEffect;Lcom/parsleyj/vektor/core/paint/Paint;Ljava/lang/Float;Lcom/parsleyj/vektor/core/paint/ColorInterpolation;Ljava/lang/Boolean;IILjava/lang/Object;)Lcom/parsleyj/vektor/core/style/Style;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAlignmentBaseline ()Lcom/parsleyj/vektor/core/style/AlignmentBaseline;
 	public final fun getBaselineShift ()Lcom/parsleyj/vektor/core/style/BaselineShift;
@@ -4080,6 +4233,8 @@ public final class com/parsleyj/vektor/core/style/Style {
 	public final fun getClipPath ()Lcom/parsleyj/vektor/core/style/ClipPathValue;
 	public final fun getClipRule ()Lcom/parsleyj/vektor/core/style/FillRule;
 	public final fun getColor ()Lcom/parsleyj/vektor/core/paint/Color;
+	public final fun getColorInterpolation ()Lcom/parsleyj/vektor/core/paint/ColorInterpolation;
+	public final fun getColorInterpolationLinear ()Ljava/lang/Boolean;
 	public final fun getDirection ()Lcom/parsleyj/vektor/core/style/Direction;
 	public final fun getDisplay ()Lcom/parsleyj/vektor/core/style/Display;
 	public final fun getDominantBaseline ()Lcom/parsleyj/vektor/core/style/DominantBaseline;

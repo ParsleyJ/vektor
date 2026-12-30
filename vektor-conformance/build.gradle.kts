@@ -18,6 +18,24 @@ dependencies {
     testImplementation(libs.kotlin.testJunit)
 }
 
+val repo = rootProject.layout.projectDirectory
+
 tasks.withType<Test>().configureEach {
     useJUnit()
+    // The traceability test reads the catalog and the test sources off disk. These patterns mirror loadCatalog()
+    // and scanMarkers(): like the scanner, they start at the repository root and name no module.
+    inputs
+        .files(
+            repo.dir("docs/conformance/svg11").asFileTree.matching {
+                include("*.toml")
+                exclude("_*")
+            },
+        ).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .files(
+            repo.asFileTree.matching {
+                include("**/src/*Test/**/*.kt", "**/src/*test/**/*.kt")
+                exclude(listOf("build", ".git", ".gradle", ".idea", "node_modules").map { "**/$it/**" })
+            },
+        ).withPathSensitivity(PathSensitivity.RELATIVE)
 }

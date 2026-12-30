@@ -41,8 +41,8 @@ internal fun DemoColumn(
     }
 }
 
-/** The canvas frame for the spread: full width, 2:1, and clipped to its bounds (`Vektor` does not clip itself). */
-internal fun Modifier.spreadFrame(): Modifier = fillMaxWidth().aspectRatio(SPREAD_ASPECT_RATIO).clipToBounds()
+/** The canvas frame for the board: full width, 2:1, and clipped to its bounds (`Vektor` does not clip itself). */
+internal fun Modifier.boardFrame(): Modifier = fillMaxWidth().aspectRatio(BOARD_ASPECT_RATIO).clipToBounds()
 
 /** A labelled on/off switch. */
 @Composable
@@ -72,24 +72,24 @@ internal fun ChoiceRow(
 }
 
 /**
- * Declares one element slot per spread photo. [geometryOf] gives a photo's geometry (null keeps the
+ * Declares one element slot per board tile. [geometryOf] gives a tile's geometry (null keeps the
  * element's own box); it is read in layout and draw only. [content] fills each slot.
  */
 @Composable
-internal fun VektorSlotScope.PhotoSlots(
-    clippingOf: (SpreadPhoto) -> SlotClipping = { SlotClipping.Template },
-    geometryOf: (SpreadPhoto) -> SlotGeometry? = { null },
-    content: @Composable (SpreadPhoto) -> Unit,
+internal fun VektorSlotScope.TileSlots(
+    clippingOf: (BoardTile) -> SlotClipping = { SlotClipping.Template },
+    geometryOf: (BoardTile) -> SlotGeometry? = { null },
+    content: @Composable (BoardTile) -> Unit,
 ) {
-    for (photo in SPREAD_PHOTOS) {
-        key(photo.id) {
+    for (tile in BOARD_TILES) {
+        key(tile.id) {
             Slot(
-                key = photo.id,
-                placement = SlotPlacement.Element(photo.id),
-                geometry = { geometryOf(photo) },
-                clipping = clippingOf(photo),
+                key = tile.id,
+                placement = SlotPlacement.Element(tile.id),
+                geometry = { geometryOf(tile) },
+                clipping = clippingOf(tile),
             ) {
-                content(photo)
+                content(tile)
             }
         }
     }

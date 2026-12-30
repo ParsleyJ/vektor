@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.geometry
 
-import com.parsleyj.vektor.core.geometry.internal.EPSILON_DETERMINANT
+import com.parsleyj.vektor.core.geometry.internal.domain.inverseOrNull
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -54,23 +54,13 @@ public data class Affine(
      * The inverse transform — `m * m.inverse() == identity`
      * (within floating-point tolerance).
      *
-     * @throws ArithmeticException when the determinant is too close
-     *   to zero to invert reliably (`|det| < EPSILON_DETERMINANT`).
+     * @throws ArithmeticException when the transform flattens the plane to a
+     *   line or a point, or when its inverse has a coefficient a Float cannot
+     *   hold. A very small scale has an inverse.
      */
     public fun inverse(): Affine {
         val det = a * d - b * c
-        if (kotlin.math.abs(det) < EPSILON_DETERMINANT) {
-            throw ArithmeticException("Singular affine (det=$det)")
-        }
-        val invDet = 1f / det
-        return Affine(
-            a = d * invDet,
-            b = -b * invDet,
-            c = -c * invDet,
-            d = a * invDet,
-            e = (c * f - d * e) * invDet,
-            f = (b * e - a * f) * invDet,
-        )
+        return inverseOrNull() ?: throw ArithmeticException("Singular affine (det=$det)")
     }
 
     /**

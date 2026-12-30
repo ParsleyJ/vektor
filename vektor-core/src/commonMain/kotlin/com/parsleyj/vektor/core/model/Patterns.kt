@@ -2,7 +2,9 @@ package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.model.internal.domain.attribute
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -53,7 +55,7 @@ public enum class PatternContentUnits {
  * `fill="url(#id)"` / `stroke="url(#id)"` and lowered to
  * [ResolvedPaint.Pattern] at projection time. Never rendered directly.
  *
- * A bare [SvgNode] leaf — NOT an [SvgContainer] and NOT an [SvgGradient].
+ * A stylable [SvgNode] leaf — NOT an [SvgContainer] and NOT an [SvgGradient].
  * Its tile template lives in [tile] (not on [SvgContainer.children]), so
  * every exhaustive `when (SvgNode)` site is compiler-checked rather than
  * silently absorbing a pattern into container behavior. The tile children
@@ -67,19 +69,23 @@ public enum class PatternContentUnits {
  * The primary constructor is `internal`; mint via [Build.pattern].
  *
  * **Known limitations:** `viewBox`/`preserveAspectRatio` inner viewport and
- * `overflow` are not supported.
+ * `overflow` are not supported. A reference to an id defined inside a tile, such
+ * as a `<clipPath>` or a gradient, finds nothing.
  *
  * @property tile the tile template children (NOT document content — not
  *   in the container-tree index; walked separately by [loadAssets] for
- *   tile `<image>` resolution and by [ExpandUses] for tile `<use>` expansion).
+ *   tile `<image>` resolution and by [com.parsleyj.vektor.core.projection.internal.domain.ExpandUses] for tile `<use>` expansion).
+ *   If parsing removes all authored child elements, an empty [SvgG] preserves their presence and prevents tile inheritance.
  * @property x tile-box origin x; unset borrows from [href], else `0`.
  * @property y tile-box origin y; unset borrows from [href], else `0`.
  * @property width tile-box width; `null` or `0` → empty pattern → renders nothing.
  * @property height tile-box height; `null` or `0` → empty pattern → renders nothing.
  * @property patternUnits coordinate system for the tile-box geometry (default objectBoundingBox).
  * @property patternContentUnits coordinate system for tile content (default userSpaceOnUse).
- * @property patternTransform extra affine applied to the pattern coordinate system.
+ * @property patternTransform extra affine applied to the tiles in the painted shape's user space,
+ *   whatever the [patternUnits].
  * @property href id of another `<pattern>` to inherit unset attributes and tile from.
+ * @property style presentation properties inherited by this pattern's tile.
  */
 @ConsistentCopyVisibility
 public data class SvgPattern internal constructor(
@@ -96,7 +102,8 @@ public data class SvgPattern internal constructor(
     val href: String? = null,
     override val transform: Affine = Affine.identity(),
     override val data: ImmutableMap<String, String> = persistentMapOf(),
-) : SvgNode {
+    override val style: Style = Style(),
+) : SvgStylable {
     /** Typed attribute lenses for rewriting an [SvgPattern] through the document API. */
     public companion object {
         /**

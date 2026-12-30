@@ -4,6 +4,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
+import com.parsleyj.vektor.compose.internal.inbound.composeContentFit
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
@@ -146,6 +148,12 @@ class PointerToDocumentTest {
             )
         assertPoint(50f, 25f, ltr, "LTR CenterStart")
         assertPoint(0f, 25f, rtl, "RTL CenterStart")
+    }
+
+    @Test
+    fun `a document in very large units maps a pixel`() {
+        val point = pointerAt(Point(50f, 100f), Rect(0f, 0f, 8_000_000f, 8_000_000f), Size(200f, 200f), ContentScale.Fit, Alignment.Center)
+        assertPoint(2f, 4f, Point(point.x / 1_000_000f, point.y / 1_000_000f), "8,000 km in 200 pixels")
     }
 
     // A zero scale has no inverse. The mapping must return null, not throw.

@@ -1,6 +1,8 @@
 # 0001 — vektor-core package & file organization
 
-- Status: Accepted (2026-06-21)
+- Status: Accepted (2026-06-21) — extended by
+  [ADR-0035](0035-role-subpackages-inside-internal.md) (role subpackages inside
+  `internal`)
 - Deciders: ParsleyJ
 
 ## Context
@@ -16,7 +18,7 @@ drifts compounded the flatness:
   (`Color.kt`, `Style.kt`) — with no stated rule, so the split was arbitrary at
   scale (`PaintServers.kt` reached 686 lines under a misleading singular name).
 - **No layout convention was written down.** `docs/adr/` did not exist; a
-  code-quality review found that two independent review agents *confabulated* a
+  code-quality review found that two independent reviews *confabulated* a
   non-existent "ADR 0001 (Koin DI)" — readers invent conventions that aren't
   recorded. The package layout, the file-naming rule, and the module
   package-root convention were all tribal knowledge.
@@ -32,21 +34,34 @@ boundaries). The problem to fix is *organizational entropy*, concentrated in
 cohesive subpackages; cross-cutting entry/utility code stays flat at the module
 root:
 
+*Note (2026-12-24):* the block records the layout as decided and is not kept up
+to date. ADR-0035 moved the internal declarations it names into role packages:
+`CascadeStyle` to `core.style.internal.domain`; `ProjectGeometry`,
+`ProjectionContext`, `ProjectionCache`, `ToCanvas` and `ExpandUses` to
+`core.projection.internal.domain`; `PathBounds` to `core.path.internal.domain`.
+`Build`, `BuildDsl` and `PathBuild` left core for `vektor-build` (ADR-0003). The
+other names are where the block puts them. For the current package map, see
+[`ARCHITECTURE.md`](../../ARCHITECTURE.md#package-convention-adr-0001) and
+[ADR-0035](0035-role-subpackages-inside-internal.md).
+
 ```
 core.geometry      Point, Rect, Size, Length, Affine, PreserveAspectRatio
 core.model         SvgNode, SvgDocument, Shapes, Text, NodeId, Attribute, Gradients, Patterns, A11yNodes (SvgTitle/SvgDesc/SvgMetadata)
-core.paint         Paint, ResolvedPaint, Color, GradientResolution, PatternResolution
+core.paint         Paint, ResolvedPaint, Color
 core.style         Style, CascadeStyle, ResolvedStyle
 core.projection    Renderable, ProjectGeometry, ProjectionContext, ProjectionCache, ToCanvas, ExpandUses
 core.path          PathData, PathBuild, PathBounds, PathLength, ArcGeometry
-core               (flat) Build, BuildDsl, Issues, Images, A11y, CoreKoin, VektorPipeline (incl. intrinsicBounds)
+core               (flat) Build, BuildDsl, Issues, Images, A11y, VektorPipeline (incl. intrinsicBounds)
 ```
 
+*Amendment (ADR-0035):* `CoreKoin` and the core Koin module declarations moved
+from the flat root to `core.internal.di`, the role package for Koin wiring.
+
 *Amendment (issue #292):* `core.paint.PaintResolution` was folded into the single
-paint owner `core.paint.internal.PaintProjection` — per §3 below, paint-resolution
-internals belong in the mirrored `internal` subpackage. `GradientResolution` /
-`PatternResolution` remain in `core.paint` as the per-server-type lowering the
-owner calls.
+paint owner `core.paint.internal.domain.PaintProjection` — per §3 below,
+paint-resolution internals belong in the mirrored `internal` subpackage.
+`GradientResolution` / `PatternResolution`, the per-server-type lowering the owner
+calls, live beside it.
 
 *Amendment (issues #293, #267):* the two `core.projection` monoliths were split
 along §4's file-naming rule. `Renderable.kt` keeps the sealed root and `withCtm`;
@@ -57,7 +72,9 @@ definition and effect-spec types. `ProjectGeometry.kt` keeps only the walk
 `DefsEpoch.kt` — the memo-key and cull machinery that is part of the stage seam;
 the per-concern lowerings (`{Shape,Image,Text,Container}Projection`,
 `EffectWrapping`, `TransformPivot`) are internals and therefore live in
-`core.projection.internal` per §3.
+`core.projection.internal` per §3. *Since ADR-0035* the walk, those three files
+and the lowerings all live in `core.projection.internal.domain`, and the text
+lowering is `TextFlattening.kt`.
 
 **2. `SvgNode` subtypes are co-located in `core.model`.** Gradient and pattern
 nodes (`SvgLinearGradient`, `SvgRadialGradient`, `SvgPattern`) are `SvgNode`
@@ -71,8 +88,9 @@ extensions remain flat in `A11y.kt`.
 
 **3. Internals mirror the public subpackages.** Implementation-only code lives in
 a per-area `internal` package next to the public code it backs
-(`core.paint.internal`, `core.projection.internal`, `core.path.internal`,
-`core.geometry.internal`) rather than in one flat `core.internal` drawer.
+(`core.paint.internal.domain`, `core.projection.internal.domain`,
+`core.path.internal.domain`, `core.geometry.internal.domain`) rather than in one
+flat `core.internal` drawer.
 
 **4. File-naming rule.**
 - One primary public type → **singular** file named for the type (`Color.kt`).

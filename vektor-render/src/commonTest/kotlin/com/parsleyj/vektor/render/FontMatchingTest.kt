@@ -9,6 +9,9 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.fontResolverOf
+import com.parsleyj.vektor.render.internal.outbound.FontMatch
+import com.parsleyj.vektor.render.internal.outbound.matchFontFamily
+import com.parsleyj.vektor.render.internal.outbound.parseFontFamilyList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -108,6 +111,33 @@ internal class FontMatchingTest {
         }
 
     @Test
+    internal fun `font warnings bound both the declaration and the list of misses`() =
+        runTest {
+            val payload = "PRIVATE0".repeat(25_000)
+            for (family in listOf("x".repeat(60) + payload, "data:image/png,$payload", "Missing,".repeat(25_000))) {
+                val message = warnings("""<text font-family="$family">A</text>""").single().message
+                assertTrue(message.length <= 320, "font warning has ${message.length} characters")
+                assertFalse("PRIVATE" in message)
+            }
+        }
+
+    @Test
+    internal fun `a long font list keeps its first names and one with a data URI only their number`() =
+        runTest {
+            val names = """"Alpha Sans", "Bravo Sans", "Charlie Sans", "Delta Sans", "Echo Sans""""
+            val tried =
+                mapOf(
+                    names to "tried ${names.take(60)}… (${names.length} characters)",
+                    "'data:font/woff;base64'" to "tried 1 name",
+                    "'data:font/woff;base64,AAAA', Alpha" to "tried 2 names",
+                )
+            for (entry in tried) {
+                val message = warnings("""<text font-family='${entry.key.replace("'", "&apos;")}'>A</text>""").single().message
+                assertTrue(entry.value in message, message)
+            }
+        }
+
+    @Test
     internal fun `mask content participates in warnings`() =
         runTest {
             val issues =
@@ -116,6 +146,20 @@ internal class FontMatchingTest {
             <rect width="50" height="50" mask="url(#m)"/>""",
                 )
             assertTrue("Masked" in issues.single().message)
+        }
+
+    @Test
+    internal fun `pattern tile content participates in warnings`() =
+        runTest {
+            val tile = """<text font-family="%s">A</text>"""
+            val issues =
+                warnings(
+                    """<pattern id="p" width="1" height="1">${tile.replace("%s", "Tiled")}</pattern>
+            <pattern id="s" width="1" height="1">${tile.replace("%s", "Stroked")}</pattern>
+            <rect width="50" height="50" fill="url(#p)" stroke="url(#s)"/>""",
+                )
+            assertEquals(2, issues.size, issues.toString())
+            assertTrue("Tiled" in issues[0].message && "Stroked" in issues[1].message, issues.toString())
         }
 
     private suspend fun warnings(body: String): List<SvgIssue> {

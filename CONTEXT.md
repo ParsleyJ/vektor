@@ -1,8 +1,7 @@
 # VeKTor — Domain Context
 
-The project glossary and cross-cutting facts that the engineering skills should
-read before exploring the codebase. See `docs/agents/domain.md` for how this file
-is consumed. PRDs and issues live as GitHub issues in `ParsleyJ/vektor`.
+The project glossary and cross-cutting facts to read before exploring the
+codebase. PRDs and issues live as GitHub issues in `ParsleyJ/vektor`.
 
 For the architecture narrative (modules, pipeline, mechanisms) see
 `ARCHITECTURE.md`; this file stays a glossary: per-feature semantics, each with
@@ -13,14 +12,22 @@ carries the summary and the pointer.**
 
 `vektor-core` is organized into subpackages — `geometry`, `model`, `paint`,
 `style`, `projection`, `path` — with cross-cutting entry/utility code (`Build`,
-`Issues`, `Images`, `A11y`, `CoreKoin`, `VektorPipeline`) flat at the module root, and
-implementation in per-area `.internal` packages. Each module puts its **public
+`Issues`, `Images`, `A11y`, `VektorPipeline`) flat at the module root, and
+implementation in per-area `.internal` packages (Koin wiring in `core.internal.di`). Each module puts its **public
 entry points** at the short root `com.parsleyj.vektor.*`, **implementation** in
 `com.parsleyj.vektor.<module>.*`, and **private** code in
 `com.parsleyj.vektor.<module>.internal`. The full layout rule, the file-naming
 rule, and the rationale are recorded in **ADR-0001**; the per-module Koin DI
 isolation in **ADR-0002**, and the one-public-class-per-module shape with
 constructor injection in **ADR-0030** (`docs/adr/`).
+
+Inside an area's `internal` package, code is grouped by role (**ADR-0035**):
+a **use case** is a stateless `internal` class with one `operator fun invoke`
+in `<area>.internal.domain`; **inbound** adapters (`.internal.inbound`)
+translate caller input into use-case calls; **outbound** adapters
+(`.internal.outbound`) implement the ports `domain` declares, for I/O and
+platform work; `.internal.di` holds the module's Koin wiring. Dependencies
+point inward: inbound → domain ← outbound.
 
 Visibility is **explicit**: every library module compiles with
 `explicitApi()` in strict mode, so a main-source declaration must say `public`,
@@ -43,9 +50,7 @@ pass.
 VeKTor's premise is **zero platform-specific demo code**: a single Compose
 `App()` in `:vektor-samples` (`commonMain`) is the only demo surface, and every
 KMP target — Android, Desktop (JVM), iOS, Web (Wasm + JS) — hosts it through a
-thin platform entry point. (This premise held so well that iOS and Web went
-live *ahead* of the phased plan: PRD R9's "stubbed until Phase 12" was
-superseded — no stub was ever needed.)
+thin platform entry point. iOS and Web host the shared app.
 
 Build-wiring facts, detailed in `ARCHITECTURE.md` §Modules and §4:
 
@@ -79,17 +84,21 @@ KDoc gate covers it automatically: the gate derives its module list from the
 
 **Project** = a stage turning a node into a renderable (`*Projection.project`);
 **Resolve** = looking up a referenced resource (paint server, gradient,
-pattern). Expand, Cascade, Flatten and Lower are distinct verbs; Inline is an
-Expand strategy. Definitions in **ADR-0029**.
+pattern). Expand, Cascade, Flatten, Lower, **Load** (fetch external bytes into
+the model) and **HitTest** (map a point to painted targets) are distinct verbs;
+Inline is an Expand strategy. Definitions in **ADR-0029**.
 
-### CSS cascade (STR-1, ADR-0011)
+### CSS cascade (ADR-0011)
 
 CSS is **on by default** (`CssPolicy.Inline`; opt out with `CssPolicy.None`).
 The cascade resolves **at parse time**: winning declarations merge into each
 node's resolved `Style` / `transform` / geometry; no selectors survive into
 `SvgDocument`. External CSS (`@import`, `<?xml-stylesheet?>`) is out of scope.
+**Media conditions** (`@media`, `<style media>`) are checked at the same time against
+a `MediaSituation` (`CssPolicy.Inline(media = …)`; default: screen, light, the size of
+the drawing); one that can't be checked skips its rules with a warning.
 
-### Presentation-property descriptor table (`vektor-core/.../style/StyleProps.kt`)
+### Presentation-property descriptor table (`vektor-core/.../style/internal/domain/PresentationProps.kt`)
 
 One row per `Style` field (css name, inherited flag, `Style.INITIAL` seeding,
 initial value, get-lens, accumulator writer) is the single source of truth
@@ -97,7 +106,7 @@ that the cascade merge, `Style.INITIAL`, and the `<use>` fold all iterate;
 a handful of properties keep bespoke merge/fold rules as documented specials.
 Deep detail lives in the code KDoc, not here.
 
-### Conditional processing (STR-2, ADR-0012)
+### Conditional processing (ADR-0012)
 
 `<switch>` and `requiredFeatures` / `requiredExtensions` / `systemLanguage`
 resolve at parse time (after the cascade, before `Build.document`).
@@ -109,7 +118,7 @@ document. `systemLanguages` defaults to `["en"]`, overridable via `VektorParser.
 SVG Tiny 1.2 §11.8 definitional paint server. Modeled as `SvgSolidColor` — a
 leaf that is neither `SvgContainer` nor `SvgStylable`; `solidColor` +
 `solidOpacity` collapse to `ResolvedPaint.Solid` in the paint owner,
-`PaintProjection` (`paint/internal/PaintProjection.kt`)
+`PaintProjection` (`paint/internal/domain/PaintProjection.kt`)
 (opacity folds into the color channel; `currentColor` resolves at the
 reference site). resvg doesn't implement it → unit-test-only acceptance
 (ADR-0013).
@@ -126,7 +135,8 @@ not `Style.INITIAL`. Unit-test-only acceptance (ADR-0013).
 
 Non-inherited (SVG Tiny 1.2 §11.12); **root `<svg>` only** for now. The
 `Container` render-tree node carries an opacity-folded `viewportFill` paint and
-a `viewportRect`; the renderer fills that rect before drawing children. `null`
+a `viewportRect`; the renderer fills that rect before drawing children. Any
+paint works, and the rect is the bounding box of a gradient or pattern. `null`
 is the initial value *by design* (no non-null encoding of `none`).
 Unit-test-only acceptance (ADR-0013).
 
@@ -141,19 +151,19 @@ custom fixture for parse+index, unit tests for the `viewId` path (ADR-0013).
 ### `<mask>` (ADR-0014)
 
 Both coverage modes (`luminance` default per BT.709, `alpha`) and both unit
-systems (`maskUnits` / `maskContentUnits`); compositing order filter (inner) →
-mask (outer); re-entrant mask refs resolve to "no mask". Full spec, platform
-compositing strategies, and the consequence table: **ADR-0014**.
-**Known fidelity gap:** luminance masks over gradient / partial-alpha
-content score ~89–94 SSIM (VeKTor renders gradients in linear light but
-evaluates mask luminance in sRGB); affected fixtures skip with reasons in
-`expected.toml`.
+systems (`maskUnits` / `maskContentUnits`); compositing order filter → opacity →
+mask → blend mode → clip, for a `<g>` and for any other element; re-entrant
+mask refs resolve to "no mask". Full spec, platform compositing strategies, and
+the consequence table: **ADR-0014**.
+**Known gap:** `color-interpolation="linearRGB"` on the `<mask>` itself, which
+asks for the luminance in linear light, is ignored.
 
 ### `<textPath>` (ADR-0015)
 
 Glyphs placed by arc length along a referenced `<path>` via
 `PathData.frameAtLength`; supports `href`-to-path, `startOffset` (user units
-or %), `text-anchor`. Out-of-range glyphs are dropped, not clamped. Href
+or %), `text-anchor`, `x`/`dx` along the path and `dy` away from it. The path is
+measured after its `transform`. Out-of-range glyphs are dropped, not clamped. Href
 resolution happens in projection (renderer never sees the document); failure
 falls back to plain inline text. Geometry spec, boundary rules, and the
 skipped SVG2 forms: **ADR-0015**.
@@ -203,16 +213,16 @@ click-catcher (`LinkOverlayBox`) is laid over each region to dispatch a tap/clic
 to `onLinkActivate` — without replacing the canvas-drawn content the way a
 slot does. Text hit-testing is coarse by construction — an inline anchor's
 region is the whole enclosing `<text>` element's bounds, not the linked run's
-glyph extent (core cannot measure glyphs, R5); per-run/per-glyph precision
+glyph extent (core cannot measure glyphs); per-run/per-glyph precision
 remains a tracked follow-up. Full decision and scope boundary: **ADR-0024**.
 
 ### `data-*` attribute map (ADR-0025)
 
 Every `SvgNode` carries `data: ImmutableMap<String, String>`. Its keys drop
-the `data-` prefix and keep their case (`data-page` becomes `"page"`), and the
+the `data-` prefix and keep their case (`data-panel` becomes `"panel"`), and the
 values are the raw strings. Reads and edits go through the existing lens API:
-`doc.get(id, Attributes.data("page"))`, and
-`doc.set(id, Attributes.data("page"), v)`, where `v = null` removes the entry.
+`doc.get(id, Attributes.data("panel"))`, and
+`doc.set(id, Attributes.data("panel"), v)`, where `v = null` removes the entry.
 CSS `[data-x]` selectors still match the raw attributes at parse time, so a
 post-parse data edit does not restyle. A `<use>` clone takes the use's data.
 The defs epoch ignores a definition's own data. Full decision: **ADR-0025**.

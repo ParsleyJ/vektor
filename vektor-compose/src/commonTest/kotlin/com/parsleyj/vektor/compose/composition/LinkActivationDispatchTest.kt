@@ -29,7 +29,8 @@ import kotlin.test.assertTrue
 /**
  * RED: the `onLinkActivate` activation hook on the [Vektor]
  * composable (`Vektor.kt`). The parameter exists so hosts can opt into
- * `<a>` hyperlink activation, and [com.parsleyj.vektor.compose.collectLinks]
+ * `<a>` hyperlink activation, and
+ * [com.parsleyj.vektor.compose.internal.inbound.collectLinks]
  * already resolves every activatable region on each projection — but
  * nothing yet lays a click-catching overlay over those regions (see
  * `Vektor.kt`'s `onLinkActivate` KDoc: "no region is dispatched to
@@ -121,12 +122,9 @@ class LinkActivationDispatchTest {
 
     // 4 — an INLINE <a> inside <text> activates
     // equivalently to a container <a>, proving both share the dispatch
-    // path. The text's anchor point (50,50) sits at the CENTRE of its
-    // glyph-less estimated bounds by construction (TextProjection /
-    // TextFlattening.estimatedBounds centres the box on the anchor), so a
-    // tap there lands inside the activatable region regardless of font
-    // metrics. FAILS today for the same reason as test 3: no overlay
-    // dispatches the resolved region to onLinkActivate.
+    // path. The text starts at (50,50) and its estimated letters go right
+    // from there, so a tap a little to the right of the start and above the
+    // baseline lands on it regardless of font metrics.
     //
     // @covers SVG11.17.2.02
     @Test
@@ -144,7 +142,7 @@ class LinkActivationDispatchTest {
             }
             waitForIdle()
             onNodeWithTag("canvas").performTouchInput {
-                click(Offset(width * 0.5f, height * 0.5f))
+                click(Offset(width * 0.6f, height * 0.45f))
             }
             waitForIdle()
             assertEquals(
@@ -180,6 +178,32 @@ class LinkActivationDispatchTest {
             }
             waitForIdle()
             assertTrue(activations.isEmpty(), "tapping outside any anchor region must not invoke onLinkActivate; got $activations")
+        }
+
+    // 6 — a text answers taps where its letters are, not in all of the
+    // generous box a layer needs, which reaches as far to the left of the
+    // start as to the right.
+    //
+    // @covers SVG11.17.2.02
+    @Test
+    fun `tapping beside the letters of an inline a does not invoke onLinkActivate`() =
+        runComposeUiTest {
+            val activations = mutableListOf<LinkActivation>()
+            setContent {
+                Box(Modifier.size(100.dp).testTag("canvas")) {
+                    Vektor(
+                        document = inlineAnchoredTextDoc("https://example.com/inline-target"),
+                        modifier = Modifier.fillMaxSize(),
+                        onLinkActivate = { activations += it },
+                    )
+                }
+            }
+            waitForIdle()
+            onNodeWithTag("canvas").performTouchInput {
+                click(Offset(width * 0.3f, height * 0.45f))
+            }
+            waitForIdle()
+            assertTrue(activations.isEmpty(), "the letters start to the right of this tap; got $activations")
         }
 
     private fun oneShapeDoc(): SvgDocument =

@@ -6,6 +6,8 @@ import com.parsleyj.vektor.build.defs
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
 import kotlin.test.Test

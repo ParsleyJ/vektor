@@ -30,6 +30,58 @@ import kotlin.test.assertTrue
  */
 class BasicShapeClipParseTest {
     @Test
+    fun `inset accepts four corner radii on each axis`() =
+        runTest {
+            val value =
+                clipPathOf(
+                    """<rect width="100" height="100" clip-path="inset(0 round 1px 2px 3px 4px / 5px 6px 7px 8px)"/>""",
+                )
+            val radii = assertIs<BasicShape.Inset>(assertIs<ClipPathValue.Shape>(value).shape).radii
+            assertEquals(
+                listOf(1f, 2f, 3f, 4f),
+                listOf(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft).map { it.horizontal.value },
+            )
+            assertEquals(
+                listOf(5f, 6f, 7f, 8f),
+                listOf(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft).map { it.vertical.value },
+            )
+        }
+
+    @Test
+    fun `inset expands each radius shorthand and rejects malformed radii`() =
+        runTest {
+            val cases =
+                mapOf(
+                    "10%" to listOf(10f, 10f, 10f, 10f),
+                    "10% 20%" to listOf(10f, 20f, 10f, 20f),
+                    "10% 20% 30%" to listOf(10f, 20f, 30f, 20f),
+                    "10% 20% 30% 40%" to listOf(10f, 20f, 30f, 40f),
+                )
+            for (horizontal in cases) {
+                for (vertical in cases) {
+                    val shape =
+                        assertIs<ClipPathValue.Shape>(
+                            clipPathOf("""<rect clip-path="inset(0 round ${horizontal.key} / ${vertical.key})"/>"""),
+                        )
+                    val radii = assertIs<BasicShape.Inset>(shape.shape).radii
+                    val corners = listOf(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft)
+                    assertEquals(horizontal.value, corners.map { it.horizontal.value })
+                    assertEquals(vertical.value, corners.map { it.vertical.value })
+                    assertTrue(corners.all { it.horizontal.unit == LengthUnit.PERCENT && it.vertical.unit == LengthUnit.PERCENT })
+                }
+                val shape = assertIs<ClipPathValue.Shape>(clipPathOf("""<rect clip-path="inset(0 round ${horizontal.key})"/>"""))
+                val radii = assertIs<BasicShape.Inset>(shape.shape).radii
+                assertEquals(
+                    horizontal.value,
+                    listOf(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft).map { it.vertical.value },
+                )
+            }
+            for (radii in listOf("", "1px 2px 3px 4px 5px", "1px / 1px 2px 3px 4px 5px", "1px / 2px / 3px", "1px -2px", "1px / -2px")) {
+                assertNull(clipPathOf("""<rect clip-path="inset(0 round $radii)"/>"""), radii)
+            }
+        }
+
+    @Test
     fun `url reference still parses to ClipPathValue Ref`() =
         runTest {
             val value = clipPathOf("""<rect width="1" height="1" clip-path="url(#myClip)"/>""")
@@ -130,8 +182,8 @@ class BasicShapeClipParseTest {
             assertEquals(Length(10f, LengthUnit.PERCENT), inset.bottom)
             assertEquals(Length(10f, LengthUnit.PERCENT), inset.left)
             // no round — corner radii default to zero
-            assertEquals(Length(0f, LengthUnit.USER), inset.rx)
-            assertEquals(Length(0f, LengthUnit.USER), inset.ry)
+            assertEquals(Length(0f, LengthUnit.USER), inset.radii.topLeft.horizontal)
+            assertEquals(Length(0f, LengthUnit.USER), inset.radii.topLeft.vertical)
         }
 
     // ---- inset() ------------------------------------------------------------
@@ -158,8 +210,66 @@ class BasicShapeClipParseTest {
             assertEquals(Length(20f, LengthUnit.PERCENT), inset.right)
             assertEquals(Length(30f, LengthUnit.PERCENT), inset.bottom)
             assertEquals(Length(40f, LengthUnit.PERCENT), inset.left)
-            assertEquals(Length(5f, LengthUnit.PX), inset.rx)
-            assertEquals(Length(5f, LengthUnit.PX), inset.ry)
+            assertEquals(Length(5f, LengthUnit.PX), inset.radii.topLeft.horizontal)
+            assertEquals(Length(5f, LengthUnit.PX), inset.radii.topLeft.vertical)
+        }
+
+    @Test
+    fun `a circle with only a radius stands at the centre`() =
+        runTest {
+            val center = Length(50f, LengthUnit.PERCENT)
+            val shapes =
+                listOf("circle(40%)", "circle(farthest-side)", "circle(40% 40%)").map {
+                    clipPathOf("""<rect width="1" height="1" clip-path="$it"/>""")
+                }
+            val circles =
+                listOf(
+                    BasicShape.Circle(ShapeRadius.Fixed(Length(40f, LengthUnit.PERCENT)), center, center),
+                    BasicShape.Circle(ShapeRadius.FarthestSide, center, center),
+                )
+            assertEquals(circles.map { ClipPathValue.Shape(it, GeometryBox.BorderBox) } + null, shapes)
+        }
+
+    @Test
+    fun `the place of a circle and an ellipse can have keywords`() =
+        runTest {
+            val places =
+                mapOf(
+                    "center" to "50% 50%",
+                    "top" to "50% 0%",
+                    "left" to "0% 50%",
+                    "10px" to "10px 50%",
+                    "Right Bottom" to "100% 100%",
+                    "bottom right" to "100% 100%",
+                    "center left" to "0% 50%",
+                    "top center" to "50% 0%",
+                    "right 3px" to "100% 3px",
+                    "3px top" to "3px 0%",
+                )
+            for (entry in places) {
+                for (shape in listOf("circle(40% at", "circle(at", "ellipse(40% 30% at", "ellipse(at")) {
+                    val expected = clipPathOf("""<rect clip-path="$shape ${entry.value})"/>""")
+                    assertNotNull(expected)
+                    assertEquals(expected, clipPathOf("""<rect clip-path="$shape ${entry.key})"/>"""), "$shape ${entry.key})")
+                }
+            }
+            for (place in listOf("", "top 3px", "3px left", "left right", "top bottom", "middle", "1px 2px 3px")) {
+                assertNull(clipPathOf("""<rect clip-path="circle(at $place)"/>"""), place)
+            }
+        }
+
+    @Test
+    fun `a slash separates the horizontal from the vertical corner radius`() =
+        runTest {
+            for (radii in listOf("5px / 3px", "5px/3px")) {
+                val shape = assertIs<ClipPathValue.Shape>(clipPathOf("""<rect clip-path="inset(1px round $radii)"/>"""))
+                val inset = assertIs<BasicShape.Inset>(shape.shape)
+                assertEquals(Length(5f, LengthUnit.PX), inset.radii.topLeft.horizontal)
+                assertEquals(Length(3f, LengthUnit.PX), inset.radii.topLeft.vertical)
+            }
+            for (radii in listOf("5px /", "/ 3px", "5px / 3px / 2px")) {
+                assertNull(clipPathOf("""<rect clip-path="inset(1px round $radii)"/>"""), radii)
+            }
         }
 
     @Test
@@ -258,6 +368,108 @@ class BasicShapeClipParseTest {
                 result.issues.any { it.severity == Severity.Warning },
                 "degenerate polygon() must emit a warning; got ${result.issues}",
             )
+        }
+
+    // ---- unreadable values: negative radii, stray words, two boxes ---------
+
+    @Test
+    fun `a negative radius makes the clip shape unreadable`() =
+        runTest {
+            val shapes =
+                listOf(
+                    "circle(-5px)",
+                    "ellipse(10px -5px)",
+                    "inset(1px round -5px)",
+                    "inset(1px round 5px / -3px)",
+                ).map { clipPathOf("""<rect width="1" height="1" clip-path="$it"/>""") }
+            assertEquals(listOf<ClipPathValue?>(null, null, null, null), shapes)
+        }
+
+    @Test
+    fun `negative insets and places and polygon points stay allowed`() =
+        runTest {
+            val inset = assertIs<ClipPathValue.Shape>(clipPathOf("""<rect width="1" height="1" clip-path="inset(-5px)"/>"""))
+            assertEquals(Length(-5f, LengthUnit.PX), assertIs<BasicShape.Inset>(inset.shape).top)
+            val circle =
+                assertIs<ClipPathValue.Shape>(
+                    clipPathOf("""<rect width="1" height="1" clip-path="circle(5px at -5px 0px)"/>"""),
+                )
+            val circleShape = assertIs<BasicShape.Circle>(circle.shape)
+            assertEquals(Length(-5f, LengthUnit.PX), circleShape.cx)
+            assertEquals(Length(0f, LengthUnit.PX), circleShape.cy)
+            val polygon =
+                assertIs<ClipPathValue.Shape>(
+                    clipPathOf("""<rect width="1" height="1" clip-path="polygon(-5px 0px, 10px 0px, 10px 10px)"/>"""),
+                )
+            assertEquals(
+                Length(-5f, LengthUnit.PX) to Length(0f, LengthUnit.PX),
+                assertIs<BasicShape.Polygon>(polygon.shape).points[0],
+            )
+        }
+
+    @Test
+    fun `a word after the shape that is no box warns and leaves clip-path unset`() =
+        runTest {
+            val result = VektorParser.parse("""<svg><rect width="1" height="1" clip-path="circle(5px) foo"/></svg>""")
+            assertNull(
+                assertIs<SvgRect>(
+                    result.doc.root.children
+                        .single(),
+                ).style.clipPath,
+                "a word that is no geometry box must leave clip-path unset",
+            )
+            assertTrue(
+                result.issues.any { it.severity == Severity.Warning && "clip-path" in it.message },
+                "a stray word after the shape must emit a Warning mentioning clip-path; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `a box before the shape means the same as the same box after it`() =
+        runTest {
+            for (box in listOf("border-box", "fill-box", "stroke-box", "view-box", "margin-box", "padding-box", "content-box")) {
+                for (shape in listOf("circle(5px)", "path('M 10 10 L 90 10 L 50 90 Z')")) {
+                    val after = clipPathOf("""<rect width="1" height="1" clip-path="$shape $box"/>""")
+                    val before = clipPathOf("""<rect width="1" height="1" clip-path="$box $shape"/>""")
+                    assertNotNull(after, "$shape $box")
+                    assertEquals(after, before, "$box $shape")
+                }
+            }
+        }
+
+    @Test
+    fun `margin-box reads as the stroke box and padding-box and content-box as the fill box`() =
+        runTest {
+            val boxes =
+                mapOf(
+                    "margin-box" to GeometryBox.StrokeBox,
+                    "padding-box" to GeometryBox.FillBox,
+                    "content-box" to GeometryBox.FillBox,
+                )
+            for (entry in boxes) {
+                val trailing =
+                    assertIs<ClipPathValue.Shape>(
+                        clipPathOf("""<rect width="1" height="1" clip-path="circle(5px) ${entry.key}"/>"""),
+                    )
+                assertEquals(entry.value, trailing.referenceBox, entry.key)
+                val leading =
+                    assertIs<ClipPathValue.Shape>(
+                        clipPathOf("""<rect width="1" height="1" clip-path="${entry.key} circle(5px)"/>"""),
+                    )
+                assertEquals(entry.value, leading.referenceBox, entry.key)
+            }
+        }
+
+    @Test
+    fun `two box keywords make the clip shape unreadable`() =
+        runTest {
+            val shapes =
+                listOf(
+                    "fill-box circle(5px) view-box",
+                    "circle(5px) fill-box view-box",
+                    "fill-box stroke-box circle(5px)",
+                ).map { clipPathOf("""<rect width="1" height="1" clip-path="$it"/>""") }
+            assertEquals(listOf<ClipPathValue?>(null, null, null), shapes)
         }
 
     private suspend fun clipPathOf(svgBody: String): ClipPathValue? {

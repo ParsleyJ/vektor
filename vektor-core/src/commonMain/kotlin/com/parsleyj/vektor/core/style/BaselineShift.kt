@@ -19,7 +19,7 @@ package com.parsleyj.vektor.core.style
  * walk in `TextFlattening`, not from the cascade.
  *
  * @see com.parsleyj.vektor.core.projection.ResolvedTextRun.baselineShift
- * @see com.parsleyj.vektor.core.style.SvgInitialValues.BASELINE_SHIFT
+ * @see com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.BASELINE_SHIFT
  */
 public sealed interface BaselineShift {
     /**

@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
  * The `vector-effect` property: selects a coordinate
  * effect that decouples part of an element's rendering from the current

@@ -47,16 +47,16 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class SlotInputTest {
-    /** R21, AC1 input: a decorative ring painted over the photo slot does not block its taps. */
+    /** A decorative ring painted over the tile slot does not block its taps. */
     @Test
     fun decor_above_does_not_block() =
         runComposeUiTest {
-            var photoTaps = 0
+            var tileTaps = 0
             setContent {
                 Box(Modifier.size(100.dp).testTag("canvas")) {
-                    Vektor(svg = FRAME_OVER_PHOTO, modifier = Modifier.fillMaxSize()) {
-                        Slot(key = "photo", placement = SlotPlacement.Element("photo")) {
-                            Box(Modifier.fillMaxSize().clickable { photoTaps++ })
+                    Vektor(svg = FRAME_OVER_PICTURE, modifier = Modifier.fillMaxSize()) {
+                        Slot(key = "tile", placement = SlotPlacement.Element("tile")) {
+                            Box(Modifier.fillMaxSize().clickable { tileTaps++ })
                         }
                     }
                 }
@@ -64,28 +64,28 @@ class SlotInputTest {
             waitForIdle()
             onNodeWithTag("canvas").performTouchInput { click(at(50f, 25f)) }
             waitForIdle()
-            assertEquals(1, photoTaps, "a tap on the ring over the photo reaches the photo's clickable")
+            assertEquals(1, tileTaps, "a tap on the ring over the tile reaches the tile's clickable")
         }
 
     /**
-     * R22: a tap on an input target's shape reports its id and template position and does not
+     * A tap on an input target's shape reports its id and template position and does not
      * reach the slot below; a tap inside its bounding box but off its shape reaches the slot.
      */
     @Test
     fun input_target_reports_id_and_blocks_below() =
         runComposeUiTest {
-            var photoTaps = 0
+            var tileTaps = 0
             val targetTaps = ArrayList<InputTargetTap>()
             setContent {
                 Box(Modifier.size(100.dp).testTag("canvas")) {
                     Vektor(
-                        svg = PLACEHOLDER_OVER_PHOTO,
+                        svg = PLACEHOLDER_OVER_PICTURE,
                         modifier = Modifier.fillMaxSize(),
                         inputTargets = setOf("ph"),
                         onInputTarget = { tap -> targetTaps += tap },
                     ) {
-                        Slot(key = "photo", placement = SlotPlacement.Element("photo")) {
-                            Box(Modifier.fillMaxSize().clickable { photoTaps++ })
+                        Slot(key = "tile", placement = SlotPlacement.Element("tile")) {
+                            Box(Modifier.fillMaxSize().clickable { tileTaps++ })
                         }
                     }
                 }
@@ -97,16 +97,41 @@ class SlotInputTest {
             assertEquals("ph", tap.id)
             assertEquals(50f, tap.position.x, 1f, "tap x in template units")
             assertEquals(50f, tap.position.y, 1f, "tap y in template units")
-            assertEquals(0, photoTaps, "the target consumes the tap, so the slot below gets none")
+            assertEquals(0, tileTaps, "the target consumes the tap, so the slot below gets none")
 
             onNodeWithTag("canvas").performTouchInput { click(at(32f, 32f)) }
             waitForIdle()
             assertEquals(1, targetTaps.size, "a tap off the circle, inside its bounding box, is not the target's")
-            assertEquals(1, photoTaps, "a tap off the target's shape reaches the slot below")
+            assertEquals(1, tileTaps, "a tap off the target's shape reaches the slot below")
+        }
+
+    /** The tap area of a marked shape includes what its markers draw, and nothing between them. */
+    @Test
+    fun a_tap_on_a_marker_reaches_the_marked_shape() =
+        runComposeUiTest {
+            val targetTaps = ArrayList<InputTargetTap>()
+            setContent {
+                Box(Modifier.size(100.dp).testTag("canvas")) {
+                    Vektor(
+                        svg = LINE_WITH_MARKER,
+                        modifier = Modifier.fillMaxSize(),
+                        inputTargets = setOf("line"),
+                        onInputTarget = { tap -> targetTaps += tap },
+                    ) {}
+                }
+            }
+            waitForIdle()
+            onNodeWithTag("canvas").performTouchInput { click(at(80f, 35f)) }
+            waitForIdle()
+            assertEquals(listOf("line"), targetTaps.map { tap -> tap.id }, "a tap on the marker, off the line")
+
+            onNodeWithTag("canvas").performTouchInput { click(at(40f, 35f)) }
+            waitForIdle()
+            assertEquals(1, targetTaps.size, "a tap inside the common box, off the line and off the marker")
         }
 
     /**
-     * R23: a drag that leaves the slot keeps delivering deltas to it; double tap, long press and
+     * A drag that leaves the slot keeps delivering deltas to it; double tap, long press and
      * a pinch that spreads past the slot reach the slots' standard detectors.
      */
     @Test
@@ -169,7 +194,7 @@ class SlotInputTest {
         }
 
     /**
-     * R24, AC9: the upper of two overlapping slots gets the tap; when it only observes, the tap
+     * The upper of two overlapping slots gets the tap; when it only observes, the tap
      * falls through to the slot below; a tap in the upper slot's clipped-away corner falls
      * through as well.
      */
@@ -219,7 +244,7 @@ class SlotInputTest {
         }
 
     /**
-     * R25: with a host `transformable` around `Vektor`, a one-finger drag on a slot moves the
+     * With a host `transformable` around `Vektor`, a one-finger drag on a slot moves the
      * slot and the host sees it consumed; a two-finger pinch over the slot zooms the host.
      */
     @Test
@@ -235,8 +260,8 @@ class SlotInputTest {
                         hostPan += panChange
                     }
                 Box(Modifier.size(100.dp).testTag("canvas").transformable(hostState)) {
-                    Vektor(svg = PHOTO_ONLY, modifier = Modifier.fillMaxSize()) {
-                        Slot(key = "photo", placement = SlotPlacement.Element("photo")) {
+                    Vektor(svg = PICTURE_ONLY, modifier = Modifier.fillMaxSize()) {
+                        Slot(key = "tile", placement = SlotPlacement.Element("tile")) {
                             Box(Modifier.fillMaxSize().pointerInput(Unit) { dragWithOneFinger { dx -> slotDragX += dx } })
                         }
                     }
@@ -296,18 +321,27 @@ private suspend fun PointerInputScope.dragWithOneFinger(onDragX: (Float) -> Unit
     }
 }
 
-/** A photo rect with a stroked ring painted over it. */
-private const val FRAME_OVER_PHOTO: String =
+/** A tile rect with a stroked ring painted over it. */
+private const val FRAME_OVER_PICTURE: String =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect id="photo" x="20" y="20" width="60" height="60" fill="#888888"/>
+  <rect id="tile" x="20" y="20" width="60" height="60" fill="#888888"/>
   <circle cx="50" cy="50" r="25" fill="none" stroke="#000000" stroke-width="10"/>
 </svg>"""
 
-/** A photo rect with a circular placeholder (r = 20) painted over its centre. */
-private const val PLACEHOLDER_OVER_PHOTO: String =
+/** A tile rect with a circular placeholder (r = 20) painted over its centre. */
+private const val PLACEHOLDER_OVER_PICTURE: String =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect id="photo" x="10" y="10" width="80" height="80" fill="#888888"/>
+  <rect id="tile" x="10" y="10" width="80" height="80" fill="#888888"/>
   <circle id="ph" cx="50" cy="50" r="20" fill="#ff0000"/>
+</svg>"""
+
+/** A line from (20, 50) to (80, 50) with a 40 by 40 square marker centred on its end. */
+private const val LINE_WITH_MARKER: String =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <marker id="m" markerUnits="userSpaceOnUse" markerWidth="40" markerHeight="40" refX="20" refY="20">
+    <rect width="40" height="40" fill="#ff0000"/>
+  </marker>
+  <path id="line" d="M20 50H80" stroke="#000000" stroke-width="4" marker-end="url(#m)"/>
 </svg>"""
 
 /** Three 10×10 boxes: `drag` and `tap` at the left, `pinch` at the bottom left. */
@@ -328,8 +362,8 @@ private const val OVERLAPPING_SLOTS: String =
   </g>
 </svg>"""
 
-/** One photo rect. */
-private const val PHOTO_ONLY: String =
+/** One tile rect. */
+private const val PICTURE_ONLY: String =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect id="photo" x="20" y="20" width="60" height="60" fill="#888888"/>
+  <rect id="tile" x="20" y="20" width="60" height="60" fill="#888888"/>
 </svg>"""

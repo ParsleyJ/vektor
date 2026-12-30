@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
@@ -23,6 +24,7 @@ import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -42,6 +44,18 @@ class HitTestTest {
         assertEquals(second, hitAt(doc, 7f, 7f))
         assertEquals(first, hitAt(doc, 2f, 2f))
         assertNull(hitAt(doc, 30f, 30f))
+    }
+
+    @Test
+    fun `an element in very large units is hit`() {
+        val doc =
+            svgDoc(viewBox = null) {
+                g(transform = Affine.scale(1e-5f, 1e-5f)) {
+                    rect(x = 0f, y = 0f, width = 1_000_000f, height = 1_000_000f, style = Style(fill = solid))
+                }
+            }
+        assertEquals(assertIs<SvgG>(doc.root.children[0]).children[0].nodeId, hitAt(doc, 7f, 7f))
+        assertNull(hitAt(doc, 11f, 7f))
     }
 
     @Test

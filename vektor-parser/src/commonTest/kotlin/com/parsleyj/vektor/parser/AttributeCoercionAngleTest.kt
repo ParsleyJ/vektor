@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.model.MarkerOrient
-import com.parsleyj.vektor.parser.internal.parseSvgAngle
-import com.parsleyj.vektor.parser.internal.parseSvgOrient
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgAngle
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOrient
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals

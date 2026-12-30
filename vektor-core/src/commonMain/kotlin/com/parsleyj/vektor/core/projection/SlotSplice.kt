@@ -2,8 +2,11 @@ package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.internal.domain.inverseOrNull
+import com.parsleyj.vektor.core.geometry.internal.domain.isCollapsed
 import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.path.pathTightBounds
+import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
+import com.parsleyj.vektor.core.projection.internal.domain.geometryChildren
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -27,7 +30,12 @@ public sealed interface SpliceAnchor {
         val target: NodeId,
     ) : SpliceAnchor
 
-    /** The marker is painted above every child of the group [group], in its child frame. */
+    /**
+     * The marker is painted above everything [group] paints, in the innermost group that can hold
+     * it. A group holds it above its children, in its child frame. A single element (a shape with
+     * or without markers, an image, a text) holds no slot, so the marker goes where [Above] puts
+     * it: in the parent's frame, outside the element's own clip, mask, filter and opacity.
+     */
     public data class TopOf(
         val group: NodeId,
     ) : SpliceAnchor
@@ -38,7 +46,8 @@ public sealed interface SpliceAnchor {
 
 /**
  * One slot to splice. [markerId] is the id of the inserted [SlotMarker]. Slots at the same
- * anchor are painted in ascending [order], ties in ascending [declarationIndex]. An [unclipped]
+ * place are painted in ascending [order], ties in ascending [declarationIndex]; for a single
+ * element, [SpliceAnchor.Above] and [SpliceAnchor.TopOf] are the same place. An [unclipped]
  * slot escapes the clip paths of its element and its ancestors.
  */
 public data class SlotSplice(
@@ -65,7 +74,10 @@ public data class FramedClip(
 public data class SplicedTree(
     /** The canvas tree with the markers and envelopes spliced in. */
     val tree: List<Renderable>,
-    /** markerId to the template-space CTM of the slot's frame. */
+    /**
+     * markerId to the template-space CTM of the slot's frame. A marker under a transform without
+     * an inverse, such as `scale(0)`, is in [tree] but has no frame: nothing under it is visible.
+     */
     val frames: Map<NodeId, Affine>,
     /** markerId to the replaced element's own bounds (the default slot box), element slots only. */
     val elementBoxes: Map<NodeId, Rect>,
@@ -75,9 +87,8 @@ public data class SplicedTree(
     val clipChains: Map<NodeId, List<FramedClip>>,
     /**
      * The other markers that are not inserted, in declaration order: the anchor is not in the
-     * tree, is a [SpliceAnchor.TopOf] on a leaf (a node that is not a [Container]), which has no
-     * children to paint above, or is a [SpliceAnchor.Replace] of a [SlotMarker]. A marker in
-     * [consumedAnchors] is not listed here.
+     * tree, or is a [SpliceAnchor.Replace] of a [SlotMarker]. A marker in [consumedAnchors] is
+     * not listed here.
      */
     val missingAnchors: List<NodeId>,
     /**
@@ -85,8 +96,8 @@ public data class SplicedTree(
      * marker's anchor, in declaration order; these markers are not inserted. The anchor is a
      * descendant of that element, including through same-id mask or filter wrappers, so it is in
      * the tree but replaced along with its ancestor. For a [SpliceAnchor.TopOf] slot on the
-     * replaced element itself, group or leaf, the value is the anchor itself: the envelope keeps
-     * no children to paint above. When replaced elements nest, the value is the outermost one.
+     * replaced group itself, the value is the anchor itself: the envelope keeps no children to
+     * paint above. When replaced elements nest, the value is the outermost one.
      */
     val consumedAnchors: Map<NodeId, NodeId>,
     /** Unclipped markers whose clip could not be lifted because a filter encloses sibling content. */
@@ -130,8 +141,10 @@ public fun List<Renderable>.spliceSlots(
         } else {
             lifter.lift(inserted)
         }
-    val walk = PaintWalk(insertion.resolved, inputTargets)
-    walk.walk(lifted, fit.invertedOrIdentity())
+    // A canvas without a size collapses the fit; that is no reason to leave a slot out.
+    val walk = PaintWalk(insertion.resolved, inputTargets, framesCollapsed = fit.isCollapsed)
+    // A fit without a size has no inverse; the frames then stay in tree space.
+    walk.walk(lifted, fit.inverseOrNull() ?: Affine.identity())
     val unresolved = slots.filter { slot -> slot.markerId !in insertion.resolved }
     val consumedAnchors = LinkedHashMap<NodeId, NodeId>()
     for (slot in unresolved) {
@@ -162,13 +175,24 @@ private fun SpliceAnchor.targetId(): NodeId? =
         SpliceAnchor.Top -> null
     }
 
-private fun Affine.invertedOrIdentity(): Affine =
-    try {
-        inverse()
-    } catch (singular: ArithmeticException) {
-        // A singular fit collapses the drawing; frames then stay in tree space.
-        Affine.identity().also { singular.message }
-    }
+/**
+ * Whether this node can hold a slot above its children. A single element can't: it is a leaf, or
+ * a [Container] that holds its own parts under its own node id, for its effects or its markers.
+ */
+private val Renderable.isGroup: Boolean
+    get() =
+        when (this) {
+            is Container -> children.all { child -> child.nodeId != nodeId || child.isGroup }
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            is SlotMarker,
+            -> false
+        }
+
+/** The paint order of slots at one place, bottom first. */
+private val PLACE_ORDER: Comparator<SlotSplice> = compareBy<SlotSplice> { it.order }.thenBy { it.declarationIndex }
 
 /** Pass 1: inserts markers and envelopes. */
 private class MarkerInsertion(
@@ -190,8 +214,7 @@ private class MarkerInsertion(
     private val consumed: MutableSet<NodeId> = HashSet()
 
     init {
-        val ascending = slots.sortedWith(compareBy<SlotSplice> { it.order }.thenBy { it.declarationIndex })
-        for (slot in ascending) {
+        for (slot in slots.sortedWith(PLACE_ORDER)) {
             when (val anchor = slot.anchor) {
                 is SpliceAnchor.Replace -> {
                     replace.getOrPut(anchor.target) { ArrayList() } += slot
@@ -235,12 +258,23 @@ private class MarkerInsertion(
             if (id in targets && consumed.add(id)) {
                 below[id]?.forEach { slot -> out += runtimeMarker(slot, markerCtm) }
                 out += rewriteTarget(node)
-                above[id]?.forEach { slot -> out += runtimeMarker(slot, markerCtm) }
+                slotsAbove(node).forEach { slot -> out += runtimeMarker(slot, markerCtm) }
             } else {
                 out += rewriteChildren(node, emptyList())
             }
         }
         return out
+    }
+
+    /** The slots just above [node]; a single element's top-of slots are among them. */
+    private fun slotsAbove(node: Renderable): List<SlotSplice> {
+        val slots = above[node.nodeId].orEmpty()
+        val topOfSlots = topOf[node.nodeId].orEmpty()
+        return if (topOfSlots.isEmpty() || node.isGroup) {
+            slots
+        } else {
+            (slots + topOfSlots).sortedWith(PLACE_ORDER)
+        }
     }
 
     private fun rewriteTarget(node: Renderable): Renderable {
@@ -251,7 +285,11 @@ private class MarkerInsertion(
             consumedBy.getOrPut(node.nodeId) { node.nodeId }
             recordConsumed(node, node.nodeId)
         }
-        return replaced ?: rewriteChildren(node, topOf[node.nodeId].orEmpty())
+        return when {
+            replaced != null -> replaced
+            node.isGroup -> rewriteChildren(node, topOf[node.nodeId].orEmpty())
+            else -> rewriteChildren(node, emptyList())
+        }
     }
 
     /**
@@ -289,8 +327,7 @@ private class MarkerInsertion(
         when (node) {
             is Container -> {
                 val children = rewriteList(node.children, Affine.identity())
-                val appended = topOfSlots.map { slot -> runtimeMarker(slot, Affine.identity()) }
-                node.copy(children = (children + appended).toPersistentList())
+                appendTop(node.copy(children = children.toPersistentList()), topOfSlots)
             }
 
             is PathLike,
@@ -301,6 +338,21 @@ private class MarkerInsertion(
                 node
             }
         }
+
+    private fun appendTop(
+        node: Container,
+        slots: List<SlotSplice>,
+    ): Container {
+        if (slots.isEmpty()) {
+            return node
+        }
+        val child = node.children.singleOrNull()
+        if (child is Container && child.nodeId == node.nodeId && child.isGroup) {
+            return node.copy(children = persistentListOf(appendTop(child, slots)))
+        }
+        val markers = slots.map { slot -> runtimeMarker(slot, Affine.identity()) }
+        return node.copy(children = (node.children + markers).toPersistentList())
+    }
 
     private fun runtimeMarker(
         slot: SlotSplice,
@@ -367,11 +419,12 @@ private class MarkerInsertion(
             }
 
             is TextLike -> {
+                val geometry: Rect = node.geometryBox ?: node.localBounds
                 Container(
                     nodeId = node.nodeId,
                     ctm = node.ctm,
-                    children = elementMarkers(slots, node.localBounds, SlotUnderlyingKind.Text),
-                    bounds = node.localBounds,
+                    children = elementMarkers(slots, geometry, SlotUnderlyingKind.Text),
+                    bounds = geometry,
                     opacity = node.opacity,
                     clip = node.clip,
                 )
@@ -526,13 +579,8 @@ private fun ClipDefinition.inChildSpaceOf(ctm: Affine): ClipDefinition {
     if (ctm == Affine.identity()) {
         return this
     }
-    val inverse =
-        try {
-            ctm.inverse()
-        } catch (singular: ArithmeticException) {
-            // A singular container collapses its content, so nothing visible needs the clip.
-            return this.also { singular.message }
-        }
+    // A singular container collapses its content, so nothing visible needs the clip.
+    val inverse = ctm.inverseOrNull() ?: return this
     return ClipDefinition(
         children = children.map { child -> child.copy(ctm = inverse * child.ctm) }.toPersistentList(),
         intersect = intersect?.inChildSpaceOf(ctm),
@@ -543,6 +591,8 @@ private fun ClipDefinition.inChildSpaceOf(ctm: Affine): ClipDefinition {
 private class PaintWalk(
     private val markerIds: Set<NodeId>,
     private val targetIds: Set<NodeId>,
+    /** Whether a marker gets its frame even when the frame has no inverse. */
+    private val framesCollapsed: Boolean,
 ) {
     val frames: MutableMap<NodeId, Affine> = LinkedHashMap()
     val paintIndex: MutableMap<NodeId, Int> = LinkedHashMap()
@@ -597,18 +647,20 @@ private class PaintWalk(
         if (id !in markerIds) {
             return
         }
-        frames[id] = abs
+        if (framesCollapsed || !abs.isCollapsed) {
+            frames[id] = abs
+        }
         if (chain.isNotEmpty()) {
             clipChains[id] = chain.toList()
         }
     }
 }
 
-/** The element's geometry box in its own local space, without stroke; `null` when it has no geometry. */
+/** The element's geometry box in its own local space, without stroke and markers; `null` when it has no geometry. */
 private fun geometryBox(node: Renderable): Rect? =
     when (node) {
         is Container -> {
-            node.children
+            node.geometryChildren
                 .mapNotNull { child -> geometryBox(child)?.let { box -> child.ctm.apply(box) } }
                 .filterNot { box -> box.isEmpty }
                 .reduceOrNull(Rect::union)
@@ -623,7 +675,7 @@ private fun geometryBox(node: Renderable): Rect? =
         }
 
         is TextLike -> {
-            node.localBounds
+            node.geometryBox
         }
 
         is SlotMarker -> {

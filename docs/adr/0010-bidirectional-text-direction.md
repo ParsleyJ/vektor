@@ -65,6 +65,12 @@ VeKTor does NOT implement the Unicode Bidirectional Algorithm. Instead:
   paragraph base direction for Compose's own UBA run. Skia then shapes RTL and
   mixed-direction runs internally.
 
+**Amendment (2026-12-28):** Bidi order is resolved per run, so runs stay in
+logical order when mixed-direction text spans them; bidi still applies within each run.
+Laying out a chunk once and painting run parts did not reliably preserve shaping
+and paint: per-character clipping was wrong even in one colour; different colours
+drifted on Android for Arabic and ligatures such as `ffi`.
+
 `unicode-bidi` is carried through the pipeline (`ResolvedTextStyle.unicodeBidi`)
 but has **no additional effect beyond `direction`**: Compose exposes no
 per-run embedding-level override API. The `bidi-override` keyword is therefore
@@ -103,8 +109,8 @@ the LTR arms; `MIDDLE` produces identical output in both.
 - **Deferred `unicode-bidi` keywords:** `isolate`, `isolate-override`, and
   `plaintext` are not in the `UnicodeBidi` enum and parse to `null` (unset,
   treated as `normal`). Authored `unicode-bidi="isolate"` is a no-op.
-- **`writing-mode:tb`** (vertical writing) is unsupported and permanently
-  skipped (`rtl-with-vertical-writing-mode.svg`). The `direction` model is
-  inline-only; vertical block progression would require a separate axis.
+- *Amendment (2026-12-30):* Vertical writing is implemented, including
+  `writing-mode:tb`. The `rtl-with-vertical-writing-mode.svg` fixture has
+  a score of 95, with target-specific floors.
 - **`CascadeStyleTest` `assertSame` invariant is preserved.** Neither property
   is seeded in `Style.INITIAL`; unset nodes stay `null` through the cascade.

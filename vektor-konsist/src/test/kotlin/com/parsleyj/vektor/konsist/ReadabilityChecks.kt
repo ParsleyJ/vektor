@@ -44,12 +44,25 @@ import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 
 private const val CORE_PATH: String = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core"
 internal const val TEST_SUPPORT_PATH: String = "vektor-test-support/src/commonMain/kotlin/com/parsleyj/vektor/testsupport"
-internal const val CORE_STYLE_PROPS_PATH: String = "$CORE_PATH/style/StyleProps.kt"
-internal const val CORE_WRITER_PATH: String = "$CORE_PATH/writer/internal"
+internal const val CORE_STYLE_PROPS_PATH: String = "$CORE_PATH/style/internal/domain/PresentationProps.kt"
+internal const val CORE_WRITER_PATH: String = "$CORE_PATH/writer/internal/inbound"
 
 private val writerMarkupFiles: Set<String> =
-    setOf("DefsWriting.kt", "NestedSvgWriting.kt", "NodeWriting.kt", "ShapeWriting.kt", "StyleWriting.kt", "TextWriting.kt")
-        .mapTo(mutableSetOf()) { "$CORE_WRITER_PATH/$it" }
+    setOf(
+        "BlendingFilterWriting.kt",
+        "CompoundFilterWriting.kt",
+        "DefsWriting.kt",
+        "FilterAttributes.kt",
+        "FilterWriting.kt",
+        "NestedSvgWriting.kt",
+        "NodeWriting.kt",
+        "PaintServerWriting.kt",
+        "ReferenceWriting.kt",
+        "ShapeWriting.kt",
+        "StyleWriting.kt",
+        "TextWriting.kt",
+    ).mapTo(mutableSetOf()) { "$CORE_WRITER_PATH/$it" }
+private val styleReportFiles: Set<String> = setOf("$CORE_WRITER_PATH/ReferenceWriting.kt", "$CORE_WRITER_PATH/StyleWriting.kt")
 internal val markupName: Regex = Regex("[A-Za-z_][A-Za-z0-9_.-]*(?::[A-Za-z_][A-Za-z0-9_.-]*)?")
 private val cssPropertyName: Regex = Regex("[a-z]+(?:-[a-z]+)*")
 private val xmlEntity: Regex = Regex("&(?:amp|lt|gt|quot|#(?:9|10|13));")
@@ -58,13 +71,14 @@ private val geometryFiles: Set<String> =
     setOf(
         "$CORE_PATH/path/ArcGeometry.kt", // SVG endpoint-to-center arc formulas.
         "$CORE_PATH/path/ArcToCubic.kt", // Trigonometric arc-to-Bézier conversion.
-        "$CORE_PATH/path/internal/ShapeGeometry.kt", // Parametric geometry of primitive shapes.
+        "$CORE_PATH/path/internal/domain/ShapeGeometry.kt", // Parametric geometry of primitive shapes.
     )
 
 private val dataTableFiles: Set<String> =
     setOf(
-        "$CORE_PATH/paint/internal/CssNamedColors.kt", // CSS named-color keywords and channel values.
-        "$CORE_PATH/projection/internal/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
+        "$CORE_PATH/paint/internal/inbound/CssNamedColors.kt", // CSS named-color keywords and channel values.
+        "$CORE_PATH/projection/internal/domain/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
+        "$CORE_WRITER_PATH/FilterFunctionMatrices.kt", // Spec coefficients of the filter functions that are matrices.
     )
 
 internal const val BUILD_TWINS_PROCESSOR_PATH: String =
@@ -226,9 +240,8 @@ private fun isInlineVocabulary(
             ?.substringAfterLast('.') ?: return false
     return when (source.path) {
         "$CORE_WRITER_PATH/Formatting.kt" -> function in setOf("length", "preserveAspectRatio") && name.echoes(modelName)
-        "$CORE_WRITER_PATH/DefsWriting.kt" -> function == "spreadMethod" && name.echoes(modelName)
+        "$CORE_WRITER_PATH/PaintServerWriting.kt" -> function == "spreadMethod" && name.echoes(modelName)
         "$CORE_WRITER_PATH/StyleWriting.kt" -> function == "shapeRendering" && name.echoes(modelName)
-        "$CORE_WRITER_PATH/NodeWriting.kt" -> function == "dropped" && name.echoes(modelName.removePrefix("is Svg"))
         else -> false
     }
 }
@@ -271,7 +284,7 @@ private fun isCoreInlineDiagnostic(
     if (source.path == "$CORE_PATH/model/SvgPages.kt" && function?.name == "unknownPage" && function.bodyExpression == literal) {
         return true
     }
-    if (source.path == "$CORE_PATH/projection/ExpandUses.kt" && isUseCycleSeparator(literal)) {
+    if (source.path == "$CORE_PATH/projection/internal/domain/ExpandUses.kt" && isUseCycleSeparator(literal)) {
         return true
     }
     if (source.path == "$CORE_WRITER_PATH/Xml.kt" && function?.name == "writable") {
@@ -284,7 +297,10 @@ private fun isCoreInlineDiagnostic(
     val call = argument.getStrictParentOfType<KtCallExpression>() ?: return false
     val callee = call.calleeExpression?.text
     return when (source.path) {
-        "$CORE_PATH/model/SvgDocument.kt", "$CORE_PATH/model/SvgPages.kt" -> {
+        "$CORE_PATH/model/internal/domain/DocumentEdits.kt",
+        "$CORE_PATH/model/internal/domain/DocumentRebuild.kt",
+        "$CORE_PATH/model/SvgPages.kt",
+        -> {
             when (callee) {
                 "asContainerOrError", "asSvgOrError" -> argument.isArgument(call, "where", 0)
                 "unknownPage" -> argument.isArgument(call, "what", 0)
@@ -300,7 +316,7 @@ private fun isCoreInlineDiagnostic(
                 }
 
                 "report" -> {
-                    source.path == "$CORE_WRITER_PATH/StyleWriting.kt" && argument.isArgument(call, "message", 0)
+                    source.path in styleReportFiles && argument.isArgument(call, "message", 0)
                 }
 
                 else -> {
@@ -454,17 +470,17 @@ private fun isExemptInlineData(
             }
         }
 
-        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/ComposeInterop.kt" -> {
+        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/ComposeInterop.kt" -> {
             function == "toComposeMatrix" &&
                 literal.getStrictParentOfType<KtArrayAccessExpression>()?.indexExpressions?.contains(literal) == true
         }
 
-        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/TextLayoutVertical.kt" -> {
+        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/TextLayoutVertical.kt" -> {
             function == "isUprightInVerticalText" && literal is KtConstantExpression &&
                 (literal.parent as? KtBinaryExpression)?.operationToken == KtTokens.RANGE
         }
 
-        "vektor-compose/src/commonMain/kotlin/com/parsleyj/vektor/compose/DebugOverlay.kt" -> {
+        "vektor-compose/src/commonMain/kotlin/com/parsleyj/vektor/compose/internal/inbound/DebugOverlay.kt" -> {
             val property = literal.getStrictParentOfType<KtProperty>()
             literal is KtConstantExpression && property?.typeReference?.text == "Color" &&
                 (property.initializer as? KtCallExpression)?.calleeExpression?.text == "Color"
@@ -749,26 +765,45 @@ private fun blockFinding(
 // more hex digits follow (hex colours). The remaining numeric forms are matched by their context words.
 private const val TRACKER_REFERENCE_PATTERN =
     "(?<![&\\w\"'(])#\\d{1,5}(?![0-9a-fA-F])|(?<![&\\w\"'(])#\\d{1,3}[a-z]\\b|\\bissues? #\\d+|\\barch-review\\b|\\bMSK-\\d|\\bgotcha #\\d|\\b(TXT|STR|PAI|FLT)-\\d"
+private const val REQUIREMENT_REFERENCE_PATTERN = "\\b(?:AC|R)-?\\d+[a-z]?\\b"
 private const val COLOUR_CONTEXT_PATTERN = "colou?r|fill|stroke|background|hex|rgb"
 
-private val trackerReference: Regex = Regex(TRACKER_REFERENCE_PATTERN)
+private val trackerReference: Regex = Regex("$TRACKER_REFERENCE_PATTERN|$REQUIREMENT_REFERENCE_PATTERN")
+private val requirementReference: Regex = Regex(REQUIREMENT_REFERENCE_PATTERN)
 private val colourContext: Regex = Regex(COLOUR_CONTEXT_PATTERN, RegexOption.IGNORE_CASE)
 
 // K-18 (VeKTor extension): comments state facts; history lives in the changelog, ADRs and git.
 // Limitation: a bare all-digit "#222" after a colour word on the same line is read as a colour.
-internal fun trackerReferences(source: Source): List<Finding> =
-    source.psi.collectDescendantsOfType<PsiComment>().flatMap { comment ->
-        trackerReference
-            .findAll(comment.text)
-            .mapNotNull { match ->
-                val lineStart = comment.text.lastIndexOf('\n', match.range.first) + 1
-                val isColour =
-                    match.value.startsWith("#") && colourContext.containsMatchIn(comment.text.substring(lineStart, match.range.first))
-                val site = source.psi.findElementAt(comment.textRange.startOffset + match.range.first)
-                if (isColour || site == null) {
-                    null
-                } else {
-                    Finding(site, "tracker-reference:${match.value}", match.value)
+internal fun trackerReferences(source: Source): List<Finding> {
+    val comments =
+        source.psi.collectDescendantsOfType<PsiComment>().flatMap { comment ->
+            trackerReference
+                .findAll(comment.text)
+                .mapNotNull { match ->
+                    val lineStart = comment.text.lastIndexOf('\n', match.range.first) + 1
+                    val isColour =
+                        match.value.startsWith("#") && colourContext.containsMatchIn(comment.text.substring(lineStart, match.range.first))
+                    val site = source.psi.findElementAt(comment.textRange.startOffset + match.range.first)
+                    if (isColour || site == null) {
+                        null
+                    } else {
+                        Finding(site, "tracker-reference:${match.value}", match.value)
+                    }
+                }.toList()
+        }
+    val strings =
+        if (source.isTestSource) {
+            emptyList()
+        } else {
+            source.psi.collectDescendantsOfType<KtStringTemplateExpression>().flatMap { literal ->
+                literal.entries.filterIsInstance<KtLiteralStringTemplateEntry>().flatMap { entry ->
+                    requirementReference
+                        .findAll(entry.text)
+                        .map { match ->
+                            Finding(entry, "tracker-reference:${match.value}", match.value)
+                        }.toList()
                 }
-            }.toList()
-    }
+            }
+        }
+    return comments + strings
+}

@@ -8,6 +8,8 @@ import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.style.FilterValue
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
 import kotlin.math.PI
 import kotlin.math.abs
@@ -37,6 +39,15 @@ class CssFilterFunctionsParseTest {
             assertEquals(1, inline.primitives.size)
             val blur = assertIs<FilterPrimitive.GaussianBlur>(inline.primitives.single())
             assertFloatEquals(4f, blur.stdDeviation, message = "blur(4px) must produce stdDeviation=4")
+        }
+
+    @Test
+    fun `function names are read in any case`() =
+        runTest {
+            val rect = parseRect("""<rect style="filter: Blur(4px) DROP-SHADOW(1px 1px)"/>""")
+            val inline = assertIs<FilterValue.Inline>(rect.style.filter)
+            assertIs<FilterPrimitive.GaussianBlur>(inline.primitives.first())
+            assertIs<FilterPrimitive.DropShadow>(inline.primitives.last())
         }
 
     @Test
@@ -315,13 +326,14 @@ class CssFilterFunctionsParseTest {
             val rect = parseRect("""<rect style="filter: drop-shadow(blue 4 5 6)"/>""")
             val inline = assertIs<FilterValue.Inline>(rect.style.filter)
             val ds = assertIs<FilterPrimitive.DropShadow>(inline.primitives.single())
+            val color = assertIs<Color.Resolved>(ds.floodColor)
             assertFloatEquals(4f, ds.dx, message = "drop-shadow dx must be 4")
             assertFloatEquals(5f, ds.dy, message = "drop-shadow dy must be 5")
             assertFloatEquals(6f, ds.stdDeviation, message = "drop-shadow stdDeviation must be 6")
             // blue = (0, 0, 1, 1) in SVG named-color
-            assertFloatEquals(0f, ds.floodColor.r, message = "blue flood r=0")
-            assertFloatEquals(0f, ds.floodColor.g, message = "blue flood g=0")
-            assertTrue(ds.floodColor.b > 0.5f, "blue flood b must be high; got ${ds.floodColor.b}")
+            assertFloatEquals(0f, color.r, message = "blue flood r=0")
+            assertFloatEquals(0f, color.g, message = "blue flood g=0")
+            assertTrue(color.b > 0.5f, "blue flood b must be high; got ${color.b}")
         }
 
     @Test
@@ -331,25 +343,31 @@ class CssFilterFunctionsParseTest {
             val rect = parseRect("""<rect style="filter: drop-shadow(4 5 6 blue)"/>""")
             val inline = assertIs<FilterValue.Inline>(rect.style.filter)
             val ds = assertIs<FilterPrimitive.DropShadow>(inline.primitives.single())
+            val color = assertIs<Color.Resolved>(ds.floodColor)
             assertFloatEquals(4f, ds.dx, message = "colour-last dx must be 4")
             assertFloatEquals(5f, ds.dy, message = "colour-last dy must be 5")
             assertFloatEquals(6f, ds.stdDeviation, message = "colour-last stdDeviation must be 6")
-            assertTrue(ds.floodColor.b > 0.5f, "colour-last: blue flood b must be high; got ${ds.floodColor.b}")
+            assertTrue(color.b > 0.5f, "colour-last: blue flood b must be high; got ${color.b}")
         }
 
     @Test
-    fun `drop-shadow without colour defaults black`() =
+    fun `drop-shadow without a colour takes the one of the element`() =
         runTest {
             val rect = parseRect("""<rect style="filter: drop-shadow(4 5 6)"/>""")
+            assertEquals(parseRect("""<rect style="filter: drop-shadow(4 5 6 currentColor)"/>""").style.filter, rect.style.filter)
+            assertEquals(
+                Color.CurrentColor,
+                assertIs<FilterPrimitive.DropShadow>(assertIs<FilterValue.Inline>(rect.style.filter).primitives.single()).floodColor,
+            )
+        }
+
+    @Test
+    fun `drop-shadow keeps currentColor for the cascade`() =
+        runTest {
+            val rect = parseRect("""<rect color="red" style="filter: drop-shadow(currentColor 4 5)"/>""")
             val inline = assertIs<FilterValue.Inline>(rect.style.filter)
             val ds = assertIs<FilterPrimitive.DropShadow>(inline.primitives.single())
-            assertFloatEquals(4f, ds.dx, message = "no-colour dx must be 4")
-            assertFloatEquals(5f, ds.dy, message = "no-colour dy must be 5")
-            assertFloatEquals(6f, ds.stdDeviation, message = "no-colour stdDeviation must be 6")
-            // Default flood-color is black = (0, 0, 0, 1)
-            assertFloatEquals(0f, ds.floodColor.r, message = "default flood r=0 (black)")
-            assertFloatEquals(0f, ds.floodColor.g, message = "default flood g=0 (black)")
-            assertFloatEquals(0f, ds.floodColor.b, message = "default flood b=0 (black)")
+            assertEquals(Color.CurrentColor, ds.floodColor)
         }
 
     @Test
@@ -369,11 +387,12 @@ class CssFilterFunctionsParseTest {
             val rect = parseRect("""<rect style="filter: drop-shadow(red, 10, 15)"/>""")
             val inline = assertIs<FilterValue.Inline>(rect.style.filter)
             val ds = assertIs<FilterPrimitive.DropShadow>(inline.primitives.single())
+            val color = assertIs<Color.Resolved>(ds.floodColor)
             assertFloatEquals(10f, ds.dx, message = "comma-sep dx must be 10")
             assertFloatEquals(15f, ds.dy, message = "comma-sep dy must be 15")
             // red = (1, 0, 0, 1)
-            assertTrue(ds.floodColor.r > 0.5f, "comma-sep red flood r must be high; got ${ds.floodColor.r}")
-            assertFloatEquals(0f, ds.floodColor.g, eps = 0.1f, message = "comma-sep red flood g must be low")
+            assertTrue(color.r > 0.5f, "comma-sep red flood r must be high; got ${color.r}")
+            assertFloatEquals(0f, color.g, eps = 0.1f, message = "comma-sep red flood g must be low")
         }
 
     // ---- function list ------------------------------------------------------
@@ -435,11 +454,102 @@ class CssFilterFunctionsParseTest {
                 )
             assertEquals("myFilter", ref.id, "Ref id must be the bare id without the hash")
         }
+
+    @Test
+    fun `drop-shadow reads a colour that is written as a function`() =
+        runTest {
+            for (colour in listOf("rgba(255,0,0,.3)", "rgba( 255, 0, 0, .3 )", "RGB(255, 0, 0)", "hsl(0,100%,50%)", "hsl(0 100% 50%)")) {
+                val resolved = assertIs<Color.Resolved>(Color.parse(colour), colour)
+                val shadow = FilterPrimitive.DropShadow(dx = 8f, dy = 6f, stdDeviation = 2f, floodColor = resolved, floodOpacity = 1f)
+                val half = assertIs<FilterValue.Inline>(parseRect("""<rect filter="opacity(.5)"/>""").style.filter).primitives.single()
+                val lists =
+                    mapOf(
+                        "drop-shadow(8px 6px 2px $colour)" to listOf(shadow),
+                        "drop-shadow($colour 8px 6px 2px)" to listOf(shadow),
+                        "drop-shadow($colour, 8px, 6px, 2px)" to listOf(shadow),
+                        "drop-shadow(8px 6px 2px $colour) opacity(.5)" to listOf(shadow, half),
+                        "drop-shadow($colour 8px 6px 2px)opacity(.5)drop-shadow(8px 6px 2px $colour)" to listOf(shadow, half, shadow),
+                    )
+                for (list in lists) {
+                    for (rect in listOf("""<rect filter="${list.key}"/>""", """<rect style="filter:${list.key}"/>""")) {
+                        assertEquals(ReadFilter(FilterValue.Inline(list.value.toPersistentList()), emptyList()), readFilter(rect), rect)
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun `a comment between two functions is no text`() =
+        runTest {
+            val expected = parseRect("""<rect filter="blur(1px) opacity(.5)"/>""").style.filter
+            assertEquals(expected, parseRect("""<rect filter="blur(1px)/* soft */opacity(.5)"/>""").style.filter)
+        }
+
+    /** The value set before stays, and one warning says so. */
+    @Test
+    fun `a list that cannot be read as a whole is ignored with a warning`() =
+        runTest {
+            val lists =
+                listOf(
+                    "blur(1px) nonsense opacity(.5)",
+                    "nonsense blur(1px)",
+                    "blur(1px) nonsense",
+                    "blur(1px), opacity(.5)",
+                    "blur(1px)) opacity(.5)",
+                    "blur(1px) (2px)",
+                    "blur (1px)",
+                    "blur(1px) opacity (.5)",
+                    "drop-shadow(8px 8px 0 lab(50 40 59))",
+                    "drop-shadow(8px 8px 0 2px red)",
+                    "drop-shadow(8px 8px red rgb(0,0,255))",
+                    "url(#f) blur(1px)",
+                    "blur(1px) url(#f)",
+                    "blur(1px) url('#a)b')",
+                    "drop-shadow(8px 8px -1px)",
+                    "opacity(.5) blur(-1px)",
+                ) + listOf("brightness", "contrast", "grayscale", "invert", "opacity", "sepia", "saturate").map { "$it(-10%)" }
+            val before = FilterValue.Inline(persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)))
+            assertEquals(
+                lists.associateWith { ReadFilter(before, listOf(Severity.Warning)) },
+                lists.associateWith { readFilter("""<rect filter="blur(3px)" style="filter:$it"/>""") },
+            )
+            assertEquals(
+                lists.associateWith { ReadFilter(null, listOf(Severity.Warning)) },
+                lists.associateWith { readFilter("""<rect filter="$it"/>""") },
+            )
+        }
+
+    @Test
+    fun `a long value without a function is read once`() =
+        runTest {
+            for (value in listOf("a".repeat(LONG_VALUE), "(".repeat(LONG_VALUE), "a(".repeat(LONG_VALUE))) {
+                assertNull(parseRect("""<rect filter="$value"/>""").style.filter)
+            }
+        }
 }
+
+/** Reading a value of this length once for each of its characters would not end in the time a test has. */
+private const val LONG_VALUE = 400_000
 
 // ---------------------------------------------------------------------------
 // File-level private helpers (no local functions per project rules)
 // ---------------------------------------------------------------------------
+
+/** The `filter` of an element, and how severe the issues about it are. */
+private data class ReadFilter(
+    val filter: FilterValue?,
+    val issues: List<Severity>,
+)
+
+private suspend fun readFilter(rect: String): ReadFilter {
+    val result = VektorParser.parse("<svg>$rect</svg>")
+    val style =
+        assertIs<SvgRect>(
+            result.doc.root.children
+                .single(),
+        ).style
+    return ReadFilter(style.filter, result.issues.map { it.severity })
+}
 
 /**
  * Parse `<svg>[svgContent]</svg>` and return the single `<rect>` child of the root.

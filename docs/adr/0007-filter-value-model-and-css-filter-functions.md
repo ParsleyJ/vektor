@@ -98,12 +98,11 @@ The CSS filter-function grammar allows an ordered **list** of functions
 entire list into an `ImmutableList<FilterPrimitive>`, making the full function
 chain available in the model.
 
-However, `FilterProjection.project` maps only the **first** primitive via
+At the time of this decision, `FilterProjection.project` mapped only the **first** primitive via
 `firstOrNull` — the same `firstOrNull` used for the `url(#id)` path. The
-multi-primitive DAG compositor (FLT-1, issue #196, chaining multiple
-`RenderEffectSpec`s in a pixel pipeline) is not yet implemented. Once
-FLT-1 lands, the full list is already present in `FilterValue.Inline.primitives`
-and no re-parse is required.
+multi-primitive DAG compositor was not yet implemented. The full list was
+already present in `FilterValue.Inline.primitives` and needed no re-parse.
+See the dated amendment under multi-function chains below for current behaviour.
 
 **Invalid-function-in-list rule:** if any function in the list is unrecognised
 or has malformed arguments, `parseCssFilterFunctions` returns `null` and the
@@ -112,8 +111,8 @@ behaviour. The whole filter is discarded, not truncated.
 
 **Mixed `url()` + function-list** forms (`url(#f) blur(2px)`) are not currently
 supported; the parser's `url(`-prefix branch handles one form and the function-list
-branch handles the other — a value that starts with `url(` is always treated as
-a `Ref`, never as a mixed list.
+branch handles the other. A mixed list cannot be read by either: it is ignored
+with a warning, like any other invalid value.
 
 ## Consequences
 
@@ -127,27 +126,26 @@ a `Ref`, never as a mixed list.
 - **Exhaustive dispatch:** because `FilterValue` is a sealed interface, every
   projection and cascade site branches exhaustively with `when` and no `else` —
   adding a new arm breaks all sites at compile time.
-- **Known limitation — multi-function chains (FLT-1, deferred):**
+- **Original limitation — multi-function chains (deferred):**
   Only the first primitive of a CSS function chain renders. Fixture pairs
-  that exercise multi-function composition (`grayscale-and-opacity.svg`,
-  `two-drop-shadow-function.svg`) remain deferred pending the FLT-1 DAG.
-- **Known limitation — mixed `url()` + function (FLT-1, deferred):**
-  Values such as `url(#f) blur(2px)` are not composited; the `url(`-prefix
-  takes the `Ref` path exclusively.
-- **Known limitation — em / two-value blur length units:**
-  `blur(<length>)` takes only the first space-separated value and resolves
-  at 96 dpi with zero font/viewport context, so `em`/`ex`/`%` units resolve to
-  0 and two-value `stdDeviation` (anisotropic blur) is not supported.
-  Fixtures: `blur-function-two-values.svg`, `drop-shadow-function-em-values.svg`.
+  that exercise multi-function composition (`grayscale-and-opacity.svg`)
+  remain deferred pending the multi-primitive DAG compositor.
+  *Amendment (2026-12-29):* CSS function chains are projected as an ordered filter graph and
+  rendered in full on Skiko. Android still applies only the final graph node.
+  `grayscale-and-opacity.svg` has a passing floor of 99.
+- **Known limitation — mixed `url()` + function (deferred):**
+  Values such as `url(#f) blur(2px)` are not composited; the whole value is
+  ignored with a warning.
+- **Known limitation — two-value blur:**
+  `blur(<length>)` takes only the first space-separated value; two-value
+  `stdDeviation` (anisotropic blur) is not supported.
+  Fixture: `blur-function-two-values.svg`.
 - **Known limitation — `currentColor` in `drop-shadow`:**
   `currentColor` in the shadow colour argument resolves to opaque black.
   The element's computed `color` is not threaded into the filter parser.
-- **Known limitation — sRGB working space:**
-  VeKTor computes all filter effects in sRGB; the SVG spec default for
-  `color-interpolation-filters` is `linearRGB`. The resulting SSIM gap affects
-  all channel-mixing CSS functions (`grayscale`, `sepia`, `hue-rotate`,
-  `saturate`, `contrast`) and is inherited from the same gap documented for
-  FLT-2..FLT-7.
+- **Working space:** CSS filter functions use sRGB. Referenced `<filter>`
+  elements default to linearRGB and may select another working space, as
+  described in ADR-0018's addendum. Platform limitations still apply.
 - **Alternatives considered:**
   - *Parser scoped to a single function:* rejected — discards parse coverage
     for the whole list and complicates the FLT-1 upgrade (the full list must
@@ -158,3 +156,41 @@ a `Ref`, never as a mixed list.
     would make the inline primitives appear as if they belonged to a
     document-defined `<filter>` element, breaking any tooling that walks
     `elementsById` by element type.
+
+## Amendment — 2026-12-27
+
+The limitation "`currentColor` in `drop-shadow`" above no longer holds, neither
+there nor in `flood-color` and `lighting-color`.
+
+### The colour of a primitive may be the current colour
+
+`DropShadow.floodColor`, `Flood.floodColor`, `DiffuseLighting.lightingColor` and
+`SpecularLighting.lightingColor` are a `Color`, finished or `Color.CurrentColor`,
+as `SvgStop.stopColor` is. The four used to be a `Color.Resolved`, which made the
+parser decide a colour it could not know: `color` may come from a rule or from an
+element around, and one rule may serve elements of different colours.
+
+A `currentColor` is settled as that of a gradient stop is:
+
+1. The parser takes the `color` of the primitive, else that of the `<filter>`.
+   `SvgFilter` has no `color` of its own in the model: nothing needs it later.
+2. The cascade takes the `color` in force where the `<filter>` stands. For a
+   `drop-shadow()` it takes the `color` of the element that has the `filter`.
+3. In a document that is projected without a cascade, the `color` of the
+   filtered element counts.
+
+So an edit of `color` on an element around the filter, or on the element with the
+`drop-shadow()`, shows in the next drawing. The `color` of the primitive and of the
+`<filter>` are not kept in the model and cannot be edited.
+
+The renderer is not touched: `RenderEffectSpec` still carries finished colours.
+
+`inherit` in the two properties is still not supported and gives their initial
+values: the value of the parent is not kept in the model.
+
+**Alternatives considered:**
+
+- *A public `color` on `SvgFilter` too:* rejected. It would let an app edit the
+  colour set on the `<filter>` itself, which nearly nobody needs.
+- *Leaving the limitation:* rejected. The picture has a wrong colour, and nothing
+  says so.

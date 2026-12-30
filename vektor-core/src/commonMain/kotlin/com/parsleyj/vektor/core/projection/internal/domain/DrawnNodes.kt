@@ -1,0 +1,147 @@
+package com.parsleyj.vektor.core.projection.internal.domain
+
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgContainer
+import com.parsleyj.vektor.core.model.SvgDesc
+import com.parsleyj.vektor.core.model.SvgEllipse
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgLine
+import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMetadata
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPath
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgPolygon
+import com.parsleyj.vektor.core.model.SvgPolyline
+import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
+import com.parsleyj.vektor.core.style.BasicShape
+import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.core.style.Style
+
+/** The most commands a `<rect>`, `<circle>` or `<ellipse>` becomes: a rounded rectangle has four lines and four curves. */
+private const val BASIC_SHAPE_VERTICES: Int = 10
+
+private const val LINE_VERTICES: Int = 2
+
+/** At least as many as the vertices of the path [node] is drawn as; `0` for anything but a shape. */
+internal fun verticesOf(node: SvgNode): Int =
+    when (node) {
+        is SvgPath -> node.d.commands.size
+
+        is SvgPolygon -> node.points.size + 1
+
+        is SvgPolyline -> node.points.size
+
+        is SvgLine -> LINE_VERTICES
+
+        is SvgCircle,
+        is SvgRect,
+        is SvgEllipse,
+        -> BASIC_SHAPE_VERTICES
+
+        is SvgContainer,
+        is SvgUse,
+        is SvgImage,
+        is SvgText,
+        is SvgFilter,
+        is SvgSolidColor,
+        is SvgView,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient,
+        is SvgPattern,
+        -> 0
+    }
+
+/** Whether [node] is hidden, or a shape without any extent: projection skips it with all that it refers to. */
+internal fun isSkipped(node: SvgStylable): Boolean = node.style.display == Display.None || hasNoExtent(node)
+
+private fun hasNoExtent(node: SvgStylable): Boolean =
+    when (node) {
+        is SvgRect -> {
+            node.width <= 0f || node.height <= 0f
+        }
+
+        is SvgCircle -> {
+            node.r <= 0f
+        }
+
+        is SvgEllipse -> {
+            val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry) ?: 0f
+            val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx) ?: 0f
+            rx <= 0f || ry <= 0f
+        }
+
+        is SvgPolygon -> {
+            node.points.size < LINE_VERTICES
+        }
+
+        is SvgPolyline -> {
+            node.points.size < LINE_VERTICES
+        }
+
+        is SvgPath -> {
+            node.d.commands.all { it == PathCommand.Close }
+        }
+
+        is SvgLine,
+        is SvgImage,
+        is SvgText,
+        is SvgUse,
+        is SvgContainer,
+        is SvgPattern,
+        -> {
+            false
+        }
+    }
+
+/**
+ * The filter primitives and the clip points that [style] holds itself, without
+ * a definition: they are built for the element, so each copy builds them again.
+ */
+internal fun partsOf(style: Style): Int = filterParts(style.filter) + clipParts(style.clipPath)
+
+private fun filterParts(filter: FilterValue?): Int =
+    when (filter) {
+        is FilterValue.Inline -> filter.primitives.size
+
+        is FilterValue.Ref,
+        null,
+        -> 0
+    }
+
+private fun clipParts(clipPath: ClipPathValue?): Int =
+    when (clipPath) {
+        is ClipPathValue.Shape -> shapeParts(clipPath.shape)
+
+        is ClipPathValue.Ref,
+        null,
+        -> 0
+    }
+
+private fun shapeParts(shape: BasicShape): Int =
+    when (shape) {
+        is BasicShape.Polygon -> shape.points.size
+
+        is BasicShape.Circle,
+        is BasicShape.Ellipse,
+        is BasicShape.Inset,
+        -> BASIC_SHAPE_VERTICES
+
+        // shared between the copies, like the commands of a <path>
+        is BasicShape.Path -> 0
+    }

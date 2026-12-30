@@ -16,11 +16,6 @@ import kotlinx.collections.immutable.ImmutableList
  * `null` on [Style.filter] means none/unset (the SVG initial value). There is no
  * non-null encoding of "no filter"; absence is carried by the nullable field rather
  * than a dedicated variant here — mirrors [ClipPathValue].
- *
- * **Known limitation — single-primitive render limit:** [FilterProjection.project] maps
- * only the *first* primitive of [Inline.primitives] via `firstOrNull`. Multi-function
- * chains are parsed and stored in full, but only the first primitive renders until the
- * multi-primitive DAG compositor lands. See ADR-0007.
  */
 public sealed interface FilterValue {
     /**
@@ -44,14 +39,9 @@ public sealed interface FilterValue {
      * it consumes a referenced `<filter>`'s primitive list — no synthetic document
      * element is created.
      *
-     * **Gotcha:** only the first element of [primitives] currently renders (the
-     * single-primitive limit described on [FilterValue]); the full list is retained so
-     * the multi-primitive compositor can consume it without re-parsing.
-     *
-     * **Gotcha — sRGB working space:** the primitives desugared from color-modifying
-     * functions (`grayscale`, `sepia`, `saturate`, `hue-rotate`, `contrast`) are
-     * applied in sRGB. The SVG spec default for `color-interpolation-filters` is
-     * `linearRGB`; the resulting systematic SSIM offset is a known limitation.
+     * Each primitive takes the result of the one before it. They are applied in sRGB,
+     * as Filter Effects 1 defines for these functions; `color-interpolation-filters`
+     * and [FilterPrimitive.colorInterpolationLinear] do not count here.
      */
     public data class Inline(
         val primitives: ImmutableList<FilterPrimitive>,

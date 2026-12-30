@@ -30,8 +30,7 @@ import kotlin.test.assertTrue
  * * `currentcolor-inherit-64x64` → Pass at SSIM ≥ 90.
  *   Exercises `currentColor` inheritance through the style cascade into
  *   the stroke paint.
- * * `gradient-16x16` still needs `<linearGradient>` → asserted Fail
- *   (regression sentinel until gradients graduate it).
+ * * `gradient-16x16` → Pass at SSIM ≥ 98: colours mixed as sRGB values.
  */
 class SmokeSuiteTest {
     @Test
@@ -63,7 +62,7 @@ class SmokeSuiteTest {
                     "circle-green-2x-scale.svg" to EntryPolicy.Pass(score = 85f),
                     "dashed-line-64x64.svg" to EntryPolicy.Pass(score = 90f),
                     "currentcolor-inherit-64x64.svg" to EntryPolicy.Pass(score = 90f),
-                    "gradient-16x16.svg" to EntryPolicy.Fail(),
+                    "gradient-16x16.svg" to EntryPolicy.Pass(score = 98f),
                 ),
             )
     }

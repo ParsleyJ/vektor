@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+
 /**
  * The `font-kerning` presentation attribute: whether the font's kerning pairs
  * adjust inter-glyph spacing.
@@ -17,7 +19,7 @@ package com.parsleyj.vektor.core.style
  * parsed, cascaded, and resolvable for round-trip fidelity; honoring it in
  * layout is not yet implemented.
  *
- * @see com.parsleyj.vektor.core.style.SvgInitialValues.FONT_KERNING
+ * @see com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues.FONT_KERNING
  * @see ResolvedStyle.fontKerning
  */
 public enum class FontKerning {

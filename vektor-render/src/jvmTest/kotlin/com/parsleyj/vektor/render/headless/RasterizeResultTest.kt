@@ -40,7 +40,7 @@ class RasterizeResultTest {
      * appear in `RasterizeResult.issues`.
      *
      * The exact message text contains "did not resolve" (a substring match,
-     * matching the existing [OnIssueLivenessTest] pattern and Images.kt:205 wording).
+     * matching the existing [OnIssueLivenessTest] pattern and LoadAssets.kt wording).
      */
     @Test
     fun `rasterize returns issues for an unresolved image href`() {
@@ -129,7 +129,7 @@ class RasterizeResultTest {
     }
 
     // ------------------------------------------------------------------
-    // T4 — onIssue callback co-fires with collection (AC4)
+    // T4 — onIssue callback co-fires with collection
     // ------------------------------------------------------------------
 
     /**

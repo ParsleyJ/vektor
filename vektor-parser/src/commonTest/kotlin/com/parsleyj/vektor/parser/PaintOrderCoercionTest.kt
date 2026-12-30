@@ -3,7 +3,7 @@ package com.parsleyj.vektor.parser
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.PaintOrderSlot
-import com.parsleyj.vektor.parser.internal.parseSvgPaintOrder
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPaintOrder
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

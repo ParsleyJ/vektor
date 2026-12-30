@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.TransferFunction
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
@@ -75,6 +76,13 @@ class FeComponentTransferProjectionTest {
         assertEquals(256, lut.size, "LUT must have exactly 256 entries")
         assertLutEntry(128, lut[0], "lut[0] for gamma(2,1,0.5) must be ≈128")
         assertEquals(255, lut[255], "lut[255] for gamma(2,1,0.5) must clamp to 255")
+    }
+
+    /** 0·C^-1 is 0 at every C, also at C=0 where C^-1 is infinite: only the offset is left. */
+    @Test
+    fun `gamma amplitude zero with a negative exponent leaves the offset`() {
+        val lut = resolveTableR(TransferFunction.Gamma(amplitude = 0f, exponent = -1f, offset = 0.2f))
+        assertEquals(List(256) { 51 }, lut)
     }
 
     // ---- T4: Table [1, 1, 0, 0] piecewise-linear inversion -----------------
@@ -145,6 +153,12 @@ class FeComponentTransferProjectionTest {
         assertEquals(-1, outOfRange, "all LUT entries must be clamped to [0,255]")
     }
 
+    @Test
+    fun `a table of equal values gives one level`() {
+        val lut = resolveTableR(TransferFunction.Table(persistentListOf(0.1f, 0.1f)))
+        assertEquals(setOf(26), lut.toSet())
+    }
+
     // ---- T7: Empty table lowers to identity ramp (FORWARD LOCK) -------------
 
     /**
@@ -190,24 +204,25 @@ class FeComponentTransferProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    filter(
-                        id = "ct",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.ComponentTransfer(
-                                    r = TransferFunction.Identity,
-                                    g = TransferFunction.Identity,
-                                    b = TransferFunction.Identity,
-                                    a = TransferFunction.Identity,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 5f,
                         y = 5f,
                         width = 20f,
                         height = 10f,
-                        style = Style(filter = FilterValue.Ref("ct")),
+                        style =
+                            Style(
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.ComponentTransfer(
+                                                r = TransferFunction.Identity,
+                                                g = TransferFunction.Identity,
+                                                b = TransferFunction.Identity,
+                                                a = TransferFunction.Identity,
+                                            ),
+                                        ),
+                                    ),
+                            ),
                     )
                 }
             }

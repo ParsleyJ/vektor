@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pixel evidence for `<filter>` rendering — subset:
- * `feGaussianBlur` (AC6) and `feDropShadow` (AC7).
+ * `feGaussianBlur` and `feDropShadow`.
  *
  * All docs use a 64×64 viewBox rasterized 1:1 over a white background
  * via [RenderTestSupport.rasterizeToPixels]. Fixtures mirror
@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
  * "MEASURE DURING GREEN" — do not tighten them before verifying.
  */
 class FilterRenderTest {
-    // ---- AC6: blur spreads colour beyond the sharp edge ----------------------
+    // ---- Blur spreads colour beyond the sharp edge ----------------------
 
     /**
      * A red filled circle at (32,32) r=12 on a white 64×64 canvas,
@@ -61,11 +61,6 @@ class FilterRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    filter(
-                        id = "blur",
-                        primitives =
-                            persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)),
-                    )
                     circle(
                         cx = 32f,
                         cy = 32f,
@@ -73,7 +68,7 @@ class FilterRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("blur"),
+                                filter = FilterValue.Inline(persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f))),
                             ),
                     )
                 }
@@ -131,7 +126,7 @@ class FilterRenderTest {
         )
     }
 
-    // ---- AC7: drop-shadow adds dark pixels at the offset --------------------
+    // ---- Drop-shadow adds dark pixels at the offset --------------------
 
     /**
      * A red square (20×20 at (12,12)) with feDropShadow dx=8 dy=8
@@ -157,19 +152,6 @@ class FilterRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    filter(
-                        id = "shadow",
-                        primitives =
-                            persistentListOf(
-                                FilterPrimitive.DropShadow(
-                                    dx = 8f,
-                                    dy = 8f,
-                                    stdDeviation = 2f,
-                                    floodColor = Color.Resolved(0f, 0f, 0f, 1f),
-                                    floodOpacity = 1f,
-                                ),
-                            ),
-                    )
                     rect(
                         x = 12f,
                         y = 12f,
@@ -178,7 +160,18 @@ class FilterRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("shadow"),
+                                filter =
+                                    FilterValue.Inline(
+                                        persistentListOf(
+                                            FilterPrimitive.DropShadow(
+                                                dx = 8f,
+                                                dy = 8f,
+                                                stdDeviation = 2f,
+                                                floodColor = Color.Resolved(0f, 0f, 0f, 1f),
+                                                floodOpacity = 1f,
+                                            ),
+                                        ),
+                                    ),
                             ),
                     )
                 }

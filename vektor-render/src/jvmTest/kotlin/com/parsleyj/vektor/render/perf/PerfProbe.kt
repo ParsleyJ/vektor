@@ -10,11 +10,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.documentFit
-import com.parsleyj.vektor.render.platformTextMeasurer
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.coroutines.runBlocking
 import kotlin.system.measureNanoTime
 import kotlin.test.Test
+import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
 /**
  * Hand-authored micro-benchmark for the soft performance targets,
@@ -24,14 +27,13 @@ import kotlin.test.Test
  *
  * **Not a CI gate.** It is gated behind `RUN_PERF=1` and is a no-op otherwise, so
  * a normal `:vektor-render:jvmTest` run skips it (timing on shared runners is too
- * noisy to assert on). Run it explicitly to refresh the reference numbers:
+ * noisy to assert on). Run it explicitly to compare with the soft targets:
  *
  * ```
  * RUN_PERF=1 ./gradlew :vektor-render:jvmTest --tests "*PerfProbe*"
  * ```
  *
- * Results print to stdout as `PERF …` lines and seed the x86_64-JVM reference
- * column of `docs/perf-baseline.md`.
+ * Results print to stdout as `PERF …` lines; targets are in `docs/perf-baseline.md`.
  */
 class PerfProbe {
     @Test
@@ -43,7 +45,7 @@ class PerfProbe {
         val svg = buildSyntheticSvg(NODE_COUNT)
         val doc = runBlocking { VektorParser.parse(svg).doc }
 
-        val fit = documentFit(doc, RENDER_PX, RENDER_PX)
+        val fit = squareFit(doc, RENDER_PX)
         val measurer = platformTextMeasurer()
         val bitmap = ImageBitmap(RENDER_PX, RENDER_PX)
         val canvas = Canvas(bitmap)
@@ -79,6 +81,15 @@ class PerfProbe {
         const val DRAW_WARMUP = 20
         const val DRAW_ITERS = 100
     }
+}
+
+/** Fit the `viewBox` of [document] into a square canvas of [side] pixels. */
+private fun squareFit(
+    document: SvgDocument,
+    side: Int,
+): Affine {
+    val viewBox = requireNotNull(document.root.viewBox) { "the synthetic document declares a viewBox" }
+    return viewBoxFit(viewBox, CoreSize(side.toFloat(), side.toFloat()), document.root.preserveAspectRatio)
 }
 
 /** Build a synthetic SVG with [nodeCount] mixed shapes to exercise the pipeline. */

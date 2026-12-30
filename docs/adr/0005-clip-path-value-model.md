@@ -1,6 +1,6 @@
 # 0005 — `clip-path` Value Model (`ClipPathValue` sealed type)
 
-- Status: Accepted (2026-06-24)
+- Status: Accepted (2026-06-24); partly superseded by [ADR-0007](0007-filter-value-model-and-css-filter-functions.md)
 - Deciders: ParsleyJ
 
 ## Context
@@ -37,8 +37,8 @@ unset (the SVG initial value). There is no non-null variant for "no clip";
 (`Fixed`/`ClosestSide`/`FarthestSide`) covers the radius argument of
 `circle()` and `ellipse()`, including the CSS keyword defaults.
 `GeometryBox` is an enum (`BorderBox`, `FillBox`, `StrokeBox`, `ViewBox`);
-when no box is authored, the parser defaults to `FillBox` (the SVG
-object-bounding-box default).
+when no box is authored, the parser defaults to `BorderBox`, as CSS Masking
+says. An SVG element has no border box, so its stroke box counts instead.
 
 ## Consequences
 
@@ -56,3 +56,8 @@ object-bounding-box default).
 - **Exhaustive dispatch:** because `BasicShape` and `ClipPathValue` are
   sealed, every projection and cascade site exhaustively branches with a
   `when` and no `else` — adding a new arm breaks all sites at compile time.
+
+## Amendment (2026-12-27) — default reference box
+
+The default reference box changed from `FillBox` to `BorderBox`. For an SVG
+element, its stroke box is used instead.

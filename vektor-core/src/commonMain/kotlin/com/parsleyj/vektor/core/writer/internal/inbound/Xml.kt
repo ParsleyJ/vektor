@@ -1,0 +1,269 @@
+package com.parsleyj.vektor.core.writer.internal.inbound
+
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.core.internal.domain.issueValue
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgContainer
+import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgDesc
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgGradient
+import com.parsleyj.vektor.core.model.SvgGraphic
+import com.parsleyj.vektor.core.model.SvgMarker
+import com.parsleyj.vektor.core.model.SvgMask
+import com.parsleyj.vektor.core.model.SvgMetadata
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.core.model.internal.domain.asGroupOrNull
+import com.parsleyj.vektor.core.projection.internal.domain.nestedViewportOf
+import com.parsleyj.vektor.core.projection.internal.domain.rootViewportOf
+import com.parsleyj.vektor.core.projection.internal.domain.viewportInside
+
+/** A named attribute in the writer's ordered XML output. */
+internal data class XmlAttribute(
+    val name: String,
+    val value: String,
+)
+
+/** A node of the small XML tree the writer builds before serialising it. */
+internal sealed interface XmlNode {
+    /** An element with ordered [attributes] and [children]. */
+    public data class Element(
+        val name: String,
+        val attributes: List<XmlAttribute>,
+        val children: List<XmlNode> = emptyList(),
+    ) : XmlNode
+
+    /** Character data, escaped on output. */
+    public data class Text(
+        val content: String,
+    ) : XmlNode
+}
+
+/**
+ * Where the writer is in the tree, and its issues (ADR-0027 §1).
+ *
+ * @property useTargets the elements a `<use>` names.
+ * @property viewport the size of the viewport around the elements being written, which the percentages
+ *   of a `transform-origin` measure; `null` when it is not known.
+ */
+internal class WriteScope private constructor(
+    internal val useTargets: Set<NodeId>,
+    internal val viewport: Size?,
+    private val isOnlyViewport: Boolean,
+    private val issues: MutableList<SvgIssue>,
+) {
+    internal constructor(doc: SvgDocument, useTargets: Set<NodeId>) : this(
+        useTargets = useTargets,
+        viewport = rootViewportOf(doc.root),
+        isOnlyViewport = !doc.root.hasInnerViewport(),
+        issues = mutableListOf(),
+    )
+
+    /** The scope for [node]: a copy of what a `<use>` names can stand in any viewport of the document. */
+    internal fun at(node: SvgNode): WriteScope =
+        if (isOnlyViewport || node.nodeId !in useTargets) {
+            this
+        } else {
+            around(null)
+        }
+
+    /** The scope for the children of [node]. */
+    internal fun inside(node: SvgNode): WriteScope {
+        val group = node.asGroupOrNull()
+        return if (group != null && group.nodeId in useTargets && group.viewport != null && group.viewport.viewBox == null) {
+            around(null)
+        } else {
+            around(viewportInside(node, viewport))
+        }
+    }
+
+    internal fun issuesSnapshot(): List<SvgIssue> = issues.toList()
+
+    /** Report that [what] on [element] was left out of the output. */
+    internal fun unsupported(
+        element: String,
+        id: String?,
+        what: String,
+    ) {
+        val label =
+            if (id == null) {
+                "<$element>"
+            } else {
+                "<$element $ID_ATTRIBUTE=\"${id.issueValue()}\">"
+            }
+        issues += SvgIssue(Severity.Warning, "writeSvg: $label $what", source = null)
+    }
+
+    private fun around(viewport: Size?): WriteScope = WriteScope(useTargets, viewport, isOnlyViewport, issues)
+}
+
+/** Whether an element below this one sets up a viewport for its content, as a nested `<svg>` and a `<symbol>` do. */
+private fun SvgNode.hasInnerViewport(): Boolean =
+    when (this) {
+        is SvgSymbol -> {
+            true
+        }
+
+        is SvgContainer -> {
+            nestedViewportOf(this) != null || children.any { it.hasInnerViewport() }
+        }
+
+        is SvgPattern -> {
+            tile.any { it.hasInnerViewport() }
+        }
+
+        is SvgGraphic, is SvgUse, is SvgText, is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView,
+        is SvgTitle, is SvgDesc, is SvgMetadata,
+        -> {
+            false
+        }
+    }
+
+/**
+ * Serialise [root] to one line of well-formed markup. The last guard before
+ * output: an attribute whose name is not a valid XML name (a `data-*` key
+ * set through the edit API) or whose value holds a non-finite number is
+ * dropped, and characters outside the XML 1.0 `Char` production become
+ * U+FFFD; each is reported to [scope].
+ */
+internal fun serialize(
+    root: XmlNode,
+    scope: WriteScope,
+): String = StringBuilder().also { appendNode(it, root, root.name(), scope) }.toString()
+
+private fun appendNode(
+    sb: StringBuilder,
+    node: XmlNode,
+    parent: String,
+    scope: WriteScope,
+) {
+    when (node) {
+        is XmlNode.Text -> {
+            sb.append(escapeText(xmlChars(node.content, parent, TEXT_LABEL, scope)))
+        }
+
+        is XmlNode.Element -> {
+            sb.append('<').append(node.name)
+            for (entry in node.attributes) {
+                val name = entry.name
+                val value = entry.value
+                if (!writable(node.name, name, value, scope)) {
+                    continue
+                }
+                sb
+                    .append(' ')
+                    .append(name)
+                    .append("=\"")
+                    .append(escapeAttribute(xmlChars(value, node.name, name, scope)))
+                    .append('"')
+            }
+            if (node.children.isEmpty()) {
+                sb.append("/>")
+            } else {
+                sb.append('>')
+                node.children.forEach { appendNode(sb, it, node.name, scope) }
+                sb
+                    .append("</")
+                    .append(node.name)
+                    .append('>')
+            }
+        }
+    }
+}
+
+/** `data-` keys are non-empty and ASCII-only: letters, digits, `.`, `_`, `-` (ADR-0027 §2). */
+private const val DATA_KEY_PATTERN: String = "[A-Za-z0-9._-]+"
+private val DATA_KEY = Regex(DATA_KEY_PATTERN)
+private const val TEXT_LABEL: String = "text"
+
+private fun writable(
+    element: String,
+    name: String,
+    value: String,
+    scope: WriteScope,
+): Boolean {
+    val problem =
+        when {
+            name.startsWith(
+                DATA_ATTRIBUTE_PREFIX,
+            ) && !DATA_KEY.matches(name.removePrefix(DATA_ATTRIBUTE_PREFIX)) -> "is not an ASCII XML name"
+
+            NON_FINITE_MARK in value -> "holds a non-finite number"
+
+            else -> null
+        }
+    problem?.let { scope.unsupported(element, null, "drops attribute '${name.issueValue()}': it $it") }
+    return problem == null
+}
+
+private fun isXmlChar(c: Char): Boolean = c == '\t' || c == '\n' || c == '\r' || c in ' '..'\uD7FF' || c in '\uE000'..'\uFFFD'
+
+/**
+ * [s] with every character outside the XML 1.0 `Char` production replaced
+ * by U+FFFD (an unpaired surrogate included; a valid pair is kept),
+ * reported once per string.
+ */
+private fun xmlChars(
+    s: String,
+    element: String,
+    where: String,
+    scope: WriteScope,
+): String {
+    val out = StringBuilder(s.length)
+    var i = 0
+    while (i < s.length) {
+        val c = s[i]
+        val pair = c.isHighSurrogate() && i + 1 < s.length && s[i + 1].isLowSurrogate()
+        when {
+            pair -> out.append(c).append(s[i + 1]).also { i++ }
+            isXmlChar(c) -> out.append(c)
+            else -> out.append('\uFFFD')
+        }
+        i++
+    }
+    val clean = out.toString()
+    if (clean != s) {
+        scope.unsupported(element, null, "replaces characters outside XML 1.0 in '${where.issueValue()}' with U+FFFD")
+    }
+    return clean
+}
+
+private fun XmlNode.name(): String =
+    when (this) {
+        is XmlNode.Element -> name
+        is XmlNode.Text -> TEXT_LABEL
+    }
+
+internal fun escapeText(s: String): String = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+/** Escapes `"` too, and the whitespace an XML reader would otherwise normalise to a space. */
+internal fun escapeAttribute(s: String): String =
+    escapeText(s)
+        .replace("\"", "&quot;")
+        .replace("\n", "&#10;")
+        .replace("\r", "&#13;")
+        .replace("\t", "&#9;")
+
+/** Append `name="value"` unless [value] is null. */
+internal fun MutableList<XmlAttribute>.attr(
+    name: String,
+    value: String?,
+) {
+    if (value != null) {
+        add(XmlAttribute(name, value))
+    }
+}

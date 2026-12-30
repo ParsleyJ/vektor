@@ -88,7 +88,7 @@ content must keep drawing and may itself contain further nested anchors.
 **Known granularity gap (documented, not solved here):** an inline anchor's
 activation region is the enclosing `<text>` element's whole
 `TextLike.localBounds`, not the linked run's own glyph extent — core cannot
-measure glyphs (constraint R5), so a `<text>` with only part of its content
+measure glyphs, so a `<text>` with only part of its content
 wrapped in an inline `<a>` reports the whole element as activatable. Per-run
 precision would need a render-side re-measurement pass, the same kind of
 follow-up already noted for `TextLike`'s own bounds.

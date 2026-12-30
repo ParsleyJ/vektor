@@ -28,6 +28,12 @@ private const val SCOPE_PROBE_PARENT = "vektor-konsist/build"
 private const val SCOPE_PROBE_PREFIX = "scope-"
 private const val RENDER_MODULE = "vektor-render"
 private const val SAMPLES_MODULE = "vektor-samples"
+private const val CORE_MODULE = "vektor-core"
+private const val BUILD_MODULE = "vektor-build"
+private const val PARSER_MODULE = "vektor-parser"
+private const val CORE_MAIN = "$CORE_MODULE/src/commonMain/kotlin/com/parsleyj/vektor/core"
+private const val PARSER_MAIN = "$PARSER_MODULE/src/commonMain/kotlin/com/parsleyj/vektor/parser"
+private const val RENDER_MAIN = "$RENDER_MODULE/src/commonMain/kotlin/com/parsleyj/vektor/render"
 private const val TEST_PROBE = "$RENDER_MODULE/src/jvmTest/kotlin/Probe.kt"
 private const val SAMPLE_PROBE = "$SAMPLES_MODULE/src/commonMain/kotlin/Probe.kt"
 private const val GENERATED_PROBE = "$RENDER_MODULE/build/generated/ksp/jvmTest/kotlin/Probe.kt"
@@ -96,6 +102,37 @@ public class TalkativeCodeTest {
 
     @Test
     public fun `K-18 no tracker references in comments`(): Unit = verify("K-18", ::trackerReferences)
+
+    @Test
+    public fun `K-19 role packages depend inward`(): Unit = verify("K-19") { source -> rolePackageImports(source) + diImports(source) }
+
+    @Test
+    public fun `K-20 edge manifest is well-formed`() {
+        assertTrue(edgeManifest.isNotEmpty(), "$EDGE_MANIFEST_PATH declares no edges")
+    }
+
+    // Each detector is its own test so a faulty one can be withdrawn with @Ignore for repair.
+    @Test
+    public fun `K-20 module edges match the manifest`(): Unit = verifyEdges(EdgeAccess.MODULE, buildScriptEdges)
+
+    @Test
+    public fun `K-20 friend grants match the manifest`(): Unit = verifyEdges(EdgeAccess.FRIEND, buildScriptEdges)
+
+    @Test
+    public fun `K-20 internal uses match the manifest`(): Unit =
+        verifyEdges(EdgeAccess.INTERNAL, internalUses(sources, sources, friendPairs(buildScriptEdges)))
+
+    @Test
+    public fun `K-20 string edges match the manifest`(): Unit = verifyEdges(EdgeAccess.STRING, stringEdges(sources))
+
+    @Test
+    public fun `K-20 deleting a live string row fails`() {
+        val row = edgeManifest.first { it.edge.access == EdgeAccess.STRING }
+        assertEquals(
+            listOf("New undeclared edge: ${row.edge.key}"),
+            manifestMismatches(EdgeAccess.STRING, stringEdges(sources), edgeManifest - row),
+        )
+    }
 }
 
 public class ReviewRuleTest {
@@ -379,6 +416,21 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-07 parser rows name existing parser files`() {
+        val rows = File(repository, "vektor-konsist/src/test/kotlin/com/parsleyj/vektor/konsist/ParserLiteralSites.kt")
+        val keys = parserRowKeys(KtPsiFactory(sources.first().psi.project, markGenerated = false).createFile(rows.readText()))
+        val stale =
+            keys.filterNot { key ->
+                val segments = key.split('/')
+                segments.indices.any { last ->
+                    File(repository, parserKeyPath(segments.take(last + 1).joinToString("/"))).isFile
+                }
+            }
+        assertTrue(keys.isNotEmpty(), "no parser row keys found in ${rows.path}")
+        assertEquals(emptyList(), stale, "parser rows whose key names no file under $PARSER_INTERNAL_PATH or $PARSER_DOMAIN_PATH")
+    }
+
+    @Test
     public fun `K-07 exempts spelling at writer name sites but not values or lookups`() {
         val source =
             fixture(
@@ -454,7 +506,7 @@ public class ReviewRuleTest {
             )
         assertEquals(
             listOf("\"root\"", "\"nested\"", "\"rect\""),
-            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/ElementHandlers.kt")).map { it.element.text },
+            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/handlers/ElementHandlers.kt")).map { it.element.text },
         )
         assertEquals(4, magicLiterals(source).size)
     }
@@ -475,7 +527,7 @@ public class ReviewRuleTest {
             )
         assertEquals(
             listOf("\"fallback\"", "\"data-\$key\"", "\"id\"", "\"use\"", "\"href\""),
-            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/ReferenceHandlers.kt")).map { it.element.text },
+            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/handlers/ReferenceHandlers.kt")).map { it.element.text },
         )
         assertEquals(7, magicLiterals(source).size)
     }
@@ -494,7 +546,7 @@ public class ReviewRuleTest {
             )
         assertEquals(
             listOf("\"alias\"", "\"square\""),
-            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/StrokeCoercion.kt")).map { it.element.text },
+            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/coercion/StrokeCoercion.kt")).map { it.element.text },
         )
         assertEquals(3, magicLiterals(source).size)
     }
@@ -516,6 +568,178 @@ public class ReviewRuleTest {
             """,
             )
         assertEquals(listOf("plus", "minus", "unaryPlus"), customOperators(source).map { it.element.text })
+    }
+
+    @Test
+    public fun `K-11 allows invoke on a stateless single-function use-case class`() {
+        val source =
+            fixture(
+                """
+            internal class LoadThing<T>(private val source: Source<T>) {
+                internal suspend operator fun invoke(key: Key): Outcome = source.load(key)
+                override fun equals(other: Any?): Boolean = other is LoadThing<*>
+                override fun hashCode(): Int = source.hashCode()
+                override fun toString(): String = "LoadThing"
+                companion object {
+                    private const val NAME: String = "LoadThing"
+                    private val LABEL: String = NAME
+                }
+            }
+            """,
+            )
+        assertEquals(emptyList(), customOperators(source).map { it.element.text })
+    }
+
+    @Test
+    public fun `K-11 rejects invoke when the use-case class shape does not hold`() {
+        val rejected =
+            listOf(
+                """
+                internal class ExtraFunction(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                    private fun helper(): Key = key
+                }
+                """,
+                """
+                internal class MutableProperty(private val source: Source) {
+                    private var count: Int = 0
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal class LateProperty(private val source: Source) {
+                    private lateinit var cached: String
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal class MutableConstructorProperty(private val source: Source, private var count: Int) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal object ObjectInvoke {
+                    internal operator fun invoke(key: Key): Outcome = load(key)
+                }
+                """,
+                """
+                internal operator fun Loader.invoke(key: Key): Outcome = load(key)
+                """,
+                """
+                internal class GenericInvoke(private val source: Source) {
+                    internal operator fun <T> invoke(value: T): T = value
+                }
+                """,
+                """
+                internal open class OpenOwner(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal abstract class AbstractOwner(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal sealed class SealedOwner(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal data class DataOwner(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal class Outer {
+                    internal inner class InnerOwner(private val source: Source) {
+                        internal operator fun invoke(key: Key): Outcome = source.load(key)
+                    }
+                }
+                """,
+                """
+                internal class ComputedProperty(private val source: Source) {
+                    private val next: Key get() = source.next()
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal class ExtensionProperty(private val source: Source) {
+                    private val Key.next: Key get() = source.next(this)
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal class DelegatedProperty(private val source: Source) {
+                    private val cache: Cache by lazy { Cache() }
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal class CompanionFunction(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                    companion object {
+                        internal fun create(): CompanionFunction = CompanionFunction(Source())
+                    }
+                }
+                """,
+                """
+                internal class CompanionState(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                    companion object {
+                        private var calls: Int = 0
+                    }
+                }
+                """,
+                """
+                internal class NestedObject(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                    private object Registry {
+                        val entries: List<Key> = emptyList()
+                    }
+                }
+                """,
+                """
+                internal enum class EnumOwner(private val source: Source) {
+                    PRIMARY(Source());
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                }
+                """,
+                """
+                internal class CompanionCache(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                    companion object {
+                        private val CACHE: MutableMap<Key, Outcome> = mutableMapOf()
+                    }
+                }
+                """,
+                """
+                private val shared: MutableMap<Key, Outcome> = mutableMapOf()
+                internal class CompanionSharedReference(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                    companion object {
+                        private val CACHE: MutableMap<Key, Outcome> = shared
+                    }
+                }
+                """,
+                """
+                internal class CompanionQualifiedReference(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                    companion object {
+                        private val CACHE: MutableMap<Key, Outcome> = Registry.cache
+                    }
+                }
+                """,
+                """
+                internal class CompanionSupertype(private val source: Source) {
+                    internal operator fun invoke(key: Key): Outcome = source.load(key)
+                    companion object : StatefulBase()
+                }
+                """,
+            )
+        val accepted =
+            rejected.filter { text -> customOperators(fixture(text)).map { it.element.text } != listOf("invoke") }
+        assertEquals(emptyList(), accepted.map { it.trimIndent().lines().first() })
     }
 
     @Test
@@ -544,7 +768,7 @@ public class ReviewRuleTest {
     public fun `K-15 accepts the asset failure catch only when it checks the caller is active first`() {
         val accepted =
             """
-            package com.parsleyj.vektor.core
+            package com.parsleyj.vektor.core.internal.domain
 
             private suspend fun loadImage(resolver: AssetResolver, decoder: ImageDecoder, warn: (String) -> Unit): DecodedImage? {
                 var problem = NOT_RESOLVED
@@ -588,6 +812,36 @@ public class ReviewRuleTest {
             assertTrue(case.value != accepted, "${case.key}: the fixture did not change")
             assertEquals(listOf("Throwable"), broadCatches(case.value), case.key)
         }
+    }
+
+    @Test
+    public fun `K-13 allows the former enum entries of CssPolicy by exact signature`() {
+        val source =
+            fixture(
+                """
+                package com.parsleyj.vektor.parser
+
+                public class CssPolicy {
+                    public companion object {
+                        public val None: CssPolicy = CssPolicy()
+                        public val Inline: CssPolicy = CssPolicy()
+                        public val Other: CssPolicy = CssPolicy()
+                        public fun Inline(media: MediaSituation): CssPolicy = CssPolicy()
+                        public fun Inline(isDark: Boolean): CssPolicy = CssPolicy()
+                    }
+                }
+
+                public class Policy {
+                    public companion object {
+                        public val None: CssPolicy = CssPolicy()
+                    }
+                }
+                """,
+            )
+        assertEquals(listOf("Other", "Inline", "None"), companionContents(source).map { it.element.text })
+        val variable =
+            fixture("package com.parsleyj.vektor.parser\nclass CssPolicy { companion object { var None: CssPolicy = CssPolicy() } }")
+        assertEquals(listOf("None"), companionContents(variable).map { it.element.text })
     }
 
     @Test
@@ -675,6 +929,482 @@ public class ReviewRuleTest {
             )
         assertEquals(emptyList(), trackerReferences(source).map { it.identity })
     }
+
+    @Test
+    public fun `K-18 flags requirement references in comments and main strings`() {
+        val source =
+            renderMain(
+                """
+            // AC2/AC3 and R17-R20 AC-4 R3b
+            val label = "AC1 + R5 AC-5 R4b #123"
+            val other = "R1234 AC1234 prefixR5 R5suffix"
+            """,
+            )
+        assertEquals(
+            listOf("AC2", "AC3", "R17", "R20", "AC-4", "R3b", "AC1", "R5", "AC-5", "R4b", "R1234", "AC1234"),
+            trackerReferences(source).map { it.identity },
+        )
+        val testSource = source.copy(path = "vektor-render/src/jvmTest/kotlin/Fixture.kt")
+        assertEquals(listOf("AC2", "AC3", "R17", "R20", "AC-4", "R3b"), trackerReferences(testSource).map { it.identity })
+    }
+
+    @Test
+    public fun `K-19 flags sibling adapters and platform types in role packages`() {
+        val inbound =
+            fixture(
+                """
+            package com.parsleyj.vektor.render.internal.inbound.gesture
+            import com.parsleyj.vektor.render.internal.outbound.skia.SkiaCanvas
+            import com.parsleyj.vektor.render.internal.inbound.keyboard.KeyMap
+            fun wire() = com.parsleyj.vektor.render.internal.outbound.cache.Cache()
+            """,
+            )
+        val domain =
+            fixture(
+                """
+            package com.parsleyj.vektor.render.internal.domain
+            import org.koin.core.module.Module
+            import androidx.compose.ui.graphics.Canvas
+            import com.parsleyj.vektor.render.internal.inbound.gesture.Tap
+            """,
+            )
+        assertEquals(
+            listOf("adapter-imports-adapter", "adapter-imports-adapter", "adapter-imports-adapter"),
+            rolePackageImports(inbound).map { it.reason },
+        )
+        assertEquals(
+            listOf("domain-imports-platform", "domain-imports-platform", "domain-imports-adapter"),
+            rolePackageImports(domain).map { it.reason },
+        )
+    }
+
+    @Test
+    public fun `K-19 flags role packages that name di`() {
+        val sources =
+            listOf(
+                """
+                package com.parsleyj.vektor.render.internal.domain
+                import com.parsleyj.vektor.render.internal.di.RenderKoin
+                """,
+                """
+                package com.parsleyj.vektor.render.internal.inbound
+                import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
+                """,
+                """
+                package com.parsleyj.vektor.render.internal.outbound.skia
+                fun wire() = com.parsleyj.vektor.render.internal.di.RenderKoin.koin
+                """,
+            ).map(::fixture)
+        assertEquals(
+            listOf("role-imports-di", "role-imports-di", "role-imports-di"),
+            sources.flatMap(::rolePackageImports).map { it.reason },
+        )
+    }
+
+    @Test
+    public fun `K-19 lets di name every role, its own module and Koin`() {
+        val di =
+            renderMain(
+                """
+                package com.parsleyj.vektor.render.internal.di
+                import com.parsleyj.vektor.render.TreeRenderer
+                import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
+                import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
+                import com.parsleyj.vektor.render.internal.outbound.HeadlessTextMeasurement
+                import com.parsleyj.vektor.core.VektorPipeline
+                import org.koin.core.Koin
+                """,
+            )
+        assertEquals(emptyList(), rolePackageImports(di).map { it.reason } + diImports(di).map { it.reason })
+    }
+
+    @Test
+    public fun `K-19 keeps Koin in di and di behind the facades`() {
+        val sources =
+            listOf(
+                renderMain("package com.parsleyj.vektor.render\nimport org.koin.dsl.module"),
+                renderMain("package com.parsleyj.vektor.render\nimport org.koin.*"),
+                renderMain("package com.parsleyj.vektor.render\nimport org.koinx.Other"),
+                renderMain("package com.parsleyj.vektor.render.internal.domain\nimport org.koin.core.Koin"),
+                renderMain("package com.parsleyj.vektor.render.internal\nimport com.parsleyj.vektor.render.internal.di.RenderKoin"),
+                renderMain(
+                    """
+                    package com.parsleyj.vektor.render.internal.cache
+                    fun wire() = com.parsleyj.vektor.render.internal.di.RenderKoin.koin
+                    """,
+                ),
+            )
+        assertEquals(
+            listOf("koin-outside-di", "koin-outside-di", "koin-outside-di", "internal-imports-di", "internal-imports-di"),
+            sources.flatMap(::diImports).map { it.reason },
+        )
+    }
+
+    @Test
+    public fun `K-19 accepts facades naming di and Koin in tests`() {
+        val sources =
+            listOf(
+                renderMain("package com.parsleyj.vektor\nimport com.parsleyj.vektor.render.internal.di.RenderKoin"),
+                renderMain("package com.parsleyj.vektor.render\nfun wire() = com.parsleyj.vektor.render.internal.di.RenderKoin.koin"),
+                fixture("package com.parsleyj.vektor.render\nimport org.koin.dsl.koinApplication").copy(path = TEST_PROBE),
+                fixture("package com.parsleyj.vektor.render.internal\nimport com.parsleyj.vektor.render.internal.di.RenderKoin")
+                    .copy(path = TEST_PROBE),
+            )
+        assertEquals(emptyList(), sources.flatMap(::diImports).map { it.reason })
+    }
+
+    @Test
+    public fun `K-19 accepts adapters wired through the domain`() {
+        val sources =
+            listOf(
+                """
+                package com.parsleyj.vektor.render.internal.inbound.gesture
+                import com.parsleyj.vektor.render.internal.domain.Scene
+                import com.parsleyj.vektor.render.internal.inbound.gesture.detail.Velocity
+                import androidx.compose.ui.input.pointer.PointerEvent
+                """,
+                """
+                package com.parsleyj.vektor.render.internal.outbound.skia
+                import com.parsleyj.vektor.render.internal.domain.Scene
+                import org.jetbrains.skia.Canvas
+                """,
+                """
+                package com.parsleyj.vektor.render.internal.domain
+                import com.parsleyj.vektor.core.model.SvgDocument
+                import kotlinx.coroutines.flow.Flow
+                """,
+            ).map(::fixture)
+        assertEquals(emptyList(), sources.flatMap(::rolePackageImports).map { it.reason })
+    }
+
+    @Test
+    public fun `K-19 final gate accepts role packages and their subpackages`() {
+        val sources =
+            listOf(
+                "package com.parsleyj.vektor.render.internal.domain",
+                "package com.parsleyj.vektor.render.internal.domain.scene",
+                "package com.parsleyj.vektor.render.internal.inbound.gesture.detail",
+                "package com.parsleyj.vektor.render.internal.outbound",
+                "package com.parsleyj.vektor.render.internal.outbound.skia",
+                "package com.parsleyj.vektor.render.internal.di",
+                "package com.parsleyj.vektor.render.model",
+            ).map(::renderMain)
+        assertEquals(emptyList(), internalPackagesOutsideRoles(sources, setOf(RENDER_MODULE)))
+    }
+
+    @Test
+    public fun `K-19 final gate rejects main code under internal outside the role packages`() {
+        val sources =
+            listOf(
+                renderMain("package com.parsleyj.vektor.render.internal"),
+                renderMain("package com.parsleyj.vektor.render.internal.cache"),
+                renderMain("package com.parsleyj.vektor.render.internal.domainx"),
+                renderMain("package com.parsleyj.vektor.render.internal.cache.lru"),
+                renderMain("package com.parsleyj.vektor.render.internal.domain.internal"),
+                fixture("package com.parsleyj.vektor.render.internal.tools").copy(path = TEST_PROBE),
+                sampleMain("package com.parsleyj.vektor.samples.internal.cache"),
+            )
+        assertEquals(
+            listOf(
+                "com.parsleyj.vektor.render.internal",
+                "com.parsleyj.vektor.render.internal.cache",
+                "com.parsleyj.vektor.render.internal.cache.lru",
+                "com.parsleyj.vektor.render.internal.domain.internal",
+                "com.parsleyj.vektor.render.internal.domainx",
+            ),
+            internalPackagesOutsideRoles(sources, setOf(RENDER_MODULE)),
+        )
+    }
+
+    @Test
+    public fun `K-19 final gate accepts internal declarations in role packages, public members and test sources`() {
+        val sources =
+            listOf(
+                fixture("package com.parsleyj.vektor.render.internal.domain\ninternal class Scene")
+                    .copy(path = "$RENDER_MAIN/internal/domain/Scene.kt"),
+                renderMain(
+                    "package com.parsleyj.vektor.render\npublic class Canvas\nprivate fun helper(): Int = 0\npublic fun draw(): Int = 0",
+                ),
+                renderMain("package com.parsleyj.vektor.render\npublic class Painter { internal fun stroke(): Int = 0 }"),
+                renderMain("package com.parsleyj.vektor.render\npublic class Brush internal constructor(private val width: Int)"),
+                fixture("package com.parsleyj.vektor.render\ninternal fun probe()").copy(path = TEST_PROBE),
+            )
+        assertEquals(emptyList(), internalDeclarationsOutsideRoles(sources, setOf(RENDER_MODULE)))
+    }
+
+    @Test
+    public fun `K-19 final gate rejects internal declarations in public packages`() {
+        val sources =
+            listOf(
+                fixture(
+                    "package com.parsleyj.vektor.render\ninternal class Hidden\ninternal fun paint(): Int = 0\ninternal val brush: Int = 0\ninternal typealias Ink = Int",
+                ).copy(path = "$RENDER_MAIN/Painting.kt"),
+                fixture(
+                    "package com.parsleyj.vektor.render\ninternal object Palette\ninternal interface Layer\n" +
+                        "internal fun String.trimmed(): String = this\ninternal const val WIDTH: Int = 1",
+                ).copy(path = "$RENDER_MAIN/Shapes.kt"),
+                fixture("package com.parsleyj.vektor.core.geometry\ninternal expect fun origin(): Int")
+                    .copy(path = "$CORE_MAIN/geometry/Origin.kt"),
+                fixture("package com.parsleyj.vektor.render\ninternal actual fun platform(): Int = 0")
+                    .copy(path = "$RENDER_MODULE/src/iosMain/kotlin/com/parsleyj/vektor/render/Platform.kt"),
+                fixture("package com.parsleyj.vektor.render.internal.cache\ninternal class Cache")
+                    .copy(path = "$RENDER_MAIN/internal/cache/Cache.kt"),
+                sampleMain("package com.parsleyj.vektor.samples\ninternal class Demo"),
+            )
+        assertEquals(
+            listOf(
+                "$CORE_MAIN/geometry/Origin.kt:2 origin",
+                "$RENDER_MAIN/Painting.kt:2 Hidden",
+                "$RENDER_MAIN/Painting.kt:3 paint",
+                "$RENDER_MAIN/Painting.kt:4 brush",
+                "$RENDER_MAIN/Painting.kt:5 Ink",
+                "$RENDER_MAIN/Shapes.kt:2 Palette",
+                "$RENDER_MAIN/Shapes.kt:3 Layer",
+                "$RENDER_MAIN/Shapes.kt:4 trimmed",
+                "$RENDER_MAIN/Shapes.kt:5 WIDTH",
+                "$RENDER_MODULE/src/iosMain/kotlin/com/parsleyj/vektor/render/Platform.kt:2 platform",
+            ),
+            internalDeclarationsOutsideRoles(sources, setOf(RENDER_MODULE, CORE_MODULE)),
+        )
+    }
+
+    @Test
+    public fun `K-19 final gate rejects a library with an API dump outside the scanned modules`() {
+        val root = createTempDirectory("konsist-libraries").toFile()
+        try {
+            for (module in listOf("vektor-render", "vektor-zeta", "vektor-extra")) {
+                root.resolve("$module/api").mkdirs()
+                root.resolve("$module/api/$module.api").writeText("")
+                root.resolve("$module/build.gradle.kts").writeText("")
+            }
+            root.resolve("tools/api").mkdirs()
+            root.resolve("webApp").mkdirs()
+            root.resolve("webApp/build.gradle.kts").writeText("")
+            assertEquals(
+                listOf("vektor-extra", "vektor-zeta"),
+                unscannedLibraryModules(root, listOf("vektor-render")),
+            )
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    public fun `K-20 rejects an import or qualified call of another module's internals`() {
+        val provider =
+            listOf(
+                fixture("package com.parsleyj.vektor.parser.internal\npublic class Lexer").copy(path = "$PARSER_MAIN/internal/Lexer.kt"),
+                fixture("package com.parsleyj.vektor.core.internal\npublic const val FRAGMENT_PREFIX: String = \"#\"")
+                    .copy(path = "$CORE_MAIN/internal/Fragments.kt"),
+            )
+        val render =
+            fixture("package com.parsleyj.vektor.render\nimport com.parsleyj.vektor.parser.internal.Lexer\nfun lex() = Lexer()")
+                .copy(path = "$RENDER_MODULE/src/commonMain/kotlin/Lex.kt")
+        val build =
+            fixture("package com.parsleyj.vektor.build\nfun prefix() = com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX")
+                .copy(path = "$BUILD_MODULE/src/commonMain/kotlin/Prefix.kt")
+        val detected = internalUses(listOf(render, build), provider, emptySet())
+        assertEquals(
+            listOf(
+                "New undeclared edge: $BUILD_MODULE\t$CORE_MODULE\tcommonMain\t-\tcom.parsleyj.vektor.core.internal.FRAGMENT_PREFIX\tinternal",
+                "New undeclared edge: $RENDER_MODULE\t$PARSER_MODULE\tcommonMain\t-\tcom.parsleyj.vektor.parser.internal.Lexer\tinternal",
+            ),
+            manifestMismatches(EdgeAccess.INTERNAL, detected, emptyList()),
+        )
+    }
+
+    @Test
+    public fun `K-20 rejects a hidden friend grant and the internals it opens`() {
+        val script =
+            """
+            kotlin { sourceSets { commonMain.dependencies { api(project(":vektor-core")) } } }
+            tasks.named("compileKotlinJvm") { compilerOptions.freeCompilerArgs.add("-Xfriend-paths=/tmp/core.jar") }
+            """
+        val edges = scriptEdges(PARSER_MODULE, gradleScript(script))
+        assertEquals(
+            listOf("New undeclared edge: $PARSER_MODULE\t$CORE_MODULE\t-\tcompileKotlinJvm\t-Xfriend-paths\tfriend-grant"),
+            manifestMismatches(EdgeAccess.FRIEND, edges, emptyList()),
+        )
+        val parser =
+            fixture(
+                "package com.parsleyj.vektor.parser\nimport com.parsleyj.vektor.core.model.SvgDocument\nfun find(doc: SvgDocument) = doc.nodeById(\"a\")",
+            ).copy(path = "$PARSER_MAIN/Find.kt")
+        val opened = internalUses(listOf(parser), listOf(coreDocument()), friendPairs(edges))
+        assertEquals(setOf("com.parsleyj.vektor.core.model.SvgDocument.nodeById"), opened.map { it.signature }.toSet())
+    }
+
+    @Test
+    public fun `K-20 accepts declared wiring and reports stale rows`() {
+        val script = "kotlin { sourceSets { commonMain.dependencies { api(projects.vektorCore) } } }"
+        val moduleEdge = Edge(BUILD_MODULE, CORE_MODULE, "commonMain", "api", NOT_APPLICABLE, EdgeAccess.MODULE)
+        val friendUse =
+            Edge(
+                BUILD_MODULE,
+                CORE_MODULE,
+                "commonMain",
+                NOT_APPLICABLE,
+                "com.parsleyj.vektor.core.model.SvgDocument.nodeById",
+                EdgeAccess.INTERNAL,
+            )
+        val twin = Edge("vektor-build-ksp", BUILD_MODULE, "main", NOT_APPLICABLE, "com.parsleyj.vektor.build.DslTwin", EdgeAccess.STRING)
+        val manifest = listOf(moduleEdge, friendUse, twin).map { ManifestRow(it, owner = "O2", reason = "fixture") }
+        val build =
+            fixture(
+                "package com.parsleyj.vektor.build\nimport com.parsleyj.vektor.core.model.SvgDocument\nfun find(doc: SvgDocument) = doc.nodeById(\"a\")",
+            ).copy(path = "$BUILD_MODULE/src/commonMain/kotlin/Find.kt")
+        val friends = setOf(FriendPair(BUILD_MODULE, CORE_MODULE))
+        assertEquals(emptyList(), manifestMismatches(EdgeAccess.MODULE, scriptEdges(BUILD_MODULE, gradleScript(script)), manifest))
+        assertEquals(
+            emptyList(),
+            manifestMismatches(EdgeAccess.INTERNAL, internalUses(listOf(build), listOf(coreDocument()), friends), manifest),
+        )
+        assertEquals(
+            listOf("Remove stale edge: ${friendUse.key}"),
+            manifestMismatches(EdgeAccess.INTERNAL, internalUses(listOf(build), listOf(coreDocument()), emptySet()), manifest),
+        )
+        assertEquals(
+            listOf("Remove stale edge: ${twin.key}"),
+            manifestMismatches(EdgeAccess.STRING, stringEdges(listOf(build)), manifest),
+        )
+    }
+
+    @Test
+    public fun `K-20 resolves a friend member through an import alias`() {
+        val build =
+            fixture(
+                "package com.parsleyj.vektor.build\nimport com.parsleyj.vektor.core.model.SvgDocument as Doc\n" +
+                    "internal fun lookup(d: Doc) = d.nodeById(\"x\")",
+            ).copy(path = "$BUILD_MODULE/src/commonMain/kotlin/Lookup.kt")
+        val detected = internalUses(listOf(build), listOf(coreDocument()), setOf(FriendPair(BUILD_MODULE, CORE_MODULE)))
+        assertEquals(
+            listOf(
+                "New undeclared edge: $BUILD_MODULE\t$CORE_MODULE\tcommonMain\t-\tcom.parsleyj.vektor.core.model.SvgDocument.nodeById\tinternal",
+            ),
+            manifestMismatches(EdgeAccess.INTERNAL, detected, emptyList()),
+        )
+        val unrelated =
+            fixture(
+                "package com.parsleyj.vektor.build\nimport other.model.SvgDocument as Doc\n" +
+                    "internal fun lookup(d: Doc) = d.nodeById(\"x\")",
+            ).copy(path = "$BUILD_MODULE/src/commonMain/kotlin/Unrelated.kt")
+        assertEquals(
+            emptySet(),
+            internalUses(listOf(unrelated), listOf(coreDocument()), setOf(FriendPair(BUILD_MODULE, CORE_MODULE))),
+        )
+    }
+
+    @Test
+    public fun `K-20 reads string edges from the literal content only`() {
+        val provider =
+            fixture("package com.parsleyj.vektor.build\npublic annotation class DslTwin")
+                .copy(path = "$BUILD_MODULE/src/commonMain/kotlin/com/parsleyj/vektor/build/DslTwin.kt")
+        val quoted =
+            fixture("package com.parsleyj.vektor.buildksp\nprivate const val TWIN = \"\"\"\"com.parsleyj.vektor.build.DslTwin\"\"\"\"")
+                .copy(path = "vektor-build-ksp/src/main/kotlin/Quoted.kt")
+        val exact =
+            fixture("package com.parsleyj.vektor.buildksp\nprivate const val TWIN = \"\"\"com.parsleyj.vektor.build.DslTwin\"\"\"")
+                .copy(path = "vektor-build-ksp/src/main/kotlin/Exact.kt")
+        assertEquals(emptySet(), stringEdges(listOf(provider, quoted)))
+        assertEquals(setOf("com.parsleyj.vektor.build.DslTwin"), stringEdges(listOf(provider, exact)).map { it.signature }.toSet())
+    }
+
+    @Test
+    public fun `K-20 detects a string edge the manifest does not declare`() {
+        val provider =
+            fixture("package com.parsleyj.vektor.build\npublic annotation class DslTwin")
+                .copy(path = "$BUILD_MODULE/src/commonMain/kotlin/com/parsleyj/vektor/build/DslTwin.kt")
+        val processor =
+            fixture("package com.parsleyj.vektor.buildksp\nprivate const val TWIN = \"com.parsleyj.vektor.build.DslTwin\"")
+                .copy(path = "vektor-build-ksp/src/main/kotlin/Processor.kt")
+        assertEquals(
+            listOf("New undeclared edge: vektor-build-ksp\t$BUILD_MODULE\tmain\t-\tcom.parsleyj.vektor.build.DslTwin\tstring"),
+            manifestMismatches(EdgeAccess.STRING, stringEdges(listOf(provider, processor)), emptyList()),
+        )
+    }
+
+    @Test
+    public fun `K-20 reads project dependencies in every ordinary Gradle form`() {
+        val script =
+            """
+            dependencies {
+                add("implementation", project(":vektor-core"))
+                add("testImplementation", projects.vektorBuild)
+                "api"(project(path = ":vektor-parser"))
+                compileOnly(testFixtures(project(":vektor-render")))
+                runtimeOnly("com.parsleyj:vektor-compose:1.0")
+            }
+            afterEvaluate { dependencies.add("ksp", project(":vektor-build-ksp")) }
+            afterEvaluate { project.dependencies.add("runtimeOnly", project(":vektor-conformance")) }
+            val elsewhere = project(":vektor-samples")
+            """
+        assertEquals(
+            setOf(
+                "vektor-core main implementation",
+                "vektor-build main testImplementation",
+                "vektor-parser main api",
+                "vektor-render main compileOnly",
+                "vektor-compose main runtimeOnly",
+                "vektor-build-ksp main ksp",
+                "vektor-conformance main runtimeOnly",
+            ),
+            scriptEdges("desktopApp", gradleScript(script)).map { "${it.provider} ${it.sourceSet} ${it.variant}" }.toSet(),
+        )
+    }
+
+    @Test
+    public fun `K-20 ignores project notations quoted inside unrelated calls`() {
+        val script =
+            """
+            dependencies {
+                println("Example: projects.vektorCore")
+                logger.info("see (projects.vektorBuild) or (project(\":vektor-parser\"))")
+            }
+            """
+        assertEquals(emptySet(), scriptEdges("desktopApp", gradleScript(script)))
+    }
+
+    @Test
+    public fun `K-20 reads dependency notations from Kotlin syntax, not text`() {
+        val script =
+            listOf(
+                "dependencies {",
+                "    implementation(\"com.parsleyj:vektor-core:${'$'}{providers.gradleProperty(\"version\").get()}\")",
+                "    println(\"\\\"\"); implementation(projects.vektorBuild)",
+                "    println(\"\"\"",
+                "        implementation(projects.vektorParser)",
+                "    \"\"\")",
+                "    implementation(project(\":vektor-\" + \"render\"))",
+                "}",
+            ).joinToString("\n")
+        assertEquals(
+            setOf("vektor-core main implementation", "vektor-build main implementation"),
+            scriptEdges("desktopApp", gradleScript(script)).map { "${it.provider} ${it.sourceSet} ${it.variant}" }.toSet(),
+        )
+    }
+
+    @Test
+    fun `K-20 reads accessor and receiver names around comments`() {
+        val script =
+            """
+            dependencies { implementation(projects./*core*/vektorCore) }
+            kotlin { sourceSets { jvmTest/*set*/.dependencies { "implementation"(projects /* build */ . vektorBuild) } } }
+            project./*receiver*/dependencies.add("api", projects.vektorRender)
+            (project).dependencies.add("implementation", projects.vektorConformance)
+            """
+        assertEquals(
+            setOf(
+                "vektor-core main implementation",
+                "vektor-build jvmTest implementation",
+                "vektor-render main api",
+                "vektor-conformance main implementation",
+            ),
+            scriptEdges("desktopApp", gradleScript(script)).map { "${it.provider} ${it.sourceSet} ${it.variant}" }.toSet(),
+        )
+    }
+
+    private fun coreDocument(): Source =
+        fixture("package com.parsleyj.vektor.core.model\npublic class SvgDocument { internal fun nodeById(id: String): Int = 0 }")
+            .copy(path = "$CORE_MAIN/model/SvgDocument.kt")
 }
 
 internal data class Source(
@@ -691,7 +1421,7 @@ internal data class Finding(
     internal val identity: String = tokens(element),
 )
 
-private val repository: File = File(requiredProperty("user.dir"))
+internal val repository: File = File(requiredProperty("user.dir"))
 private val productionModules: Set<String> = requiredProperty("konsist.productionModules").split(',').toSet()
 
 private fun requiredProperty(name: String): String = requireNotNull(System.getProperty(name)) { "Missing system property: $name" }
@@ -729,10 +1459,51 @@ private fun loadSources(
     return sources.sortedBy { it.path }
 }
 
-private val sources: List<Source> by lazy { loadSources(repository, requiredProperty("konsist.modules").split(',')) }
+internal val scannedModules: List<String> by lazy { requiredProperty("konsist.modules").split(',') }
+
+internal val sources: List<Source> by lazy { loadSources(repository, scannedModules) }
+
+// The modules that ship an API dump: ADR-0035 governs library areas, not application, harness or tooling modules.
+internal val libraryModules: Set<String> by lazy { apiDumpModules(sources, repository) }
+
+private val edgeManifest: List<ManifestRow> by lazy { parseEdgeManifest(repository.resolve(EDGE_MANIFEST_PATH).readLines()) }
+
+private val buildScriptEdges: Set<Edge> by lazy {
+    scannedModules
+        .flatMap { module ->
+            val script: File = repository.resolve("$module/build.gradle.kts")
+            if (script.isFile) {
+                scriptEdges(module, gradleScript(script.readText()))
+            } else {
+                emptySet()
+            }
+        }.toSet()
+}
+
+private fun verifyEdges(
+    access: EdgeAccess,
+    detected: Set<Edge>,
+) {
+    val mismatches = manifestMismatches(access, detected, edgeManifest)
+    assertTrue(
+        mismatches.isEmpty(),
+        "$EDGE_MANIFEST_PATH ${access.label} mismatch; add or remove rows by hand:\n${mismatches.joinToString("\n")}",
+    )
+}
+
+private fun gradleScript(text: String): KtFile {
+    val script = KtPsiFactory(sources.first().psi.project, markGenerated = false).createFile("build.gradle.kts", text.trimIndent())
+    val errors = script.collectDescendantsOfType<PsiErrorElement>()
+    assertTrue(errors.isEmpty(), "Could not parse build script: ${errors.map { it.errorDescription }}\n$text")
+    return script
+}
 
 private fun fixture(text: String): Source =
     Source("fixture.kt", KtPsiFactory(sources.first().psi.project, markGenerated = false).createFile(text.trimIndent()))
+
+private fun renderMain(text: String): Source = fixture(text).copy(path = "$RENDER_MAIN/Fixture.kt")
+
+private fun sampleMain(text: String): Source = fixture(text).copy(path = "$SAMPLES_MODULE/src/commonMain/kotlin/Fixture.kt")
 
 private fun broadCatches(
     text: String,

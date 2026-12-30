@@ -15,7 +15,7 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 private val broadCatchBoundaries: Set<String> =
     setOf(
         // Platform image decoder converts third-party decoding failures to a nullable result.
-        "vektor-render/src/skikoMain/kotlin/com/parsleyj/vektor/render/ImageDecoding.skiko.kt",
+        "vektor-render/src/skikoMain/kotlin/com/parsleyj/vektor/render/internal/outbound/ImageDecoding.skiko.kt",
     )
 
 internal fun exceptionHandlers(source: Source): List<Finding> =
@@ -36,6 +36,7 @@ internal fun exceptionHandlers(source: Source): List<Finding> =
             if (isBroad &&
                 source.path !in broadCatchBoundaries &&
                 !isNestedSvgParseBoundary(source, clause, type) &&
+                !isResolverReadBoundary(source, clause, type) &&
                 !isAssetFailureBoundary(source, clause, type)
             ) {
                 Finding(clause, "broad-catch", type)
@@ -50,25 +51,69 @@ private fun isNestedSvgParseBoundary(
     clause: KtCatchClause,
     type: String,
 ): Boolean {
-    // The image-decoder contract maps nested parser failures to an unresolved image (null).
-    val path = "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/SvgImageDecoding.kt"
+    // The nested-SVG parse binding maps parser failures to an unparseable result (an unresolved image).
+    val path = "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/NestedSvgBindings.kt"
     if (source.path != path || type != "Exception") {
         return false
     }
     val function = clause.getStrictParentOfType<KtNamedFunction>() ?: return false
     val attempt = clause.parent as? KtTryExpression ?: return false
-    return function.fqName?.asString() == "com.parsleyj.vektor.render.SvgAwareImageDecoder.decode" &&
+    return function.fqName?.asString() == "com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser.parse" &&
         function.valueParameters
             .singleOrNull()
             ?.typeReference
-            ?.text == "ByteArray" &&
+            ?.text == "String" &&
         attempt.tryBlock.statements
             .singleOrNull()
-            ?.text == "rasterizer.parser.parse(text).doc" &&
-        (clause.catchBody as? KtBlockExpression)?.statements?.singleOrNull()?.text == "return null"
+            ?.text == "NestedParse.Parsed(parser(text))" &&
+        attempt.catchClauses.size == 1 &&
+        attempt.finallyBlock == null &&
+        (clause.catchBody as? KtBlockExpression)?.statements?.singleOrNull()?.text == "NestedParse.Unparseable"
 }
 
-internal const val ASSET_LOADING_PATH: String = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/Images.kt"
+// The JVM benchmark's monotonic-clock adapter: elapsed time is the measurement itself, and the
+// harness receives this clock by injection. Only this exact declaration and body are exempt.
+private const val MONOTONIC_CLOCK_ADAPTER = "com.parsleyj.vektor.perf.SystemMonotonicClock.nanos"
+private const val MONOTONIC_CLOCK_BODY = "System.nanoTime()"
+private const val NANO_TIME = "System.nanoTime"
+
+private fun isResolverReadBoundary(
+    source: Source,
+    clause: KtCatchClause,
+    type: String,
+): Boolean {
+    // The asset source binding rethrows the resolver's own cancellation first, then reports any
+    // other resolver exception as a failed read carrying that exception.
+    val path = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/internal/outbound/AssetBindings.kt"
+    if (source.path != path || type != "Exception") {
+        return false
+    }
+    val function = clause.getStrictParentOfType<KtNamedFunction>() ?: return false
+    val attempt = clause.parent as? KtTryExpression ?: return false
+    val catches = attempt.catchClauses
+    val cancellation = catches.firstOrNull() ?: return false
+    val cancellationBody = (cancellation.catchBody as? KtBlockExpression)?.statements.orEmpty()
+    val body = (clause.catchBody as? KtBlockExpression)?.statements.orEmpty()
+    return function.fqName?.asString() == "com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource.readOnce" &&
+        attempt.tryBlock.statements
+            .singleOrNull()
+            ?.text == "resolver.resolve(href)?.let(AssetRead::Found) ?: AssetRead.Missing" &&
+        catches.size == 2 &&
+        attempt.finallyBlock == null &&
+        catches.last() === clause &&
+        importedName(
+            source,
+            cancellation.catchParameter
+                ?.typeReference
+                ?.text
+                .orEmpty(),
+        ).substringAfterLast('.') == "CancellationException" &&
+        cancellationBody.singleOrNull()?.text == "throw ${cancellation.catchParameter?.name}" &&
+        body.singleOrNull()?.text == "AssetRead.Failed(${clause.catchParameter?.name})"
+}
+
+internal const val ASSET_LOADING_PATH: String =
+    "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/internal/domain/LoadImage.kt"
 
 private fun isAssetFailureBoundary(
     source: Source,
@@ -86,7 +131,7 @@ private fun isAssetFailureBoundary(
     val attempt = clause.parent as? KtTryExpression ?: return false
     val firstCatch = attempt.catchClauses.first().text
     val firstStatement = (clause.catchBody as? KtBlockExpression)?.statements?.firstOrNull()
-    return function.fqName?.asString() == "com.parsleyj.vektor.core.loadImage" &&
+    return function.fqName?.asString() == "com.parsleyj.vektor.core.internal.domain.loadImage" &&
         firstCatch.replace(Regex("\\s+"), " ") == "catch (error: Error) { throw error }" &&
         importedName(source, "Error") == "Error" &&
         listOf("warn(", "onIssue(").none { it in attempt.tryBlock.text } &&
@@ -113,7 +158,7 @@ private val ambientSources: Set<String> =
         "UUID.randomUUID",
         "Uuid.random",
         "currentTimeMillis",
-        "System.nanoTime",
+        NANO_TIME,
         "TimeSource.Monotonic",
         "Instant.now",
         "Math.random",
@@ -125,6 +170,14 @@ private val defaultRandomExtensions: Set<String> = setOf("shuffled", "random", S
 
 internal fun nondeterministicGlobals(source: Source): List<Finding> =
     forbiddenReferences(source, forbiddenCall = ::usesAmbientRandomCall, forbidden = ::usesAmbientSource)
+        .filterNot(::isMonotonicClockAdapter)
+
+private fun isMonotonicClockAdapter(finding: Finding): Boolean {
+    val function = finding.element.getStrictParentOfType<KtNamedFunction>() ?: return false
+    return (finding.identity == NANO_TIME || finding.identity.endsWith(".$NANO_TIME")) &&
+        function.fqName?.asString() == MONOTONIC_CLOCK_ADAPTER &&
+        function.bodyExpression?.text == MONOTONIC_CLOCK_BODY
+}
 
 private fun usesAmbientSource(name: String): Boolean =
     ambientSources.any { name == it || name.endsWith(".$it") } || ambientRandomMethod.matches(name)

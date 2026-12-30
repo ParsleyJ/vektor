@@ -1,0 +1,439 @@
+package com.parsleyj.vektor.parser.internal.inbound.svg.css
+
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.core.style.MaskValue
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.COLOR_INTERPOLATION_PROPERTY
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.CSS_URL_PREFIX
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ClipRefParse
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.INHERIT_KEYWORD
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.NONE_KEYWORD
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.isBasicShapeClip
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseLengthInUserUnits
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgAlignmentBaseline
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgBaselineShift
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgBasicShapeClip
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgClip
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgClipRef
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColor
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColorInterpolation
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDashArray
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDirection
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDisplay
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgDominantBaseline
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFillRule
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontFamily
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontKerning
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontSize
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontStretch
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontStyle
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontVariant
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontWeight
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgImageRendering
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgIsolation
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLetterSpacing
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLineCap
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLineJoin
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgMaskType
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgMixBlendMode
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOverflow
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPaint
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPaintOrder
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgShapeRendering
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTextAnchor
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTextDecoration
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransformOrigin
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgUnicodeBidi
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgVectorEffect
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgVisibility
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgWordSpacing
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgWritingMode
+import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader.StyleDeclHandler
+import com.parsleyj.vektor.parser.internal.inbound.svg.unreadableReason
+
+private val filterColorSpace =
+    StyleDeclHandler(FILTER_COLOR_SPACE_PROPERTY) { value, _ ->
+        when (value.trim().lowercase()) {
+            SRGB_KEYWORD -> DeclaredValue.StyleChange { it.copy(colorInterpolationLinear = false) }
+            LINEAR_RGB_KEYWORD, AUTO_KEYWORD -> DeclaredValue.StyleChange { it.copy(colorInterpolationLinear = true) }
+            INHERIT_KEYWORD -> DeclaredValue.StyleChange { it.copy(colorInterpolationLinear = null) }
+            else -> DeclaredValue.Unreadable()
+        }
+    }
+
+/**
+ * Every stylable presentation property, described ONCE for both the
+ * presentation-attribute and the `style=""` surfaces — the single
+ * source of truth that [StyleAttributeReader.readPresentationOnly] and the
+ * [DeclarationFolder] share. Adding a property is one new entry here.
+ */
+internal val styleHandlers: List<StyleDeclHandler> =
+    listOf(
+        paintProp("fill") { s, v -> s.copy(fill = v) },
+        paintProp("stroke") { s, v -> s.copy(stroke = v) },
+        fontRelativeProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseSizeInUserUnits),
+        styleProp("stroke-linecap", { s, v -> s.copy(strokeLineCap = v) }, ::parseSvgLineCap),
+        styleProp("stroke-linejoin", { s, v -> s.copy(strokeLineJoin = v) }, ::parseSvgLineJoin),
+        styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgFloat),
+        fontRelativeProp("stroke-dasharray", { s, v -> s.copy(strokeDashArray = v) }, ::parseSvgDashArray),
+        fontRelativeProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseLengthInUserUnits),
+        styleProp("fill-opacity", { s, v -> s.copy(fillOpacity = v) }, ::parseSvgOpacity),
+        styleProp("stroke-opacity", { s, v -> s.copy(strokeOpacity = v) }, ::parseSvgOpacity),
+        styleProp("opacity", { s, v -> s.copy(opacity = v) }, ::parseSvgOpacity),
+        styleProp("fill-rule", { s, v -> s.copy(fillRule = v) }, ::parseSvgFillRule),
+        // `none`/`url(...)` are not valid <color> values (they warn);
+        // `currentColor` is valid.
+        styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
+        clipPathProp("clip-path") { s, v -> s.copy(clipPath = v) },
+        styleProp("clip", { s, v -> s.copy(clip = v) }, ::parseSvgClip),
+        filterProp("filter") { s, v -> s.copy(filter = v) },
+        filterColorSpace,
+        // mask / mask-type: normal presentation attributes (NOT
+        // cssOnly). mask is a url(#id)/none reference (dedicated maskProp);
+        // mask-type cascades onto the <mask> element via parseSvgMaskType.
+        maskProp("mask") { s, v -> s.copy(mask = v) },
+        styleProp("mask-type", { s, v -> s.copy(maskType = v) }, ::parseSvgMaskType),
+        styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
+        // Only an unreadable shorthand gets here: a readable one comes as the properties it sets.
+        styleProp(FONT_PROPERTY, { s, _ -> s }, { null }, cssOnly = true),
+        styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
+        fontRelativeProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
+        styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),
+        styleProp("font-style", { s, v -> s.copy(fontStyle = v) }, ::parseSvgFontStyle),
+        styleProp("font-stretch", { s, v -> s.copy(fontStretch = v) }, ::parseSvgFontStretch),
+        styleProp("font-variant", { s, v -> s.copy(fontVariant = v) }, ::parseSvgFontVariant),
+        styleProp("font-kerning", { s, v -> s.copy(fontKerning = v) }, ::parseSvgFontKerning),
+        styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
+        styleProp("text-decoration", { s, v -> s.copy(textDecoration = v) }, ::parseSvgTextDecoration),
+        fontRelativeProp("letter-spacing", { s, v -> s.copy(letterSpacing = v) }, ::parseSvgLetterSpacing),
+        fontRelativeProp("word-spacing", { s, v -> s.copy(wordSpacing = v) }, ::parseSvgWordSpacing),
+        fontRelativeProp("baseline-shift", { s, v -> s.copy(baselineShift = v) }, ::parseSvgBaselineShift),
+        // mix-blend-mode + isolation are CSS-only (cssOnly = true): present in
+        // the by-name map for `style=""`/CSS, but skipped by
+        // readPresentationOnly so a bare attribute never sets them.
+        styleProp(
+            "mix-blend-mode",
+            { s, v -> s.copy(mixBlendMode = v) },
+            ::parseSvgMixBlendMode,
+            cssOnly = true,
+        ),
+        styleProp(
+            "isolation",
+            { s, v -> s.copy(isolation = v) },
+            ::parseSvgIsolation,
+            cssOnly = true,
+        ),
+        // overflow is a NORMAL presentation attribute (NOT cssOnly, unlike
+        // mix-blend-mode/isolation): honoured as a bare overflow="..."
+        // attribute AND via style=""/CSS.
+        styleProp("overflow", { s, v -> s.copy(overflow = v) }, ::parseSvgOverflow),
+        // direction + unicode-bidi are NORMAL presentation attributes (NOT
+        // cssOnly, unlike mix-blend-mode/isolation): honoured both as bare
+        // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS.
+        styleProp("direction", { s, v -> s.copy(direction = v) }, ::parseSvgDirection),
+        styleProp("writing-mode", { s, v -> s.copy(writingMode = v) }, ::parseSvgWritingMode),
+        styleProp("dominant-baseline", { s, v -> s.copy(dominantBaseline = v) }, ::parseSvgDominantBaseline),
+        styleProp(
+            "alignment-baseline",
+            { s, v -> s.copy(alignmentBaseline = v) },
+            ::parseSvgAlignmentBaseline,
+            clearingKeyword = AUTO_KEYWORD,
+        ),
+        styleProp("unicode-bidi", { s, v -> s.copy(unicodeBidi = v) }, ::parseSvgUnicodeBidi),
+        styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
+        styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
+        styleProp("paint-order", { s, v -> s.copy(paintOrder = v) }, ::parseSvgPaintOrder),
+        // marker shorthand: registered BEFORE the longhands so a later
+        // marker-start/-mid/-end in the same block overrides per last-wins.
+        markerShorthandProp("marker"),
+        urlRefProp("marker-start") { s, v -> s.copy(markerStart = v) },
+        urlRefProp("marker-mid") { s, v -> s.copy(markerMid = v) },
+        urlRefProp("marker-end") { s, v -> s.copy(markerEnd = v) },
+        styleProp(COLOR_INTERPOLATION_PROPERTY, { s, v -> s.copy(colorInterpolation = v) }, ::parseSvgColorInterpolation),
+        styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
+        styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
+        styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
+        // vector-effect: normal presentation attribute (NOT cssOnly).
+        styleProp("vector-effect", { s, v -> s.copy(vectorEffect = v) }, ::parseSvgVectorEffect),
+        // viewport-fill / viewport-fill-opacity: normal presentation
+        // attributes (NOT cssOnly). viewport-fill is a paint (reuses paintProp
+        // like fill/stroke); viewport-fill-opacity reuses parseSvgOpacity.
+        paintProp("viewport-fill") { s, v -> s.copy(viewportFill = v) },
+        styleProp("viewport-fill-opacity", { s, v -> s.copy(viewportFillOpacity = v) }, ::parseSvgOpacity),
+    )
+
+internal val styleHandlersByName: Map<String, StyleDeclHandler> =
+    styleHandlers.associateBy { it.cssName }
+
+/**
+ * A handler whose value parses with [parse] and writes through [set].
+ * What [clearsProperty] names, and the property's own [clearingKeyword],
+ * unset the property.
+ */
+private fun <T> styleProp(
+    cssName: String,
+    set: (Style, T?) -> Style,
+    parse: (String) -> T?,
+    cssOnly: Boolean = false,
+    clearingKeyword: String? = null,
+) = StyleDeclHandler(cssName, cssOnly) { value, _ ->
+    if (value.trim().equals(clearingKeyword, ignoreCase = true)) {
+        changeWith(set, null)
+    } else {
+        readWith(parse, value, set)
+    }
+}
+
+/** A [styleProp] whose lengths can be measured with the font sizes of the element. */
+private fun <T> fontRelativeProp(
+    cssName: String,
+    set: (Style, T?) -> Style,
+    parse: (String, FontSizes) -> T?,
+) = StyleDeclHandler(cssName) { value, sizes ->
+    readWith({ parse(it, sizes) }, value, set)
+}
+
+private fun <T> readWith(
+    parse: (String) -> T?,
+    value: String,
+    set: (Style, T?) -> Style,
+): DeclaredValue.OfStyle =
+    if (clearsProperty(value)) {
+        changeWith(set, null)
+    } else {
+        parse(value)?.let { changeWith(set, it) } ?: DeclaredValue.Unreadable()
+    }
+
+/**
+ * The `fill`/`stroke` paint handler — like [styleProp], but a `url(#id)`
+ * reference carries its `<color>`/`none` fallback on [Paint.Ref.fallback]
+ * (honored at paint resolution), so no fallback warning is emitted here.
+ */
+private fun paintProp(
+    cssName: String,
+    set: (Style, Paint?) -> Style,
+) = StyleDeclHandler(cssName) { value, _ ->
+    if (clearsProperty(value)) {
+        changeWith(set, null)
+    } else {
+        val paint = parseSvgPaint(value).paint
+        if (paint == null) {
+            DeclaredValue.Unreadable()
+        } else {
+            changeWith(set, paint)
+        }
+    }
+}
+
+/**
+ * Shared handler for generic `url(#ref)` properties: `url(#id)` keeps
+ * the bare id, `none` an empty string, and what [clearsProperty] unset;
+ * anything else is unreadable.
+ *
+ * NOTE: neither `clip-path` nor `filter` uses this handler anymore.
+ * `clip-path` widened to [com.parsleyj.vektor.core.style.ClipPathValue]
+ * for CSS basic shapes; `filter` widened to
+ * [com.parsleyj.vektor.core.style.FilterValue] for CSS filter functions.
+ * Both have dedicated handlers ([clipPathProp]/[filterProp]).
+ */
+private fun urlRefProp(
+    cssName: String,
+    set: (Style, String?) -> Style,
+) = StyleDeclHandler(cssName) { value, _ ->
+    if (clearsProperty(value)) {
+        changeWith(set, null)
+    } else {
+        when (val parsed = parseSvgClipRef(value)) {
+            is ClipRefParse.Ref -> {
+                changeWith(set, parsed.id)
+            }
+
+            ClipRefParse.None -> {
+                changeWith(set, "")
+            }
+
+            ClipRefParse.Invalid -> {
+                DeclaredValue.Unreadable()
+            }
+        }
+    }
+}
+
+/**
+ * The `marker` SHORTHAND handler: one `url(#id)` / `none`
+ * value fanned out to all three of `marker-start`, `marker-mid`, and
+ * `marker-end`. Reuses the shared `url(#ref)` grammar via [parseSvgClipRef]
+ * (like [urlRefProp]): `url(#id)` sets all three to the bare id;
+ * `none` sets all three to empty strings; what [clearsProperty] unsets them.
+ * Anything else is unreadable.
+ *
+ * The CSS marker shorthand has no per-vertex form — it always writes the
+ * same value to the three longhands. A subsequent `marker-start`/`-mid`/
+ * `-end` longhand declaration in the same `style=""` block overrides per the
+ * normal last-wins cascade (the longhands are registered after this handler).
+ */
+private fun markerShorthandProp(cssName: String) =
+    StyleDeclHandler(cssName) { value, _ ->
+        if (clearsProperty(value)) {
+            DeclaredValue.StyleChange { it.copy(markerStart = null, markerMid = null, markerEnd = null) }
+        } else {
+            when (val parsed = parseSvgClipRef(value)) {
+                is ClipRefParse.Ref -> {
+                    DeclaredValue.StyleChange { it.copy(markerStart = parsed.id, markerMid = parsed.id, markerEnd = parsed.id) }
+                }
+
+                ClipRefParse.None -> {
+                    DeclaredValue.StyleChange { it.copy(markerStart = "", markerMid = "", markerEnd = "") }
+                }
+
+                ClipRefParse.Invalid -> {
+                    DeclaredValue.Unreadable()
+                }
+            }
+        }
+    }
+
+/**
+ * The `clip-path` handler. Widened from the shared `url(#ref)` path
+ * so it produces a
+ * [com.parsleyj.vektor.core.style.ClipPathValue]:
+ * - `url(#id)` → [com.parsleyj.vektor.core.style.ClipPathValue.Ref];
+ * - `none` and what [clearsProperty] → unset (null);
+ * - a CSS `<basic-shape>` function (`circle(`/`ellipse(`/`inset(`/
+ *   `polygon(`/`path(`) → [parseSvgBasicShapeClip], which parses the
+ *   function body and optional `<geometry-box>` keyword into a
+ *   [com.parsleyj.vektor.core.style.ClipPathValue.Shape];
+ * - anything else → unreadable.
+ *
+ * `filter` deliberately does NOT use this handler — see [filterProp].
+ */
+private fun clipPathProp(
+    cssName: String,
+    set: (Style, ClipPathValue?) -> Style,
+) = StyleDeclHandler(cssName) { value, _ ->
+    if (clearsProperty(value)) {
+        changeWith(set, null)
+    } else if (isBasicShapeClip(value)) {
+        val parsed = parseSvgBasicShapeClip(value)
+        if (parsed == null) {
+            DeclaredValue.Unreadable()
+        } else {
+            changeWith(set, parsed)
+        }
+    } else {
+        when (val parsed = parseSvgClipRef(value)) {
+            is ClipRefParse.Ref -> {
+                changeWith(set, ClipPathValue.Ref(parsed.id))
+            }
+
+            ClipRefParse.None -> {
+                changeWith(set, null)
+            }
+
+            ClipRefParse.Invalid -> {
+                DeclaredValue.Unreadable()
+            }
+        }
+    }
+}
+
+/**
+ * The `mask` handler. Produces a
+ * [com.parsleyj.vektor.core.style.MaskValue]:
+ * - `url(#id)` → [com.parsleyj.vektor.core.style.MaskValue.Ref];
+ * - `none` → [com.parsleyj.vektor.core.style.MaskValue.None] (the
+ *   EXPLICIT none keyword — distinct from unset, it defeats a value
+ *   that would otherwise cascade in);
+ * - what [clearsProperty] → unset (`null`);
+ * - anything else → unreadable.
+ *
+ * Reuses the shared `url(#ref)` grammar via [parseSvgClipRef]. The CSS
+ * `mask` shorthand (image layers, position, etc.) is NOT currently
+ * supported — only the SVG `url(#id)` / `none` reference forms.
+ */
+private fun maskProp(
+    cssName: String,
+    set: (Style, MaskValue?) -> Style,
+) = StyleDeclHandler(cssName) { value, _ ->
+    if (clearsProperty(value)) {
+        changeWith(set, null)
+    } else {
+        when (val parsed = parseSvgClipRef(value)) {
+            is ClipRefParse.Ref -> {
+                changeWith(set, MaskValue.Ref(parsed.id))
+            }
+
+            ClipRefParse.None -> {
+                changeWith(set, MaskValue.None)
+            }
+
+            ClipRefParse.Invalid -> {
+                DeclaredValue.Unreadable()
+            }
+        }
+    }
+}
+
+/**
+ * The `filter` property handler. Produces a
+ * [com.parsleyj.vektor.core.style.FilterValue]:
+ *
+ * - `none` and what [clearsProperty] → unset (`null`).
+ * - Value starting with `url(` → [com.parsleyj.vektor.core.style.FilterValue.Ref]
+ *   carrying the bare fragment id (via [parseSvgClipRef]).
+ * - Anything else → treated as a CSS `<filter-function-list>` and passed to
+ *   [parseCssFilterFunctions]; a successful parse wraps the resulting primitive
+ *   list as [com.parsleyj.vektor.core.style.FilterValue.Inline]; a failed parse
+ *   says which function could not be read.
+ *
+ * **Gotcha — url-prefix dispatch:** only the leading `url(` token determines
+ * the branch. A list that mixes `url()` with functions is not supported: like
+ * any other value that cannot be read, it leaves the property as it was.
+ */
+private fun filterProp(
+    cssName: String,
+    set: (Style, FilterValue?) -> Style,
+) = StyleDeclHandler(cssName) { value, sizes ->
+    if (clearsProperty(value)) {
+        changeWith(set, null)
+    } else if (value.trim().startsWith(CSS_URL_PREFIX, ignoreCase = true)) {
+        when (val parsed = parseSvgClipRef(value)) {
+            is ClipRefParse.Ref -> {
+                changeWith(set, FilterValue.Ref(parsed.id))
+            }
+
+            ClipRefParse.None -> {
+                changeWith(set, null)
+            }
+
+            ClipRefParse.Invalid -> {
+                DeclaredValue.Unreadable()
+            }
+        }
+    } else if (value.trim().equals(NONE_KEYWORD, ignoreCase = true)) {
+        changeWith(set, null)
+    } else {
+        var detail: String? = null
+        val primitives = parseCssFilterFunctions(value, sizes) { detail = it }
+        if (primitives == null) {
+            DeclaredValue.Unreadable(unreadableReason(value, detail))
+        } else {
+            changeWith(set, FilterValue.Inline(primitives))
+        }
+    }
+}
+
+/** The change that [set]s [value] on every style it is applied to. */
+private fun <T> changeWith(
+    set: (Style, T?) -> Style,
+    value: T?,
+): DeclaredValue.StyleChange = DeclaredValue.StyleChange { set(it, value) }
+
+private const val SRGB_KEYWORD = "srgb"
+private const val LINEAR_RGB_KEYWORD = "linearrgb"

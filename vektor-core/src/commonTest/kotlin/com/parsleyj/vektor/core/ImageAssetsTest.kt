@@ -16,9 +16,9 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
@@ -36,6 +36,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -56,6 +57,9 @@ class ImageAssetsTest {
         "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAF0lEQVR4nGP4z8CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
     private val pngDataUri = "data:image/png;base64,$pngBase64"
 
+    /** How a message names [pngDataUri]. */
+    private val shownDataUri = "data:image/png (${pngDataUri.length} characters)"
+
     // ---- DataUriAssetResolver --------------------------------------------------
 
     private val pg = BasicShapesProjectGeometry()
@@ -75,6 +79,16 @@ class ImageAssetsTest {
         runTest {
             val bytes = DataUriAssetResolver().resolve("data:image/svg+xml,%3Csvg%3E%20ok").let { checkNotNull(it) }
             assertEquals("<svg> ok", bytes.decodeToString())
+        }
+
+    @Test
+    fun `data uri preserves unicode runs around escapes and handles incomplete endings`() =
+        runTest {
+            val resolver = DataUriAssetResolver()
+            val prefix = "data:image/svg+xml,"
+            assertNull(resolver.resolve("${prefix}abc%4"))
+            assertContentEquals("abc\uD83D".encodeToByteArray(), resolver.resolve("${prefix}abc\uD83D"))
+            assertContentEquals("<svg>😀 é</svg>".encodeToByteArray(), resolver.resolve("$prefix<svg>😀%20é</svg>"))
         }
 
     @Test
@@ -209,6 +223,25 @@ class ImageAssetsTest {
             val out = loadAssets(doc, DataUriAssetResolver(), failing) { issues += it }
             assertIs<ImageRef.Unresolved>(assertIs<SvgImage>(out.root.children.single()).href)
             assertEquals(Severity.Warning, issues.single().severity)
+        }
+
+    @Test
+    fun `failed image decodes report the media type and length without the payload`() =
+        runTest {
+            val href = "data:image/png;base64," + "PRIVATE0".repeat(25_000)
+            val failing =
+                object : ImageDecoder {
+                    override suspend fun decode(bytes: ByteArray): DecodedImage? = null
+                }
+            for (doc in listOf(imageDocument(href), patternDocument(href), feImageDocument(href))) {
+                val issues = mutableListOf<SvgIssue>()
+                assertSame(doc, loadAssets(doc, DataUriAssetResolver(), failing) { issues += it })
+                val message = issues.single().message
+                assertTrue(message.length <= 300, "decode warning has ${message.length} characters")
+                assertTrue("PRIVATE" !in message)
+                assertTrue("data:image/png (${href.length} characters)" in message)
+                assertTrue("did not decode" in message)
+            }
         }
 
     @Test
@@ -579,9 +612,9 @@ class ImageAssetsTest {
         runTest {
             val expected =
                 listOf(
-                    imageDocument() to "image href '$pngDataUri' did not resolve (offline); leaving unresolved",
-                    patternDocument() to "image href '$pngDataUri' did not resolve (offline); leaving unresolved",
-                    feImageDocument() to "feImage href '$pngDataUri' did not resolve (offline); primitive disabled",
+                    imageDocument() to "image href '$shownDataUri' did not resolve (offline); leaving unresolved",
+                    patternDocument() to "image href '$shownDataUri' did not resolve (offline); leaving unresolved",
+                    feImageDocument() to "feImage href '$shownDataUri' did not resolve (offline); primitive disabled",
                 )
             for (case in expected) {
                 val decoder = stubDecoder()
@@ -661,9 +694,9 @@ class ImageAssetsTest {
         runTest {
             val expected =
                 listOf(
-                    imageDocument() to "image href '$pngDataUri' resolved but did not decode (bad data); leaving unresolved",
-                    patternDocument() to "image href '$pngDataUri' resolved but did not decode (bad data); leaving unresolved",
-                    feImageDocument() to "feImage href '$pngDataUri' resolved but did not decode (bad data); primitive disabled",
+                    imageDocument() to "image href '$shownDataUri' resolved but did not decode (bad data); leaving unresolved",
+                    patternDocument() to "image href '$shownDataUri' resolved but did not decode (bad data); leaving unresolved",
+                    feImageDocument() to "feImage href '$shownDataUri' resolved but did not decode (bad data); primitive disabled",
                 )
             for (case in expected) {
                 val issues = mutableListOf<SvgIssue>()
@@ -774,14 +807,14 @@ class ImageAssetsTest {
         return failure
     }
 
-    private fun imageDocument(): SvgDocument =
+    private fun imageDocument(href: String = pngDataUri): SvgDocument =
         Build.document {
             svg(viewBox = null) {
-                image(href = pngDataUri, x = 0f, y = 0f, width = 4f, height = 4f)
+                image(href = href, x = 0f, y = 0f, width = 4f, height = 4f)
             }
         }
 
-    private fun patternDocument(): SvgDocument =
+    private fun patternDocument(href: String = pngDataUri): SvgDocument =
         SvgDocument.fromRoot(
             Build.svg(
                 viewBox = null,
@@ -791,7 +824,7 @@ class ImageAssetsTest {
                             id = "pat",
                             tile =
                                 persistentListOf(
-                                    Build.image(href = ImageRef.Unresolved(pngDataUri), x = 0f, y = 0f, width = 10f, height = 10f),
+                                    Build.image(href = ImageRef.Unresolved(href), x = 0f, y = 0f, width = 10f, height = 10f),
                                 ),
                             width = Length(10f, LengthUnit.USER),
                             height = Length(10f, LengthUnit.USER),
@@ -800,7 +833,7 @@ class ImageAssetsTest {
             ),
         )
 
-    private fun feImageDocument(): SvgDocument =
+    private fun feImageDocument(href: String = pngDataUri): SvgDocument =
         Build.document {
             svg(viewBox = null) {
                 filter(
@@ -808,9 +841,9 @@ class ImageAssetsTest {
                     primitives =
                         persistentListOf(
                             FilterPrimitive.Image(
-                                href = pngDataUri,
+                                href = href,
                                 preserveAspectRatio = PreserveAspectRatio.DEFAULT,
-                                image = ImageRef.Unresolved(pngDataUri),
+                                image = ImageRef.Unresolved(href),
                             ),
                         ),
                 )

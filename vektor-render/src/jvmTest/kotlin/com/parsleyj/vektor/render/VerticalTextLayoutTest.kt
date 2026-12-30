@@ -5,12 +5,16 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.WritingMode
+import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
+import com.parsleyj.vektor.render.internal.outbound.layoutVerticalText
+import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.test.Test
@@ -35,10 +39,7 @@ class VerticalTextLayoutTest {
         assertTrue(!glyphs[0].upright && !glyphs[1].upright, "Latin letters rotate in vertical text")
         assertEquals(100f, glyphs[0].x, "the column holds the anchor x")
         assertEquals(30f, glyphs[0].y, "the first glyph starts at the anchor y")
-        val advance =
-            glyphs[0]
-                .layout.size.width
-                .toFloat()
+        val advance = glyphs[0].advance
         assertTrue(
             abs(glyphs[1].y - (30f + advance)) < 0.01f,
             "a rotated glyph advances by its measured width; got ${glyphs[1].y} vs ${30f + advance}",
@@ -90,7 +91,7 @@ class VerticalTextLayoutTest {
             fontWeight = 400,
             fontStyle = FontStyle.NORMAL,
             textAnchor = anchor,
-            fill = black,
+            fill = ResolvedPaint.Solid(black),
         )
 
     private fun node(vararg runs: ResolvedTextRun): TextLike =
@@ -105,5 +106,5 @@ class VerticalTextLayoutTest {
             opacity = 1f,
         )
 
-    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
+    private fun measurer() = LineMeasurer(platformTextMeasurer().let(::assertNotNull))
 }

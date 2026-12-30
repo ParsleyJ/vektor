@@ -10,17 +10,20 @@ import com.parsleyj.vektor.core.style.StrokeLineJoin
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * A paint value after the style cascade has run, ready for a renderer to
+ * A paint value after paint resolution has run, ready for a renderer to
  * draw without any further resolution.
  *
- * **Post-cascade invariants:**
- * - [Paint.CurrentColor] is unrepresentable here by construction — the
- *   cascade rewrites every `currentColor` reference to a [Solid] of the
- *   element's own cascaded `color` before projection.
+ * **Post-resolution invariants:**
+ * - [Paint.CurrentColor] is unrepresentable here by construction —
+ *   [com.parsleyj.vektor.core.paint.internal.domain.PaintProjection]
+ *   resolves every `currentColor` reference against the `color` of the
+ *   element that paints before a [ResolvedPaint] is built (the cascade
+ *   keeps the keyword in `fill`/`stroke` so an inherited one takes the
+ *   painting element's color).
  * - Every opacity factor is already composed: no renderer should multiply
  *   in additional opacity from the [Style].
  *
- * Distinct from [Paint] (the as-authored, pre-cascade form), which still
+ * Distinct from [Paint] (the as-authored form), which still
  * carries [Paint.CurrentColor].
  */
 public sealed interface ResolvedPaint {
@@ -70,6 +73,13 @@ public sealed interface ResolvedPaint {
 
         /** Composed paint opacity applied as a uniform layer alpha. */
         public val alpha: Float
+
+        /**
+         * The box that the gradient's `objectBoundingBox` units measure, already part of [transform];
+         * `null` with `userSpaceOnUse`. The box of a text is an estimate, so a renderer that has
+         * measured the letters moves the gradient from this box to theirs.
+         */
+        public val boundingBox: Rect?
     }
 
     /**
@@ -85,6 +95,7 @@ public sealed interface ResolvedPaint {
         override val transform: Affine,
         override val spread: SpreadMethod,
         override val alpha: Float,
+        override val boundingBox: Rect? = null,
     ) : Gradient
 
     /**
@@ -109,6 +120,7 @@ public sealed interface ResolvedPaint {
         override val transform: Affine,
         override val spread: SpreadMethod,
         override val alpha: Float,
+        override val boundingBox: Rect? = null,
     ) : Gradient
 
     /**
@@ -119,13 +131,25 @@ public sealed interface ResolvedPaint {
      * stops / spread). [tile] is the tile content already lowered to
      * [Renderable]s (a nested pattern fill on a tile child carries its own
      * nested [Pattern]); [tileRect] is the tile box in the units chosen at
-     * resolution; [transform] is the shader's local matrix (units mapping ∘
-     * patternTransform); [alpha] is the composed paint opacity applied as a
+     * resolution; [transform] is the shader's local matrix (patternTransform ∘
+     * units mapping); [alpha] is the composed paint opacity applied as a
      * uniform layer alpha (per-paint, same contract as [Gradient.alpha]).
      *
-     * @property tile the recursively-projected tile content.
-     * @property tileRect the tile box the renderer repeats.
-     * @property transform the shader's local matrix (units mapping ∘ patternTransform).
+     * **Coordinate system of [tile].** The origin is the top-left corner of
+     * [tileRect]. The x axis runs along the top edge of the tile and the y axis
+     * along its left edge, both measured in the painted shape's user space after
+     * [transform]. With `sx = hypot(transform.a, transform.b)` and
+     * `sy = hypot(transform.c, transform.d)`, one tile is the box from `(0, 0)`
+     * to `(tileRect.width * sx, tileRect.height * sy)`. The matrices of the
+     * children therefore already include the scale of patternTransform. A renderer
+     * places the box with
+     * `transform * translate(tileRect.x, tileRect.y) * scale(1 / sx, 1 / sy)`,
+     * which adds only the offset, rotation, skew and reflection.
+     *
+     * @property tile the recursively-projected content of one tile.
+     * @property tileRect the tile box the renderer repeats, before [transform].
+     * @property transform the shader's local matrix (patternTransform ∘ units mapping):
+     *   patternTransform acts in the painted shape's user space.
      * @property alpha composed paint opacity applied as a uniform layer alpha.
      */
     public data class Pattern(

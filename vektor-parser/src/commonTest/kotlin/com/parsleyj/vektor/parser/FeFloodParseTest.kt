@@ -49,20 +49,21 @@ class FeFloodParseTest {
                 parseSingleFlood(
                     """<svg><filter id="f"><feFlood flood-color="seagreen"/></filter></svg>""",
                 )
+            val color = assertIs<Color.Resolved>(f.floodColor)
             // seagreen = rgb(46,139,87) → channels are clearly non-zero
             assertTrue(
-                f.floodColor.g > 0.4f,
-                "seagreen: green channel must be ~0.545; got ${f.floodColor.g}",
+                color.g > 0.4f,
+                "seagreen: green channel must be ~0.545; got ${color.g}",
             )
             assertTrue(
-                f.floodColor.b > 0.2f,
-                "seagreen: blue channel must be ~0.341; got ${f.floodColor.b}",
+                color.b > 0.2f,
+                "seagreen: blue channel must be ~0.341; got ${color.b}",
             )
             assertTrue(
-                f.floodColor.r > 0.05f,
-                "seagreen: red channel must be ~0.180; got ${f.floodColor.r}",
+                color.r > 0.05f,
+                "seagreen: red channel must be ~0.180; got ${color.r}",
             )
-            assertCloseTo(1f, f.floodColor.a, message = "seagreen: alpha must be 1 (fully opaque)")
+            assertCloseTo(1f, color.a, message = "seagreen: alpha must be 1 (fully opaque)")
         }
 
     // ---- Named color ------------------------------------------------------------
@@ -78,14 +79,15 @@ class FeFloodParseTest {
                 parseSingleFlood(
                     """<svg><filter id="f"><feFlood flood-color="#008000"/></filter></svg>""",
                 )
+            val color = assertIs<Color.Resolved>(f.floodColor)
             // #008000 → g = 0x80 / 255 ≈ 0.502
             assertTrue(
-                f.floodColor.g > 0.45f,
-                "hex #008000: green channel must be ~0.502; got ${f.floodColor.g}",
+                color.g > 0.45f,
+                "hex #008000: green channel must be ~0.502; got ${color.g}",
             )
-            assertCloseTo(0f, f.floodColor.r, message = "hex #008000: red must be 0")
-            assertCloseTo(0f, f.floodColor.b, message = "hex #008000: blue must be 0")
-            assertCloseTo(1f, f.floodColor.a, message = "hex #008000: alpha must be 1")
+            assertCloseTo(0f, color.r, message = "hex #008000: red must be 0")
+            assertCloseTo(0f, color.b, message = "hex #008000: blue must be 0")
+            assertCloseTo(1f, color.a, message = "hex #008000: alpha must be 1")
         }
 
     // ---- Hex color -------------------------------------------------------------
@@ -101,16 +103,17 @@ class FeFloodParseTest {
                 parseSingleFlood(
                     """<svg><filter id="f"><feFlood flood-color="hsla(120,100%,25%,0.5)"/></filter></svg>""",
                 )
+            val color = assertIs<Color.Resolved>(f.floodColor)
             // hsl(120°,100%,25%) = (0, 0.5, 0); alpha baked in = 0.5
             assertTrue(
-                f.floodColor.g > 0.4f,
-                "hsla: green channel must be ~0.5; got ${f.floodColor.g}",
+                color.g > 0.4f,
+                "hsla: green channel must be ~0.5; got ${color.g}",
             )
-            assertCloseTo(0f, f.floodColor.r, message = "hsla: red must be 0")
-            assertCloseTo(0f, f.floodColor.b, message = "hsla: blue must be 0")
+            assertCloseTo(0f, color.r, message = "hsla: red must be 0")
+            assertCloseTo(0f, color.b, message = "hsla: blue must be 0")
             assertCloseTo(
                 0.5f,
-                f.floodColor.a,
+                color.a,
                 epsilon = 0.02f,
                 message = "hsla: alpha must be ~0.5 (baked into flood-color)",
             )
@@ -118,26 +121,18 @@ class FeFloodParseTest {
 
     // ---- HSLA color with baked alpha -------------------------------------------
 
-    /**
-     * `<feFlood flood-color="currentColor"/>` must fall back to opaque black
-     * (no inherited color context — `resolveFloodColor` maps
-     * [Color.CurrentColor] to [Color.Resolved](0,0,0,1)).
-     */
+    /** Without a `color` on the primitive or its filter, the elements around the filter decide: see the cascade. */
     @Test
-    fun `feFlood with currentColor falls back to black`() =
+    fun `feFlood keeps currentColor for the cascade`() =
         runTest {
             val f =
                 parseSingleFlood(
-                    """<svg><filter id="f"><feFlood flood-color="currentColor"/></filter></svg>""",
+                    """<svg color="red"><filter id="f"><feFlood flood-color="currentColor"/></filter></svg>""",
                 )
-            assertEquals(
-                Color.Resolved(0f, 0f, 0f, 1f),
-                f.floodColor,
-                "currentColor must fall back to opaque black",
-            )
+            assertEquals(Color.CurrentColor, f.floodColor)
         }
 
-    // ---- currentColor → black ------------------------------------------------
+    // ---- currentColor --------------------------------------------------------
 
     /**
      * `<feFlood flood-opacity="0.5"/>` must parse to floodOpacity=0.5.

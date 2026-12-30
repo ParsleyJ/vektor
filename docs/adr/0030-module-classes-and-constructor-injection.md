@@ -63,7 +63,7 @@ The rulings:
    Core and render (slices 2 and 3) follow the same pattern for
    `VektorPipeline` and `VektorRasterizer`.
 
-Chosen by the implementing head (ParsleyJ may overrule):
+Chosen during implementation (the maintainer may overrule):
 
 - **Class names:** `VektorParser` (parser), `VektorPipeline` (core),
   `VektorRasterizer` (renderer).
@@ -92,7 +92,8 @@ arguments, not Koin parameters.
 In render (slice 3), the values that outlive a call carry the rasterizer
 that made them instead of resolving it again: `PreparedSvg` and the
 nested-SVG `SvgAwareImageDecoder` take the `VektorRasterizer` by internal
-constructor (so a nested `<image>` shares the outer call's projection cache),
+constructor (so a nested `<image>` shares the outer call's parser, pipeline and
+renderer; its own projection is not cached, as each load parses it anew),
 and `patternBrush` receives the calling `TreeRenderer` to draw its tile.
 `VektorRasterizer.Default` takes `VektorParser.Default` and
 `VektorPipeline.Default` through bindings in the render module.

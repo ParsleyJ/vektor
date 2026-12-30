@@ -30,8 +30,9 @@ import kotlinx.collections.immutable.persistentListOf
  * `strokeMiterLimit`; callers that need a tight clip rect must account
  * for this separately.
  *
- * [fill] and [stroke] are post-cascade values — [ResolvedPaint] alpha
- * is already composed and `currentColor` is already resolved. [stroke]
+ * [fill] and [stroke] are post-projection values — [ResolvedPaint] alpha
+ * is already composed and `currentColor` is already resolved (at paint
+ * projection, against the painting element's `color`). [stroke]
  * is `null` when the element is not stroked (paint is
  * [ResolvedPaint.None] or width ≤ 0). [fillRule] is the winding rule
  * the renderer must apply before drawing the fill.
@@ -68,13 +69,13 @@ public data class PathLike(
     val visible: Boolean = true,
     /**
      * Resolved `paint-order`: the sequence in which the renderer paints this
-     * shape's fill, stroke, and markers. Defaults to the canonical
+     * shape's fill and stroke. Defaults to the canonical
      * `FILL, STROKE, MARKERS` order so pre-existing `PathLike(...)` / `copy`
      * / `withCtm` call sites remain source-compatible.
      *
-     * **Known limitation:** the [PaintOrderSlot.MARKERS] arm is inert — markers are
-     * not yet implemented, so that slot paints nothing; only
-     * the relative order of fill and stroke is observable.
+     * The [PaintOrderSlot.MARKERS] slot paints nothing here: a shape with markers
+     * projects to a [Container] that holds the markers as siblings of the shape,
+     * with fill and stroke in two [PathLike]s when the markers come between them.
      */
     val paintOrder: ImmutableList<PaintOrderSlot> =
         persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS),
@@ -88,7 +89,7 @@ public data class PathLike(
      * shape composites against the backdrop as a single unit (fill and stroke
      * blend together first, then the result blends down) rather than each paint
      * blending independently. The renderer opens that layer via
-     * [com.parsleyj.vektor.render.ComposeCanvasRenderer]'s `withCompositingLayer`.
+     * [com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer]'s `withCompositingLayer`.
      */
     val blendMode: BlendMode = BlendMode.Normal,
 ) : Renderable {

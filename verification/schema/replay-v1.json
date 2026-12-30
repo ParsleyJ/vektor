@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vektor.replay/v1",
+  "title": "VeKTor behavioural replay, version 1",
+  "description": "One case directory holds manifest.json (a manifest) and outcomes.jsonl (one outcome per line, ordinals 0..n-1 in emission order).",
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^(sha256:)?[0-9a-f]{64}$" },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "case", "revision", "role", "root", "cleanTree", "recordedAt", "runner", "host", "inputs"],
+      "properties": {
+        "schema": { "const": "vektor.replay/v1" },
+        "case": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" },
+        "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "role": { "enum": ["baseline", "candidate"] },
+        "root": { "type": "string", "pattern": "^/" },
+        "cleanTree": { "type": "boolean" },
+        "recordedAt": { "type": "string", "description": "UTC timestamp; the only clock reading in a run, never compared." },
+        "runner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["jdk", "kotlin", "gradle"],
+          "properties": {
+            "jdk": { "type": "string" },
+            "kotlin": { "type": "string" },
+            "gradle": { "type": "string" }
+          }
+        },
+        "host": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["os", "arch"],
+          "properties": {
+            "os": { "type": "string" },
+            "arch": { "type": "string" }
+          }
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fixture", "driver"],
+          "properties": {
+            "fixture": { "$ref": "#/$defs/sha256", "description": "Hash of the case's fixture directory (sorted relative paths plus bytes)." },
+            "driver": { "$ref": "#/$defs/sha256", "description": "Hash of the replay driver sources that produced the rows." }
+          }
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ordinal", "case", "step", "kind", "payload"],
+      "properties": {
+        "ordinal": { "type": "integer", "minimum": 0 },
+        "case": { "type": "string" },
+        "step": { "type": "string" },
+        "kind": { "type": "string" },
+        "payload": { "type": "string", "description": "Canonical string; compared exactly." },
+        "floats": {
+          "type": "object",
+          "description": "Named float fields, compared with per-field tolerances from policy/comparators.json. Key order is significant.",
+          "additionalProperties": { "type": "number" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
+  <defs>
+    <linearGradient id="shade"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#cc6633"/></linearGradient>
+  </defs>
+  <view id="left" viewBox="0 0 100 100"/>
+  <view id="right" viewBox="100 0 100 100"/>
+  <rect id="panel" x="0" y="0" width="100" height="100" fill="url(#shade)"/>
+  <image id="nested" href="asset://nested.svg" x="110" y="10" width="80" height="80"/>
+</svg>

@@ -1,10 +1,12 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -127,4 +129,141 @@ class TextParseTest {
                 )
             assertEquals(16f, t.style.fontSize.let { checkNotNull(it) }, absoluteTolerance = 1e-3f)
         }
+
+    @Test
+    fun `white space collapses across the runs as in one string`() =
+        runTest {
+            for (case in COLLAPSED) {
+                assertEquals(case.value, outline(textOf(case.key).runs), case.key)
+            }
+        }
+
+    @Test
+    fun `xml space preserve keeps each space of its own character data`() =
+        runTest {
+            for (case in PRESERVED) {
+                assertEquals(case.value, outline(textIn(case.key).runs), case.key)
+            }
+        }
+
+    @Test
+    fun `a text reads back the same after writing`() =
+        runTest {
+            for (document in COLLAPSED.keys.map(::documentWith) + PRESERVED.keys) {
+                val first = VektorParser.parse(document).doc
+                val again = VektorParser.parse(writeSvg(first).svg).doc
+
+                assertEquals(first.structure(), again.structure(), document)
+            }
+        }
+
+    @Test
+    fun `a rotation that is not a number is reported`() =
+        runTest {
+            val messages =
+                mapOf(
+                    "abc" to listOf("could not parse rotate=\"abc\"; using the first 0 value(s)"),
+                    "10 abc 20" to listOf("could not parse rotate=\"10 abc 20\"; using the first 1 value(s)"),
+                    "10 20" to emptyList(),
+                )
+            for (case in messages) {
+                val onText = VektorParser.parse("""<svg><text rotate="${case.key}">ab</text></svg>""")
+                val onTspan = VektorParser.parse("""<svg><text><tspan rotate="${case.key}">ab</tspan></text></svg>""")
+
+                assertEquals(case.value, onText.issues.map { it.message }, "text ${case.key}")
+                assertEquals(case.value, onTspan.issues.map { it.message }, "tspan ${case.key}")
+            }
+        }
+
+    @Test
+    fun `the numbers before an unreadable rotation still turn the letters`() =
+        runTest {
+            val text =
+                VektorParser
+                    .parse("""<svg><text rotate="10 abc 20">ab</text></svg>""")
+                    .doc.root.children
+                    .single()
+
+            assertEquals(listOf(10f), assertIs<SvgText>(text).rotate)
+        }
 }
+
+/** The content of a `<text>`, and its runs with one kind of bracket for each kind of element. */
+private val COLLAPSED: Map<String, String> =
+    mapOf(
+        "<tspan>Hello</tspan> <tspan>world</tspan>" to "[Hello] [world]",
+        "<tspan>Hello</tspan>\n<tspan>world</tspan>" to "[Hello] [world]",
+        "Hello\nworld" to "Hello world",
+        "<tspan>Hello </tspan> <tspan> world</tspan>" to "[Hello ][world]",
+        " <tspan>\n Hello </tspan>\t<tspan> world </tspan> " to "[Hello ][world]",
+        " <a href=\"#x\"> Hello </a> <a href=\"#x\"> world </a> " to "<Hello ><world>",
+        " <textPath href=\"#p\"> Hello <tspan> world </tspan> </textPath> " to "(Hello [world])",
+        "Hello <tspan> </tspan> world" to "Hello []world",
+        "Hello<tspan> </tspan>world" to "Hello[ ]world",
+        "Hello <title>said</title> world" to "Hello world",
+        "Hello<!-- a --> <!-- b -->world" to "Hello world",
+        "Hello <tref href=\"#t\"/> world " to "Hello {t} world",
+        "<tspan>\u00a0Hello\u00a0</tspan>\u00a0<tspan>world</tspan>" to "[\u00a0Hello\u00a0]\u00a0[world]",
+        " \n " to "",
+        "First <tspan display=\"none\"> x </tspan> Second" to "First [x ]Second",
+        "<a href=\"#t\" style=\"display:none\">x</a> First" to "<x>First",
+        "First <tspan display=\"none\">x</tspan>" to "First[x]",
+        "<tspan display=\"none\">x </tspan>" to "[x ]",
+        "First <textPath href=\"#p\" display=\"none\"> x </textPath> Second" to "First (x )Second",
+        "<textPath href=\"#p\" display=\"none\">x</textPath> First" to "(x)First",
+        "First <textPath href=\"#p\" display=\"none\">x</textPath>" to "First(x)",
+        "First <tref href=\"#t\" display=\"none\"/> Second" to "First {t}Second",
+        "<tref href=\"#t\" display=\"none\"/> First" to "{t}First",
+        "First <tref href=\"#t\" display=\"none\"/>" to "First{t}",
+    )
+
+/** A document, and the runs of its text as in [COLLAPSED]. */
+private val PRESERVED: Map<String, String> =
+    mapOf(
+        """<svg><text><tspan xml:space="preserve">  ab</tspan></text></svg>""" to "[  ab]",
+        """<svg><text>x<tspan xml:space="preserve">  ab  </tspan>y</text></svg>""" to "x[  ab  ]y",
+        """<svg><text>x <tspan xml:space="preserve">  ab  </tspan> y </text></svg>""" to "x [  ab  ] y",
+        """<svg><text xml:space="preserve"><tspan xml:space="default">  ab  </tspan>y</text></svg>""" to "[ab ]y",
+        """<svg><text xml:space="preserve">x  <tspan xml:space="default">  a  b  </tspan>  y</text></svg>""" to "x  [ a b ]  y",
+        "<svg><text xml:space=\"preserve\"> a\n\tb </text></svg>" to " a  b ",
+        """<svg xml:space="preserve"><g><text> <a href="#x"> a</a> </text></g></svg>""" to " < a> ",
+        """<svg xml:space="preserve"><g xml:space="default"><text> a  b </text></g></svg>""" to "a b",
+        """<svg><text>a<tspan xml:space="preserve"> </tspan></text></svg>""" to "a[ ]",
+        """<svg><text xml:space="other"> a  b </text></svg>""" to "a b",
+    )
+
+private fun documentWith(body: String): String =
+    """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><text>$body</text></svg>"""
+
+private suspend fun textOf(body: String): SvgText = textIn(documentWith(body))
+
+private suspend fun textIn(document: String): SvgText {
+    val nodes = mutableListOf<SvgNode>()
+    VektorParser.parse(document).doc.walk { nodes += it }
+    return nodes.filterIsInstance<SvgText>().single()
+}
+
+private fun outline(runs: List<SvgTextRun>): String =
+    runs.joinToString("") { run ->
+        when (run) {
+            is SvgTextRun.Text -> {
+                run.content
+            }
+
+            is SvgTextRun.Tspan -> {
+                if (run.href == null) {
+                    "[${outline(run.runs)}]"
+                } else {
+                    "<${outline(run.runs)}>"
+                }
+            }
+
+            is SvgTextRun.Tref -> {
+                "{${run.href}}"
+            }
+
+            is SvgTextRun.TextPath -> {
+                "(${outline(run.runs)})"
+            }
+        }
+    }

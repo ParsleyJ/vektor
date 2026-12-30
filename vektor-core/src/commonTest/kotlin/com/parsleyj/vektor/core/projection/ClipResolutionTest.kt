@@ -16,19 +16,19 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.path.internal.ShapeGeometry
-import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.GeometryBox
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.ShapeRadius
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlinx.collections.immutable.persistentListOf
@@ -416,7 +416,7 @@ class ClipResolutionTest {
      * centre (100,100) in the outset box = min(90,90,90,90) = 90.
      * Expected clip: `ellipsePath(cx=100, cy=100, rx=90, ry=90)`.
      *
-     * If [ProjectGeometry] passes `strokeWidth=0` (the old default), closest-side
+     * If [com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry] passes `strokeWidth=0` (the old default), closest-side
      * is computed against the un-outset `Rect(20,20,160,160)` → r=80 (WRONG).
      */
     @Test

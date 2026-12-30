@@ -31,14 +31,14 @@ import kotlin.test.assertTrue
  *
  * ## Flags for GREEN
  *
- * R1/R2 pixel thresholds: use the same eps=0.15 as [RenderTestSupport.DEFAULT_EPS].
+ * Pixel thresholds: use the same eps=0.15 as [RenderTestSupport.DEFAULT_EPS].
  * The centre-pixel green assertion (`green > 0.5f`) and corner-white assertion
  * (`> 0.95f`) match [RasterizeResultTest.T2] — confirm empirically during GREEN
  * if the Skia premultiple lands outside these thresholds.
  */
 class RasterizeSvgTest {
     // ------------------------------------------------------------------
-    // R1 — valid SVG string → correct pixels
+    // Valid SVG string → correct pixels
     // ------------------------------------------------------------------
 
     /**
@@ -81,7 +81,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R2 — clean SVG → empty issues (no false positives from prepend)
+    // Clean SVG → empty issues (no false positives from prepend)
     // ------------------------------------------------------------------
 
     /**
@@ -109,7 +109,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R3 — SVG with unknown element → parse Info issue surfaces in result
+    // SVG with unknown element → parse Info issue surfaces in result
     // ------------------------------------------------------------------
 
     /**
@@ -147,7 +147,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R3b — parse-before-render causal order: parse issue is FIRST
+    // Parse-before-render causal order: parse issue is FIRST
     // ------------------------------------------------------------------
 
     /**
@@ -204,7 +204,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R4 — onIssue co-fires for parse issues (same count, parse-first)
+    // onIssue co-fires for parse issues (same count, parse-first)
     // ------------------------------------------------------------------
 
     /**
@@ -254,7 +254,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R4b — onIssue fires for parse issues BEFORE render issues (causal)
+    // onIssue fires for parse issues BEFORE render issues (causal)
     // ------------------------------------------------------------------
 
     /**
@@ -262,7 +262,7 @@ class RasterizeSvgTest {
      * of `onIssue` calls — causal order is preserved in the callback stream too,
      * not just in `result.issues`.
      *
-     * Uses the same combined SVG + [NullResolverForSvgTest] as R3b. The first
+     * Uses the same combined SVG + [NullResolverForSvgTest] as the parse-before-render result test. The first
      * `onIssue` call whose message mentions `"foreignObject"` must appear at a lower
      * callback-list index than the first call whose message contains
      * `"did not resolve"`.
@@ -305,7 +305,7 @@ class RasterizeSvgTest {
     }
 
     // ------------------------------------------------------------------
-    // R5 — pure parse determinism (precondition for memoization in AC2)
+    // Pure parse determinism (precondition for memoization)
     // ------------------------------------------------------------------
 
     /**
@@ -368,7 +368,7 @@ class RasterizeSvgTest {
 
 /**
  * A green-circle SVG string: viewBox 0 0 100 100, circle cx=50 cy=50 r=30
- * (fill #00ff00). Used by R1, R2, and R5. Matches the pixel assertion thresholds
+ * (fill #00ff00). Used by the valid SVG, clean SVG and parse determinism tests. Matches the pixel assertion thresholds
  * in [RasterizeResultTest.T2].
  */
 private val GREEN_CIRCLE_SVG: String =
@@ -378,7 +378,7 @@ private val GREEN_CIRCLE_SVG: String =
  * An SVG string containing a `<foreignObject>` element — the canonical unknown
  * element outside the supported set. Under [UnknownPolicy.Drop] (the default),
  * the parser emits an Info issue mentioning `"foreignObject"`. The outer circle
- * is valid and renders normally. Used by R3 and R4.
+ * is valid and renders normally. Used by the unknown-element and issue-callback tests.
  */
 private val SVG_WITH_UNKNOWN_FOREIGNOBJECT: String =
     """<svg viewBox="0 0 100 100">""" +
@@ -389,7 +389,7 @@ private val SVG_WITH_UNKNOWN_FOREIGNOBJECT: String =
 /**
  * An SVG string combining both an unknown `<foreignObject>` element AND an `<image>`
  * element with a `test://` href that [NullResolverForSvgTest] cannot resolve.
- * Produces an Info parse issue AND a Warning render issue, so R3b and R4b can
+ * Produces an Info parse issue AND a Warning render issue, so the result and callback ordering tests can
  * assert causal (parse-before-render) ordering in both `result.issues` and the
  * `onIssue` callback stream.
  */

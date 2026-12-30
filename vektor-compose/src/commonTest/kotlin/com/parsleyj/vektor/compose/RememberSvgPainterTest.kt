@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.compose
 
 import androidx.compose.ui.geometry.Size
+import com.parsleyj.vektor.compose.internal.inbound.intrinsicSizeOf
 import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,7 +10,7 @@ import kotlin.test.assertEquals
 // Pure headless tests (no composition, no Skiko, no waitForIdle).
 //
 // These target `intrinsicSizeOf(viewBox: Rect?): Size` directly (the
-// `internal` pure helper in SvgPainter.kt).  They run on the local JVM host
+// `internal` pure helper in internal/inbound/IntrinsicSize.kt).  They run on the local JVM host
 // without the Compose runtime, so they stay in the default-checked package.
 //
 // The composition smoke test that used to live here
@@ -27,7 +28,7 @@ import kotlin.test.assertEquals
  *     layout" sentinel — NOT Size.Zero, which would collapse layout).
  */
 class IntrinsicSizeOfTest {
-    // AC2 — happy path: viewBox with zero origin
+    // Happy path: viewBox with zero origin
     @Test
     fun `zero-origin viewBox yields Size of width and height`() {
         val result = intrinsicSizeOf(Rect(x = 0f, y = 0f, width = 120f, height = 80f))
@@ -39,7 +40,7 @@ class IntrinsicSizeOfTest {
         )
     }
 
-    // AC2 — non-zero origin: x/y origin must NOT appear in the size
+    // Non-zero origin: x/y origin must NOT appear in the size
     @Test
     fun `non-zero-origin viewBox yields extent only origin must not leak in`() {
         val result = intrinsicSizeOf(Rect(x = 10f, y = 20f, width = 120f, height = 80f))
@@ -53,7 +54,7 @@ class IntrinsicSizeOfTest {
         )
     }
 
-    // AC2 — null viewBox must yield Size.Unspecified, not Size.Zero
+    // Null viewBox must yield Size.Unspecified, not Size.Zero
     @Test
     fun `null viewBox yields Size dot Unspecified`() {
         val result = intrinsicSizeOf(null)

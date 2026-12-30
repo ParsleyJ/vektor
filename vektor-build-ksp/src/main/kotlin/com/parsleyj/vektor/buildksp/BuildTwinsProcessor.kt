@@ -15,11 +15,12 @@ import com.google.devtools.ksp.symbol.Location
 import com.google.devtools.ksp.symbol.NonExistLocation
 import java.io.File
 
-private const val TWIN = "com.parsleyj.vektor.build.DslTwin"
+private const val TWIN = "com.parsleyj.vektor.build.internal.inbound.DslTwin"
 private const val PACKAGE = "com.parsleyj.vektor.build"
 private const val BUILD_PACKAGE = "com.parsleyj.vektor"
+private const val MARKER_PACKAGE = "com.parsleyj.vektor.build.internal.inbound"
 private const val DETACHED_ANNOTATION = "DetachedBlock"
-private const val DETACHED = "$PACKAGE.$DETACHED_ANNOTATION"
+private const val DETACHED = "$MARKER_PACKAGE.$DETACHED_ANNOTATION"
 private const val COLLECTED_PARAMETER_ARG = "param"
 private const val FRESH_SCOPE_ARG = "scope"
 private const val GENERATE_TWIN_ARG = "twin"

@@ -5,6 +5,7 @@ import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.Style
 import kotlin.test.Test

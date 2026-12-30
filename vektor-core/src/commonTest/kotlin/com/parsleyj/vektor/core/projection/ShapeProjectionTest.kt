@@ -18,14 +18,13 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.assertCloseTo
@@ -312,11 +311,10 @@ class ShapeProjectionTest {
                 ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f, style = Style(fill = Paint.None))
             }.fill,
         )
-        // SEMANTIC MIGRATION: currentColor is resolved by the
-        // cascade — a projected leaf can no longer carry Paint.CurrentColor.
-        // With Style.INITIAL.color == black, fill=currentColor resolves to
-        // solid black. (The pre-09 model asserted the leaf still held the
-        // unresolved Paint.CurrentColor sentinel.)
+        // currentColor is resolved at paint projection, against the
+        // element's own cascaded color — the cascade keeps the keyword
+        // in fill/stroke. With Style.INITIAL.color == black,
+        // fill=currentColor resolves to solid black here.
         assertEquals(
             ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
             projectSingle {

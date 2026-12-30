@@ -18,8 +18,8 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.projection.internal.clipChildContains
-import com.parsleyj.vektor.core.projection.internal.clipContains
+import com.parsleyj.vektor.core.projection.internal.domain.clipChildContains
+import com.parsleyj.vektor.core.projection.internal.domain.clipContains
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.Style
@@ -151,12 +151,11 @@ class HitTestCoverageTest {
     }
 
     @Test
-    fun `a text element is hit inside its glyph-less local bounds`() {
+    fun `a text element is hit inside the glyph-less box of its letters`() {
         val doc = svgDocOf(Build.text(x = 0f, y = 0f, runs = persistentListOf(SvgTextRun.Text("link"))))
         val text = asTextLike(asContainer(VektorPipeline.renderTree(doc).single()).children.single())
-        val bounds = text.localBounds
-        assertEquals(text.nodeId, hitAt(doc, bounds.x + bounds.width / 2f, bounds.y + bounds.height / 2f))
-        assertNull(hitAt(doc, 10000f, 10000f))
+        assertEquals(text.nodeId, hitAt(doc, 20f, -5f))
+        assertNull(hitAt(doc, -20f, -5f))
     }
 
     @Test

@@ -16,14 +16,14 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,7 +36,7 @@ import kotlin.test.assertTrue
  * Projection contracts for `<filter>` / `filter="url(#id)"` (subset:
  * feGaussianBlur / feDropShadow).
  *
- * AC5 — container and leaf elements referencing a defined filter
+ * Container and leaf elements referencing a defined filter
  * project to a [Renderable.Container] whose [Container.effect] is the
  * expected [RenderEffectSpec.Blur] or [RenderEffectSpec.DropShadow].
  *
@@ -66,6 +66,12 @@ class FilterProjectionTest {
         assertIs<PathLike>(kids.single())
     }
 
+    @Test
+    fun `turbulence octaves past the ones that change the picture are capped`() {
+        val authored = listOf(-1, 3, 20, 64, 1_000_000)
+        assertEquals(listOf(0, 3, 20, 20, 20), authored.map(::loweredOctaves))
+    }
+
     // ---- definitional skip ---------------------------------------------------
 
     @Test
@@ -93,7 +99,7 @@ class FilterProjectionTest {
         assertEquals(3f, blur.radius, "blur radius must equal stdDeviation")
     }
 
-    // ---- AC5: container carries the blur effect ------------------------------
+    // ---- Container carries the blur effect ------------------------------
 
     @Test
     fun `g without filter has null effect`() {
@@ -144,7 +150,7 @@ class FilterProjectionTest {
         assertEquals(0.8f, shadow.color.a, absoluteTolerance = 0.01f)
     }
 
-    // ---- AC5: container carries the drop-shadow effect ----------------------
+    // ---- Container carries the drop-shadow effect ----------------------
 
     /** @covers SVG11.15.4.01 */
     @Test
@@ -186,7 +192,7 @@ class FilterProjectionTest {
         assertIs<PathLike>(wrapper.children.single())
     }
 
-    // ---- AC5b: filtered leaf wraps in a Container ---------------------------
+    // ---- Filtered leaf wraps in a Container ---------------------------------
 
     @Test
     fun `unresolvable filter ref leaves effect null and reports an issue`() {
@@ -238,6 +244,28 @@ class FilterProjectionTest {
     }
 
     // ---- filter does not inherit --------------------------------------------
+
+    /** The octave count that reaches the renderer for a `<feTurbulence>` of [octaves]. */
+    private fun loweredOctaves(octaves: Int): Int {
+        val turbulence =
+            FilterPrimitive.Turbulence(
+                baseFrequencyX = 0.05f,
+                baseFrequencyY = 0.05f,
+                numOctaves = octaves,
+                seed = 0f,
+                stitchTiles = false,
+                fractalNoise = false,
+            )
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    filter(id = "f", primitives = persistentListOf(turbulence))
+                    circle(cx = 5f, cy = 5f, r = 3f, style = Style(filter = FilterValue.Ref("f")))
+                }
+            }
+        val graph = assertIs<Container>(children(doc).single()).effect.let(::assertNotNull)
+        return assertIs<RenderEffectSpec.Turbulence>(graph.nodes.single().op).numOctaves
+    }
 
     /** Project [doc] and return the single root [Container]'s direct children. */
     private fun children(doc: SvgDocument): List<Renderable> {

@@ -27,17 +27,16 @@ import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.CascadeStyle
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
-import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.internal.domain.CascadeStyle
+import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.svgDoc
@@ -187,26 +186,29 @@ class CascadeStyleTest {
     }
 
     @Test
-    fun `fill=CurrentColor resolves to the element's own cascaded color`() {
-        // svg(color=red) { circle(fill=CurrentColor) } → circle fill == Paint.Solid(TestColors.RED)
+    fun `fill=CurrentColor keeps the keyword and cascades the element's own color`() {
+        // svg(color=red) { circle(fill=CurrentColor) } → the circle keeps the keyword;
+        // its cascaded color (red) is what paint projection resolves it against.
         val doc =
             svgDoc(style = Style(color = TestColors.RED)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
+        assertEquals(Paint.CurrentColor, child.style.fill, "the cascade keeps the currentColor keyword in fill")
         assertEquals(
-            Paint.Solid(TestColors.RED),
-            child.style.fill,
-            "fill=currentColor must resolve to the element's own cascaded color",
+            TestColors.RED,
+            child.style.color,
+            "the element's own cascaded color is what the keyword resolves to when it paints",
         )
     }
 
     // ---- currentColor resolution -----------------------------------------------
 
     @Test
-    fun `fill=CurrentColor resolves against element's OWN color when overriding parent color`() {
-        // svg(color=red) { circle(color=blue, fill=CurrentColor) } → circle fill == Paint.Solid(TestColors.BLUE)
+    fun `fill=CurrentColor keeps the keyword against element's OWN color when overriding parent color`() {
+        // svg(color=red) { circle(color=blue, fill=CurrentColor) } → the circle keeps the
+        // keyword and cascades its OWN color (blue), not the parent's (red).
         val doc =
             svgDoc(style = Style(color = TestColors.RED)) {
                 circle(
@@ -218,26 +220,29 @@ class CascadeStyleTest {
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
+        assertEquals(Paint.CurrentColor, child.style.fill, "the cascade keeps the currentColor keyword in fill")
         assertEquals(
-            Paint.Solid(TestColors.BLUE),
-            child.style.fill,
-            "fill=currentColor must use the element's OWN cascaded color (blue), not the parent's (red)",
+            TestColors.BLUE,
+            child.style.color,
+            "fill=currentColor must cascade the element's OWN color (blue), not the parent's (red)",
         )
     }
 
     @Test
-    fun `fill=CurrentColor with no color set resolves to INITIAL black`() {
-        // svg { circle(fill=CurrentColor) } — no color anywhere → INITIAL black
+    fun `fill=CurrentColor with no color set keeps the keyword and cascades INITIAL black`() {
+        // svg { circle(fill=CurrentColor) } — no color anywhere → the keyword stays,
+        // and the cascaded color is the INITIAL black it resolves to.
         val doc =
             svgDoc {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
+        assertEquals(Paint.CurrentColor, child.style.fill, "the cascade keeps the currentColor keyword in fill")
         assertEquals(
-            Paint.Solid(TestColors.BLACK),
-            child.style.fill,
-            "fill=currentColor with no color declared must resolve to INITIAL black",
+            TestColors.BLACK,
+            child.style.color,
+            "fill=currentColor with no color declared cascades the INITIAL black the keyword resolves to",
         )
     }
 
@@ -461,9 +466,9 @@ class CascadeStyleTest {
     }
 
     @Test
-    fun `stroke currentColor resolves to the elements cascaded color`() {
+    fun `stroke currentColor keeps the keyword and cascades the element's color`() {
         // svg(color=RED) { circle(stroke=CurrentColor, strokeWidth=1) }
-        // → child resolved style.stroke == Paint.Solid(TestColors.RED)
+        // → the circle keeps the keyword in stroke; its cascaded color is RED.
         val doc =
             svgDoc(style = Style(color = TestColors.RED)) {
                 circle(
@@ -475,19 +480,20 @@ class CascadeStyleTest {
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
+        assertEquals(Paint.CurrentColor, child.style.stroke, "the cascade keeps the currentColor keyword in stroke")
         assertEquals(
-            Paint.Solid(TestColors.RED),
-            child.style.stroke,
-            "stroke=currentColor must resolve to the element's own cascaded color",
+            TestColors.RED,
+            child.style.color,
+            "stroke=currentColor cascades the element's own color, which projection resolves it against",
         )
     }
 
     // ---- currentColor on stroke (gap: no stroke unit test existed) ---------------
 
     @Test
-    fun `color inherited through a g into a grandchild currentColor fill`() {
+    fun `color inherited through a g cascades into a grandchild that keeps a currentColor fill keyword`() {
         // svg { g(color=GREEN) { circle(fill=CurrentColor) } }
-        // → grandchild resolved style.fill == Paint.Solid(GREEN)
+        // → the grandchild keeps the keyword and cascades g's color (GREEN).
         val doc =
             svgDoc {
                 g(style = Style(color = TestColors.GREEN)) {
@@ -497,14 +503,38 @@ class CascadeStyleTest {
         val out = cascade(doc, NoopIssueSink)
         val gNode = assertIs<SvgG>(out.root.children.single())
         val grandchild = stylable(gNode.children.single())
+        assertEquals(Paint.CurrentColor, grandchild.style.fill, "the grandchild keeps the currentColor keyword")
         assertEquals(
-            Paint.Solid(TestColors.GREEN),
-            grandchild.style.fill,
-            "fill=currentColor in grandchild must resolve to g's cascaded color (two-level inheritance)",
+            TestColors.GREEN,
+            grandchild.style.color,
+            "fill=currentColor in grandchild cascades g's color (two-level inheritance)",
         )
     }
 
     // ---- Two-level color inheritance through a g element -----------------------
+
+    @Test
+    fun `an inherited currentColor stays the keyword and resolves where the element paints`() {
+        // g(fill=CurrentColor, color=RED) { circle(color=BLUE) } — the circle inherits the
+        // KEYWORD, not a color baked where the fill was written; its own cascaded color
+        // (blue) is what the keyword resolves to when the circle paints.
+        val doc =
+            svgDoc {
+                g(style = Style(fill = Paint.CurrentColor, color = TestColors.RED)) {
+                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(color = TestColors.BLUE))
+                }
+            }
+        val out = cascade(doc, NoopIssueSink)
+        val gNode = assertIs<SvgG>(out.root.children.single())
+        val child = stylable(gNode.children.single())
+        assertEquals(Paint.CurrentColor, gNode.style.fill, "the g keeps the keyword")
+        assertEquals(
+            Paint.CurrentColor,
+            child.style.fill,
+            "the child inherits the keyword, not a color baked at the element that declared the fill",
+        )
+        assertEquals(TestColors.BLUE, child.style.color, "the child's own cascaded color is what the keyword resolves to")
+    }
 
     @Test
     fun `cascade accepts an IssueSink and reports no issues`() {

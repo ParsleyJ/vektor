@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core.paint
 
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.internal.CssNamedColors
+import com.parsleyj.vektor.core.paint.internal.inbound.CssNamedColors
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -123,15 +123,90 @@ class ColorTest {
     }
 
     @Test
-    fun `parse - grad hue unit currently fails to parse`() {
-        // CHARACTERIZATION OF A LATENT BUG (do not "fix" in the move issue):
-        // parseHue checks endsWith("rad") before endsWith("grad"), so "200grad"
-        // matches the "rad" arm first, drops 3 chars -> "200g" -> toFloatOrNull()
-        // == null. The "grad" arm is unreachable. CSS expects 200grad == 180deg
-        // (cyan). This test pins the WRONG-but-current behaviour so the
-        // behaviour-preserving move stays green; the real fix belongs in a
-        // separate issue.
-        assertNull(Color.parse("hsl(200grad, 100%, 50%)"))
+    fun `parse - hue unit grad`() {
+        assertResolvedClose(Color.Resolved(0f, 1f, 1f, 1f), Color.parse("hsl(200grad, 100%, 50%)"))
+    }
+
+    @Test
+    fun `parse - the alpha is optional and spaces can separate the channels`() {
+        val opaque =
+            listOf(
+                "rgb(0 128 0)",
+                "rgba(0,128,0)",
+                "rgba(0 128 0)",
+                "rgb( 0  128\n0 )",
+                "rgb(0 128 0 / 100%)",
+                "rgb(0 50.2% 0)",
+                "hsl(120 100% 25.1%)",
+                "hsla(120,100%,25.1%)",
+                "hsl(120deg 100% 25.1%)",
+            )
+        val half =
+            listOf(
+                "rgb(0 128 0 / 50%)",
+                "rgb(0 128 0/0.5)",
+                "rgb(0,128,0,.5)",
+                "rgba(0 128 0 / .5)",
+                "rgb(0%,50.2%,0%,.5)",
+                "hsl(120 100% 25.1% / .5)",
+                "hsl(120,100%,25.1%,.5)",
+            )
+        for (color in opaque) {
+            assertResolvedClose(Color.Resolved(0f, 128f / 255f, 0f, 1f), Color.parse(color), color)
+        }
+        for (color in half) {
+            assertResolvedClose(Color.Resolved(0f, 128f / 255f, 0f, 0.5f), Color.parse(color), color)
+        }
+    }
+
+    @Test
+    fun `parse - mixed separators or channels and a missing slash are unreadable`() {
+        val unreadable =
+            listOf(
+                "rgb(0 128 0 0.5)",
+                "rgb(0, 128 0)",
+                "rgb(0,128,0/.5)",
+                "rgb(0 128 0 /)",
+                "rgb(/ 0 128 0)",
+                "rgb(0 128 0 / .5 / .5)",
+                "rgb(0,50%,0)",
+                "rgba(0, 50%, 0, 0.5)",
+                "rgb(0,128,0,)",
+                "rgb(0,,0)",
+                "rgb(0 128)",
+                "rgb(0,128,0,1,1)",
+                "rgb()",
+                "hsl(120 100% 25% .5)",
+                "hsla(120 100% 25% .5)",
+                "hsl(120,100,25)",
+            )
+        for (color in unreadable) {
+            assertNull(Color.parse(color), color)
+        }
+    }
+
+    @Test
+    fun `parse - hsl percentages outside of 0 to 100 count as the nearest`() {
+        assertResolvedClose(Color.Resolved(0f, 0.5f, 0f, 1f), Color.parse("hsl(120, 200%, 25%)"))
+        assertResolvedClose(Color.Resolved(0.25f, 0.25f, 0.25f, 1f), Color.parse("hsl(120, -50%, 25%)"))
+        assertResolvedClose(Color.Resolved(1f, 1f, 1f, 1f), Color.parse("hsl(120, 100%, 125%)"))
+    }
+
+    @Test
+    fun `parse - forms that are not CSS numbers leave the color unreadable`() {
+        for (value in listOf("NaN", "Infinity", "-Infinity", "1e999", "1e39", "1f", "1d", "0x10", "0x1.8p2")) {
+            for (color in listOf("rgb($value,0,0)", "rgb(0%,$value%,0%)", "rgba(0,0,0,$value)", "rgba(0,0,0,$value%)")) {
+                assertNull(Color.parse(color), color)
+            }
+            for (hue in listOf(value, "${value}deg", "${value}rad", "${value}turn")) {
+                assertNull(Color.parse("hsl($hue,100%,50%)"), hue)
+            }
+            assertNull(Color.parse("hsl(0,$value%,50%)"), value)
+            assertNull(Color.parse("hsl(0,100%,$value%)"), value)
+        }
+        assertNull(Color.parse("hsl(1e38turn,100%,50%)"))
+        assertNull(Color.parse("hsl(3e38rad,100%,50%)"))
+        assertResolvedClose(Color.Resolved(1f, 0f, 0f, 0.5f), Color.parse("rgba(+2.55E2, 0, -0, .5)"))
     }
 
     @Test
@@ -201,11 +276,12 @@ class ColorTest {
     private fun assertResolvedClose(
         expected: Color.Resolved,
         actual: Color?,
+        label: String = "",
     ) {
-        val resolved = actual as? Color.Resolved ?: fail("expected Resolved, got $actual")
-        assertCloseTo(expected.r, resolved.r, message = "r channel")
-        assertCloseTo(expected.g, resolved.g, message = "g channel")
-        assertCloseTo(expected.b, resolved.b, message = "b channel")
-        assertCloseTo(expected.a, resolved.a, message = "a channel")
+        val resolved = actual as? Color.Resolved ?: fail("$label: expected Resolved, got $actual")
+        assertCloseTo(expected.r, resolved.r, message = "$label r channel")
+        assertCloseTo(expected.g, resolved.g, message = "$label g channel")
+        assertCloseTo(expected.b, resolved.b, message = "$label b channel")
+        assertCloseTo(expected.a, resolved.a, message = "$label a channel")
     }
 }

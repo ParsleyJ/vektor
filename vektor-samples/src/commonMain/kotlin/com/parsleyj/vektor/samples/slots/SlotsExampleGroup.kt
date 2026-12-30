@@ -11,74 +11,74 @@ internal val SLOTS_EXAMPLE_GROUP: ExampleGroup =
         entries =
             persistentListOf(
                 CustomExample(
-                    title = "Frame over photo",
+                    title = "Ring over tile",
                     description =
-                        "AC1, R6, R21: slots sit at their template element's place in the paint order, so decor " +
-                            "painted above a photo covers it, and still never blocks its taps.",
-                    content = { FrameOverPhotoDemo() },
+                        "Slots sit at their template element's place in the paint order, so decor " +
+                            "painted above a tile covers it, and still never blocks its taps.",
+                    content = { RingOverTileDemo() },
                 ),
                 CustomExample(
-                    title = "Gutter shading",
+                    title = "Multiply shading",
                     description =
-                        "AC2, R7: a template gradient with multiply " +
+                        "A template gradient with multiply " +
                             "blend shades the slot beneath it.",
-                    content = { GutterShadingDemo() },
+                    content = { MultiplyShadingDemo() },
                 ),
                 CustomExample(
                     title = "Clip corners",
                     description =
-                        "AC3, R17-R20: irregular clip corners apply to slot content with smooth edges at any zoom; " +
+                        "Irregular clip corners apply to slot content with smooth edges at any zoom; " +
                             "clipping None lifts them.",
                     content = { ClipCornersDemo() },
                 ),
                 CustomExample(
-                    title = "Runtime sticker",
+                    title = "Runtime badge",
                     description =
-                        "AC4, R2, R8: a slot with no template element, placed Top, Below, " +
+                        "A slot with no template element, placed Top, Below, " +
                             "Above or TopOfGroup of a named template node.",
-                    content = { RuntimeStickerDemo() },
+                    content = { RuntimeBadgeDemo() },
                 ),
                 CustomExample(
                     title = "Reorder",
                     description =
-                        "AC5, R9, R10: changing slot order restacks them " +
+                        "Changing slot order restacks them " +
                             "without reloading the template.",
                     content = { ReorderDemo() },
                 ),
                 CustomExample(
-                    title = "Drag six photos",
+                    title = "Drag six tiles",
                     description =
-                        "AC6, R26-R28, R31: moving a slot changes only its layer; no " +
+                        "Moving a slot changes only its layer; no " +
                             "slot content recomposes and the frame rate holds.",
-                    content = { DragSixPhotosDemo() },
+                    content = { DragSixTilesDemo() },
                 ),
                 CustomExample(
                     title = "Zoom alignment",
                     description =
-                        "AC7, R11-R16: slot geometry queries follow zoom, pan and rotation " +
+                        "Slot geometry queries follow zoom, pan and rotation " +
                             "exactly, so chrome drawn from them stays glued.",
                     content = { ZoomAlignmentDemo() },
                 ),
                 CustomExample(
                     title = "Slot parity",
                     description =
-                        "AC8, R32: a slotted spread is pixel-equal to the same " +
-                            "spread drawn by the template alone.",
+                        "A slotted board is pixel-equal to the same " +
+                            "board drawn by the template alone.",
                     content = { ParityToggleDemo() },
                 ),
                 CustomExample(
                     title = "Overlap input",
                     description =
-                        "AC9, R22, R24: overlapping slots take taps top first; unconsumed " +
+                        "Overlapping slots take taps top first; unconsumed " +
                             "taps fall through; input targets report their id.",
                     content = { OverlapInputDemo() },
                 ),
                 CustomExample(
-                    title = "Spread scroller",
+                    title = "Board scroller",
                     description =
-                        "AC10, R29, R30: sixty spreads of eight slots each; slots are " +
-                            "released as pages leave, heap and load time stay flat.",
-                    content = { SpreadScrollerDemo() },
+                        "Sixty boards of eight slots each; slots are " +
+                            "released as boards leave, heap and load time stay flat.",
+                    content = { BoardScrollerDemo() },
                 ),
             ),
     )

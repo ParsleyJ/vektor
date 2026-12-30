@@ -34,8 +34,9 @@ new `PathData` extension functions:
 - **`frameAtLength(t)`** — returns the `PathFrame` (point + tangent) in one
   flatten pass — the per-glyph query `<textPath>` layout makes.
 
-Both share a single private flatten pass (`FlattenedPath.frameAt`) and delegate
-boundary-case handling consistently:
+Both share a single internal flatten pass (`FlattenedPath.frameAt` in
+`path/internal/domain/PathFlattening.kt`) and delegate boundary-case handling
+consistently:
 
 | Situation | Point | Tangent |
 |-----------|-------|---------|
@@ -50,7 +51,7 @@ behave as `0` or `1`.
 **π/512 radians per chord** (`ARC_MAX_RADS_PER_CHORD`). This yields tangent
 errors under ≈ 0.006 rad at arc endpoints — well inside the ≤ 0.01 rad
 tolerance required for visually acceptable glyph rotation. The finer density
-applies only to `PathLength.kt`'s flatten pass; the render module builds Skia
+applies only to `PathFlattening.kt`'s flatten pass; the render module builds Skia
 paths via `ArcToCubic` and is unaffected.
 
 `tangentAtLength` and `frameAtLength` are used exclusively by `<textPath>`
@@ -95,12 +96,13 @@ constructs a `TextPathPlacement` carrying:
 
 - `path` — the referenced `SvgPath.d` (`PathData`), in the path element's
   local coordinate space.
-- `pathTransform` — the path element's own `transform`, mapping path-local
-  coordinates into the `<text>` element's local space.
+- `pathTransform` — the path element's own `transform`, about its
+  `transform-origin`, mapping path-local coordinates into the `<text>`
+  element's local space.
 - `startOffset` — carried unresolved as a `Length`; `%` resolves against the
   path's total length at layout time.
 
-This `TextPathPlacement` is baked into every `ResolvedTextRun.textPath` field
+This one `TextPathPlacement` is baked into every `ResolvedTextRun.textPath` field
 for child runs of the `<textPath>` element. A `null` value means the run is
 laid along the straight baseline — the invariant for all non-`<textPath>` runs
 and the fallback when resolution fails.
@@ -119,31 +121,42 @@ distinction.
 
 #### Render layout — `placeGlyphsOnPath` / `PathPlacedGlyph`
 
-`placeGlyphsOnPath` in `TextPathLayout.kt` converts a `<textPath>` `ResolvedTextRun`
-into a `List<PathPlacedGlyph>`, one entry per Unicode character (not grapheme
-cluster — known limitation). The cursor walk:
+`placeGlyphsOnPath` in `TextPathLayout.kt` converts the `ResolvedTextRun`s of one
+`<textPath>` into a `List<PathPlacedGlyph>` each, one entry per grapheme cluster.
+Positioning lists consume one entry per Unicode code point; the values at the
+start of a cluster place the whole cluster. The runs follow one another on the path.
+The cursor walk:
 
-1. Resolve `startOffset` (`%` → fraction × total, user units → direct).
-2. Measure the full run to compute the text-anchor shift (`anchorShift`):
+1. Apply `pathTransform` to the path data (arcs become cubics) and measure its
+   `total` length: SVG §10.13.1 puts the path into the coordinate system of the
+   text, so lengths and angles are those of the drawn path.
+2. Resolve `startOffset` (`%` → fraction × total, user units → direct) and set
+   `cursor₀ = startOffset + x`, where `x` is that of the `<text>` when the
+   `<textPath>` comes first in it.
+3. For each run: an `x` sets `cursor = startOffset + x` and opens an anchor chunk,
+   `dx` adds to `cursor`, and `dy` adds to `away`, the distance from the path,
+   which lasts to the end of the `<textPath>`. A `y` is ignored.
+4. For each grapheme, measure its advance `adv` without spacing. Add letter
+   spacing and, for a space, word spacing to `adv`, clamp to zero, and advance
+   the cursor by that amount.
+5. Shift each anchor chunk by the `text-anchor` of its first run, with `width`
+   from the start of its first glyph to the end of its last:
    - `text-anchor: start` → `0`
    - `text-anchor: middle` → `−width/2`
    - `text-anchor: end` → `−width`
-3. Set `cursor₀ = startOffset + anchorShift`.
-4. For each character glyph, measure its advance `adv`; compute
-   `cursorMid = cursor + adv/2` (the mid-advance arc-length).
-5. If `cursorMid < 0` or `cursorMid > total`: **DROP** the glyph (not clamped).
-6. Otherwise: sample `frameAtLength(cursorMid / total)` for point and tangent,
-   apply `pathTransform` to map into `<text>` local space, record the
+6. Compute `cursorMid`, the midpoint of each glyph's own advance without spacing. If
+   `cursorMid < 0` or `cursorMid > total`: **DROP** the glyph (not clamped).
+7. Otherwise: sample `frameAtLength(cursorMid / total)` for point and tangent,
+   move the point by `away` to the right of the tangent, record the
    `PathPlacedGlyph`.
-7. Advance `cursor += adv`.
 
 Dropped glyphs (outside `[0, total]`) are absent from the output list and
 never drawn — matching SVG §10.13.3.
 
-`PathPlacedGlyph` carries the glyph string, the path-space anchor point, the
-tangent angle in radians, and the pre-measured `TextLayoutResult`. The draw
-step (`drawPathRun` in `ComposeCanvasRenderer`) consumes this without any
-further measurement.
+`PathPlacedGlyph` carries the glyph string, its anchor point in the space of the
+text, the tangent angle in radians, and the pre-measured line. The draw
+step converts it with `lineOnPath` and draws the resulting `PlacedLine` in
+`TextDrawing.kt`, without further measurement.
 
 **RTL `text-anchor` on a path:** the anchor-shift sign is NOT flipped for RTL
 text on a path. The LTR and RTL `text-anchor` cases use identical shift
@@ -172,7 +185,8 @@ outside the AndroidSVG scope and need not be modeled.
 ## Consequences
 
 - **`<textPath>` is supported** for `href` to a `<path>`, `startOffset` in
-  user units or `%`, and `text-anchor` (START/MIDDLE/END) on the path.
+  user units or `%`, and `text-anchor` (START/MIDDLE/END), `x`, `dx`, `dy` and
+  word spacing on the path.
 - **Glyph drop** (not clamp) outside `[0, total]` matches SVG §10.13.3.
 - **Resolution in projection** is the invariant: the renderer never touches
   `SvgDocument`; `TextPathPlacement` is the boundary.
@@ -185,5 +199,9 @@ outside the AndroidSVG scope and need not be modeled.
   that use them still graduate because resvg also ignores them.
 - **RTL `text-anchor` on a path** uses LTR sign arithmetic (noted gap;
   deferred to TXT-11/12).
-- **Per-glyph `rotate`** and **vertical writing mode on a path** are deferred
-  to TXT-11/12.
+- **Vertical writing mode on a path** is deferred.
+  `baseline-shift` and `textLength` are not applied on a path
+  either.
+- **Amendment (2026-12-28):** Per-glyph `rotate` on a path turns each glyph about its start point, as SVG 1.1 §10.4 says. Placement uses the midpoint of the glyph's own advance, excluding spacing after it. Core bounds remain font-independent estimates of the whole path, with margins for `dy` and rotation; unusually wide glyphs and extreme font overhangs can exceed these estimates.
+- **Straight text after a `<textPath>`** goes on at the pen of the straight
+  line, as if the text on the path had stood there, not at the end of the path.

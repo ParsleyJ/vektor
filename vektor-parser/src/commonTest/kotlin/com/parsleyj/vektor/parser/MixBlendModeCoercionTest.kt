@@ -4,7 +4,7 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.Isolation
-import com.parsleyj.vektor.parser.internal.parseSvgMixBlendMode
+import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgMixBlendMode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -9,11 +9,15 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgGraphic
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -138,13 +142,9 @@ class ExpandUsesTileTest {
         // Act
         val (out, issues) = expandCollecting(doc)
 
-        // Assert: tile must be empty after dropping the unresolved use; Warning emitted.
+        // Assert: nothing is left of the unresolved use; Warning emitted.
         val outPat = patternFromDoc(out)
-        // FAILS at current code: tile still contains the SvgUse (untouched pass-through).
-        assertTrue(
-            outPat.tile.isEmpty(),
-            "unresolved tile <use> must be dropped; tile still has ${outPat.tile.size} child(ren)",
-        )
+        assertLeftEmpty(outPat)
         assertTrue(
             issues.any { it.severity == Severity.Warning },
             "unresolved tile <use> must emit a Warning; got $issues",
@@ -187,10 +187,7 @@ class ExpandUsesTileTest {
         val outG = assertIs<SvgG>(out.root.children.single())
         val outPat = outG.children.filterIsInstance<SvgPattern>().single()
         // FAILS at current code: tile use is never visited, passes through.
-        assertTrue(
-            outPat.tile.isEmpty(),
-            "cycle tile use must be dropped; tile still has ${outPat.tile.size} child(ren)",
-        )
+        assertLeftEmpty(outPat)
         assertTrue(
             issues.any { it.severity == Severity.Error || it.severity == Severity.Warning },
             "cycle must emit an issue; got $issues",
@@ -291,6 +288,24 @@ class ExpandUsesTileTest {
         )
     }
 
+    @Test
+    fun `a reference finds the original of a definition that a use copied before it`() {
+        val none = persistentListOf<SvgNode>()
+        val definitions =
+            persistentListOf(
+                Build.pattern(id = "pattern"),
+                Build.mask(none, id = "mask"),
+                Build.marker(none, id = "marker"),
+                Build.clipPath(none, id = "clip"),
+                Build.linearGradient(id = "linear"),
+                Build.radialGradient(id = "radial"),
+            )
+        val children = persistentListOf(Build.use(href = "#s"), Build.symbol(definitions, id = "s"))
+        val (out, _) = expandCollecting(SvgDocument.fromRoot(Build.svg(viewBox = Rect(0f, 0f, 10f, 10f), children = children)))
+
+        assertEquals(definitions.map { it.nodeId }, definitions.map { out.nodeById(it.id.let(::assertNotNull))?.nodeId })
+    }
+
     // =========================================================================
     // 5. reident recurses into tile children
     // =========================================================================
@@ -309,4 +324,9 @@ class ExpandUsesTileTest {
         doc.root.children
             .filterIsInstance<SvgPattern>()
             .single()
+
+    /** An empty group is left of the tile, so that the pattern doesn't take the one that its href names. */
+    private fun assertLeftEmpty(pattern: SvgPattern) {
+        assertEquals(0, assertIs<SvgG>(pattern.tile.single()).children.size)
+    }
 }
