@@ -309,7 +309,7 @@ private fun resolveViewportFill(
             currentColor = SvgInitialValues.COLOR,
             alpha = viewportFillOpacity,
             bounds = viewport,
-            references = ReferenceResolution(scope.doc, emptySet(), scope.onIssue),
+            references = ReferenceResolution(scope.doc, emptySet(), scope.onIssue, scope.ctx.viewportLookup),
         )
     return if (resolved == ResolvedPaint.None) {
         null

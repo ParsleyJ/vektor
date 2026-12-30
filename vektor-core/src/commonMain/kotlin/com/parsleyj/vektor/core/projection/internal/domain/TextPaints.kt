@@ -29,6 +29,7 @@ internal class TextPaints(
     private val visited: Set<String> = emptySet(),
     private val parentCtm: Affine = Affine.identity(),
     private val mode: ProjectionMode = ProjectionMode.Rendered,
+    internal val viewportMemo: ViewportLookup = ViewportMemo(doc),
     boxOfText: (() -> Rect)? = null,
 ) {
     private val box: Lazy<Rect>? = boxOfText?.let { lazy(LazyThreadSafetyMode.NONE, it) }
@@ -77,8 +78,8 @@ internal class TextPaints(
         bounds: Rect,
     ): TextLinePaint =
         TextLinePaint(
-            fill = PaintProjection.projectFill(style, doc, bounds, onIssue, visited),
-            stroke = PaintProjection.projectStroke(style, doc, bounds, onIssue, visited, parentCtm),
+            fill = PaintProjection.projectFill(style, doc, bounds, onIssue, visited, viewportMemo),
+            stroke = PaintProjection.projectStroke(style, doc, bounds, onIssue, visited, parentCtm, viewportMemo),
         )
 }
 

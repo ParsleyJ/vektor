@@ -45,6 +45,40 @@ import kotlin.test.assertNotEquals
  * viewport in both directions, and the gradient ends in its middle.
  */
 class DefinitionPercentProjectionTest {
+    @Test
+    fun `use of a shape under a nested viewport resolves its paints at their definitions`() {
+        val shape =
+            Build.rect(
+                MASKED.x,
+                MASKED.y,
+                MASKED.width,
+                MASKED.height,
+                style = Style(mask = MaskValue.Ref("m"), fill = Paint.Ref("p"), stroke = Paint.Ref("g")),
+                id = "shape",
+            )
+        val contents = definitions + shape
+        val place = nested(Rect(0f, 0f, 80f, 60f), listOf(Build.defs(persistentListOf(*contents.toTypedArray()))))
+        val doc = document(listOf(place, Build.use(href = "shape")))
+
+        assertEquals(halfOf(Size(80f, 60f)), measured(doc))
+    }
+
+    @Test
+    fun `moving definitions between nested viewports updates an incremental projection`() {
+        val source = nested(Rect(0f, 0f, 80f, 60f), definitions)
+        val frame = NestedSvgViewport(Size(30f, 20f), null, PreserveAspectRatio.DEFAULT, sizeAuthored = true)
+        val destination = Build.viewportG(persistentListOf(), frame, id = "destination")
+        val doc = document(listOf(masked, source, destination))
+        val target = destination.nodeId
+        val edited =
+            doc
+                .move(doc.nodeAs<SvgMask>("m").nodeId, target, 0)
+                .move(doc.nodeAs<SvgPattern>("p").nodeId, target, 1)
+                .move(doc.nodeAs<SvgLinearGradient>("g").nodeId, target, 2)
+
+        assertEdit(doc, edited, frame.size)
+    }
+
     /** @covers SVG11.7.10.05, SVG11.7.10.06, SVG11.14.4.04 */
     @Test
     fun `percentages measure the viewport around the definition`() {

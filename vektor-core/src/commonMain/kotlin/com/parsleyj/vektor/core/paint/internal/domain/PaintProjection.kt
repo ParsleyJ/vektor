@@ -37,6 +37,8 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStop
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
+import com.parsleyj.vektor.core.projection.internal.domain.ViewportLookup
+import com.parsleyj.vektor.core.projection.internal.domain.ViewportMemo
 import com.parsleyj.vektor.core.projection.internal.domain.viewportAround
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
@@ -94,6 +96,7 @@ internal object PaintProjection {
         bounds: Rect,
         onIssue: IssueSink,
         visited: Set<String>,
+        viewportMemo: ViewportLookup = ViewportMemo(doc),
     ): ResolvedPaint {
         val resolved = style.resolved()
         return projectPaint(
@@ -101,7 +104,7 @@ internal object PaintProjection {
             currentColor = projectColorForCurrentColor(resolved),
             alpha = resolvedFillAlpha(resolved),
             bounds = bounds,
-            references = ReferenceResolution(doc, visited, onIssue),
+            references = ReferenceResolution(doc, visited, onIssue, viewportMemo),
         )
     }
 
@@ -138,6 +141,7 @@ internal object PaintProjection {
         onIssue: IssueSink,
         visited: Set<String>,
         parentCtm: Affine = Affine.identity(),
+        viewportMemo: ViewportLookup = ViewportMemo(doc),
     ): ResolvedStroke? {
         val resolved = style.resolved()
         val strokePaint = resolved.stroke
@@ -165,7 +169,7 @@ internal object PaintProjection {
                 currentColor = projectColorForCurrentColor(resolved),
                 alpha = alpha,
                 bounds = bounds,
-                references = ReferenceResolution(doc, visited, onIssue),
+                references = ReferenceResolution(doc, visited, onIssue, viewportMemo),
             )
         // A stroke whose paint reference resolves to nothing paints
         // nothing — same as Paint.None.
@@ -256,6 +260,7 @@ internal object PaintProjection {
                         currentColor = currentColor,
                         onIssue = references.onIssue,
                         visited = references.visited,
+                        viewportMemo = references.viewportMemo,
                     )
                 // SVG <paint> fallback: when the referenced server paints nothing
                 // (missing id, non-invertible transform, no stops, …), fall back to
@@ -441,6 +446,7 @@ private fun resolvePaintServer(
     currentColor: Color.Resolved,
     onIssue: IssueSink,
     visited: Set<String>,
+    viewportMemo: ViewportLookup,
 ): ResolvedPaint {
     // Cycle guard: a paint reference that re-enters an id already on the
     // current resolution chain (a self-reference, or an #a↔#b loop) paints
@@ -459,14 +465,14 @@ private fun resolvePaintServer(
             // (linear, radial) take the same merge-chain path.
             is SvgGradient -> {
                 interpolation = target.colorInterpolation
-                viewport = doc.viewportAround(target.nodeId)
+                viewport = viewportMemo.around(target.nodeId)
                 mergeChain(doc, target)
             }
 
             // A <pattern> resolves through the pattern path (Step 3), with [refId]
             // added to the cycle guard before the tile is projected.
             is SvgPattern -> {
-                return resolvePattern(doc, target, bounds, alpha, onIssue, visited + refId)
+                return resolvePattern(doc, target, bounds, alpha, onIssue, visited + refId, viewportMemo)
             }
 
             null -> {
