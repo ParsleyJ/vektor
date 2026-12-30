@@ -26,7 +26,7 @@ internal const val DEFAULT_REGION_SIZE: Float = 1.2f
 
 // Filter region and units (split from FilterProjection.kt): the
 // per-filter length-resolution context plus the SVG 15.7.2 filter-region
-// and 15.7.5 primitive-subregion resolution it feeds.
+// and 15.7.3 primitive-subregion resolution it feeds.
 
 /**
  * Everything length and colour resolution inside one filter needs: the object bounding
@@ -136,7 +136,7 @@ private fun obbFraction(
 
 /**
  * Resolve a primitive's authored [FilterSubregion] to a user-space rect
- * (SVG §15.7.5): components resolve in `primitiveUnits` space; unset
+ * (SVG §15.7.3): components resolve in `primitiveUnits` space; unset
  * components fall back to the filter region (or to the default region around
  * [UnitsContext.bbox] when the filter has none).
  */

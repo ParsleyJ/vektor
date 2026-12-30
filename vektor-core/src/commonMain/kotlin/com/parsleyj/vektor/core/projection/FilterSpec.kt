@@ -73,7 +73,7 @@ public data class FilterNodeSpec(
     /** Resolved inputs, in SVG attribute order (`in`, then `in2`/merge nodes). */
     val inputs: ImmutableList<FilterInputSpec>,
     /**
-     * The resolved user-space primitive subregion (SVG §15.7.5), or `null`
+     * The resolved user-space primitive subregion (SVG §15.7.3), or `null`
      * when the primitive authored none — the renderer then leaves the node
      * uncropped (the filter region still bounds the whole graph). Unset
      * components fall back to the filter-region edges at resolution time.

@@ -809,7 +809,7 @@ public enum class FilterUnits {
 
 /**
  * The optional per-primitive subregion (`x`/`y`/`width`/`height` on an `fe*`
- * element, SVG §15.7.5): the rect the primitive's result is clipped to.
+ * element, SVG §15.7.3): the rect the primitive's result is clipped to.
  * Components are independent — an unset component falls back to the
  * corresponding filter-region edge at resolution time.
  */

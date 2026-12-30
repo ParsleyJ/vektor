@@ -39,7 +39,7 @@ public sealed interface FilterPrimitive {
 
     /**
      * The primitive's authored subregion (`x`/`y`/`width`/`height`, SVG
-     * §15.7.5), or `null` when none of the four attributes are present.
+     * §15.7.3), or `null` when none of the four attributes are present.
      * Resolved against `primitiveUnits` at projection time (see the
      * filter region rules); unset components fall back to the filter region.
      */

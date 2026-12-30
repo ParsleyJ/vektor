@@ -3677,7 +3677,7 @@
 # region/units wave (#215, #235; extends the #196 graph).
 #
 # Probed 2026-07-02. Explicit filter regions clip the layer rect exactly;
-# primitive subregions lower to per-node crops with the §15.7.5 union
+# primitive subregions lower to per-node crops with the §15.7.3 union
 # default (generators and feTile default to the whole region);
 # primitiveUnits=objectBoundingBox scales primitive lengths by the subject
 # bbox (X by width, Y by height, non-axis by the §7.10 diagonal).

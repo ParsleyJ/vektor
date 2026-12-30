@@ -109,7 +109,7 @@ internal actual fun renderWithEffect(
     val soleNode = effect.nodes.singleOrNull()
     val soleOp = soleNode?.op
     if (soleOp is RenderEffectSpec.Flood) {
-        // An authored primitive subregion (F3, SVG §15.7.5) bounds the flood;
+        // An authored primitive subregion (F3, SVG §15.7.3) bounds the flood;
         // otherwise it fills the whole filter region ([bounds]).
         drawFlood(scope, soleOp, soleNode.subregion ?: bounds, opacity)
         return

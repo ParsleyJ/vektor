@@ -56,7 +56,7 @@ internal fun skiaImageFilterFor(
     // multi-input arms below index further entries. An absent entry means
     // the layer source (Skia's null-input convention).
     val input = inputs.firstOrNull()
-    // The primitive subregion (F3, SVG §15.7.5) becomes the factory's crop
+    // The primitive subregion (F3, SVG §15.7.3) becomes the factory's crop
     // rect: Skia crops both the op's sampling and its output to it.
     val crop = subregion?.toIRect()
     return when (spec) {
