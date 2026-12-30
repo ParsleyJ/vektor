@@ -611,6 +611,8 @@ public object Build {
         href: String? = null,
         transform: Affine = Affine.identity(),
         style: Style = Style(),
+        viewBox: Rect? = null,
+        preserveAspectRatio: PreserveAspectRatio? = null,
         effect: String? = null,
     ): SvgPattern =
         SvgPattern(
@@ -627,6 +629,8 @@ public object Build {
             href = href?.removePrefix(LOCAL_REF_PREFIX),
             transform = transform,
             style = style,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
             effect = effect,
         )
 

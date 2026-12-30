@@ -99,7 +99,7 @@ any artifact publishing happen separately.
 - Accessibility: `<title>`, `<desc>`, `<metadata>` parsed and retained (not drawn).
 - Masking: `<mask>` (luminance + alpha, `maskUnits`/`maskContentUnits`, `mask-type`).
 - Patterns: `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`,
-  `href` inheritance).
+  `viewBox`, `preserveAspectRatio`, `href` inheritance, also in `Build.pattern`).
 - Markers: `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`,
   `refX`/`refY`, and `overflow` clip.
 - Filters: `<filter>` graphs of `feGaussianBlur`, `feDropShadow`, `feFlood`,

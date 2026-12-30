@@ -1733,14 +1733,16 @@ public final class com/parsleyj/vektor/core/model/SvgPath$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgPattern : com/parsleyj/vektor/core/model/SvgStylable {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgPattern$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/PatternUnits;Lcom/parsleyj/vektor/core/model/PatternContentUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;Lcom/parsleyj/vektor/core/style/Style;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/PatternUnits;Lcom/parsleyj/vektor/core/model/PatternContentUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component11 ()Ljava/lang/String;
 	public final fun component12 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component13 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component14 ()Lcom/parsleyj/vektor/core/style/Style;
-	public final fun component15 ()Ljava/lang/String;
+	public final fun component15 ()Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun component16 ()Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;
+	public final fun component17 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Length;
@@ -1759,9 +1761,11 @@ public final class com/parsleyj/vektor/core/model/SvgPattern : com/parsleyj/vekt
 	public final fun getPatternContentUnits ()Lcom/parsleyj/vektor/core/model/PatternContentUnits;
 	public final fun getPatternTransform ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun getPatternUnits ()Lcom/parsleyj/vektor/core/model/PatternUnits;
+	public final fun getPreserveAspectRatio ()Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;
 	public fun getStyle ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun getTile ()Lkotlinx/collections/immutable/ImmutableList;
 	public fun getTransform ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun getViewBox ()Lcom/parsleyj/vektor/core/geometry/Rect;
 	public final fun getWidth ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getX ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getY ()Lcom/parsleyj/vektor/core/geometry/Length;

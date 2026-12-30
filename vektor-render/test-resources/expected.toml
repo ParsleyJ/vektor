@@ -1627,10 +1627,6 @@
 # Probe sweep 2026-06-21 (issue #71). Pattern brush implemented in
 # PatternBrush.skiko.kt / PatternBrush.android.kt.
 #
-# Deferred (inner viewBox / patternContentUnits+viewBox / preserveAspectRatio):
-#   viewBox on the <pattern> element is not yet parsed / applied.
-#   TODO(#71 follow-up) — graduate once viewBox support lands.
-#
 # Deferred (children-via-xlink-href):
 #   Tile children resolved via <use xlink:href> referencing external
 #   definitions. Requires <use> inside tile resolution; out of scope.
@@ -1706,12 +1702,10 @@
 # overflow=visible: tile content bleeds outside tile bounds; scored < 90.
 "paint-servers/pattern/overflow=visible.svg" = "fail"
 
-# Deferred — inner viewBox not yet parsed/applied.
-# TODO(#71 follow-up): graduate when viewBox on <pattern> lands.
-"paint-servers/pattern/with-viewBox.svg" = "skip"
-"paint-servers/pattern/patternContentUnits-with-viewBox.svg" = "skip"
-"paint-servers/pattern/preserveAspectRatio.svg" = "skip"
-"paint-servers/pattern/viewBox-via-xlink-href.svg" = "skip"
+"paint-servers/pattern/with-viewBox.svg" = 98
+"paint-servers/pattern/patternContentUnits-with-viewBox.svg" = 98
+"paint-servers/pattern/preserveAspectRatio.svg" = 98
+"paint-servers/pattern/viewBox-via-xlink-href.svg" = 98
 
 # Deferred — tile children via <use xlink:href> (out of scope).
 # TODO(#71 follow-up): graduate when <use>-in-tile resolution lands.

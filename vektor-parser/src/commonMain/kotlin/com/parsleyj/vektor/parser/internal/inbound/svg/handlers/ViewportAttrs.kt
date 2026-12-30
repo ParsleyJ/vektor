@@ -20,6 +20,22 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgViewBox
 internal fun readViewBoxAttr(ctx: ParseContext): Rect? = ctx.readAttr("viewBox", ::parseSvgViewBox)
 
 /**
+ * Read the optional `viewBox` of a `<pattern>`: [readViewBoxAttr], except that a
+ * negative width or height invalidates the attribute (SVG 1.1 §7.7: it is an
+ * error), so it warns and stays unset, allowing `href` inheritance and
+ * `patternContentUnits` to apply.
+ */
+internal fun readPatternViewBox(ctx: ParseContext): Rect? =
+    ctx.readAttr("viewBox") { raw ->
+        val box = parseSvgViewBox(raw)
+        if (box == null || box.width < 0f || box.height < 0f) {
+            null
+        } else {
+            box
+        }
+    }
+
+/**
  * Read the `preserveAspectRatio` of the current viewport element
  * (`<svg>`/`<symbol>`/`<image>`). Routes through [ParseContext.readAttr]:
  * a malformed value warns (canonical "treating as unset" phrasing) and
