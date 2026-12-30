@@ -173,7 +173,7 @@ class AndroidEffectGapsTest {
     }
 
     // -------------------------------------------------------------------------
-    // T4 — SVG §15.18 in-error: suppression, not silent degradation.
+    // T4 — SVG §15.13 in-error: suppression, not silent degradation.
     // -------------------------------------------------------------------------
 
     @Test

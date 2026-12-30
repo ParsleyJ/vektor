@@ -105,7 +105,7 @@ internal fun RenderEffectSpec.shaderStepOrNull(): RenderEffectSpec.Shader? =
  *   unfiltered on every API level. The two/N-input and generator ops of
  *   [AndroidEffectPlan.Unsupported] render unfiltered everywhere.
  * - **Not degradation:** an in-error `feConvolveMatrix` anywhere suppresses
- *   the whole element on BOTH platforms (SVG §15.18), and the σ/radius ≤ 0
+ *   the whole element on BOTH platforms (SVG §15.13), and the σ/radius ≤ 0
  *   disable guards pass the source through per spec — neither is reported.
  *
  * Returns distinct SVG element names (`feTurbulence`, …) in graph order.
@@ -116,7 +116,7 @@ internal fun androidDroppedFilterPrimitives(effect: FilterGraphSpec): List<Strin
     // degradation independently of shader steps.
     val planned = effect.withoutShaderSteps()
     when (triageEffect(planned)) {
-        // SVG §15.18 in-error: the whole element is suppressed on both platforms —
+        // SVG §15.13 in-error: the whole element is suppressed on both platforms —
         // consistent output, nothing silently dropped.
         EffectTriage.Unfiltered,
         EffectTriage.Suppressed,

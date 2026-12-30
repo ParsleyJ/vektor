@@ -18,7 +18,7 @@ private const val LIGHTING_COLOR_PROPERTY = "lighting-color"
 /**
  * Parse an `<feDiffuseLighting>` or `<feSpecularLighting>` primitive:
  * the surface/reflection constants, `lighting-color`
- * (absent or `inherit` → opaque white, the SVG §15.22 initial; `currentColor`
+ * (absent or `inherit` → opaque white, the SVG §15.8.5 initial; `currentColor`
  * as in [parseFeDropShadow], with [filterColor]), and exactly one light-source child (`feDistantLight`/`fePointLight`/
  * `feSpotLight`; the FIRST recognised child wins, later ones are
  * skipped). Consumes children to the matching END tag.
@@ -80,7 +80,7 @@ internal fun parseFeLighting(
 
 /**
  * Consume a lighting primitive's children to its matching END, returning
- * the FIRST recognised light source (SVG §15.8.2 — a lighting primitive
+ * the FIRST recognised light source (SVG §15.8 — a lighting primitive
  * holds exactly one; extras are skipped silently like unknown children).
  */
 private fun parseLightSourceChildren(

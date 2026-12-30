@@ -288,7 +288,7 @@ internal object FilterProjection {
      * - [RenderEffectSpec.Morphology]: `max(rx, 0)` × `max(ry, 0)`. Dilate
      *   grows content outward; erode shrinks inward and needs no outset, so
      *   negative/zero radii clamp to zero. The actual disable-guard for ≤ 0
-     *   radii (SVG §15.21) lives in the skiko/Android `renderWithEffect` call
+     *   radii (SVG §15.20) lives in the skiko/Android `renderWithEffect` call
      *   site, mirroring the Blur σ ≤ 0 guard.
      * - [RenderEffectSpec.ConvolveMatrix]: `orderX` × `orderY` (the kernel cell
      *   extent), or `0` × `0` when [RenderEffectSpec.ConvolveMatrix.disabled].

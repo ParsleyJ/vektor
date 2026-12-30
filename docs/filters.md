@@ -81,7 +81,7 @@ Beyond the per-primitive rows, these properties of the graph itself degrade:
    the composable does not clip. Skia cuts its own layers and has no such limit.
 
 One rule is *shared*, and is therefore **not** a gap: an in-error
-`feConvolveMatrix` anywhere in the graph (SVG §15.18) suppresses the whole
+`feConvolveMatrix` anywhere in the graph (SVG §15.13) suppresses the whole
 element — transparent on both platforms.
 
 ## How the runtime tells you

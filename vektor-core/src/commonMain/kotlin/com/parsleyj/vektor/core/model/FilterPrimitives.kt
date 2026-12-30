@@ -128,7 +128,7 @@ public sealed interface FilterPrimitive {
         /** Flood alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
         override val subregion: FilterSubregion? = null,
-        /** Carried for uniformity; a GENERATOR ignores its input per §15.14. */
+        /** Carried for uniformity; a GENERATOR ignores its input per §15.16. */
         override val input: String? = null,
         override val result: String? = null,
         override val colorInterpolationLinear: Boolean? = null,
@@ -205,7 +205,7 @@ public sealed interface FilterPrimitive {
      * accordingly. See [com.parsleyj.vektor.core.projection.RenderEffectSpec.Offset]
      * for the renderer-facing contract and the outset rule.
      *
-     * Both [dx] and [dy] default to `0` (SVG §15.25 lacuna) when absent or
+     * Both [dx] and [dy] default to `0` (SVG §15.21 lacuna) when absent or
      * unparseable.
      *
      * **Gotcha:** [dx] and [dy] are user-coordinate units. Percentage values and
@@ -239,11 +239,11 @@ public sealed interface FilterPrimitive {
      * renderer-facing contract and the outset rule. The operation is a monotonic
      * min/max (not colour-mixing), so there is no sRGB/linearRGB colour-space gap.
      *
-     * Both [radiusX] and [radiusY] default to `0` (SVG §15.21 lacuna) when
+     * Both [radiusX] and [radiusY] default to `0` (SVG §15.20 lacuna) when
      * absent or unparseable.
      *
      * **Gotcha:** a zero or negative [radiusX] OR [radiusY] disables the effect
-     * per SVG §15.21 ("a negative or zero value in either direction disables the
+     * per SVG §15.20 ("a negative or zero value in either direction disables the
      * effect") — the source passes through unchanged. A radius pair such as
      * `radius="10 0"` (degenerate zero-height kernel) therefore disables the
      * filter entirely, even though the other axis is non-zero.
@@ -252,7 +252,7 @@ public sealed interface FilterPrimitive {
      * `primitiveUnits=objectBoundingBox` scaling is NOT currently applied.
      *
      * **Gotcha:** an absent or unknown `operator` keyword falls back to
-     * `erode` (SVG §15.21 lacuna).
+     * `erode` (SVG §15.20 lacuna).
      */
     public data class Morphology(
         /** Erode vs. dilate (the SVG `operator` keyword). */
@@ -281,7 +281,7 @@ public sealed interface FilterPrimitive {
      *
      * The kernel mixes values in the working colour space of this primitive.
      *
-     * [inError] flags an in-error primitive per SVG §15.18 (e.g. `order ≤ 0`,
+     * [inError] flags an in-error primitive per SVG §15.13 (e.g. `order ≤ 0`,
      * `kernelMatrix` length ≠ `orderX × orderY`, explicit `divisor=0`, or
      * `targetX`/`targetY` out of range). An in-error primitive suppresses the
      * element entirely — it renders as TRANSPARENT (RGBA 0,0,0,0).
@@ -294,7 +294,7 @@ public sealed interface FilterPrimitive {
      * **Gotcha:** [divisor] defaults to the kernel sum when absent, or 1 when
      * the sum is zero. [targetX]/[targetY] default to `floor(order / 2)` (integer
      * division). Absent/unrecognised `edgeMode` → [ConvolveEdgeMode.Duplicate]
-     * (§15.18 lacuna).
+     * (§15.13 lacuna).
      *
      * **Gotcha:** `kernelUnitLength` and `primitiveUnits=objectBoundingBox` scaling
      * are NOT currently applied — a documented gap.
@@ -331,7 +331,7 @@ public sealed interface FilterPrimitive {
          */
         val preserveAlpha: Boolean,
         /**
-         * `true` when the primitive is in-error per SVG §15.18; the element
+         * `true` when the primitive is in-error per SVG §15.13; the element
          * renders as transparent (RGBA 0,0,0,0). Distinct from the pass-through
          * disable used by [Blur] / [Morphology].
          */
@@ -350,7 +350,7 @@ public sealed interface FilterPrimitive {
      * two-input primitive requires the filter graph.
      *
      * **Gotcha:** an absent or unrecognised `mode` keyword falls back to
-     * `normal` (§15.12 lacuna). The mode enum is the shared
+     * `normal` (§15.9 lacuna). The mode enum is the shared
      * [com.parsleyj.vektor.core.style.BlendMode] (same keyword set as
      * `mix-blend-mode`, ADR-0009).
      */
@@ -369,7 +369,7 @@ public sealed interface FilterPrimitive {
      * `feComposite`: combine [input] with [input2] via a
      * Porter-Duff [operator], or — for [CompositeOperator.Arithmetic] — the
      * per-channel formula `k1·i1·i2 + k2·i1 + k3·i2 + k4` on premultiplied
-     * values, clamped to [0, 1] (SVG §15.13). Two-input; requires the filter graph.
+     * values, clamped to [0, 1] (SVG §15.12). Two-input; requires the filter graph.
      */
     public data class Composite(
         /** The compositing operator; [CompositeOperator.Over] lacuna. */
@@ -393,7 +393,7 @@ public sealed interface FilterPrimitive {
     /**
      * `feMerge`: stack N inputs — one per `feMergeNode` child —
      * compositing each `over` the previous in document order (the FIRST node
-     * is the bottom layer, SVG §15.20). The canonical N-input graph consumer;
+     * is the bottom layer, SVG §15.19). The canonical N-input graph consumer;
      * requires the filter graph.
      *
      * [nodeInputs] carries each `feMergeNode`'s `in` attribute verbatim, in
@@ -437,7 +437,7 @@ public sealed interface FilterPrimitive {
 
     /**
      * `feTile`: fill this primitive's subregion by tiling the
-     * INPUT's primitive subregion (SVG §15.16). The one primitive whose
+     * INPUT's primitive subregion (SVG §15.23). The one primitive whose
      * correctness depends entirely on subregion support:
      * the source tile is the input node's resolved subregion, the destination
      * is this node's own resolved subregion (each falling back to the filter
@@ -479,7 +479,7 @@ public sealed interface FilterPrimitive {
     /**
      * `feSpecularLighting`: the Phong specular term
      * `ks · (N·H)^specularExponent · lightColor` over [input]'s alpha bump
-     * map (SVG §15.25). Same light-source and [lightingColor] rules as
+     * map (SVG §15.22). Same light-source and [lightingColor] rules as
      * [DiffuseLighting].
      */
     public data class SpecularLighting(
@@ -527,7 +527,7 @@ public sealed interface FilterPrimitive {
     /**
      * `feImage`: a GENERATOR that draws an external raster
      * (`href` to a decodable image) or a document fragment (`href="#id"`)
-     * into the primitive's subregion (SVG §15.17).
+     * into the primitive's subregion (SVG §15.18).
      *
      * [href] is carried verbatim; resolution happens downstream — raster
      * hrefs load through the same [com.parsleyj.vektor.core.ImageRef]
@@ -551,7 +551,7 @@ public sealed interface FilterPrimitive {
 
 /**
  * The light source of a lighting primitive: exactly one of
- * `feDistantLight` / `fePointLight` / `feSpotLight` (SVG §15.8.2).
+ * `feDistantLight` / `fePointLight` / `feSpotLight` (SVG §15.8).
  */
 public sealed interface LightSource {
     /** `feDistantLight`: parallel light from ([azimuth], [elevation]) degrees. */
@@ -594,12 +594,12 @@ public sealed interface LightSource {
 }
 
 /**
- * The `operator` keyword of an `feComposite` primitive (SVG §15.13): the five
+ * The `operator` keyword of an `feComposite` primitive (SVG §15.12): the five
  * Porter-Duff operators plus `arithmetic`.
  *
  * Sealed → callers branch with an exhaustive `when` (no `else`).
  *
- * **Gotcha:** the §15.13 lacuna for an absent or unrecognised `operator` is
+ * **Gotcha:** the §15.12 lacuna for an absent or unrecognised `operator` is
  * [Over].
  */
 public sealed interface CompositeOperator {
@@ -646,19 +646,19 @@ public sealed interface DisplacementChannel {
 }
 
 /**
- * The `operator` keyword of an `feMorphology` primitive (SVG §15.21): selects
+ * The `operator` keyword of an `feMorphology` primitive (SVG §15.20): selects
  * whether each pixel's output is the per-channel MIN (`erode`, shrinks/thins)
  * or per-channel MAX (`dilate`, grows/fattens) over the kernel neighbourhood.
  *
  * Sealed → callers branch with an exhaustive `when` (no `else`); a new keyword
  * addition breaks every branch site at compile time.
  *
- * **Gotcha:** the SVG §15.21 lacuna for an absent or unrecognised `operator`
+ * **Gotcha:** the SVG §15.20 lacuna for an absent or unrecognised `operator`
  * attribute is `erode` (not `dilate`).
  */
 public sealed interface MorphologyOperator {
     /**
-     * `operator="erode"` (also the §15.21 lacuna): the per-channel MIN over
+     * `operator="erode"` (also the §15.20 lacuna): the per-channel MIN over
      * the kernel — shrinks/thins the source graphic.
      */
     public data object Erode : MorphologyOperator
@@ -671,18 +671,18 @@ public sealed interface MorphologyOperator {
 }
 
 /**
- * The `edgeMode` keyword of an `feConvolveMatrix` primitive (SVG §15.18): selects
+ * The `edgeMode` keyword of an `feConvolveMatrix` primitive (SVG §15.13): selects
  * how the convolution handles samples that fall outside the source image boundary.
  *
  * Sealed → callers branch with an exhaustive `when` (no `else`); a new keyword
  * addition breaks every branch site at compile time.
  *
- * **Gotcha:** the §15.18 lacuna for an absent or unrecognised `edgeMode` attribute
+ * **Gotcha:** the §15.13 lacuna for an absent or unrecognised `edgeMode` attribute
  * is [Duplicate] (not [None]).
  */
 public sealed interface ConvolveEdgeMode {
     /**
-     * `edgeMode="duplicate"` (also the §15.18 lacuna): out-of-bounds samples
+     * `edgeMode="duplicate"` (also the §15.13 lacuna): out-of-bounds samples
      * clamp to the nearest source-image edge pixel.
      */
     public data object Duplicate : ConvolveEdgeMode

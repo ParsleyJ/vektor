@@ -11,17 +11,17 @@ private const val DEFAULT_CONVOLVE_ORDER = 3
 
 // feConvolveMatrix handlers (split from ElementHandlers.kt): the
 // `<feConvolveMatrix>` primitive and the four attribute resolvers its
-// in-error rules (SVG §15.18) need — order, kernelMatrix, divisor, target.
+// in-error rules (SVG §15.13) need — order, kernelMatrix, divisor, target.
 
 /**
- * Parse an `<feConvolveMatrix>` primitive per SVG §15.18.
+ * Parse an `<feConvolveMatrix>` primitive per SVG §15.13.
  *
  * Reads `order`, `kernelMatrix`, `divisor`, `bias`, `targetX`/`targetY`,
  * `edgeMode`, and `preserveAlpha`. Any in-error condition (order ≤ 0,
  * `kernelMatrix` length ≠ `orderX × orderY`, explicit `divisor=0`, or
  * `targetX`/`targetY` out of range) sets `inError=true` on the returned node and
  * warns once; parsing continues so all fields are populated with best-effort defaults.
- * The renderer then renders the element as transparent (SVG §15.18 in-error
+ * The renderer then renders the element as transparent (SVG §15.13 in-error
  * semantics — not a pass-through). See [FilterPrimitive.ConvolveMatrix.inError].
  */
 internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveMatrix {
@@ -112,11 +112,11 @@ private class ConvolveKernel(
 /**
  * Parse the `order` attribute of `<feConvolveMatrix>` into `(orderX, orderY, inError)`.
  *
- * - Absent / empty → `(3, 3, false)` (SVG §15.18 lacuna: default order is 3).
+ * - Absent / empty → `(3, 3, false)` (SVG §15.13 lacuna: default order is 3).
  * - 1 positive-integer token `n` → `(n, n, false)` (square kernel).
  * - 2 positive-integer tokens `nx ny` → `(nx, ny, false)` (anisotropic kernel).
  * - Any unparseable token, or either value ≤ 0 → `(3, 3, true)` (in-error).
- * - 3+ tokens → `(3, 3, true)` (in-error: SVG §15.18 disallows extra values).
+ * - 3+ tokens → `(3, 3, true)` (in-error: SVG §15.13 disallows extra values).
  *
  * The `(3, 3, true)` fallback on error ensures subsequent parsing steps
  * (`parseConvolveKernel`, `resolveConvolveTarget`) receive a safe, non-zero order.
@@ -186,7 +186,7 @@ private fun parseConvolveKernel(
 }
 
 /**
- * Resolve the `divisor` attribute per SVG §15.18.
+ * Resolve the `divisor` attribute per SVG §15.13.
  *
  * - [authored] is 0: calls [onError] (sets `inError`) and returns 1f.
  * - [authored] is any other number: returns it.
@@ -213,7 +213,7 @@ private fun resolveConvolveDivisor(
 }
 
 /**
- * Resolve a `targetX` or `targetY` value per SVG §15.18.
+ * Resolve a `targetX` or `targetY` value per SVG §15.13.
  *
  * - Attr absent: `floor(order / 2)` (integer division; the kernel centre).
  * - Attr present, in `[0, order-1]`: that value.

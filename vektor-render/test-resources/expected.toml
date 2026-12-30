@@ -2287,13 +2287,13 @@
 # (implicit-skip — no entry)
 
 # DEFERRED — radius=10-0: live 87.75 (deferred for the resvg deviation below, not a margin failure).
-# VeKTor applies a spec-compliant pass-through: SVG §15.21 states "a negative or
+# VeKTor applies a spec-compliant pass-through: SVG §15.20 states "a negative or
 # zero value in either direction disables the effect", so ry=0 disables the whole
 # filter regardless of rx. resvg instead applies a single-axis (horizontal-only)
 # erode — treating ry=0 as a 1-pixel-tall kernel rather than a disable signal.
-# This is a resvg-specific deviation from §15.21; VeKTor's behaviour is correct.
+# This is a resvg-specific deviation from §15.20; VeKTor's behaviour is correct.
 # Score 87.75 reflects the resvg deviation, not a VeKTor defect.
-# TODO: graduate if/when resvg aligns with §15.21, or close as wontfix.
+# TODO: graduate if/when resvg aligns with §15.20, or close as wontfix.
 
 # --- filters/feConvolveMatrix (FLT-7 #204) ---
 #
@@ -2305,7 +2305,7 @@
 # instead of disabling. All error-disable fixtures score ~62.92 (far below 85) →
 # DEFER all. The divergence is a resvg-specific behaviour, not a VeKTor bug.
 # bias family (bias=0.5 / bias=-0.5 / bias=9999): permanent wontfix, ADR-0021 —
-# Skia applies bias on the premultiplied surface, SVG §15.18 on unpremultiplied
+# Skia applies bias on the premultiplied surface, SVG §15.13 on unpremultiplied
 # values; the fixture is UB-marked in the suite. Explicit skips below.
 # kernelMatrix-with-zero-sum-and-no-divisor: explicit skip below (precision, not
 # colour-space: unchanged at 78.82 after the F5 linearRGB flip).
@@ -2374,7 +2374,7 @@
 "filters/feConvolveMatrix/targetX=3.svg" = 99
 
 # bias family — permanent wontfix (issue #204, ADR-0021). Skia's
-# makeMatrixConvolution applies bias on the PREMULTIPLIED surface; SVG §15.18
+# makeMatrixConvolution applies bias on the PREMULTIPLIED surface; SVG §15.13
 # defines it on unpremultiplied values → alpha-dependent channel divergence.
 # The fixture is UB-marked in the resvg suite (reference implementations
 # disagree) and the corner is rare; a spec-exact reimplementation was

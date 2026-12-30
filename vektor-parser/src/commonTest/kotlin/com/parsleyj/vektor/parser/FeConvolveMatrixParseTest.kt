@@ -91,7 +91,7 @@ class FeConvolveMatrixParseTest {
         }
 
     /**
-     * When `order` is absent the SVG spec §15.18 lacuna is `3`, so both
+     * When `order` is absent the SVG spec §15.13 lacuna is `3`, so both
      * orderX and orderY default to 3. A 9-value kernelMatrix is required.
      *
      * @covers SVG11.15.13.01
@@ -133,7 +133,7 @@ class FeConvolveMatrixParseTest {
     // ---- kernelMatrix --------------------------------------------------------
 
     /**
-     * When `divisor` is absent, SVG §15.18 says to use the sum of the kernel
+     * When `divisor` is absent, SVG §15.13 says to use the sum of the kernel
      * coefficients. A kernel of `1 1 0 0` sums to 2, so divisor must be 2.
      */
     @Test
@@ -152,7 +152,7 @@ class FeConvolveMatrixParseTest {
     // ---- divisor -------------------------------------------------------------
 
     /**
-     * When `divisor` is absent AND the kernel sum is zero, §15.18 says divisor
+     * When `divisor` is absent AND the kernel sum is zero, §15.13 says divisor
      * defaults to 1 (to avoid division by zero).
      */
     @Test
@@ -202,7 +202,7 @@ class FeConvolveMatrixParseTest {
     // ---- bias ----------------------------------------------------------------
 
     /**
-     * When `targetX`/`targetY` are absent, SVG §15.18 says each defaults to
+     * When `targetX`/`targetY` are absent, SVG §15.13 says each defaults to
      * `floor(order/2)`. For a 3×3 kernel that is `floor(3/2)=1`.
      *
      * @covers SVG11.15.13.05
@@ -300,7 +300,7 @@ class FeConvolveMatrixParseTest {
     // ---- preserveAlpha -------------------------------------------------------
 
     /**
-     * An explicit `divisor="0"` is forbidden by SVG §15.18 and must mark the
+     * An explicit `divisor="0"` is forbidden by SVG §15.13 and must mark the
      * primitive in-error.
      *
      * @covers SVG11.15.13.03
@@ -322,7 +322,7 @@ class FeConvolveMatrixParseTest {
     // =========================================================================
 
     /**
-     * `order="0"` is invalid per SVG §15.18 (order must be a positive integer).
+     * `order="0"` is invalid per SVG §15.13 (order must be a positive integer).
      */
     @Test
     fun `order of zero is in error`() =
@@ -337,7 +337,7 @@ class FeConvolveMatrixParseTest {
         }
 
     /**
-     * A negative `order` is invalid per SVG §15.18.
+     * A negative `order` is invalid per SVG §15.13.
      */
     @Test
     fun `negative order is in error`() =
@@ -436,7 +436,7 @@ class FeConvolveMatrixParseTest {
 
     /**
      * A `targetX` value of `>= orderX` is out of range (must be in `[0, orderX-1]`);
-     * SVG §15.18 says this makes the primitive in-error.
+     * SVG §15.13 says this makes the primitive in-error.
      */
     @Test
     fun `target out of range is in error`() =
@@ -453,7 +453,7 @@ class FeConvolveMatrixParseTest {
 
     /**
      * An unknown `edgeMode` keyword (not `duplicate`, `wrap`, or `none`) must
-     * fall back to [ConvolveEdgeMode.Duplicate] per SVG §15.18. The primitive
+     * fall back to [ConvolveEdgeMode.Duplicate] per SVG §15.13. The primitive
      * is NOT in-error — the edgeMode just degrades gracefully.
      */
     @Test

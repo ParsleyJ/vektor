@@ -30,7 +30,7 @@ internal fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlu
 
 /**
  * Parse an `<feOffset>` primitive. Reads `dx` and `dy`,
- * each defaulting to `0` when absent or unparseable (SVG §15.25 lacuna).
+ * each defaulting to `0` when absent or unparseable (SVG §15.21 lacuna).
  *
  * **Gotcha:** `parseSvgFloat` rejects percentage values (→ null → 0). Content
  * authored with percentage `dx`/`dy` will silently receive a zero offset — a
@@ -56,11 +56,11 @@ internal fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
  *
  * `operator`: `"dilate"` → [MorphologyOperator.Dilate]; any other value
  * (absent, `"erode"`, or unrecognised keyword) → [MorphologyOperator.Erode],
- * the SVG §15.21 lacuna.
+ * the SVG §15.20 lacuna.
  *
  * `radius`: parsed by [parseNumberOptionalNumber]; defaults to `(0, 0)` when
- * absent or unparseable (SVG §15.21 lacuna). Negative values are preserved
- * raw; the render seam's disable-guard rejects ≤ 0 at draw time per §15.21
+ * absent or unparseable (SVG §15.20 lacuna). Negative values are preserved
+ * raw; the render seam's disable-guard rejects ≤ 0 at draw time per §15.20
  * ("a negative or zero value in either direction disables the effect").
  */
 internal fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
