@@ -53,6 +53,7 @@ public class PreparedSvg internal constructor(
      * [scope] — the fast path (no slots): one `toCanvas` allocation per call.
      * [fontResolver] supplies fonts by family name during layout.
      * [effects] resolves named shaders; [onIssue] receives failures as the tree draws.
+     * [timeSeconds] supplies shader time; it defaults to zero and never reads a clock.
      */
     public fun draw(
         scope: DrawScope,
@@ -60,11 +61,12 @@ public class PreparedSvg internal constructor(
         textMeasurer: TextMeasurer?,
         fontResolver: FontResolver? = null,
         effects: ShaderEffects = shaderEffectsOf(),
+        timeSeconds: Float = 0f,
         onIssue: (SvgIssue) -> Unit = {},
     ) {
         rasterizer.draw(
             scope, rasterizer.pipeline.toCanvas(tree, fit), textMeasurer, fontResolver,
-            effects = effects, onIssue = onIssue, canvasToDocument = inverseFit(fit),
+            effects = effects, onIssue = onIssue, canvasToDocument = inverseFit(fit), timeSeconds = timeSeconds,
         )
     }
 
@@ -76,6 +78,7 @@ public class PreparedSvg internal constructor(
      * [fontResolver] supplies fonts by family name during layout.
      * [effects] resolves named shaders, and [onIssue] receives failures during drawing.
      * Pass the [fit] used to make [canvasTree] so uniform scopes expose document-space bounds.
+     * [timeSeconds] supplies shader time; it defaults to zero and never reads a clock.
      */
     public fun drawCanvasTree(
         scope: DrawScope,
@@ -87,8 +90,9 @@ public class PreparedSvg internal constructor(
         effects: ShaderEffects = shaderEffectsOf(),
         onIssue: (SvgIssue) -> Unit = {},
         fit: Affine = Affine.identity(),
+        timeSeconds: Float = 0f,
     ) {
-        rasterizer.draw(scope, canvasTree, textMeasurer, fontResolver, slotPainter, initialAmbientScale, effects, onIssue, inverseFit(fit))
+        rasterizer.draw(scope, canvasTree, textMeasurer, fontResolver, slotPainter, initialAmbientScale, effects, onIssue, inverseFit(fit), timeSeconds)
     }
 
     /**

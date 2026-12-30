@@ -233,7 +233,10 @@ A drawing names an app-registered effect with `vk:effect`; it never supplies GPU
 code. The effect consumes the node's content after its filter, in encoded sRGB.
 The app's uniform block runs at draw time and sees the node's document-space
 bounds. Unsupported or invalid programs draw their input and report an issue.
-Animation (`vkTime`) is a later step.
+An animated effect requests frames from the view's frame clock; `vkTime` and
+the uniform scope's `timeSeconds` give shared seconds since its frame loop began.
+Effects appearing later read the same time. Headless callers supply
+time explicitly (default zero); the renderer never reads a clock.
 
 - **Backdrop root**: a container whose resolved `enable-background` is `new`
   (optionally `new x y w h`, the region in the container's user space) AND

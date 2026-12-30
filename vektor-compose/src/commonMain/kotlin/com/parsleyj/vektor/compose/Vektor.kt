@@ -194,6 +194,7 @@ import com.parsleyj.vektor.render.shaderEffectsOf
  *   The default declares none and keeps the canvas-only fast path (resize
  *   repaints without recomposing).
  * @param effects app-registered shader effects; their uniform blocks run during draw.
+ *   Used animated effects repaint on the composition frame clock without recomposition.
  */
 @Composable
 public fun Vektor(
@@ -255,6 +256,16 @@ public fun Vektor(
     val preparationState = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue, imageDecoder)
     val preparation by preparationState
     val prepared = preparation.prepared
+    val animated = remember(prepared, effects) { effects.hasAnimatedEffect(prepared.tree) }
+    val shaderTime = remember(effects, animated) { mutableLongStateOf(0L) }
+    LaunchedEffect(effects, animated) {
+        if (animated) {
+            val start = withFrameNanos { it }
+            while (true) {
+                withFrameNanos { shaderTime.longValue = it - start }
+            }
+        }
+    }
     val viewBox = prepared.viewBox
     if (fontResolver != null) {
         ReportUnresolvedFonts(document, preparationState, fontResolver, maxCreatedElements, liveOnIssue)
@@ -370,6 +381,7 @@ public fun Vektor(
                         fontResolver,
                         initialAmbientScale = viewZoom(view),
                         effects = effects,
+                        timeSeconds = shaderTime.longValue / NANOS_PER_SECOND,
                         fit = fit,
                         onIssue = { issue ->
                             if (reportedDrawIssues.add(issue)) {
@@ -506,6 +518,7 @@ public fun Vektor(
                             frame?.painter,
                             initialAmbientScale = viewZoom(view),
                             effects = effects,
+                            timeSeconds = shaderTime.longValue / NANOS_PER_SECOND,
                             fit = fit,
                             onIssue = { issue ->
                                 if (reportedDrawIssues.add(issue)) {
@@ -743,6 +756,8 @@ private object DefaultVektorSlotScope : VektorSlotScope {
 
 /** The default `slots` lambda: declares nothing, so [Vektor] keeps its canvas-only path. */
 private val NoSlots: @Composable VektorSlotScope.() -> Unit = {}
+
+private const val NANOS_PER_SECOND: Float = 1_000_000_000f
 
 /** The [result] of parsing [svg] with [strict] and [unknown]. */
 private class ParsedText(

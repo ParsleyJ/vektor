@@ -19,7 +19,6 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.ShaderEffects
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.render.internal.domain.AndroidEffectPlan
@@ -83,26 +82,22 @@ private const val MATRIX_ROW: Int = 5
  */
 internal actual fun renderWithEffect(
     scope: DrawScope,
-    bounds: Rect,
-    effect: FilterGraphSpec,
+    pass: EffectPassContext,
     opacity: Float,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
-    effects: ShaderEffects,
-    onIssue: (SvgIssue) -> Unit,
-    documentBounds: Rect,
-    backdrop: BackdropBinding?,
     drawChildren: DrawScope.() -> Unit,
 ) {
+    val bounds = pass.bounds
+    val effect = pass.effect
     val planned = effect.withoutShaderSteps()
     val shader = effect.nodes.lastOrNull()?.op?.shaderStepOrNull()
     if (shader != null) {
-        val registered = effects.entries[shader.effect]
+        val registered = pass.effects.entries[shader.effect]
         if (registered == null) {
-            onIssue(SvgIssue(Severity.Warning, "unknown shader effect '${shader.effect}'", null))
+            pass.onIssue(SvgIssue(Severity.Warning, "unknown shader effect '${shader.effect}'", null))
         } else if (!canRunAndroidShader(Build.VERSION.SDK_INT, scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated)) {
-            onIssue(SvgIssue(Severity.Warning, "shader effects require API 33 and a hardware canvas", null))
+            pass.onIssue(SvgIssue(Severity.Warning, "shader effects require API 33 and a hardware canvas", null))
         } else {
-            val pass = EffectPassContext(bounds, effects, onIssue, documentBounds, backdrop)
             val drawn = renderAndroidShader(scope, registered, opacity, pass) {
                 when (triageEffect(planned)) {
                     EffectTriage.Unfiltered -> drawChildren()

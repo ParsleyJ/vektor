@@ -41,7 +41,7 @@ degradations. Compiled programs are cached by source text.
 | `backdrop` | `uniform shader` | What the nearest backdrop root has drawn so far (Decision 4). Optional. |
 | `vkBox` | `uniform float4` | The node's box in the coordinates `p` arrives in: left, top, width, height. |
 | `vkPixelRatio` | `uniform float` | Device pixels per document unit; under a non-uniform scale, the geometric mean of the two axes. |
-| `vkTime` | `uniform float` | Seconds since the effect first drew, for animated effects (Decision 5). |
+| `vkTime` | `uniform float` | Seconds of the view's shared animation time, for animated effects (Decision 5). |
 
 Built-in uniforms are set only when the program declares them. `(p - vkBox.xy) / vkBox.zw` is
 the node-relative position on every platform, whatever space a platform hands `p` in. Colours
@@ -98,7 +98,10 @@ oracles implement Filter Effects Level 1, which removed these inputs.
 `ShaderEffect(animated = true)` makes the view draw a frame on every tick of the composition's
 `MonotonicFrameClock` while the effect is on screen, and sets `vkTime`. Time comes from that
 injected frame clock, never from a system clock (K-17), so tests drive it with their own clock.
-Effects that are not animated never schedule frames.
+All animated effects in one view share one time: seconds since the view's frame loop started,
+when the first animated effect appeared. An effect that appears later reads the same running
+time, so a program that needs its own start must offset it in its uniforms. Headless rendering
+takes the time as an explicit input. Effects that are not animated never schedule frames.
 
 ### 6. No programs in the document
 

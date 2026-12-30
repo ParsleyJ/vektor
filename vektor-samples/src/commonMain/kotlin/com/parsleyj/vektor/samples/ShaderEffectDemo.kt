@@ -32,9 +32,11 @@ private const val TINT_SHADER: String =
     """
     uniform shader content;
     uniform float amount;
+    uniform float vkTime;
     half4 main(float2 p) {
         half4 c = content.eval(p);
-        return half4(mix(c.rgb, c.bgr, amount), c.a);
+        float shimmer = 0.5 + 0.5 * sin(p.x * 0.08 - vkTime * 2.0);
+        return half4(mix(c.rgb, c.bgr, amount) * (0.7 + 0.3 * shimmer), c.a);
     }
     """
 private const val FROST_DOCUMENT: String =
@@ -76,7 +78,7 @@ internal fun ShaderEffectDemo() {
     val amount = remember { mutableFloatStateOf(0f) }
     val effects =
         remember {
-            shaderEffectsOf(ShaderEffectEntry(TINT_NAME, ShaderEffect(TINT_SHADER) { uniform(AMOUNT_NAME, amount.floatValue) }))
+            shaderEffectsOf(ShaderEffectEntry(TINT_NAME, ShaderEffect(TINT_SHADER, animated = true) { uniform(AMOUNT_NAME, amount.floatValue) }))
         }
     Column {
         Vektor(SHADER_DOCUMENT, modifier = Modifier.fillMaxWidth().height(SHADER_HEIGHT_DP.dp), effects = effects)

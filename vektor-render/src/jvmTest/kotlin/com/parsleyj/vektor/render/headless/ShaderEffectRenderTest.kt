@@ -28,6 +28,63 @@ import kotlin.test.assertEquals
 
 class ShaderEffectRenderTest {
     @Test
+    fun `registry detects animated effects nested in a projected tree`() = runBlocking {
+        val svg =
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                 viewBox="0 0 32 32"><g><rect width="32" height="32" vk:effect="pulse"/></g></svg>
+            """.trimIndent()
+        val tree = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(svg).doc).tree
+        val animated = shaderEffectsOf(ShaderEffectEntry("pulse", ShaderEffect("", animated = true)))
+        val static = shaderEffectsOf(ShaderEffectEntry("pulse", ShaderEffect("")))
+        assertTrue(animated.hasAnimatedEffect(tree))
+        assertTrue(!static.hasAnimatedEffect(tree))
+        assertTrue(!shaderEffectsOf().hasAnimatedEffect(tree))
+    }
+
+    @Test
+    fun `rasterizeSvg forwards explicit shader time`() = runBlocking {
+        val svg =
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                 viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="time"/></svg>
+            """.trimIndent()
+        val program =
+            """
+            uniform shader content;
+            uniform float vkTime;
+            half4 main(float2 p) { return half4(vkTime, 0, 0, content.eval(p).a); }
+            """.trimIndent()
+        val effects = shaderEffectsOf(ShaderEffectEntry("time", ShaderEffect(program)))
+        val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects, timeSeconds = 0.75f)
+        assertTrue(result.bitmap.toPixelMap()[16, 16].red in 0.73f..0.77f)
+    }
+
+    @Test
+    fun `explicit time reaches the shader and its uniform scope`() {
+        val svg =
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                 viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="time"/></svg>
+            """.trimIndent()
+        val program =
+            """
+            uniform shader content;
+            uniform float vkTime;
+            half4 main(float2 p) { return half4(vkTime, 0, 0, content.eval(p).a); }
+            """.trimIndent()
+        var observed = -1f
+        val effects = shaderEffectsOf(ShaderEffectEntry("time", ShaderEffect(program) { observed = timeSeconds }))
+        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
+        val bitmap = ImageBitmap(32, 32)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(32f, 32f)) {
+            prepared.draw(this, Affine.identity(), textMeasurer = null, effects = effects, timeSeconds = 0.5f)
+        }
+        assertEquals(0.5f, observed)
+        assertTrue(bitmap.toPixelMap()[16, 16].red in 0.48f..0.52f)
+    }
+
+    @Test
     fun `shader effects inside clips are ignored`() = runBlocking {
         val svg =
             """

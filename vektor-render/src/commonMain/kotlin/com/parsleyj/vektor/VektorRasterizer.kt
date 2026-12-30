@@ -160,6 +160,7 @@ public open class VektorRasterizer internal constructor(
      * @param imageDecoder null, [DefaultImageDecoder] or `withMaxPixels` keeps SVG pictures and warnings; any other decoder replaces them.
      *   Pass a stable decoder: one that is not equal misses the projection cache, and equal decoders must decode alike.
      * @param effects named app-provided shader programs. The default has none; missing or invalid effects report an issue.
+     * @param timeSeconds shader time in seconds; defaults to zero without reading a clock.
      * @return a [RasterizeResult] carrying the `size.width × size.height` pixel
      *   bitmap and the issues emitted during the render.
      */
@@ -176,6 +177,7 @@ public open class VektorRasterizer internal constructor(
         onIssue: (SvgIssue) -> Unit = {},
         imageDecoder: ImageDecoder? = null,
         effects: ShaderEffects = shaderEffectsOf(),
+        timeSeconds: Float = 0f,
     ): RasterizeResult {
         val budget = sharedBudget ?: CreationBudget(maxCreatedElements)
         val collector = IssueCollector(onIssue)
@@ -270,7 +272,7 @@ public open class VektorRasterizer internal constructor(
         ) {
             this@VektorRasterizer.draw(
                 this, pipeline.toCanvas(tree, fit), measurer, fontResolver,
-                effects = effects, onIssue = collector::report, canvasToDocument = inverseFit(fit),
+                effects = effects, onIssue = collector::report, canvasToDocument = inverseFit(fit), timeSeconds = timeSeconds,
             )
         }
         return RasterizeResult(bitmap, collector.issues)
@@ -289,6 +291,7 @@ public open class VektorRasterizer internal constructor(
      * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
      * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
      *
+     * @param timeSeconds shader time in seconds; defaults to zero without reading a clock.
      * @throws IllegalArgumentException if [quality] is outside `0..100`.
      */
     public suspend fun rasterizeTo(
@@ -304,6 +307,7 @@ public open class VektorRasterizer internal constructor(
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
         effects: ShaderEffects = shaderEffectsOf(),
+        timeSeconds: Float = 0f,
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterize(
@@ -318,6 +322,7 @@ public open class VektorRasterizer internal constructor(
             onIssue = onIssue,
             imageDecoder = imageDecoder,
             effects = effects,
+            timeSeconds = timeSeconds,
         ).bitmap.encode(format, quality)
 
     /**
@@ -334,6 +339,7 @@ public open class VektorRasterizer internal constructor(
      *
      * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
      * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
+     * @param timeSeconds shader time in seconds; defaults to zero without reading a clock.
      */
     public suspend fun rasterizeToPng(
         document: SvgDocument,
@@ -346,6 +352,7 @@ public open class VektorRasterizer internal constructor(
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
         effects: ShaderEffects = shaderEffectsOf(),
+        timeSeconds: Float = 0f,
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterize(
@@ -360,6 +367,7 @@ public open class VektorRasterizer internal constructor(
             onIssue = onIssue,
             imageDecoder = imageDecoder,
             effects = effects,
+            timeSeconds = timeSeconds,
         ).bitmap.encode(ImageFormat.PNG)
 
     /**
@@ -399,6 +407,7 @@ public open class VektorRasterizer internal constructor(
      * @param onIssue receiver for parse and render [com.parsleyj.vektor.core.SvgIssue]s
      *   as they are emitted. Defaults to dropping them.
      * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
+     * @param timeSeconds shader time in seconds; defaults to zero without reading a clock.
      * @return a [RasterizeResult] whose [RasterizeResult.issues] lists parse issues
      *   followed by render issues in causal order.
      * @see rasterize
@@ -416,6 +425,7 @@ public open class VektorRasterizer internal constructor(
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
         effects: ShaderEffects = shaderEffectsOf(),
+        timeSeconds: Float = 0f,
         onIssue: (SvgIssue) -> Unit = {},
     ): RasterizeResult {
         val parsed = parser.parse(xml, strict = strict, unknown = unknown)
@@ -436,6 +446,7 @@ public open class VektorRasterizer internal constructor(
                 onIssue = onIssue,
                 imageDecoder = imageDecoder,
                 effects = effects,
+                timeSeconds = timeSeconds,
             )
         // Parse issues prepend render issues (causal order).
         return RasterizeResult(rendered.bitmap, parsed.issues + rendered.issues)
@@ -476,6 +487,7 @@ public open class VektorRasterizer internal constructor(
      * @throws IllegalArgumentException if [quality] is outside `0..100`.
      * @see rasterizeSvg
      * @see rasterizeTo
+     * @param timeSeconds shader time in seconds; defaults to zero without reading a clock.
      */
     public suspend fun rasterizeSvgTo(
         xml: String,
@@ -492,6 +504,7 @@ public open class VektorRasterizer internal constructor(
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
         effects: ShaderEffects = shaderEffectsOf(),
+        timeSeconds: Float = 0f,
         onIssue: (SvgIssue) -> Unit = {},
     ): ByteArray =
         rasterizeSvg(
@@ -508,6 +521,7 @@ public open class VektorRasterizer internal constructor(
             onIssue = onIssue,
             imageDecoder = imageDecoder,
             effects = effects,
+            timeSeconds = timeSeconds,
         ).bitmap.encode(format, quality)
 
     /**
@@ -602,6 +616,7 @@ public open class VektorRasterizer internal constructor(
      * [slotPainter] and [initialAmbientScale] are as in [TreeRenderer.draw].
      * [effects], [onIssue] and [canvasToDocument] are as in [TreeRenderer.draw]; when [tree] has a fit
      * folded into its roots, supply that fit's inverse for document-space shader bounds.
+     * [timeSeconds] supplies shader time in seconds and defaults to zero without reading a clock.
      */
     public fun draw(
         scope: DrawScope,
@@ -613,8 +628,9 @@ public open class VektorRasterizer internal constructor(
         effects: ShaderEffects = shaderEffectsOf(),
         onIssue: (SvgIssue) -> Unit = {},
         canvasToDocument: Affine = Affine.identity(),
+        timeSeconds: Float = 0f,
     ) {
-        treeRenderer.draw(scope, tree, textMeasurer, fontResolver, slotPainter, initialAmbientScale, effects, onIssue, canvasToDocument)
+        treeRenderer.draw(scope, tree, textMeasurer, fontResolver, slotPainter, initialAmbientScale, effects, onIssue, canvasToDocument, timeSeconds)
     }
 
     /** This rasterizer for the pictures inside a document: they use up its [budget], whatever limit a call names, and are not cached. */

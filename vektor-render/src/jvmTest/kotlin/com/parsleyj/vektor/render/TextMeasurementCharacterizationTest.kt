@@ -152,6 +152,7 @@ private class RecordingRenderer : TreeRenderer {
         effects: ShaderEffects,
         onIssue: (com.parsleyj.vektor.core.SvgIssue) -> Unit,
         canvasToDocument: Affine,
+        timeSeconds: Float,
     ) {
         measurers += textMeasurer
         fontResolvers += fontResolver

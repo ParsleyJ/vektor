@@ -22,6 +22,7 @@ private const val CONTENT: String = "content"
 private const val BACKDROP: String = "backdrop"
 private const val BOX: String = "vkBox"
 private const val PIXEL_RATIO: String = "vkPixelRatio"
+private const val TIME: String = "vkTime"
 
 @RequiresApi(MIN_SHADER_API)
 internal fun renderAndroidShader(
@@ -69,7 +70,10 @@ internal fun renderAndroidShader(
         if (compiled.hasPixelRatio) {
             shader.setFloatUniform(PIXEL_RATIO, sqrt(geometry.scaleX * geometry.scaleY))
         }
-        effect.uniforms(AndroidUniformScope(pass.documentBounds, shader))
+        if (compiled.hasTime) {
+            shader.setFloatUniform(TIME, pass.timeSeconds)
+        }
+        effect.uniforms(AndroidUniformScope(pass.documentBounds, shader, pass.timeSeconds))
         if (compiled.hasBackdrop) {
             shader.setInputShader(
                 BACKDROP,
@@ -117,7 +121,14 @@ private fun compileShader(program: String): CompiledShader {
         } catch (_: IllegalArgumentException) {
             false
         }
-    return CompiledShader(shader, hasBox, hasPixelRatio, hasBackdrop)
+    val hasTime =
+        try {
+            shader.setFloatUniform(TIME, 0f)
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    return CompiledShader(shader, hasBox, hasPixelRatio, hasBackdrop, hasTime)
 }
 
 @RequiresApi(MIN_SHADER_API)
@@ -126,12 +137,14 @@ private class CompiledShader(
     val hasBox: Boolean,
     val hasPixelRatio: Boolean,
     val hasBackdrop: Boolean,
+    val hasTime: Boolean,
 )
 
 @RequiresApi(MIN_SHADER_API)
 private class AndroidUniformScope(
     override val bounds: Rect,
     private val shader: RuntimeShader,
+    override val timeSeconds: Float,
 ) : ShaderUniformScope {
     override fun uniform(name: String, value: Float) = shader.setFloatUniform(name, value)
     override fun uniform(name: String, x: Float, y: Float) = shader.setFloatUniform(name, x, y)

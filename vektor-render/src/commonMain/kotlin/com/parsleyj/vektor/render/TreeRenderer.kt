@@ -31,6 +31,7 @@ public fun interface TreeRenderer {
      * [effects] resolves document effect names and [onIssue] receives drawing failures.
      * [canvasToDocument] removes any fit already folded into the tree's roots, so
      * shader uniform scopes report document-space bounds.
+     * [timeSeconds] supplies shader time explicitly; the renderer never reads a clock.
      */
     public fun draw(
         scope: DrawScope,
@@ -42,6 +43,7 @@ public fun interface TreeRenderer {
         effects: ShaderEffects,
         onIssue: (SvgIssue) -> Unit,
         canvasToDocument: Affine,
+        timeSeconds: Float,
     )
 }
 

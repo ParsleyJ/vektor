@@ -3,6 +3,7 @@ package com.parsleyj.vektor.compose.composition
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -22,6 +23,109 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class ShaderEffectCompositionTest {
+    @Test
+    fun `later effects read the same running view time`() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val prefix = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 32 32">"""
+        val firstNode = """<rect width="16" height="32" fill="red" vk:effect="first"/>"""
+        val secondNode = """<rect x="16" width="16" height="32" fill="red" vk:effect="second"/>"""
+        val firstDocument = VektorParser.parse("$prefix$firstNode</svg>").doc
+        val secondDocument = VektorParser.parse("$prefix$firstNode$secondNode</svg>").doc
+        var firstTime = -1f
+        var secondTime = -1f
+        val program = "uniform shader content; half4 main(float2 p) { return content.eval(p); }"
+        val effects = shaderEffectsOf(
+            ShaderEffectEntry("first", ShaderEffect(program, animated = true) { firstTime = timeSeconds }),
+            ShaderEffectEntry("second", ShaderEffect(program, animated = true) { secondTime = timeSeconds }),
+        )
+        val document = mutableStateOf(firstDocument)
+        setContent { Vektor(document.value, modifier = Modifier.size(32.dp), effects = effects) }
+        mainClock.advanceTimeBy(600)
+        waitForIdle()
+        val before = firstTime
+        assertTrue(before > 0.3f)
+        runOnIdle { document.value = secondDocument }
+        mainClock.advanceTimeBy(100)
+        waitForIdle()
+        assertTrue(firstTime >= before, "view time restarted at $firstTime")
+        kotlin.test.assertEquals(firstTime, secondTime)
+    }
+
+    @Test
+    fun `removing an animated effect stops its frame loop`() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val svg =
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                 viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="time"/></svg>
+            """.trimIndent()
+        val document = VektorParser.parse(svg).doc
+        var draws = 0
+        val program = "uniform shader content; half4 main(float2 p) { return content.eval(p); }"
+        val animated = shaderEffectsOf(ShaderEffectEntry("time", ShaderEffect(program, animated = true) { draws++ }))
+        val still = shaderEffectsOf(ShaderEffectEntry("time", ShaderEffect(program) { draws++ }))
+        val selected = mutableStateOf(animated)
+        setContent { Vektor(document, modifier = Modifier.size(32.dp), effects = selected.value) }
+        mainClock.advanceTimeBy(100)
+        waitForIdle()
+        runOnIdle { selected.value = still }
+        mainClock.advanceTimeBy(100)
+        waitForIdle()
+        val before = draws
+        mainClock.advanceTimeBy(500)
+        waitForIdle()
+        kotlin.test.assertEquals(before, draws)
+    }
+
+    @Test
+    fun `static shader does not redraw as clock advances`() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val svg =
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                 viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="still"/></svg>
+            """.trimIndent()
+        val document = VektorParser.parse(svg).doc
+        var draws = 0
+        val program = "uniform shader content; half4 main(float2 p) { return content.eval(p); }"
+        val effects = shaderEffectsOf(ShaderEffectEntry("still", ShaderEffect(program) { draws++ }))
+        setContent { Vektor(document, modifier = Modifier.size(32.dp), effects = effects) }
+        mainClock.advanceTimeBy(100)
+        waitForIdle()
+        val before = draws
+        assertTrue(before > 0)
+        mainClock.advanceTimeBy(500)
+        waitForIdle()
+        kotlin.test.assertEquals(before, draws)
+    }
+
+    @Test
+    fun `animated shader advances without recomposition`() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val svg =
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
+                 viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="time"/></svg>
+            """.trimIndent()
+        val document = VektorParser.parse(svg).doc
+        val times = mutableListOf<Float>()
+        val program = "uniform shader content; uniform float vkTime; half4 main(float2 p) { return content.eval(p) * (1.0 - vkTime * 0.1); }"
+        val effects = shaderEffectsOf(ShaderEffectEntry("time", ShaderEffect(program, animated = true) { times.add(timeSeconds) }))
+        var compositions = 0
+        setContent {
+            SideEffect { compositions++ }
+            Vektor(document, modifier = Modifier.size(32.dp), effects = effects)
+        }
+        mainClock.advanceTimeBy(100)
+        waitForIdle()
+        val before = compositions
+        val first = times.last()
+        mainClock.advanceTimeBy(500)
+        waitForIdle()
+        assertTrue(times.last() > first + 0.3f, "expected advancing time, got $times")
+        kotlin.test.assertEquals(before, compositions)
+    }
+
     @Test
     fun `missing shader reports once across redraws`() = runComposeUiTest {
         val svg =

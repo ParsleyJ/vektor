@@ -72,7 +72,9 @@ any artifact publishing happen separately.
 - App-registered SkSL/AGSL shader effects selected by `vk:effect`, with draw-time
   uniforms and a sample tint. Invalid or unavailable effects preserve their input
   and report an issue. A program may declare a `uniform shader backdrop` child
-  that reads what its nearest backdrop root has drawn so far (below).
+  that reads what its nearest backdrop root has drawn so far (below). An `animated`
+  effect repaints on the view's frame clock without recomposing and reads `vkTime`,
+  the view's shared animation time; headless draws take the time as an input.
 
 ### Added — SVG features
 

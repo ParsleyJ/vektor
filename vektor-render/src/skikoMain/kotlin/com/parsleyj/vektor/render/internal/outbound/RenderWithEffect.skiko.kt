@@ -9,7 +9,6 @@ import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.ShaderEffects
 import com.parsleyj.vektor.render.ShaderUniformScope
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.Severity
@@ -34,6 +33,7 @@ import kotlin.math.sqrt
 
 private const val SHADER_BOX: String = "vkBox"
 private const val SHADER_PIXEL_RATIO: String = "vkPixelRatio"
+private const val SHADER_TIME: String = "vkTime"
 private const val SHADER_CONTENT: String = "content"
 
 /** The program child name a backdrop snapshot binds to (ADR-0037, Decision 2). */
@@ -75,16 +75,13 @@ private const val SHADER_BACKDROP: String = "backdrop"
  */
 internal actual fun renderWithEffect(
     scope: DrawScope,
-    bounds: Rect,
-    effect: FilterGraphSpec,
+    pass: EffectPassContext,
     opacity: Float,
     drawNodes: DrawScope.(List<Renderable>) -> Unit,
-    effects: ShaderEffects,
-    onIssue: (SvgIssue) -> Unit,
-    documentBounds: Rect,
-    backdrop: BackdropBinding?,
     drawChildren: DrawScope.() -> Unit,
 ) {
+    val bounds = pass.bounds
+    val effect = pass.effect
     val skiaRect =
         SkiaRect.makeLTRB(
             l = bounds.x,
@@ -120,7 +117,6 @@ internal actual fun renderWithEffect(
         return
     }
 
-    val pass = EffectPassContext(bounds, effects, onIssue, documentBounds, backdrop)
     val composed = composedFilter(scope, effect, drawNodes, pass)
     if (composed == null) {
         // The whole chain lowered to a pass-through (e.g. a single disabled
@@ -291,7 +287,8 @@ private fun shaderFilter(
         val xScale = canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX])
         val yScale = canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX])
         builder.uniform(SHADER_PIXEL_RATIO, sqrt(xScale * yScale))
-        effect.uniforms(SkikoUniformScope(pass.documentBounds, builder))
+        builder.uniform(SHADER_TIME, pass.timeSeconds)
+        effect.uniforms(SkikoUniformScope(pass.documentBounds, builder, pass.timeSeconds))
         // The backdrop child binds only when the program declares it AND a
         // root's snapshot reached this reader; otherwise it stays unbound and
         // evaluates as transparent, exactly as before backdrop roots landed.
@@ -315,6 +312,7 @@ private val shaderCache = mutableMapOf<String, RuntimeEffect>()
 private class SkikoUniformScope(
     override val bounds: Rect,
     private val builder: RuntimeShaderBuilder,
+    override val timeSeconds: Float,
 ) : ShaderUniformScope {
     override fun uniform(name: String, value: Float) = builder.uniform(name, value)
     override fun uniform(name: String, x: Float, y: Float) = builder.uniform(name, x, y)

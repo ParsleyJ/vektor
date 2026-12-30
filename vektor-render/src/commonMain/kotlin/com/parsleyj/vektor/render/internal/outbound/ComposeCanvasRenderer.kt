@@ -109,6 +109,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         effects: ShaderEffects,
         onIssue: (SvgIssue) -> Unit,
         canvasToDocument: Affine,
+        timeSeconds: Float,
     ) {
         // The drawing surface in device pixels: the visible canvas at entry. A
         // backdrop snapshot raster never grows past it, which bounds the memory
@@ -117,6 +118,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         val session = CanvasDrawSession(
             textMeasurer, fontResolver, slotPainter, effects = effects, onIssue = onIssue, documentTransform = canvasToDocument,
             backdrops = BackdropSession(platformBackdropRecorder(), surface = surface),
+            timeSeconds = timeSeconds,
         )
         // The root fit is already composed into each root Renderable's own ctm
         // by `toCanvas` (see ToCanvas.kt), so drawNode's node.ctm handling picks
@@ -923,11 +925,13 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 } else {
                     { withLayerSampling(session, parentMatrix, block) }
                 }
+            val inputs = EffectInputs(session.effects, session::reportIssue, session.timeSeconds)
+            val pass = EffectPassContext(bounds, activeEffect, inputs, session.documentTransform.apply(bounds), backdrop)
             if (blendMode == BlendMode.Normal) {
-                renderWithEffect(this, bounds, activeEffect, opacity, layerNodes, session.effects, session::reportIssue, session.documentTransform.apply(bounds), backdrop, layerBlock)
+                renderWithEffect(this, pass, opacity, layerNodes, layerBlock)
             } else {
                 withCompositingLayer(opacity, UNBOUNDED, blendMode, isolated) {
-                    renderWithEffect(this, bounds, activeEffect, opacity = 1f, layerNodes, session.effects, session::reportIssue, session.documentTransform.apply(bounds), backdrop, layerBlock)
+                    renderWithEffect(this, pass, opacity = 1f, layerNodes, layerBlock)
                 }
             }
         }
@@ -1054,6 +1058,7 @@ internal class CanvasDrawSession(
     internal var documentTransform: Affine = Affine.identity(),
     internal var suppressShaders: Boolean = false,
     internal val backdrops: BackdropSession = BackdropSession(),
+    internal val timeSeconds: Float = 0f,
 ) {
     private val reportedIssues: MutableSet<SvgIssue> = mutableSetOf()
     internal val paths: PathTranslator = PathTranslator()
