@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.geometry.internal.domain.isCollapsed
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
 import com.parsleyj.vektor.core.projection.internal.domain.geometryChildren
+import com.parsleyj.vektor.core.projection.internal.domain.objectBoundingBox
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -385,10 +386,16 @@ private class MarkerInsertion(
                 if (wrapped != null && wrapped.nodeId == node.nodeId) {
                     envelope(wrapped, slots)?.let { inner -> node.copy(children = persistentListOf(inner)) }
                 } else {
-                    // The slot box is the union of the children's geometry boxes, not their stroke-outset bounds.
+                    // The slot box is the geometry box, not the stroke-outset bounds.
+                    // Two steps: geometryBox drops zero-area boxes, so a zero-area child never widens a box that has
+                    // area; when no child has area it returns null, and the object bounding box keeps the lines.
                     node.copy(
                         children =
-                            elementMarkers(slots, geometryBox(node) ?: node.bounds, SlotUnderlyingKind.Geometry),
+                            elementMarkers(
+                                slots,
+                                geometryBox(node) ?: node.objectBoundingBox() ?: node.bounds,
+                                SlotUnderlyingKind.Geometry,
+                            ),
                     )
                 }
             }
@@ -656,7 +663,11 @@ private class PaintWalk(
     }
 }
 
-/** The element's geometry box in its own local space, without stroke and markers; `null` when it has no geometry. */
+/**
+ * The element's geometry box in its own local space, without stroke and markers; `null` when it has no geometry
+ * with area. A container's box is the union of its children's boxes, leaving out zero-area boxes, so a zero-area
+ * child (an axis-aligned line) never widens a box that has area.
+ */
 private fun geometryBox(node: Renderable): Rect? =
     when (node) {
         is Container -> {
