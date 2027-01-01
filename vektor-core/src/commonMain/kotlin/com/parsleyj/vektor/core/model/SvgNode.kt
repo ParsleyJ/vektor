@@ -769,9 +769,9 @@ public data class SvgFilter internal constructor(
     val width: Length? = null,
     /** Filter-region `height`; `null` = the 120% default. */
     val height: Length? = null,
-    /** Unit space of the region lengths; OBJECT_BOUNDING_BOX lacuna (SVG §15.7.2). */
+    /** Unit space of the region lengths; OBJECT_BOUNDING_BOX lacuna (SVG §15.5). */
     val filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
-    /** Unit space of primitive lengths/subregions; USER_SPACE_ON_USE lacuna (§15.7.4). */
+    /** Unit space of primitive lengths/subregions; USER_SPACE_ON_USE lacuna (§15.3). */
     val primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
     internal val colorInterpolationOverride: Boolean? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
@@ -795,7 +795,7 @@ public data class SvgFilter internal constructor(
 }
 
 /**
- * The `filterUnits` / `primitiveUnits` keyword of a `<filter>` (SVG §15.7.2/§15.7.4):
+ * The `filterUnits` / `primitiveUnits` keyword of a `<filter>` (SVG §15.5/§15.3):
  * whether region and primitive lengths resolve in user space or as fractions of
  * the filtered element's bounding box.
  */
@@ -809,7 +809,7 @@ public enum class FilterUnits {
 
 /**
  * The optional per-primitive subregion (`x`/`y`/`width`/`height` on an `fe*`
- * element, SVG §15.7.5): the rect the primitive's result is clipped to.
+ * element, SVG §15.7.3): the rect the primitive's result is clipped to.
  * Components are independent — an unset component falls back to the
  * corresponding filter-region edge at resolution time.
  */

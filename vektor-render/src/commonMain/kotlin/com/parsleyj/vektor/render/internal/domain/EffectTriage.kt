@@ -8,7 +8,7 @@ internal sealed class EffectTriage {
     /** The graph has no primitives: the children draw without a filter. */
     internal data object Unfiltered : EffectTriage()
 
-    /** An in-error primitive puts the whole filter in error: nothing is drawn (SVG §15.18). */
+    /** An in-error primitive puts the whole filter in error: nothing is drawn (SVG §15.13). */
     internal data object Suppressed : EffectTriage()
 
     /** The graph has primitives to apply. */
@@ -18,7 +18,7 @@ internal sealed class EffectTriage {
 /**
  * Triage [effect] the same way on every platform: an empty graph draws its
  * children unfiltered, and an in-error `feConvolveMatrix` ANYWHERE in the
- * graph makes the whole filtered element fully transparent (SVG §15.18).
+ * graph makes the whole filtered element fully transparent (SVG §15.13).
  */
 internal fun triageEffect(effect: FilterGraphSpec): EffectTriage {
     val nodes = effect.nodes

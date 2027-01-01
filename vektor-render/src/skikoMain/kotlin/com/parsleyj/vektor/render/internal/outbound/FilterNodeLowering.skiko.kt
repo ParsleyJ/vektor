@@ -56,7 +56,7 @@ internal fun skiaImageFilterFor(
     // multi-input arms below index further entries. An absent entry means
     // the layer source (Skia's null-input convention).
     val input = inputs.firstOrNull()
-    // The primitive subregion (F3, SVG §15.7.5) becomes the factory's crop
+    // The primitive subregion (F3, SVG §15.7.3) becomes the factory's crop
     // rect: Skia crops both the op's sampling and its output to it.
     val crop = subregion?.toIRect()
     return when (spec) {
@@ -132,7 +132,7 @@ internal fun skiaImageFilterFor(
         }
 
         is RenderEffectSpec.Morphology -> {
-            // SVG spec §15.21: a non-positive radius disables the filter — pass
+            // SVG spec §15.20: a non-positive radius disables the filter — pass
             // the input through unchanged (mirrors the Blur σ ≤ 0 guard).
             if (spec.rx <= 0f || spec.ry <= 0f) {
                 input
@@ -149,13 +149,13 @@ internal fun skiaImageFilterFor(
         is RenderEffectSpec.ConvolveMatrix -> {
             // Spatial convolution by the kernel. The `disabled` (in-error) case
             // never reaches here — renderWithEffect suppresses the whole
-            // element first (SVG §15.18 in-error semantics).
+            // element first (SVG §15.13 in-error semantics).
             // gain = 1 / divisor (Skia's gain is the post-convolution normalisation
             // factor — the reciprocal of SVG's divisor).
             // convolveAlpha = !preserveAlpha: Skia's convolveAlpha=true means the
             // kernel IS applied to alpha; SVG's preserveAlpha=true means it is NOT.
             // NOTE (known limitation): Skia applies the bias on the premultiplied surface;
-            // SVG §15.18 defines it on unpremultiplied values → non-zero bias
+            // SVG §15.13 defines it on unpremultiplied values → non-zero bias
             // diverges from resvg (see RenderEffectSpec limitations).
             // Branch edgeMode exhaustively (no `else`).
             ImageFilter.makeMatrixConvolution(
@@ -192,7 +192,7 @@ internal fun skiaImageFilterFor(
         is RenderEffectSpec.Composite -> {
             // feComposite: Porter-Duff via makeBlend; arithmetic
             // via makeArithmetic. Skia's arithmetic formula
-            // k1·fg·bg + k2·fg + k3·bg + k4 matches SVG §15.13 with fg = in
+            // k1·fg·bg + k2·fg + k3·bg + k4 matches SVG §15.12 with fg = in
             // (i1) and bg = in2 (i2); enforcePMColor applies the spec's
             // premultiplied [0, 1] clamp.
             when (spec.operator) {
@@ -426,7 +426,7 @@ internal fun skiaImageFilterFor(
         is RenderEffectSpec.ImageFragment -> {
             // Fragment feImage: the projected content rasterizes
             // into an offscreen over the filter region — translated by the
-            // authored subregion origin (SVG §15.17) — which then acts as a
+            // authored subregion origin (SVG §15.18) — which then acts as a
             // generator image for the graph.
             val rasterized = fragments.rasterize(spec.content, region, spec.dx, spec.dy)
             if (rasterized == null) {

@@ -85,7 +85,7 @@ class FeMorphologyParseTest {
 
     /**
      * An unknown `operator` keyword must degrade to [MorphologyOperator.Erode]
-     * (SVG §15.21 lacuna).
+     * (SVG §15.20 lacuna).
      */
     @Test
     fun `feMorphology unknown operator falls back to erode`() =
@@ -101,7 +101,7 @@ class FeMorphologyParseTest {
 
     /**
      * `<feMorphology/>` with no `radius` attribute must default to (0, 0) per
-     * SVG §15.21 lacuna.
+     * SVG §15.20 lacuna.
      */
     @Test
     fun `feMorphology absent radius defaults to zero`() =
@@ -152,7 +152,7 @@ class FeMorphologyParseTest {
     // ---- negative radius is preserved raw -----------------------------------
 
     /**
-     * `<feMorphology radius="10 20 30"/>` — three values are too many; SVG §15.21
+     * `<feMorphology radius="10 20 30"/>` — three values are too many; SVG §15.20
      * says only one or two numbers are valid. Per the plan the parser disables the
      * primitive by returning (0, 0).
      *

@@ -36,7 +36,7 @@ class FeOffsetParseTest {
     // ---- dx and dy present -----------------------------------------------
 
     /**
-     * `<feOffset/>` (no attributes) → `Offset(dx=0f, dy=0f)` per SVG §15.10
+     * `<feOffset/>` (no attributes) → `Offset(dx=0f, dy=0f)` per SVG §15.21
      * lacuna value of 0.
      *
      * @covers SVG11.15.21.01

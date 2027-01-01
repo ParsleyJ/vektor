@@ -7,7 +7,7 @@
 
 ## Context
 
-SVG 1.1 §15.18 defines the `feConvolveMatrix` `bias` attribute on
+SVG 1.1 §15.13 defines the `feConvolveMatrix` `bias` attribute on
 **unpremultiplied** channel values: after the kernel sum is divided by
 `divisor`, `bias` is added to each channel of the straight-alpha result.
 Skia's `ImageFilter.makeMatrixConvolution` — the primitive VeKTor's skiko

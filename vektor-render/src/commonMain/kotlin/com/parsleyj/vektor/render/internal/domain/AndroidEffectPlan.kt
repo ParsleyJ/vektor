@@ -159,7 +159,7 @@ internal sealed class AndroidEffectPlan {
      * @property targetY Kernel anchor Y, in cells.
      * @property edgeMode Edge handling for out-of-bounds samples.
      * @property preserveAlpha Whether the alpha channel is left unconvolved.
-     * @property disabled `true` when the primitive is in-error (SVG §15.18):
+     * @property disabled `true` when the primitive is in-error (SVG §15.13):
      *   the platform actual must render the element as fully transparent
      *   (RGBA 0,0,0,0), NOT as a pass-through of the source.
      */

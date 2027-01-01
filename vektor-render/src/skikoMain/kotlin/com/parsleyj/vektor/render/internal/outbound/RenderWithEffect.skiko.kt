@@ -63,7 +63,7 @@ import org.jetbrains.skia.Rect as SkiaRect
  *   any radius ≤ 0 lower to a PASS-THROUGH of their input (SVG disable
  *   semantics); a single-node graph then draws the children unfiltered.
  * - a [RenderEffectSpec.ConvolveMatrix] with `disabled` ANYWHERE in the graph
- *   suppresses the element entirely (SVG §15.18 in-error semantics — the
+ *   suppresses the element entirely (SVG §15.13 in-error semantics — the
  *   filter as a whole is in error).
  * - [RenderEffectSpec.DropShadow] with σ ≤ 0 still draws an unblurred shadow
  *   (σ clamped to a small positive value to satisfy Skia).
@@ -90,7 +90,7 @@ internal actual fun renderWithEffect(
             return
         }
 
-        // SVG §15.18: the whole filtered element is fully transparent — nothing is drawn.
+        // SVG §15.13: the whole filtered element is fully transparent — nothing is drawn.
         EffectTriage.Suppressed -> {
             return
         }
@@ -109,7 +109,7 @@ internal actual fun renderWithEffect(
     val soleNode = effect.nodes.singleOrNull()
     val soleOp = soleNode?.op
     if (soleOp is RenderEffectSpec.Flood) {
-        // An authored primitive subregion (F3, SVG §15.7.5) bounds the flood;
+        // An authored primitive subregion (F3, SVG §15.7.3) bounds the flood;
         // otherwise it fills the whole filter region ([bounds]).
         drawFlood(scope, soleOp, soleNode.subregion ?: bounds, opacity)
         return
@@ -421,7 +421,7 @@ private fun lowerInput(
         // SourceAlpha: RGB forced to 0, alpha preserved — a colour matrix over
         // the layer source. Skia colour matrices operate on unpremultiplied
         // RGBA, so zeroing the RGB rows and keeping the A row yields
-        // black-at-source-coverage, per SVG §15.7.3.
+        // black-at-source-coverage, per SVG §15.7.2.
         FilterInputSpec.SourceAlpha -> {
             ImageFilter.makeColorFilter(ColorFilter.makeMatrix(ColorMatrix(SOURCE_ALPHA_MATRIX)), null, null)
         }

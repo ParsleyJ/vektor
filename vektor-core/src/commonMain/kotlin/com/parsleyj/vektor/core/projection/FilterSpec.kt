@@ -73,7 +73,7 @@ public data class FilterNodeSpec(
     /** Resolved inputs, in SVG attribute order (`in`, then `in2`/merge nodes). */
     val inputs: ImmutableList<FilterInputSpec>,
     /**
-     * The resolved user-space primitive subregion (SVG §15.7.5), or `null`
+     * The resolved user-space primitive subregion (SVG §15.7.3), or `null`
      * when the primitive authored none — the renderer then leaves the node
      * uncropped (the filter region still bounds the whole graph). Unset
      * components fall back to the filter-region edges at resolution time.
@@ -309,7 +309,7 @@ public sealed interface RenderEffectSpec {
      * [operator] is carried unchanged from [FilterPrimitive.Morphology.operator];
      * the render seam branches on it to call the platform erode vs. dilate API.
      * [rx]/[ry] are passed unchanged from [FilterPrimitive.Morphology]; the render
-     * seam's disable-guard rejects ≤ 0 values (per SVG §15.21 "a negative or zero
+     * seam's disable-guard rejects ≤ 0 values (per SVG §15.20 "a negative or zero
      * value in either direction disables the effect") and passes through the source
      * unchanged in that case.
      */
@@ -335,7 +335,7 @@ public sealed interface RenderEffectSpec {
      * All fields are carried unchanged from [FilterPrimitive.ConvolveMatrix],
      * except that the model's `inError` flag maps to [disabled]: the render
      * seam's in-error guard returns immediately (draws nothing) when [disabled]
-     * is `true`, rendering the element as transparent (SVG §15.18 in-error
+     * is `true`, rendering the element as transparent (SVG §15.13 in-error
      * semantics). This is DISTINCT from [Blur]/[Morphology]'s disable-as-pass-through:
      * those guard conditions leave the source rendered unchanged; an in-error
      * `feConvolveMatrix` suppresses the element entirely.
@@ -346,7 +346,7 @@ public sealed interface RenderEffectSpec {
      * which maps to `convolveAlpha=false` in Skia.
      *
      * **Gotcha (bias units):** [bias] is applied on a **premultiplied** surface by
-     * the Skia backend. SVG §15.18 defines bias on unpremultiplied values. Fixtures
+     * the Skia backend. SVG §15.13 defines bias on unpremultiplied values. Fixtures
      * with a non-zero [bias] diverge from a spec-compliant reference — a permanent
      * documented deviation (wontfix, ADR-0021); see the known
      * limitations note on the [RenderEffectSpec] sealed interface.
@@ -360,7 +360,7 @@ public sealed interface RenderEffectSpec {
         val kernel: ImmutableList<Float>,
         /** Kernel normalisation divisor (= 1/gain). */
         val divisor: Float,
-        /** Additive bias applied post-normalisation (SVG §15.18 `bias`). */
+        /** Additive bias applied post-normalisation (SVG §15.13 `bias`). */
         val bias: Float,
         /** Kernel anchor column, in cells. */
         val targetX: Int,
@@ -374,7 +374,7 @@ public sealed interface RenderEffectSpec {
          */
         val preserveAlpha: Boolean,
         /**
-         * `true` when the primitive is in-error per SVG §15.18 (malformed
+         * `true` when the primitive is in-error per SVG §15.13 (malformed
          * `kernelMatrix`, explicit `divisor=0`, out-of-range target, etc.).
          * The render seam returns immediately, leaving the element transparent —
          * NOT a pass-through of the source.
@@ -535,7 +535,7 @@ public sealed interface RenderEffectSpec {
     public data class ImageFragment(
         /** The projected fragment content. */
         val content: ImmutableList<Renderable>,
-        /** X translation from an AUTHORED subregion `x` (SVG §15.17), else 0. */
+        /** X translation from an AUTHORED subregion `x` (SVG §15.18), else 0. */
         val dx: Float = 0f,
         /** Y translation from an AUTHORED subregion `y`, else 0. */
         val dy: Float = 0f,

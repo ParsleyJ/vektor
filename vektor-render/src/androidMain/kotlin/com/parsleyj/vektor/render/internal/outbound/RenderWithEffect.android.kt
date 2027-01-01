@@ -72,7 +72,7 @@ private const val MATRIX_ROW: Int = 5
  * **Graph degradation (documented):** Android applies only the
  * graph's FINAL node — `in`/`result` chains collapse to their last primitive.
  * The Skiko backends are the resvg-graded reference; Android parity for full
- * chains is future work. The SVG §15.18 in-error rule still applies to the
+ * chains is future work. The SVG §15.13 in-error rule still applies to the
  * whole graph: a disabled `feConvolveMatrix` ANYWHERE suppresses the element.
  *
  * **Opacity ordering:** [opacity] multiplies the FILTERED result
@@ -122,7 +122,7 @@ internal actual fun renderWithEffect(
             drawUnfiltered(scope, bounds, opacity, drawChildren)
         }
 
-        // SVG §15.18: the whole filtered element is fully transparent — nothing is drawn.
+        // SVG §15.13: the whole filtered element is fully transparent — nothing is drawn.
         EffectTriage.Suppressed -> {
             Unit
         }
@@ -298,7 +298,7 @@ private fun renderViaFlood(
  *   (API ≥ 33) / GLES GPU pass for this spatial kernel, with a CPU offscreen
  *   fallback — then composite at [opacity].
  *   Honor [plan].disabled: when `true`, render transparent (RGBA 0,0,0,0) and
- *   skip convolution entirely, matching the skiko in-error path (SVG §15.18).
+ *   skip convolution entirely, matching the skiko in-error path (SVG §15.13).
  */
 private fun renderViaConvolveMatrix(
     scope: DrawScope,

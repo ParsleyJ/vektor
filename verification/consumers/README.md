@@ -60,7 +60,7 @@ verification/replay.sh compare /abs/candidate /abs/oracle/dir <full-baseline-sha
 
 `compare` trusts an oracle only if every manifest records a clean tree at the
 expected baseline, a full 40-digit lowercase commit id. The default is
-`DEFAULT_BASELINE` in `replay.sh` (`aa76c5de8d4ead2c012dad72cab88598a65c22eb`)
+`DEFAULT_BASELINE` in `replay.sh` (`f628084b69ab1f54fa59735e5ea2acc50483e6c8`)
 with the oracle under `verification/oracle/<that sha>/jvm`; a custom oracle
 recorded at another revision needs that revision as the fourth argument.
 

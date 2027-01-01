@@ -22,7 +22,7 @@ class FeFloodParseTest {
 
     /**
      * `<feFlood/>` with no attributes must default to
-     * [Color.Resolved](0,0,0,1) and opacity 1 — the SVG default (§15.12 lacuna).
+     * [Color.Resolved](0,0,0,1) and opacity 1 — the SVG default (§15.16 lacuna).
      */
     @Test
     fun `feFlood with no attributes defaults to opaque black`() =

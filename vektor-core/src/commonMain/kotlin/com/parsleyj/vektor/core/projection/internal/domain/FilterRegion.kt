@@ -25,8 +25,8 @@ internal const val DEFAULT_REGION_OUTSET: Float = 0.1f
 internal const val DEFAULT_REGION_SIZE: Float = 1.2f
 
 // Filter region and units (split from FilterProjection.kt): the
-// per-filter length-resolution context plus the SVG 15.7.2 filter-region
-// and 15.7.5 primitive-subregion resolution it feeds.
+// per-filter length-resolution context plus the SVG 15.5 filter-region
+// and 15.7.3 primitive-subregion resolution it feeds.
 
 /**
  * Everything length and colour resolution inside one filter needs: the object bounding
@@ -46,7 +46,7 @@ internal class UnitsContext(
 /**
  * The region of [filter]: nothing it makes is drawn outside. An absent `x` or
  * `y` is −10% and an absent `width` or `height` is 120%, of [bbox] or of
- * [viewport] depending on `filterUnits` (SVG §15.7.2).
+ * [viewport] depending on `filterUnits` (SVG §15.5).
  */
 internal fun resolveFilterRegion(
     filter: SvgFilter,
@@ -122,7 +122,7 @@ private fun drawableRegion(
 
 /**
  * An objectBoundingBox length as a bbox fraction: a `%` divides by 100,
- * any other value IS the fraction (SVG §15.7.2); `null` takes [default].
+ * any other value IS the fraction (SVG §15.5); `null` takes [default].
  */
 private fun obbFraction(
     length: Length?,
@@ -136,7 +136,7 @@ private fun obbFraction(
 
 /**
  * Resolve a primitive's authored [FilterSubregion] to a user-space rect
- * (SVG §15.7.5): components resolve in `primitiveUnits` space; unset
+ * (SVG §15.7.3): components resolve in `primitiveUnits` space; unset
  * components fall back to the filter region (or to the default region around
  * [UnitsContext.bbox] when the filter has none).
  */

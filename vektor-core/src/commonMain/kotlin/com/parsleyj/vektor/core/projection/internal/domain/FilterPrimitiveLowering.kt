@@ -211,7 +211,7 @@ internal fun primitiveToSpec(
                 )
                 DISABLED_GENERATOR
             } else if (primitive.specularConstant < 0f || primitive.specularExponent < 1f) {
-                // ks < 0 and exponent outside [1, 128] are errors (SVG 15.25):
+                // ks < 0 and exponent outside [1, 128] are errors (SVG 15.22):
                 // render nothing. Values ABOVE 128 clamp instead (resvg parity).
                 DISABLED_GENERATOR
             } else {

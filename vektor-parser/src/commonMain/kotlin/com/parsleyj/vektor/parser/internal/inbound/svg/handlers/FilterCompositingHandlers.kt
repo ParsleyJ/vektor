@@ -20,7 +20,7 @@ private const val MERGE_NODE_ELEMENT = "feMergeNode"
 /**
  * Parse an `<feBlend>` primitive. Reads `mode` (the shared
  * `mix-blend-mode` keyword set via [parseSvgMixBlendMode]; absent or
- * unrecognised → `normal`, the §15.12 lacuna) and `in2` (same rules as `in`).
+ * unrecognised → `normal`, the §15.9 lacuna) and `in2` (same rules as `in`).
  */
 internal fun parseFeBlend(ctx: ParseContext): FilterPrimitive.Blend {
     val io = filterIoAttrs(ctx)
@@ -44,7 +44,7 @@ internal fun parseFeBlend(ctx: ParseContext): FilterPrimitive.Blend {
 /**
  * Parse an `<feComposite>` primitive. Reads `operator` (the five
  * Porter-Duff keywords plus `arithmetic`; absent/unrecognised → `over`, the
- * §15.13 lacuna), the `k1`..`k4` arithmetic coefficients (each defaulting to
+ * §15.12 lacuna), the `k1`..`k4` arithmetic coefficients (each defaulting to
  * 0), and `in2`.
  */
 internal fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {

@@ -59,7 +59,7 @@ each consuming its input filters (`null` = layer source); the last filter
 lands on the `saveLayer` paint. Single-node parity fast paths preserve the
 pre-graph behaviour byte-for-byte: lone `feFlood` still paints the bounds
 rect directly; blur σ ≤ 0 / morphology radius ≤ 0 lower to pass-throughs; an
-in-error `feConvolveMatrix` anywhere suppresses the element (§15.18).
+in-error `feConvolveMatrix` anywhere suppresses the element (§15.13).
 `feFlood` inside a chain becomes a constant-colour shader node.
 
 **Android degradation (documented):** Android applies only the final node's

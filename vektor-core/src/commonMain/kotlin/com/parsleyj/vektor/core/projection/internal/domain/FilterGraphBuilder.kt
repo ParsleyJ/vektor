@@ -47,7 +47,7 @@ internal fun buildGraph(
     }
     val byResult = mutableMapOf<String, Int>()
     val nodes = mutableListOf<FilterNodeSpec>()
-    // Effective subregion per node (SVG §15.7.5): an unset subregion (or
+    // Effective subregion per node (SVG §15.7.3): an unset subregion (or
     // unset components) defaults to the UNION of the referenced nodes'
     // effective subregions; a standard input (SourceGraphic/SourceAlpha)
     // anywhere makes that union the whole filter region. `null` = "the
@@ -62,7 +62,7 @@ internal fun buildGraph(
             when (primitive) {
                 // feTile FILLS the region by tiling; generators (feFlood)
                 // have no referenced input at all — both default to the
-                // whole filter region per §15.7.5 (the implicit chained
+                // whole filter region per §15.7.3 (the implicit chained
                 // input a generator carries is ignored).
                 is FilterPrimitive.Tile,
                 is FilterPrimitive.Flood,
@@ -144,7 +144,7 @@ private fun resolvePrimitiveInputs(
     }
 
 /**
- * The §15.7.5 default subregion: the union of the referenced nodes'
+ * The §15.7.3 default subregion: the union of the referenced nodes'
  * effective subregions — or `null` ("the whole filter region") when any
  * referenced input is a standard input or an upstream node without an
  * authored subregion.

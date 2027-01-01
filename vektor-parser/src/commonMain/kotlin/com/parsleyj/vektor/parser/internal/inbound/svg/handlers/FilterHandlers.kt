@@ -233,7 +233,7 @@ private fun nonBlankAttribute(
 
 /**
  * Read a primitive's authored subregion (`x`/`y`/`width`/`height`, SVG
- * §15.7.5), or `null` when none of the four attributes are present.
+ * §15.7.3), or `null` when none of the four attributes are present.
  */
 internal fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
     val x = ctx.readLengthAttr("x")
