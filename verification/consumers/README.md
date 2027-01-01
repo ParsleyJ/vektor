@@ -278,9 +278,3 @@ Swift (iOS framework) and browser (JS/Wasm) consumers are to be added as
 compile-only probes. The `iosApp` host on a simulator and the `webApp` host in
 Chrome were started by hand. The UI tests have also run on an iPad mini over USB;
 see [iOS UI check](../ios-ui-check.md) for how to run them and the results.
-
-## Notes
-
-`PreparedSvg.drawCanvasTree` takes a `TextMeasurer`, but `vektor-render` puts
-`ui-text` on `implementation`, so a Kotlin caller of that API has to declare
-`org.jetbrains.compose.ui:ui-text` itself (as `jvm-kotlin` does).

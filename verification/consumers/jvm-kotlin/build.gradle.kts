@@ -23,9 +23,6 @@ dependencies {
     implementation("com.parsleyj:vektor-render:$vektorVersion")
     implementation("com.parsleyj:vektor-build:$vektorVersion")
     implementation(libs.kotlinx.coroutinesCore)
-    // PreparedSvg.drawCanvasTree names TextMeasurer, but vektor-render keeps
-    // ui-text off its API configuration, so a caller declares it.
-    implementation(libs.compose.uiText)
     runtimeOnly("org.jetbrains.compose.desktop:desktop-jvm-$skikoHost:${libs.versions.composeMultiplatform.get()}")
     testImplementation(libs.kotlin.testJunit)
 }

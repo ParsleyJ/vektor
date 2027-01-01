@@ -61,7 +61,8 @@ kotlin {
             // HeadlessJvmRasterizeTest tier-boundary sentinel still holds).
             api(projects.vektorParser)
             api(libs.compose.uiGraphics)
-            implementation(libs.compose.uiText)
+            // `TextMeasurer` appears in `PreparedSvg.drawCanvasTree`'s public signature.
+            api(libs.compose.uiText)
             implementation(libs.compose.foundation)
             // Internal DI only — Koin types must never leak into the
             // public API surface, hence implementation not api.
