@@ -72,4 +72,5 @@ private fun mixedStop(
             ),
     )
 
-private fun lerp(start: Float, stop: Float, fraction: Float): Float = start + (stop - start) * fraction
+private fun lerp(start: Float, stop: Float, fraction: Float): Float = (1f - fraction) * start + fraction * stop
+

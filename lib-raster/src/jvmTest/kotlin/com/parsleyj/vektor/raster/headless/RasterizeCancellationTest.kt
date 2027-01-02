@@ -4,7 +4,6 @@ import com.parsleyj.vektor.raster.rasterizeSvg
 
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.raster.PixelSize
-import com.parsleyj.vektor.raster.VektorParser
 import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.document.SvgIssue
 import kotlinx.coroutines.currentCoroutineContext

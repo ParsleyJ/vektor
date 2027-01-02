@@ -1,0 +1,424 @@
+package com.parsleyj.vektor.raster
+
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class NestedSvgFrameSvgTest {
+    @Test
+    fun `nested svg view box clip reference uses its own viewBox`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = """<svg viewBox="0 0 200 100"><svg width="100" height="100" viewBox="0 0 50 50"
+                       clip-path="inset(0 50% 0 0) view-box"><rect width="50" height="50" fill="red"/></svg></svg>""",
+                        size = PixelSize(width = 200, height = 100),
+                    ).bitmap
+                    .toRasterPixelMap()
+            assertTrue(actual = pixels[25, 50].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[75, 50].alpha)
+        }
+
+    @Test
+    fun `nested svg effect survives use expansion`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = """<svg viewBox="0 0 100 100"><defs><clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
+                   <svg id="s" width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
+                   <rect width="50" height="50" fill="red"/></svg></defs><use href="#s"/></svg>""",
+                        size = PixelSize(width = 100, height = 100),
+                    ).bitmap
+                    .toRasterPixelMap()
+            assertEquals(expected = 0f, actual = pixels[10, 10].alpha)
+            assertTrue(actual = pixels[30, 10].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[50, 10].alpha)
+        }
+
+    @Test
+    fun `nested svg effect inside pattern uses viewBox`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = """<svg viewBox="0 0 100 100"><defs><clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
+                   <pattern id="p" patternUnits="userSpaceOnUse" width="100" height="100">
+                   <svg width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
+                   <rect width="50" height="50" fill="red"/></svg></pattern></defs>
+                   <rect width="100" height="100" fill="url(#p)"/></svg>""",
+                        size = PixelSize(width = 100, height = 100),
+                    ).bitmap
+                    .toRasterPixelMap()
+            assertEquals(expected = 0f, actual = pixels[10, 10].alpha)
+            assertTrue(actual = pixels[30, 10].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[50, 10].alpha)
+        }
+
+    @Test
+    fun `nested svg effect follows nonuniform fit`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = """<svg viewBox="0 0 100 100"><defs><clipPath id="c"><rect x="10" y="10" width="10" height="10"/></clipPath></defs>
+                   <svg width="100" height="50" viewBox="0 0 50 50" preserveAspectRatio="none" clip-path="url(#c)">
+                   <rect width="50" height="50" fill="red"/></svg></svg>""",
+                        size = PixelSize(width = 100, height = 100),
+                    ).bitmap
+                    .toRasterPixelMap()
+            assertTrue(actual = pixels[30, 15].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[30, 25].alpha)
+            assertEquals(expected = 0f, actual = pixels[50, 15].alpha)
+        }
+
+    @Test
+    fun `nested svg filter and clip compose in viewBox`() =
+        runTest {
+            awaitSkiaRuntime()
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = """<svg viewBox="0 0 100 100"><defs>
+                   <clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
+                   <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
+                   <feOffset dx="10"/></filter></defs>
+                   <svg width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)" filter="url(#f)">
+                   <rect width="10" height="10" fill="red"/></svg></svg>""",
+                        size = PixelSize(width = 100, height = 100),
+                    ).bitmap
+                    .toRasterPixelMap()
+            assertEquals(expected = 0f, actual = pixels[10, 10].alpha)
+            assertTrue(actual = pixels[30, 10].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[50, 10].alpha)
+        }
+
+    @Test
+    fun `nested svg mask non scaling stroke respects viewBox fit`() =
+        runTest {
+            awaitSkiaRuntime()
+            val svg =
+                """<svg viewBox="0 0 200 100"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
+                   <path d="M0 25H50" stroke="white" stroke-width="8" vector-effect="non-scaling-stroke"/></mask>
+                   <svg width="100" height="100" viewBox="0 0 50 50" mask="url(#m)"><rect width="50" height="50"/></svg></svg>"""
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = svg,
+                        size = PixelSize(width = 200, height = 100),
+                    ).bitmap
+                    .toRasterPixelMap()
+            assertTrue(actual = pixels[50, 50].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[50, 43].alpha)
+        }
+
+    @Test
+    fun `nested svg without viewBox retains effect coordinates`() =
+        runTest {
+            awaitSkiaRuntime()
+            for (attribute in listOf("""clip-path="url(#c)"""", """mask="url(#m)"""")) {
+                val svg =
+                    """<svg viewBox="0 0 200 100"><defs>
+                       <clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
+                       <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
+                         <rect x="10" width="10" height="50" fill="white"/></mask></defs>
+                       <svg x="100" y="20" width="50" height="50" $attribute>
+                         <rect width="100" height="50" fill="red"/></svg></svg>"""
+                val pixels =
+                    VektorRasterizer
+                        .rasterizeSvg(
+                            xml = svg,
+                            size = PixelSize(width = 200, height = 100),
+                        ).bitmap
+                        .toRasterPixelMap()
+                assertEquals(expected = 0f, actual = pixels[105, 25].alpha, message = attribute)
+                assertTrue(actual = pixels[115, 25].alpha > 0.9f, message = attribute)
+                assertEquals(expected = 0f, actual = pixels[125, 25].alpha, message = attribute)
+            }
+        }
+
+    @Test
+    fun `slice clips overflowing content at viewport despite broad effects`() =
+        runTest {
+            awaitSkiaRuntime()
+            for (attribute in listOf("""clip-path="url(#c)"""", """mask="url(#m)"""")) {
+                val svg =
+                    """<svg viewBox="0 0 200 120"><defs>
+                       <clipPath id="c"><rect x="-100" y="-100" width="300" height="300"/></clipPath>
+                       <mask id="m" maskUnits="userSpaceOnUse" x="-100" y="-100" width="300" height="300">
+                         <rect x="-100" y="-100" width="300" height="300" fill="white"/></mask></defs>
+                       <svg x="50" y="30" width="100" height="50" viewBox="0 0 50 50"
+                         preserveAspectRatio="xMidYMid slice" $attribute>
+                         <rect x="-50" y="-50" width="150" height="150" fill="red"/></svg></svg>"""
+                val pixels =
+                    VektorRasterizer
+                        .rasterizeSvg(
+                            xml = svg,
+                            size = PixelSize(width = 200, height = 120),
+                        ).bitmap
+                        .toRasterPixelMap()
+                assertTrue(actual = pixels[75, 50].alpha > 0.9f, message = attribute)
+                assertEquals(expected = 0f, actual = pixels[75, 20].alpha, message = attribute)
+                assertEquals(expected = 0f, actual = pixels[75, 85].alpha, message = attribute)
+                assertEquals(expected = 0f, actual = pixels[155, 50].alpha, message = attribute)
+            }
+        }
+
+    @Test
+    fun `nested svg effects follow different meet and slice fits`() =
+        runTest {
+            awaitSkiaRuntime()
+            for (aspect in listOf("xMidYMid meet", "xMidYMid slice")) {
+                for (attribute in listOf("""clip-path="url(#c)"""", """mask="url(#m)"""")) {
+                    val svg =
+                        """<svg viewBox="0 0 200 120"><defs>
+                       <clipPath id="c"><rect x="10" y="0" width="10" height="50"/></clipPath>
+                       <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
+                         <rect x="10" width="10" height="50" fill="white"/></mask></defs>
+                       <svg x="50" y="30" width="100" height="50" viewBox="0 0 50 50"
+                         preserveAspectRatio="$aspect" $attribute>
+                         <rect width="50" height="50" fill="red"/></svg></svg>"""
+                    val pixels =
+                        VektorRasterizer
+                            .rasterizeSvg(
+                                xml = svg,
+                                size = PixelSize(width = 200, height = 120),
+                            ).bitmap
+                            .toRasterPixelMap()
+                    if (aspect.endsWith(suffix = "meet")) {
+                        assertEquals(expected = 0f, actual = pixels[75, 50].alpha)
+                        assertTrue(actual = pixels[92, 50].alpha > 0.9f)
+                    } else {
+                        assertTrue(actual = pixels[75, 50].alpha > 0.9f)
+                        assertEquals(expected = 0f, actual = pixels[92, 50].alpha)
+                    }
+                    assertEquals(expected = 0f, actual = pixels[75, 20].alpha)
+                }
+            }
+        }
+
+    /**
+     * @covers SVG11.14.3.11
+     * @covers SVG11.14.3.12
+     * @covers SVG11.14.4.04
+     * @covers SVG11.14.4.05
+     * @covers SVG11.14.4.07
+     */
+    @Test
+    fun `nested svg effects follow scaled translated viewBox and viewport clipping`() =
+        runTest {
+            awaitSkiaRuntime()
+            val effects =
+                listOf(
+                    """<clipPath id="e" clipPathUnits="userSpaceOnUse"><rect x="30" y="20" width="60" height="100"/></clipPath>""" to
+                        """clip-path="url(#e)"""",
+                    """<clipPath id="e" clipPathUnits="objectBoundingBox"><rect x=".3" width=".6" height="1"/></clipPath>""" to
+                        """clip-path="url(#e)"""",
+                    """<mask id="e" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="30" y="20" width="60" height="100">
+                        <rect x="30" y="20" width="60" height="100" fill="white"/></mask>""" to
+                        """mask="url(#e)"""",
+                    """<mask id="e" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x=".3" y="0" width=".6" height="1">
+                        <rect x=".3" width=".6" height="1" fill="white"/></mask>""" to
+                        """mask="url(#e)"""",
+                    """<mask id="e" maskUnits="userSpaceOnUse" maskContentUnits="objectBoundingBox" x="30" y="20" width="60" height="100">
+                        <rect x=".3" width=".6" height="1" fill="white"/></mask>""" to
+                        """mask="url(#e)"""",
+                    """<mask id="e" maskUnits="objectBoundingBox" maskContentUnits="userSpaceOnUse" x=".3" y="0" width=".6" height="1">
+                        <rect x="30" y="20" width="60" height="100" fill="white"/></mask>""" to
+                        """mask="url(#e)"""",
+                )
+            for (effect in effects) {
+                val definition = effect.first
+                val attribute = effect.second
+                val svg =
+                    """<svg viewBox="0 0 200 160"><defs>$definition</defs>
+                           <svg x="50" y="30" width="50" height="50" viewBox="0 20 100 100"
+                             $attribute>
+                             <rect x="0" y="20" width="100" height="100" fill="red"/>
+                           </svg></svg>"""
+                val pixels =
+                    VektorRasterizer
+                        .rasterizeSvg(
+                            xml = svg,
+                            size = PixelSize(width = 200, height = 160),
+                        ).bitmap
+                        .toRasterPixelMap()
+                assertEquals(expected = 0f, actual = pixels[60, 40].alpha, message = attribute)
+                assertTrue(actual = pixels[70, 40].alpha > 0.9f, message = attribute)
+                assertEquals(expected = 0f, actual = pixels[97, 40].alpha, message = attribute)
+                assertEquals(expected = 0f, actual = pixels[105, 40].alpha, message = attribute)
+            }
+        }
+
+    /** @covers SVG11.14.4.05 */
+    @Test
+    fun `nested svg object bounding box mask region clips full width content`() =
+        runTest {
+            awaitSkiaRuntime()
+            for (aspect in listOf("xMidYMid meet", "xMidYMid slice")) {
+                val svg =
+                    """<svg viewBox="0 0 200 160"><defs>
+                       <mask id="m" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+                         x="0" y="0" width=".5" height="1">
+                         <rect width="1" height="1" fill="white"/></mask></defs>
+                       <svg x="50" y="30" width="100" height="50" viewBox="0 20 100 100"
+                         preserveAspectRatio="$aspect" mask="url(#m)">
+                         <rect x="0" y="20" width="100" height="100" fill="red"/>
+                       </svg></svg>"""
+                val pixels =
+                    VektorRasterizer
+                        .rasterizeSvg(
+                            xml = svg,
+                            size = PixelSize(width = 200, height = 160),
+                        ).bitmap
+                        .toRasterPixelMap()
+                assertTrue(actual = pixels[90, 50].alpha > 0.9f, message = aspect)
+                assertEquals(expected = 0f, actual = pixels[110, 50].alpha, message = aspect)
+                if (aspect.endsWith(suffix = "meet")) {
+                    assertEquals(expected = 0f, actual = pixels[60, 50].alpha, message = aspect)
+                } else {
+                    assertTrue(actual = pixels[60, 50].alpha > 0.9f, message = aspect)
+                }
+            }
+        }
+
+    @Test
+    fun `symbol use applies clip and mask in symbol coordinates`() =
+        runTest {
+            awaitSkiaRuntime()
+            for (attribute in listOf("""clip-path="url(#c)"""", """mask="url(#m)"""")) {
+                val svg =
+                    """<svg viewBox="0 0 120 100"><defs>
+                       <clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
+                       <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
+                         <rect x="10" width="10" height="50" fill="white"/></mask>
+                       <symbol id="s" viewBox="0 0 50 50" $attribute><rect width="50" height="50" fill="red"/></symbol>
+                       </defs><use href="#s" x="10" width="100" height="100"/></svg>"""
+                val pixels =
+                    VektorRasterizer
+                        .rasterizeSvg(
+                            xml = svg,
+                            size = PixelSize(width = 120, height = 100),
+                        ).bitmap
+                        .toRasterPixelMap()
+                assertEquals(expected = 0f, actual = pixels[25, 10].alpha, message = attribute)
+                assertTrue(actual = pixels[35, 10].alpha > 0.9f, message = attribute)
+                assertEquals(expected = 0f, actual = pixels[55, 10].alpha, message = attribute)
+            }
+        }
+
+    @Test
+    fun `nested svg clip path uses viewBox coordinate space`() =
+        runTest {
+            awaitSkiaRuntime()
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = """<svg viewBox="0 0 300 140"><defs>
+                        <clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="10" width="10" height="20"/></clipPath>
+                        </defs><svg x="100" y="20" width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
+                        <rect width="50" height="50" fill="red"/></svg></svg>""",
+                    size = PixelSize(width = 300, height = 140),
+                )
+            val pixels = result.bitmap.toRasterPixelMap()
+            assertEquals(expected = 0f, actual = pixels[115, 25].alpha)
+            assertTrue(actual = pixels[125, 25].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[145, 25].alpha)
+        }
+
+    @Test
+    fun `nested svg mask uses viewBox coordinate space`() =
+        runTest {
+            awaitSkiaRuntime()
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = """<svg viewBox="0 0 300 140"><defs>
+                        <mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+                          x="0" y="0" width="50" height="50"><rect x="10" width="10" height="20" fill="white"/></mask>
+                        </defs><svg x="100" y="20" width="100" height="100" viewBox="0 0 50 50" mask="url(#m)">
+                        <rect width="50" height="50" fill="red"/></svg></svg>""",
+                    size = PixelSize(width = 300, height = 140),
+                )
+            val pixels = result.bitmap.toRasterPixelMap()
+            assertEquals(expected = 0f, actual = pixels[115, 25].alpha)
+            assertTrue(actual = pixels[125, 25].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[145, 25].alpha)
+        }
+
+    @Test
+    fun `nested svg in pattern clips without synthetic id warning`() =
+        runTest {
+            awaitSkiaRuntime()
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = """<svg viewBox="0 0 100 100"><defs><pattern id="p" patternUnits="userSpaceOnUse" width="100" height="100">
+                        <svg width="20" height="20"><rect width="80" height="80" fill="red"/></svg>
+                        </pattern></defs><rect width="100" height="100" fill="url(#p)"/></svg>""",
+                    size = PixelSize(width = 100, height = 100),
+                )
+            val pixels = result.bitmap.toRasterPixelMap()
+            assertTrue(actual = pixels[10, 10].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[30, 10].alpha)
+            assertTrue(
+                actual = result.issues.none { "__vektor-nested-svg" in it.message },
+                message = result.issues.toString(),
+            )
+        }
+
+    /** @covers SVG11.5.6.03 */
+    @Test
+    fun `use width and height replace nested svg viewport`() =
+        runTest {
+            awaitSkiaRuntime()
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = """<svg viewBox="0 0 100 100"><defs><svg id="s" width="50" height="50" viewBox="0 0 10 10">
+                        <rect width="10" height="10" fill="red"/></svg></defs><use href="#s" width="80" height="80"/></svg>""",
+                    size = PixelSize(width = 100, height = 100),
+                )
+            val pixels = result.bitmap.toRasterPixelMap()
+            assertTrue(actual = pixels[70, 40].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[85, 40].alpha)
+        }
+
+    /** @covers SVG11.5.6.03 */
+    @Test
+    fun `use width and height do not resize a non viewport target`() =
+        runTest {
+            awaitSkiaRuntime()
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = """<svg viewBox="0 0 100 100"><defs><rect id="s" width="50" height="50" fill="red"/></defs>
+                       <use href="#s" width="80" height="80"/></svg>""",
+                    size = PixelSize(width = 100, height = 100),
+                )
+            val pixels = result.bitmap.toRasterPixelMap()
+            assertTrue(actual = pixels[40, 40].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[70, 40].alpha)
+        }
+
+    /** Chrome paints the offset rectangle at x=120..139 for a nested viewport at x=100 with a 2x fit. */
+    @Test
+    fun `nested svg filter uses viewBox coordinate space`() =
+        runTest {
+            awaitSkiaRuntime()
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = """<svg viewBox="0 0 300 140"><defs>
+                        <filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="-100" y="-100" width="250" height="250">
+                        <feOffset dx="10" dy="0"/></filter></defs>
+                        <svg x="100" y="20" width="100" height="100" viewBox="0 0 50 50" filter="url(#f)">
+                        <rect width="10" height="10" fill="red"/></svg></svg>""",
+                    size = PixelSize(width = 300, height = 140),
+                )
+            val pixels = result.bitmap.toRasterPixelMap()
+            assertEquals(expected = 0f, actual = pixels[115, 25].alpha)
+            assertTrue(actual = pixels[125, 25].alpha > 0.9f)
+            assertEquals(expected = 0f, actual = pixels[145, 25].alpha)
+        }
+}

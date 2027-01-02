@@ -1,9 +1,33 @@
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.file.ArchiveOperations
+import org.gradle.api.file.FileSystemLocation
+import org.gradle.api.file.FileTree
 import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
+import javax.inject.Inject
 
 plugins {
     id("convention.kmp-library")
+}
+
+val skikoWebRuntime = configurations.create("skikoWebRuntime") {
+    isCanBeConsumed = false
+}
+
+dependencies {
+    add(skikoWebRuntime.name, libs.skiko.webRuntime)
+}
+
+val unpackSkikoWebRuntime = tasks.register<Sync>("unpackSkikoWebRuntime") {
+    from(skikoWebRuntime.elements.map(objects.newInstance<SkikoArchives>()::unpack))
+    into(layout.buildDirectory.dir("skiko-web-test-runtime"))
+}
+
+abstract class SkikoArchives {
+    @get:Inject
+    abstract val archives: ArchiveOperations
+
+    fun unpack(files: Set<FileSystemLocation>): List<FileTree> = files.map { archives.zipTree(it.asFile) }
 }
 
 kotlin {
@@ -26,7 +50,31 @@ kotlin {
             api(projects.coreScene)
             implementation(projects.featureParse)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutinesTest)
+            implementation(projects.infraDraw)
+        }
+        jvmTest.dependencies {
+            implementation(composeDesktopHostRuntime())
+            implementation(projects.featureBuild)
+            implementation(projects.vektorTestSupport)
+        }
+        jsTest { resources.srcDir(unpackSkikoWebRuntime) }
+        wasmJsTest { resources.srcDir(unpackSkikoWebRuntime) }
     }
+}
+
+fun composeDesktopHostRuntime(): String {
+    val hostOs: String = System.getProperty("os.name").lowercase()
+    val hostArch: String = if (System.getProperty("os.arch") in setOf("aarch64", "arm64")) "arm64" else "x64"
+    val skikoHost: String =
+        when {
+            hostOs.contains("mac") -> "macos-$hostArch"
+            hostOs.contains("windows") -> "windows-$hostArch"
+            else -> "linux-$hostArch"
+        }
+    return "org.jetbrains.compose.desktop:desktop-jvm-$skikoHost:${libs.versions.composeMultiplatform.get()}"
 }
 
 // Library-mode publishes every module behind a lib; this facade is the consumer artifact `vektor-raster`.

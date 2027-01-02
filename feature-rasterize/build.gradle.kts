@@ -64,6 +64,7 @@ kotlin {
             implementation(projects.sharedProject)
         }
         jvmTest.dependencies {
+            implementation(projects.libRaster)
             implementation(libs.ktoml.core)
             // Skiko native binaries for the current host. Required so JVM tests
             // can actually instantiate ImageBitmap (Skia-backed on JVM).

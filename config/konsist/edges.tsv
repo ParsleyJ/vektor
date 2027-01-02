@@ -66,6 +66,7 @@ feature-parse/in-facade	core-document	commonMain	api	-	module	O3	feature parse f
 feature-rasterize	feature-rasterize/in-facade	commonMain	api	-	module	O7	the raster feature root exposes its Compose-free facade
 feature-rasterize	feature-rasterize/out-render	commonMain	implementation	-	module	O7	the raster feature root wires its outbound renderer
 feature-rasterize	infra-draw	commonMain	implementation	-	module	O7	renderer uses the drawing module
+feature-rasterize	lib-raster	jvmTest	implementation	-	module	O7	mixed raster tests exercise the public string overloads
 feature-rasterize	shared-parse	commonTest	implementation	-	module	O7	test fixtures parse SVG strings
 feature-rasterize	shared-project	commonMain	implementation	-	module	O7	renderer and compose front the projection engine
 feature-rasterize	shared-project	commonTest	implementation	-	module	O7	test fixtures exercise projection
@@ -170,8 +171,11 @@ lib-build	feature-build	commonMain	api	-	module	O2	the build artifact re-exposes
 lib-compose	feature-display	commonMain	api	-	module	O8	the library facade re-exposes feature-display
 lib-parse	feature-parse	commonMain	api	-	module	O3	flat parse facade re-exposes the feature parser
 lib-raster	core-scene	commonMain	api	-	module	O7	raster string overloads expose core scene effect types
+lib-raster	feature-build	jvmTest	implementation	-	module	O7	moved raster tests construct documents
 lib-raster	feature-parse	commonMain	implementation	-	module	O7	the raster lib parses SVG strings through feature-parse
 lib-raster	feature-rasterize	commonMain	api	-	module	O7	the raster lib re-exposes feature-rasterize
+lib-raster	infra-draw	commonTest	implementation	-	module	O7	moved raster tests use windowless drawing test helpers
+lib-raster	vektor-test-support	jvmTest	implementation	-	module	O7	moved raster tests use shared document fixtures
 lib-write	feature-write	commonMain	api	-	module	O3	the write artifact re-exposes the write feature
 shared-parse	shared-parse/domain	commonMain	implementation	-	module	O3	shared parser assembly wires the domain parser
 shared-parse	shared-parse/in-facade	commonMain	api	-	module	O3	shared parser assembly exposes the inbound facade
