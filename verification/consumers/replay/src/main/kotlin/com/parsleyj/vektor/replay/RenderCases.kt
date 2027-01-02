@@ -117,15 +117,16 @@ internal suspend fun sceneCacheAxes(
     val resolverB = FixtureResolver(fixture, RESOLVER_B_LABEL, trace)
     val fontsOne = RecordingFonts(FONTS_ONE_LABEL, trace)
     val fontsTwo = RecordingFonts(FONTS_TWO_LABEL, trace)
-    sceneRaster(trace, STEP_FIRST, doc, resolverA)
-    sceneRaster(trace, STEP_SAME_DOCUMENT_SAME_RESOLVER, doc, resolverA)
-    sceneRaster(trace, STEP_REPLACED_RESOLVER, doc, resolverB)
-    sceneRaster(trace, STEP_VIEW_LEFT, doc, resolverA, viewId = VIEW_LEFT)
-    sceneRaster(trace, STEP_VIEW_RIGHT, doc, resolverA, viewId = VIEW_RIGHT)
-    sceneRaster(trace, STEP_CHANGED_DEFINITION, variant, resolverA)
-    sceneRaster(trace, STEP_FONT_RESOLVER_ONE, doc, resolverA, fonts = fontsOne)
-    sceneRaster(trace, STEP_FONT_RESOLVER_ONE_AGAIN, doc, resolverA, fonts = fontsOne)
-    sceneRaster(trace, STEP_FONT_RESOLVER_TWO, doc, resolverA, fonts = fontsTwo)
+    val rasterizer = VektorRasterizer()
+    rasterizer.sceneRaster(trace, STEP_FIRST, doc, resolverA)
+    rasterizer.sceneRaster(trace, STEP_SAME_DOCUMENT_SAME_RESOLVER, doc, resolverA)
+    rasterizer.sceneRaster(trace, STEP_REPLACED_RESOLVER, doc, resolverB)
+    rasterizer.sceneRaster(trace, STEP_VIEW_LEFT, doc, resolverA, viewId = VIEW_LEFT)
+    rasterizer.sceneRaster(trace, STEP_VIEW_RIGHT, doc, resolverA, viewId = VIEW_RIGHT)
+    rasterizer.sceneRaster(trace, STEP_CHANGED_DEFINITION, variant, resolverA)
+    rasterizer.sceneRaster(trace, STEP_FONT_RESOLVER_ONE, doc, resolverA, fonts = fontsOne)
+    rasterizer.sceneRaster(trace, STEP_FONT_RESOLVER_ONE_AGAIN, doc, resolverA, fonts = fontsOne)
+    rasterizer.sceneRaster(trace, STEP_FONT_RESOLVER_TWO, doc, resolverA, fonts = fontsTwo)
 }
 
 /** Reserved geometry before load, resolver calls and failures, nested and recursive SVG, delay and cancellation. */
@@ -184,7 +185,7 @@ internal suspend fun textDefaultAndExplicit(
     }
 }
 
-private suspend fun sceneRaster(
+private suspend fun VektorRasterizer.sceneRaster(
     trace: Trace,
     step: String,
     doc: SvgDocument,
@@ -200,7 +201,7 @@ private suspend fun sceneRaster(
         }
     trace.add(step, KIND_BEGIN, VIEW_PREFIX + (viewId ?: ROOT_LABEL) + FONTS_PREFIX + fontsLabel)
     val result =
-        VektorRasterizer.rasterize(
+        rasterize(
             doc,
             IntSize(SCENE_WIDTH_PX, SCENE_HEIGHT_PX),
             viewId = viewId,

@@ -2,12 +2,10 @@ package com.parsleyj.vektor.render
 
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.render.internal.di.RenderKoin
 import com.parsleyj.vektor.render.internal.outbound.PathTranslator
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertNotSame
-import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
@@ -35,28 +33,6 @@ import kotlin.test.assertSame
  * below is what removes the cross-render sharing the clobber depended on.
  */
 class RendererPerDrawCacheTest {
-    /**
-     * Pin 1 — no process-wide shared translator/cache.
-     *
-     * The fix removes the `single { PathTranslator() }` binding so the
-     * cache lives only for one `draw` pass (a per-draw local), never a
-     * container-owned singleton shared across concurrent renders.
-     *
-     * Before the fix `renderModule` bound `PathTranslator` as a `single`,
-     * so the container resolved a non-null instance. With the binding
-     * dropped (plan §5.2) resolution returns `null`.
-     */
-    @Test
-    fun `PathTranslator is not bound as a process-wide single`() {
-        val shared = RenderKoin.koin.getOrNull<PathTranslator>()
-        assertNull(
-            shared,
-            "PathTranslator must NOT be a container single — its cache must be " +
-                "confined to one draw pass. A process-wide single is " +
-                "the shared mutable state that races under concurrent rasterize.",
-        )
-    }
-
     /**
      * Pin 2 — distinct translator instances do not share cache state,
      * AND within one instance equal data hits one cached [Path].

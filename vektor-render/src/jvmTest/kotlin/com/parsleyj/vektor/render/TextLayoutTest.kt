@@ -296,15 +296,15 @@ class TextLayoutTest {
 
     /** Asserts [actual] is within [epsilon] of [expected]; render module cannot import core testutil. */
     private fun assertLayoutsKept(texts: List<ResolvedTextRun>) {
-        val first = drawnParagraphs(texts)
-        val second = drawnParagraphs(texts)
+        val measurer = measurer()
+        val first = drawnParagraphs(texts, measurer)
+        val second = drawnParagraphs(texts, measurer)
         val laidOutAgain = texts.indices.filter { first[it] !== second[it] }
         assertTrue(laidOutAgain.isEmpty(), "texts laid out again at the second draw: $laidOutAgain")
     }
 
     /** What a draw of [texts], each an element of its own, takes from the shared measurer. */
-    private fun drawnParagraphs(texts: List<ResolvedTextRun>): List<MultiParagraph> {
-        val measurer = measurer()
+    private fun drawnParagraphs(texts: List<ResolvedTextRun>, measurer: LineMeasurer): List<MultiParagraph> {
         return texts.map { text ->
             layoutText(textNode(10f, 40f, text), measurer)
                 .chunks

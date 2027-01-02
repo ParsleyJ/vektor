@@ -5,10 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 
 /** The issues of the last document whose fonts were checked. Not observed. */
@@ -31,8 +29,8 @@ internal fun ReportUnresolvedFonts(
 ) {
     val last = remember(fontResolver) { CheckedFonts() }
     LaunchedEffect(document, fontResolver, maxCreatedElements) {
-        // The source already on screen, whose projection is in the memo.
-        val tree = VektorRasterizer.prepareSvgUnloaded(preparation.value.source, maxCreatedElements).tree
+        // The tree already projected for the source on screen.
+        val tree = preparation.value.prepared.tree
         val issues = mutableListOf<SvgIssue>()
         reportUnresolvedFonts(tree, fontResolver, issues::add)
         val before = last.document

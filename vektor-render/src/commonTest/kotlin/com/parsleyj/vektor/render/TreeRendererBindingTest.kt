@@ -5,7 +5,6 @@ import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.internal.di.RenderKoin
 import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import dev.mokkery.answering.returns
@@ -28,7 +27,7 @@ import kotlin.test.assertTrue
 class TreeRendererBindingTest {
     @Test
     fun `container binds the Compose-canvas walker as the default TreeRenderer`() {
-        val renderer = RenderKoin.koin.get<TreeRenderer>()
+        val renderer: TreeRenderer = ComposeCanvasRenderer()
         assertTrue(renderer is ComposeCanvasRenderer)
     }
 

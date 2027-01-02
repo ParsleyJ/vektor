@@ -9,7 +9,9 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.unaryPlus
 import com.parsleyj.vektor.build.use
+import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.ProjectionCache
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
@@ -34,6 +36,7 @@ import com.parsleyj.vektor.core.projection.internal.domain.IdentityToCanvas
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
+import com.parsleyj.vektor.core.projection.internal.domain.SubtreeMemo
 import com.parsleyj.vektor.core.projection.internal.domain.ToCanvas
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.internal.domain.IdentityCascadeStyle
@@ -169,6 +172,24 @@ class ProjectGeometryTest {
         val doc = Build.document { svg(viewBox = null) {} }
         val tree = pipelineWith(geometry).renderTree(doc)
         verify(VerifyMode.exactly(1)) { geometry.invoke(any(), any(), any()) }
+        assertEquals(0, tree.size)
+    }
+
+    @Test
+    fun `renderTree with a projection cache keeps the injected ProjectGeometry`() {
+        val calls = mutableListOf<Unit>()
+        val geometry =
+            ProjectGeometry { _, _, _ ->
+                calls += Unit
+                emptyList()
+            }
+        val holder =
+            object : ProjectionCache {
+                override fun subtreeMemo(): Any = SubtreeMemo(maxEntries = 0)
+            }
+        val doc = Build.document { svg(viewBox = null) {} }
+        val tree = pipelineWith(geometry).renderTree(doc, null, CreationBudget(), NoopIssueSink, holder)
+        assertEquals(1, calls.size)
         assertEquals(0, tree.size)
     }
 }

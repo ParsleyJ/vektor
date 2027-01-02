@@ -22,6 +22,8 @@ import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.ProjectionCache
+import com.parsleyj.vektor.core.TextMeasureCache
 import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.viewBoxFit
@@ -49,7 +51,8 @@ import com.parsleyj.vektor.render.ShaderEffects
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.imageDecoder
-import com.parsleyj.vektor.render.internal.di.RenderKoin
+import com.parsleyj.vektor.render.internal.di.projectDocument
+import com.parsleyj.vektor.render.internal.di.reuseProjection
 import com.parsleyj.vektor.render.internal.di.nestedSvgParser
 import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
@@ -66,6 +69,12 @@ import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
 import com.parsleyj.vektor.render.internal.outbound.encodeImage
 import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives
+import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
+import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
+import com.parsleyj.vektor.render.RenderProjectionCache
+import com.parsleyj.vektor.render.RenderTextMeasureCache
+import com.parsleyj.vektor.render.projectionCache
+import com.parsleyj.vektor.render.textMeasureCache
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 import com.parsleyj.vektor.render.shaderEffectsOf
@@ -81,17 +90,14 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
  * preparation ([prepareSvg], [prepareSvgUnloaded]) and tree drawing ([draw]).
  *
  * Use the default instance through the companion,
- * `VektorRasterizer.rasterize(doc, size)`. The constructor is internal;
- * collaborators are injected by the module's Koin declaration (ADR-0030).
+ * `VektorRasterizer.rasterize(doc, size)`. A constructed rasterizer owns its
+ * caches unless the caller supplies holders. The shared `Default` retains no
+ * projections or text layouts between calls.
  *
- * Threading/ownership: the shared `Default` instance keeps an internally
- * synchronized LRU cache of up to 64 projected trees
- * (`DocumentProjectionCache`, keyed by document identity), so documents
- * stay strongly referenced until evicted. With their decoded pictures the
- * kept trees take up to 64 MB; a drawing larger than that is never kept. Only
- * the `rasterize` functions fill this cache. The trees of SVG pictures inside
- * a document are not kept, and neither is one with parts left out for
- * `maxCreatedElements`. Concurrent calls on one instance are safe provided the
+ * A holder bounds the combined document and subtree caches; documents remain
+ * referenced until evicted. Only `rasterize` fills the document tier. The trees
+ * of SVG pictures inside a document are not kept there, and neither is one with
+ * parts left out for `maxCreatedElements`. Concurrent calls are safe provided the
  * documents and the caller-supplied resolvers are. All instances together draw one text at a time, because
  * Compose's text layout is not thread-safe; everything else runs in
  * parallel. On Skiko targets, Compose text that the application lays out
@@ -107,9 +113,38 @@ public open class VektorRasterizer internal constructor(
     private val treeRenderer: TreeRenderer,
     private val projectionCache: DocumentProjectionCache,
     private val sharedBudget: CreationBudget? = null,
+    private val projectionHolder: ProjectionCache? = null,
+    private val textHolder: TextMeasureCache? = null,
 ) {
+    /**
+     * Creates a rasterizer owning its caches unless holders are supplied.
+     * Holders must come from [com.parsleyj.vektor.render.projectionCache] and
+     * [com.parsleyj.vektor.render.textMeasureCache].
+     */
+    public constructor(
+        projectionCache: ProjectionCache = projectionCache(),
+        textMeasureCache: TextMeasureCache = textMeasureCache(),
+    ) : this(
+        VektorParser.Default,
+        VektorPipeline.Default,
+        ComposeCanvasRenderer(),
+        documentsOf(projectionCache),
+        projectionHolder = projectionCache,
+        textHolder = checkedTextMeasureCache(textMeasureCache),
+    )
+
+    private fun textMeasurer(): TextMeasurer? {
+        val holder: TextMeasureCache = textHolder ?: return platformTextMeasurer()
+        require(holder is RenderTextMeasureCache) {
+            "textMeasureCache must come from the render module's textMeasureCache() factory"
+        }
+        return holder.measurer
+    }
+
+    private val reuseProjection = reuseProjection()
+    internal val projectDocument = projectDocument()
     // Built once per rasterizer, so a cache hit allocates no projector.
-    internal val treeProjector: TreeProjector = PipelineTreeProjector(pipeline)
+    internal val treeProjector: TreeProjector = PipelineTreeProjector(pipeline, projectionHolder)
 
     // Built once per rasterizer: the nested-SVG parser port every decoder shares.
     internal val nestedParser: NestedSvgParser = nestedSvgParser(this)
@@ -211,7 +246,7 @@ public open class VektorRasterizer internal constructor(
         val cacheKey = DocProjectionKey(document, assetResolver, viewport = null, imageDecoder, maxCreatedElements)
         currentCoroutineContext().ensureActive()
         val tree =
-            RenderKoin.reuseProjection(projectionCache, cacheKey, fontResolver, collector::report) ?: run {
+            reuseProjection(projectionCache, cacheKey, fontResolver, collector::report) ?: run {
                 // SVG-in-image: the default decoder falls back to
                 // parsing + off-screen rasterizing SVG payloads, up to a depth.
                 val failures = LoadFailures()
@@ -246,9 +281,9 @@ public open class VektorRasterizer internal constructor(
                         )
                     }
                 currentCoroutineContext().ensureActive()
-                RenderKoin.projectDocument(loaded, treeProjector, budget, collector::report, store)
+                projectDocument(loaded, treeProjector, budget, collector::report, store)
             }
-        val measurer = RenderKoin.headlessTextMeasurement.measurer()
+        val measurer = textMeasurer()
         if (measurer == null && tree.containsText()) {
             collector.report(
                 SvgIssue(
@@ -568,7 +603,7 @@ public open class VektorRasterizer internal constructor(
         val builtIn = warningImageDecoder(onIssue, imageDecoder)
         val decoder = builtIn?.let { svgAwareDecoder(this, it, resolver, fontResolver, pictures) }
         val loaded = loadAssets(document, resolver, decoder ?: requireNotNull(imageDecoder) { "custom decoder is required" }, onIssue)
-        val tree = RenderKoin.projectDocument(loaded, treeProjector, budget, onIssue, store = null)
+        val tree = projectDocument(loaded, treeProjector, budget, onIssue, store = null)
         return PreparedSvg(this, loaded.root.viewBox, tree, loaded, dependsOnFontResolver = decoder?.decodedSvg == true)
     }
 
@@ -627,7 +662,7 @@ public open class VektorRasterizer internal constructor(
     public fun draw(
         scope: DrawScope,
         tree: List<Renderable>,
-        textMeasurer: TextMeasurer? = RenderKoin.headlessTextMeasurement.measurer(),
+        textMeasurer: TextMeasurer? = textMeasurer(),
         fontResolver: FontResolver? = null,
         slotPainter: SlotPainter? = null,
         initialAmbientScale: Float = 1f,
@@ -652,15 +687,29 @@ public open class VektorRasterizer internal constructor(
 
     /** This rasterizer for the pictures inside a document: they use up its [budget], whatever limit a call names, and are not cached. */
     internal fun forPictures(budget: CreationBudget): VektorRasterizer =
-        VektorRasterizer(parser, pipeline, treeRenderer, NoProjectionCache, budget)
+        VektorRasterizer(parser, pipeline, treeRenderer, NoProjectionCache, budget, projectionHolder, textHolder)
 
-    /** The default rasterizer, wired from the `:vektor-render` Koin module. */
+    /** The default rasterizer retains no cache between calls. */
     public companion object Default : VektorRasterizer(
-        RenderKoin.koin.get(),
-        RenderKoin.koin.get(),
-        RenderKoin.koin.get(),
-        RenderKoin.koin.get(),
+        VektorParser.Default,
+        VektorPipeline.Default,
+        ComposeCanvasRenderer(),
+        NoProjectionCache,
     )
+}
+
+private fun documentsOf(projectionCache: ProjectionCache): DocumentProjectionCache {
+    require(projectionCache is RenderProjectionCache) {
+        "projectionCache must come from the render module's projectionCache() factory"
+    }
+    return projectionCache.documents
+}
+
+private fun checkedTextMeasureCache(textMeasureCache: TextMeasureCache): TextMeasureCache {
+    require(textMeasureCache is RenderTextMeasureCache) {
+        "textMeasureCache must come from the render module's textMeasureCache() factory"
+    }
+    return textMeasureCache
 }
 
 // Intentionally a separate, cheap pre-pass from the draw walk: it

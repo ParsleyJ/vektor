@@ -5,34 +5,21 @@ import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.internal.di.coreAssetsModule
-import com.parsleyj.vektor.core.internal.di.corePipelineModule
-import com.parsleyj.vektor.core.internal.di.coreToCanvasModule
+import com.parsleyj.vektor.core.internal.di.corePipeline
 import com.parsleyj.vektor.core.internal.domain.LoadAssets
 import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
 import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
 import kotlinx.coroutines.test.runTest
-import org.koin.dsl.koinApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertSame
 
 /**
- * Graph check for [corePipelineModule] and [coreToCanvasModule] (ADR-0030):
- * resolves every dependency of [VektorPipeline] from a fresh container
- * holding only those modules and runs the pipeline built from it. Fails if
- * a binding is removed. [coreAssetsModule] is checked by resolving its one
- * stateless [LoadAssets] twice and running it with per-call ports.
- *
- * Koin's reflective `verify()` cannot do this: it only inspects public
- * constructors, and [VektorPipeline]'s is internal while its dependencies
- * are interfaces.
+ * The core factory builds a working pipeline and asset loader.
  */
 class CoreModuleGraphTest {
     @Test
     fun `core modules provide everything VektorPipeline needs`() {
-        val koin = koinApplication { modules(corePipelineModule, coreToCanvasModule) }.koin
-        val pipeline = VektorPipeline(koin.get(), koin.get(), koin.get(), koin.get())
+        val pipeline = corePipeline()
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
         val tree = pipeline.toCanvas(pipeline.renderTree(doc), Affine.identity())
         assertEquals(1, tree.size)
@@ -41,13 +28,12 @@ class CoreModuleGraphTest {
     @Test
     fun `assets module binds one LoadAssets that reaches each call's own resolver`() =
         runTest {
-            val koin = koinApplication { modules(coreAssetsModule) }.koin
             val first = RecordingResolver(payload = byteArrayOf(1))
             val second = RecordingResolver(payload = byteArrayOf(2))
             val firstDecoder = RecordingDecoder()
             val secondDecoder = RecordingDecoder()
-            val firstLoad = koin.get<LoadAssets>()
-            val secondLoad = koin.get<LoadAssets>()
+            val firstLoad = LoadAssets()
+            val secondLoad = LoadAssets()
             val doc =
                 Build.document {
                     svg(viewBox = null) { image(href = "file:a.png", x = 0f, y = 0f, width = 1f, height = 1f) }
@@ -55,8 +41,6 @@ class CoreModuleGraphTest {
 
             secondLoad(doc, ResolverAssetSource(second), DecoderImageCodec(secondDecoder)) {}
 
-            assertEquals(1, koin.getAll<LoadAssets>().size)
-            assertSame(firstLoad, secondLoad)
             assertEquals(emptyList(), first.hrefs)
             assertEquals(listOf("file:a.png"), second.hrefs)
             assertEquals(emptyList(), firstDecoder.payloads)

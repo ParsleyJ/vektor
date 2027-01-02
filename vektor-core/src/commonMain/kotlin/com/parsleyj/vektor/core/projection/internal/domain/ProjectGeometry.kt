@@ -74,6 +74,9 @@ internal fun interface ProjectGeometry {
         viewport: Rect?,
         onIssue: IssueSink,
     ): List<Renderable>
+
+    /** This stage with its memo replaced by [cache]; stages without a memo keep themselves. */
+    public fun withCache(cache: SubtreeMemo): ProjectGeometry = this
 }
 
 /**
@@ -119,7 +122,7 @@ internal fun interface ProjectGeometry {
  * bounds union the mapped child bounds (`child.ctm * child.bounds`).
  *
  * Per-subtree memo: a [ProjectionCache] (the injected
- * [cache], a process-lifetime Koin `single`) memoizes
+ * [cache], supplied by the consumer's holder) memoizes
  * `project(node, ∅)` so subtrees value-equal to a previously-
  * projected version, under the same [ProjectionKey] axes, are reused
  * instead of re-walked — O(depth)
@@ -131,9 +134,10 @@ internal fun interface ProjectGeometry {
 internal class BasicShapesProjectGeometry(
     private val cache: ProjectionCache = ProjectionCache(),
 ) : ProjectGeometry {
+    override fun withCache(cache: SubtreeMemo): ProjectGeometry = BasicShapesProjectGeometry(cache)
     /**
      * The recursion back-edge handed to every [ProjectionScope] this projector
-     * builds. Allocated once per projector (a Koin `single`), never per node.
+     * builds. Allocated once per projector, never per node.
      *
      * The two modes are two different entries, not two flavours of one — see
      * [ProjectionScope.lower] for the rule: [ProjectionMode.Rendered] re-enters

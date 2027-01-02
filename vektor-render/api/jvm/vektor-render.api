@@ -32,6 +32,8 @@ public final class com/parsleyj/vektor/RasterizeResult {
 public class com/parsleyj/vektor/VektorRasterizer {
 	public static final field $stable I
 	public static final field Default Lcom/parsleyj/vektor/VektorRasterizer$Default;
+	public fun <init> (Lcom/parsleyj/vektor/core/ProjectionCache;Lcom/parsleyj/vektor/core/TextMeasureCache;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/core/ProjectionCache;Lcom/parsleyj/vektor/core/TextMeasureCache;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;Lcom/parsleyj/vektor/render/SlotPainter;FLcom/parsleyj/vektor/render/ShaderEffects;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/geometry/Affine;F)V
 	public static synthetic fun draw$default (Lcom/parsleyj/vektor/VektorRasterizer;Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;Lcom/parsleyj/vektor/render/SlotPainter;FLcom/parsleyj/vektor/render/ShaderEffects;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/geometry/Affine;FILjava/lang/Object;)V
 	public final fun imageDecoder (Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;ILcom/parsleyj/vektor/core/ImageDecoder;)Lcom/parsleyj/vektor/core/ImageDecoder;
@@ -89,6 +91,12 @@ public final class com/parsleyj/vektor/render/PreparedSvg {
 	public final fun getDependsOnFontResolver ()Z
 	public final fun getTree ()Ljava/util/List;
 	public final fun getViewBox ()Lcom/parsleyj/vektor/core/geometry/Rect;
+}
+
+public final class com/parsleyj/vektor/render/ProjectionCachesKt {
+	public static final fun projectionCache (JII)Lcom/parsleyj/vektor/core/ProjectionCache;
+	public static synthetic fun projectionCache$default (JIIILjava/lang/Object;)Lcom/parsleyj/vektor/core/ProjectionCache;
+	public static final fun textMeasureCache ()Lcom/parsleyj/vektor/core/TextMeasureCache;
 }
 
 public final class com/parsleyj/vektor/render/ShaderEffect {

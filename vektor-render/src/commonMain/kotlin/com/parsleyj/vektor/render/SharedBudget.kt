@@ -8,7 +8,6 @@ import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.InternalVektorApi
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.render.internal.di.RenderKoin
 import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
 import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 
@@ -41,6 +40,6 @@ public fun VektorRasterizer.prepareSvgUnloaded(
     budget: CreationBudget,
     onIssue: (SvgIssue) -> Unit,
 ): PreparedSvg {
-    val tree = RenderKoin.projectDocument(document, treeProjector, budget, onIssue, store = null)
+    val tree = projectDocument(document, treeProjector, budget, onIssue, store = null)
     return PreparedSvg(this, document.root.viewBox, tree, document)
 }

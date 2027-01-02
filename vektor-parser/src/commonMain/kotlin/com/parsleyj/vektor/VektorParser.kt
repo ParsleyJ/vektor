@@ -3,7 +3,7 @@ package com.parsleyj.vektor
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
-import com.parsleyj.vektor.parser.internal.di.ParserKoin
+import com.parsleyj.vektor.parser.internal.di.parserFactory
 import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParserFactory
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_LANGUAGE
 
@@ -12,7 +12,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_SYSTEM_L
  *
  * Use the default instance through the companion, `VektorParser.parse(xml)`.
  * The constructor is internal; collaborators are injected by the module's
- * Koin declaration (ADR-0030).
+ * factory.
  */
 public open class VektorParser internal constructor(
     private val parsers: SvgParserFactory,
@@ -65,6 +65,6 @@ public open class VektorParser internal constructor(
         systemLanguages: List<String> = listOf(DEFAULT_SYSTEM_LANGUAGE),
     ): ParseResult = parsers.create(xml, strict, unknown, css, systemLanguages).parse()
 
-    /** The default parser, wired from the `:vektor-parser` Koin module. */
-    public companion object Default : VektorParser(ParserKoin.koin.get())
+    /** The default parser. */
+    public companion object Default : VektorParser(parserFactory())
 }
