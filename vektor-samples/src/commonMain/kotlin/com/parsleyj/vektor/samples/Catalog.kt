@@ -592,6 +592,22 @@ internal object Catalog {
                         ),
                     ),
             ),
+            ExampleGroup(
+                name = "Performance",
+                entries =
+                    persistentListOf(
+                        CustomExample(
+                            title = "Long drawing list",
+                            description =
+                                "A LazyColumn of 200 fixed-height rows, each drawing one of 20 " +
+                                    "deterministic SVG documents built in code — a few dozen shapes, " +
+                                    "a gradient, a clip path and text — repeated in order so a renderer " +
+                                    "cache can hit across rows. Used to time scrolling before and after " +
+                                    "a renderer cache change; the screen itself configures no cache.",
+                            content = { LongDrawingListDemo() },
+                        ),
+                    ),
+            ),
             SLOTS_EXAMPLE_GROUP,
         )
 
