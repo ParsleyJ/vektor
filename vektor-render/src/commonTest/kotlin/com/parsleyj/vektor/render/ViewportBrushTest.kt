@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterizeResult
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.document.Severity
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

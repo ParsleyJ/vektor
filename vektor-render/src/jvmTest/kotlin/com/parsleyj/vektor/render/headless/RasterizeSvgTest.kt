@@ -6,9 +6,9 @@ import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.height
 import com.parsleyj.vektor.render.toRasterPixelMap

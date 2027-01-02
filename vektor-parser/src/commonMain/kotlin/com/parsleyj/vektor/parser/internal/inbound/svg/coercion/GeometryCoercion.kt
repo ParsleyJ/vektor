@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.MeetOrSlice
-import com.parsleyj.vektor.core.geometry.ParAlignment
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.MeetOrSlice
+import com.parsleyj.vektor.document.geometry.ParAlignment
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
 
 private const val VIEW_BOX_COMPONENT_COUNT = 4
 private const val VIEW_BOX_HEIGHT_INDEX = 3

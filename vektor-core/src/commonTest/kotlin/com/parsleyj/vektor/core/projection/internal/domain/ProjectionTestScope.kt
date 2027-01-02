@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.scene.projection.Renderable
 import kotlin.test.fail
 
 /**

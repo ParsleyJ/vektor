@@ -22,20 +22,21 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.SvgPointerEvent
 import com.parsleyj.vektor.compose.SvgPointerKind
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /** Wheel steps sent in the scroll test: enough for a scrollable to move. */
 private const val SCROLL_STEPS: Float = 3f

@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.model.MaskContentUnits
-import com.parsleyj.vektor.core.model.MaskType
-import com.parsleyj.vektor.core.model.MaskUnits
-import com.parsleyj.vektor.core.model.SvgMask
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.style.MaskValue
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.model.MaskContentUnits
+import com.parsleyj.vektor.document.model.MaskType
+import com.parsleyj.vektor.document.model.MaskUnits
+import com.parsleyj.vektor.document.model.SvgMask
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.style.MaskValue
 import com.parsleyj.vektor.core.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

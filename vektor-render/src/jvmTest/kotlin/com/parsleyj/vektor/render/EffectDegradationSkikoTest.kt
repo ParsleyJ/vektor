@@ -1,24 +1,25 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.filter
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.render.internal.domain.collectAndroidDroppedFilterPrimitives
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.parsleyj.vektor.build.document
 
 /**
  * The Skiko half of the effect-degradation seam: the JVM backend

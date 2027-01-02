@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.linearGradient
 import com.parsleyj.vektor.build.moveTo
@@ -8,16 +8,16 @@ import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.NestedSvgViewport
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.NestedSvgViewport
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.DefsEpoch
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
@@ -27,17 +27,20 @@ import com.parsleyj.vektor.core.projection.internal.domain.ReadNode
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
 import com.parsleyj.vektor.core.projection.internal.domain.computeDefsEpochForDoc
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.svgDoc
 import com.parsleyj.vektor.testsupport.svgDocOf
-import com.parsleyj.vektor.viewportG
+import com.parsleyj.vektor.document.viewportG
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
+import com.parsleyj.vektor.build.path
 
 /**
  * ADR-0025 §5: a `data-*` edit is part of node equality, so it misses the

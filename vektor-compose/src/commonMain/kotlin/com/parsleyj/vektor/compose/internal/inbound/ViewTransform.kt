@@ -9,8 +9,8 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import com.parsleyj.vektor.compose.VektorViewState
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
 
 /** Runs [block] with [view] applied on top of the current transform. */
 internal inline fun DrawScope.withView(

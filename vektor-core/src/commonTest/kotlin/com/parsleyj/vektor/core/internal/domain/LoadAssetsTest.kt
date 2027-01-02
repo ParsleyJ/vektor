@@ -1,16 +1,16 @@
 package com.parsleyj.vektor.core.internal.domain
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgImage
+import com.parsleyj.vektor.document.model.SvgPattern
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow

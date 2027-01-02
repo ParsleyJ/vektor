@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.compose
 
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.NodeId
 
 /**
  * The kind of a [SvgPointerEvent] (ADR-0033).

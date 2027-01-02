@@ -10,7 +10,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
-import com.parsleyj.vektor.core.style.Direction
+import com.parsleyj.vektor.document.style.Direction
 
 /**
  * How many layouts a [TextMeasurer] should keep from draw to draw. The texts of a drawing and, on

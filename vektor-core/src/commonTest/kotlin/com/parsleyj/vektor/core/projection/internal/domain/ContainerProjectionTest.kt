@@ -1,32 +1,33 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.clipPath
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.style.BasicShape
-import com.parsleyj.vektor.core.style.BlendMode
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.GeometryBox
-import com.parsleyj.vektor.core.style.Isolation
-import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.core.style.ShapeRadius
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.document.style.BasicShape
+import com.parsleyj.vektor.document.style.BlendMode
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.GeometryBox
+import com.parsleyj.vektor.document.style.Isolation
+import com.parsleyj.vektor.document.style.MaskValue
+import com.parsleyj.vektor.document.style.ShapeRadius
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import com.parsleyj.vektor.build.document
 
 /**
  * Direct unit contracts for [ContainerProjection.container], driven
@@ -37,7 +38,7 @@ import kotlin.test.assertNull
  *
  * Covers bounds/opacity/blend/isolation assembly, the Hidden-prune contract
  * shared with [ClipProjection]/[MaskProjection], and the filter-outset rule:
- * [effect] outsets [com.parsleyj.vektor.core.projection.Container.bounds]
+ * [effect] outsets [com.parsleyj.vektor.scene.projection.Container.bounds]
  * while clip/mask still resolve against the un-outset child bounds.
  */
 class ContainerProjectionTest {

@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.model.CompositeOperator
-import com.parsleyj.vektor.core.model.DisplacementChannel
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.style.BlendMode
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.model.CompositeOperator
+import com.parsleyj.vektor.document.model.DisplacementChannel
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.style.BlendMode
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgMixBlendMode
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent

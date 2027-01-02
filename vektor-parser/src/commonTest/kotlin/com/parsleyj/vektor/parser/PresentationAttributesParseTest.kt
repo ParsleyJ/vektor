@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.StrokeLineCap
-import com.parsleyj.vektor.core.style.StrokeLineJoin
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.StrokeLineCap
+import com.parsleyj.vektor.document.style.StrokeLineJoin
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -295,7 +295,7 @@ class PresentationAttributesParseTest {
             assertEquals(expected = 2f, actual = rootStyle.strokeWidth)
         }
 
-    private suspend fun parseCircleStyle(svgBody: String): com.parsleyj.vektor.core.style.Style {
+    private suspend fun parseCircleStyle(svgBody: String): com.parsleyj.vektor.document.style.Style {
         val result = VektorParser.parse(xml = "<svg>$svgBody</svg>")
         assertEquals(
             expected = 1,
@@ -305,7 +305,7 @@ class PresentationAttributesParseTest {
         return (result.doc.root.children[0] as SvgCircle).style
     }
 
-    private suspend fun parseRectStyle(svgBody: String): com.parsleyj.vektor.core.style.Style {
+    private suspend fun parseRectStyle(svgBody: String): com.parsleyj.vektor.document.style.Style {
         val result = VektorParser.parse(xml = "<svg>$svgBody</svg>")
         assertEquals(
             expected = 1,

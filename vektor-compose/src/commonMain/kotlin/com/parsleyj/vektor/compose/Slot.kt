@@ -3,7 +3,7 @@ package com.parsleyj.vektor.compose
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Rect
 
 /**
  * Where a slot sits in the template's paint order. Ids are SVG `id` attributes. What a `<use>`

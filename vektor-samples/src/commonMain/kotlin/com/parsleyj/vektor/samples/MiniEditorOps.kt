@@ -1,18 +1,18 @@
 package com.parsleyj.vektor.samples
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.append
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.append
 import com.parsleyj.vektor.build.color
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.get
-import com.parsleyj.vektor.remove
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.get
+import com.parsleyj.vektor.document.remove
+import com.parsleyj.vektor.document.set
 
 /** Side of a shape placed by an add tool, in document units. */
 internal const val ADD_SHAPE_SIZE: Float = 40f

@@ -6,7 +6,7 @@ import kotlin.jvm.JvmStatic
 /**
  * How [com.parsleyj.vektor.VektorParser.parse] handles author CSS carried in `<style>` blocks.
  *
- * Author CSS is resolved into each node's own [com.parsleyj.vektor.core.style.Style]
+ * Author CSS is resolved into each node's own [com.parsleyj.vektor.document.style.Style]
  * during parsing, so the downstream model and render pipeline stay unaware of
  * selectors — they only ever see resolved styles.
  *

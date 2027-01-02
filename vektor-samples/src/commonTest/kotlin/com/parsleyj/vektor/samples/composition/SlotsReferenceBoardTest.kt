@@ -43,8 +43,8 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.VektorSlotScope
 import com.parsleyj.vektor.compose.VektorViewState
 import com.parsleyj.vektor.compose.rememberVektorViewState
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.samples.slots.BOARD_TILES
 import com.parsleyj.vektor.samples.slots.BoardTile
 import com.parsleyj.vektor.samples.slots.CountLive

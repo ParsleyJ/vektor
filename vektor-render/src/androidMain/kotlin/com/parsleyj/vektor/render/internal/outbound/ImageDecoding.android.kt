@@ -6,7 +6,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.core.DecodedImage
+import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.render.internal.domain.ImageTurn
 import com.parsleyj.vektor.render.internal.domain.imageTurnFor
 import java.io.ByteArrayInputStream

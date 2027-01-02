@@ -8,8 +8,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.geometry.Affine
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.PictureRecorder

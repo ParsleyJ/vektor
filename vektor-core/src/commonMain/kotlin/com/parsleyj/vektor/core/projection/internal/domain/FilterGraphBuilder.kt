@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.internal.domain.issueValue
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.projection.FilterGraphSpec
-import com.parsleyj.vektor.core.projection.FilterInputSpec
-import com.parsleyj.vektor.core.projection.FilterNodeSpec
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.internal.domain.issueValue
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.scene.projection.FilterGraphSpec
+import com.parsleyj.vektor.scene.projection.FilterInputSpec
+import com.parsleyj.vektor.scene.projection.FilterNodeSpec
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

@@ -3,7 +3,7 @@ package com.parsleyj.vektor.render.internal.outbound
 import android.graphics.Matrix
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.nativeCanvas
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Affine
 
 /** Number of floats in an `android.graphics.Matrix` (3x3, row-major). */
 private const val MATRIX_VALUE_COUNT = 9

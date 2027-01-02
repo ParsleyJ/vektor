@@ -6,8 +6,8 @@ import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.MaskType
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.MaskType
 import com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry
 
 /** Rec. 709 luma weights (SVG 1.1 section 16.6.3) that turn colour into the luminance mask alpha. */

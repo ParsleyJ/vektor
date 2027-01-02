@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.core.style.LengthAdjust
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.internal.domain.FRAGMENT_PREFIX
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.style.Display
+import com.parsleyj.vektor.document.style.LengthAdjust
+import com.parsleyj.vektor.document.style.Style
 
 private val ZERO_OFFSET = Length(value = 0f, unit = LengthUnit.USER)
 

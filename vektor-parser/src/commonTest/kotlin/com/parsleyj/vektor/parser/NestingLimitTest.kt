@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgEllipse
-import com.parsleyj.vektor.core.model.SvgLine
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgEllipse
+import com.parsleyj.vektor.document.model.SvgLine
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -680,7 +680,7 @@ private fun rectById(
  * an explicit accumulator.
  */
 private fun collectRectsById(
-    node: com.parsleyj.vektor.core.model.SvgNode,
+    node: com.parsleyj.vektor.document.model.SvgNode,
     id: String,
     out: MutableList<SvgRect>,
 ) {
@@ -688,7 +688,7 @@ private fun collectRectsById(
         out.add(element = node)
         return
     }
-    if (node is com.parsleyj.vektor.core.model.SvgContainer) {
+    if (node is com.parsleyj.vektor.document.model.SvgContainer) {
         for (child in node.children) {
             collectRectsById(node = child, id = id, out = out)
         }

@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.model.FilterSubregion
-import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.model.FilterSubregion
+import com.parsleyj.vektor.document.model.SvgFilter
 import com.parsleyj.vektor.parser.internal.inbound.svg.handlers.filterPrimitiveHandlersList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

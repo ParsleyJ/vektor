@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.style.EnableBackground
-import com.parsleyj.vektor.core.style.ResolvedStyle
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.style.EnableBackground
+import com.parsleyj.vektor.document.style.ResolvedStyle
 import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgEnableBackground
 import kotlinx.coroutines.test.runTest

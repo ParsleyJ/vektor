@@ -1,31 +1,31 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.internal.domain.DATA_URI_SCHEME
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgEllipse
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgGradient
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.model.SvgLine
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPath
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgPolygon
-import com.parsleyj.vektor.core.model.SvgPolyline
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgStylable
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.internal.domain.DATA_URI_SCHEME
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgContainer
+import com.parsleyj.vektor.document.model.SvgDesc
+import com.parsleyj.vektor.document.model.SvgEllipse
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgGradient
+import com.parsleyj.vektor.document.model.SvgImage
+import com.parsleyj.vektor.document.model.SvgLine
+import com.parsleyj.vektor.document.model.SvgMetadata
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgPath
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgPolygon
+import com.parsleyj.vektor.document.model.SvgPolyline
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.model.SvgStylable
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTitle
+import com.parsleyj.vektor.document.model.SvgUse
+import com.parsleyj.vektor.document.model.SvgView
+import com.parsleyj.vektor.document.style.FilterValue
 
 /**
  * The parts of one document that hold a picture, decoded or as the text of its

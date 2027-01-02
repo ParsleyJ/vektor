@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgFilter
 import com.parsleyj.vektor.testsupport.node
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

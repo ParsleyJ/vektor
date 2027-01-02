@@ -1,10 +1,11 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.withCtm
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.withCtm
+import com.parsleyj.vektor.document.InternalVektorApi
 
 /**
  * Pipeline stage 4: maps a viewBox-space [Renderable] tree into canvas space
@@ -17,7 +18,8 @@ import com.parsleyj.vektor.core.projection.withCtm
  *
  * @see VektorPipeline.toCanvas
  */
-internal fun interface ToCanvas {
+@InternalVektorApi
+public fun interface ToCanvas {
     public operator fun invoke(
         tree: List<Renderable>,
         fit: Affine,

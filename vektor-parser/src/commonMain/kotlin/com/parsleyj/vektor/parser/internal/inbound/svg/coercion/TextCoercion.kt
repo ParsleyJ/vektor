@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.style.AlignmentBaseline
-import com.parsleyj.vektor.core.style.BaselineShift
-import com.parsleyj.vektor.core.style.Direction
-import com.parsleyj.vektor.core.style.DominantBaseline
-import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.style.TextDecoration
-import com.parsleyj.vektor.core.style.UnicodeBidi
-import com.parsleyj.vektor.core.style.WritingMode
+import com.parsleyj.vektor.document.style.AlignmentBaseline
+import com.parsleyj.vektor.document.style.BaselineShift
+import com.parsleyj.vektor.document.style.Direction
+import com.parsleyj.vektor.document.style.DominantBaseline
+import com.parsleyj.vektor.document.style.TextAnchor
+import com.parsleyj.vektor.document.style.TextDecoration
+import com.parsleyj.vektor.document.style.UnicodeBidi
+import com.parsleyj.vektor.document.style.WritingMode
 
 private const val UNDERLINE_KEYWORD = "underline"
 private const val OVERLINE_KEYWORD = "overline"

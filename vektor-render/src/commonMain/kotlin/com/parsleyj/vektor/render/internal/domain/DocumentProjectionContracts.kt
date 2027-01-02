@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.scene.projection.Renderable
 
 /**
  * Memoizes the viewBox-space projection of a whole [SvgDocument]: the

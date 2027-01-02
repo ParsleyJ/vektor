@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgDefs
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgDefs
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgRect
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,16 +1,16 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgGraphic
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgGraphic
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgPattern
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

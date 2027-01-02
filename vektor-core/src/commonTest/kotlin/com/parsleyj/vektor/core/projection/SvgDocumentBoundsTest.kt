@@ -1,23 +1,25 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
+import com.parsleyj.vektor.scene.projection.withCtm
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.parsleyj.vektor.build.document
 
 /**
  * Tests for [VektorPipeline.intrinsicBounds] — the tight document content

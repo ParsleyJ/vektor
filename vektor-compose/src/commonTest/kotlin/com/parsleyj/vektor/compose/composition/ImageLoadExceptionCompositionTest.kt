@@ -17,9 +17,9 @@ import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberSvgPainter
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.model.SvgDocument
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals

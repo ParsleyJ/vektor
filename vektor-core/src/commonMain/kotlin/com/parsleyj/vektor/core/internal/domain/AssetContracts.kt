@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.internal.domain
 
-import com.parsleyj.vektor.core.DecodedImage
+import com.parsleyj.vektor.document.DecodedImage
 import kotlinx.coroutines.flow.Flow
 
 /**

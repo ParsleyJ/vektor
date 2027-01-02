@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
-import com.parsleyj.vektor.core.internal.domain.issueValue
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.core.style.internal.domain.clipPathProp
-import com.parsleyj.vektor.core.style.internal.domain.filterProp
-import com.parsleyj.vektor.core.style.internal.domain.maskProp
+import com.parsleyj.vektor.document.internal.domain.FRAGMENT_PREFIX
+import com.parsleyj.vektor.document.internal.domain.issueValue
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.MaskValue
+import com.parsleyj.vektor.document.style.internal.domain.clipPathProp
+import com.parsleyj.vektor.document.style.internal.domain.filterProp
+import com.parsleyj.vektor.document.style.internal.domain.maskProp
 
 private const val CSS_URL_FUNCTION: String = "url"
 

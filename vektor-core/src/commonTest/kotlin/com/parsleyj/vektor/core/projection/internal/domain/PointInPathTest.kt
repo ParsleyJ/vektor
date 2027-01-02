@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.path.internal.domain.flattenedChords
-import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.document.path.internal.domain.flattenedChords
+import com.parsleyj.vektor.document.style.FillRule
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test

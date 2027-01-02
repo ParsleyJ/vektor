@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.compose.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
 import kotlin.math.PI
 import kotlin.math.roundToInt
 

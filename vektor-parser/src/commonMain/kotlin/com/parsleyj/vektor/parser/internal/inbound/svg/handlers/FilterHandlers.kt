@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.FilterSubregion
-import com.parsleyj.vektor.core.model.FilterUnits
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.FilterSubregion
+import com.parsleyj.vektor.document.model.FilterUnits
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.LIST_SEPARATORS
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleDeclaration
 import com.parsleyj.vektor.parser.internal.inbound.svg.issueName

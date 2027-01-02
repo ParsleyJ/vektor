@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.ContainerScope
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.desc
@@ -13,19 +13,19 @@ import com.parsleyj.vektor.build.polyline
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.title
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgTitle
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.PathLike
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
@@ -34,6 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import com.parsleyj.vektor.build.document
 
 /**
  * Projection contracts for the basic shapes: each shape

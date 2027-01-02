@@ -1,19 +1,20 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.filter
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.ConvolveEdgeMode
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.ConvolveEdgeMode
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Pixel evidence for `feConvolveMatrix` rendering.
@@ -25,7 +26,7 @@ import kotlin.test.assertTrue
  *
  * **What the tests exercise:**
  * - `makeMatrixConvolution` (Skiko) — a built
- *   [com.parsleyj.vektor.core.projection.RenderEffectSpec.ConvolveMatrix] with
+ *   [com.parsleyj.vektor.scene.projection.RenderEffectSpec.ConvolveMatrix] with
  *   `disabled=false` actually convolves the source.
  * - `spreadPadding` for ConvolveMatrix (returns (orderX, orderY)).
  * - The in-error guard: `disabled=true` suppresses the element entirely.

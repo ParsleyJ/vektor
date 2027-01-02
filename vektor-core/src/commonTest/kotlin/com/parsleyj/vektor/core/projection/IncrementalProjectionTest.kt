@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.clipPath
 import com.parsleyj.vektor.build.g
@@ -10,37 +10,38 @@ import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgClipPath
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgStop
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgClipPath
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgLinearGradient
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgStop
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.internal.domain.withPatternTransform
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.core.paint.docWithPattern
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
-import com.parsleyj.vektor.get
-import com.parsleyj.vektor.replace
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.get
+import com.parsleyj.vektor.document.replace
+import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.asPathLike
 import com.parsleyj.vektor.testsupport.node
@@ -494,7 +495,7 @@ class IncrementalProjectionTest {
         val edited =
             doc.replace(
                 nodeId = pattern.nodeId,
-                new = pattern.copy(patternTransform = Affine.scale(sx = 2f, sy = 3f)),
+                new = pattern.withPatternTransform(patternTransform = Affine.scale(sx = 2f, sy = 3f)),
             )
         val after = projectWith(cache = cache, doc = edited)
         assertNotEquals(illegal = before, actual = after, message = "the edit must reach the filled rect")

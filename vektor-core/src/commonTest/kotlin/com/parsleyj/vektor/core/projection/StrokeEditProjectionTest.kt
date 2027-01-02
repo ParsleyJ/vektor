@@ -2,11 +2,11 @@ package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.g
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlin.test.Test
 import kotlin.test.assertNotNull

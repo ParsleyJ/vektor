@@ -7,27 +7,20 @@ import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.processing.SymbolProcessor
 import com.google.devtools.ksp.processing.SymbolProcessorEnvironment
 import com.google.devtools.ksp.processing.SymbolProcessorProvider
-import com.google.devtools.ksp.symbol.FileLocation
 import com.google.devtools.ksp.symbol.KSAnnotated
-import com.google.devtools.ksp.symbol.KSFile
-import com.google.devtools.ksp.symbol.KSFunctionDeclaration
-import com.google.devtools.ksp.symbol.Location
-import com.google.devtools.ksp.symbol.NonExistLocation
 import java.io.File
 
-private const val TWIN = "com.parsleyj.vektor.build.internal.inbound.DslTwin"
+private const val SOURCE_OPTION = "vektor.buildTwins.source"
 private const val PACKAGE = "com.parsleyj.vektor.build"
 private const val BUILD_PACKAGE = "com.parsleyj.vektor"
-private const val MARKER_PACKAGE = "com.parsleyj.vektor.build.internal.inbound"
+private const val BUILD_TYPE = "com.parsleyj.vektor.document.Build"
 private const val DETACHED_ANNOTATION = "DetachedBlock"
-private const val DETACHED = "$MARKER_PACKAGE.$DETACHED_ANNOTATION"
+private const val TWIN_ANNOTATION = "DslTwin"
 private const val COLLECTED_PARAMETER_ARG = "param"
 private const val FRESH_SCOPE_ARG = "scope"
 private const val GENERATE_TWIN_ARG = "twin"
 private const val TWIN_OPT_OUT = "false"
 private const val BLOCK_PARAMETER = "block"
-private const val CONTEXT_TYPE_PREFIX = "context("
-private const val IMPORT_PREFIX = "import "
 private const val DETACHED_FILE = "BuildDetached"
 private const val TWIN_FILE = "BuildDslTwins"
 
@@ -38,7 +31,11 @@ private const val JVM_FACADE = "@file:kotlin.jvm.JvmMultifileClass\n@file:kotlin
 /** Entry point KSP discovers through `META-INF/services`. */
 public class BuildTwinsProcessorProvider : SymbolProcessorProvider {
     override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor =
-        BuildTwinsProcessor(codeGenerator = environment.codeGenerator, logger = environment.logger)
+        BuildTwinsProcessor(
+            codeGenerator = environment.codeGenerator,
+            logger = environment.logger,
+            options = environment.options,
+        )
 }
 
 /** One generated function: its name, `name` to `Type = default` parameter texts, return type. */
@@ -46,6 +43,20 @@ private class Signature(
     val name: String,
     val params: List<Pair<String, String>>,
     val ret: String,
+)
+
+/** What `@DetachedBlock` says about a factory. */
+private class DetachedSpec(
+    val param: String,
+    val scope: String,
+    val twin: Boolean,
+)
+
+/** One annotated `Build.*` factory, parsed from `Build.kt`. */
+private class Factory(
+    val sig: Signature,
+    val twin: Boolean,
+    val detached: DetachedSpec?,
 )
 
 /**
@@ -58,76 +69,73 @@ private class Signature(
  *   detached form, a `context(scope: ContainerScope)` twin with the identical parameter list that
  *   calls it and appends the result to the scope. A `block` parameter gains the `= {}` default.
  *
- * KSP exposes whether a parameter has a default but not the default expression, so parameter
- * text is read from the source file: one parameter per line, which ktlint already enforces.
+ * The factories now live in `:core-document`; the source path is passed with the
+ * [SOURCE_OPTION] KSP option so the processor reads the same one-parameter-per-line declarations.
  */
 internal class BuildTwinsProcessor(
     private val codeGenerator: CodeGenerator,
     private val logger: KSPLogger,
+    private val options: Map<String, String>,
 ) : SymbolProcessor {
     private var done = false
-    private val fileLines = HashMap<String, List<String>>()
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
         if (done) {
             return emptyList()
         }
         done = true
-        val twinned = annotated(resolver = resolver, annotation = TWIN)
-        val detached = annotated(resolver = resolver, annotation = DETACHED)
-        if (twinned.isEmpty() && detached.isEmpty()) {
+        val sourcePaths =
+            options[SOURCE_OPTION]
+                ?: error(message = "KSP option $SOURCE_OPTION must name the Build.kt source files")
+        val lines = sourcePaths.split(",").flatMap { File(it).readLines() }
+        val factories = parseFactories(lines = lines)
+        if (factories.isEmpty()) {
             return emptyList()
         }
-        val sources = (twinned + detached).mapNotNull { it.containingFile }.distinct()
-        val sourceImports =
-            sources
-                .flatMap {
-                    File(
-                        it.filePath,
-                    ).readLines()
-                }.filter { it.startsWith(prefix = IMPORT_PREFIX) }
-
-        val detachedForms = detached.map { it to detachedSignature(fn = it) }
+        val sourceImports = lines.filter { it.startsWith(prefix = "import ") }
+        val detachedFactories = factories.filter { it.detached != null }
+        val detachedForms =
+            detachedFactories.map { factory ->
+                factory to detachedSignature(sig = factory.sig, spec = factory.detached ?: error(message = "no detached"))
+            }
         // Scopes are named only as annotation strings in Build.kt, which does not import them.
-        val scopeImports = detached.map { "import $PACKAGE.${argument(fn = it, name = FRESH_SCOPE_ARG)}" }
+        val scopeImports = detachedFactories.map { "import $PACKAGE.${it.detached?.scope.orEmpty()}" }
         write(
-            sources = sources,
             pkg = BUILD_PACKAGE,
             fileName = DETACHED_FILE,
             header = "@file:kotlin.jvm.JvmName(\"BuildDetachedKt\")\n\n",
-            imports = imports(lines = sourceImports + scopeImports, ownPackage = BUILD_PACKAGE),
+            imports =
+                imports(
+                    lines = sourceImports + scopeImports + listOf("import $BUILD_TYPE"),
+                    ownPackage = BUILD_PACKAGE,
+                ),
             body =
-                detachedForms.joinToString(separator = "\n") {
-                    detachedForm(sig = it.second, param = argument(fn = it.first, name = COLLECTED_PARAMETER_ARG))
+                detachedForms.joinToString(separator = "\n") { pair ->
+                    detachedForm(
+                        sig = pair.second,
+                        param = pair.first.detached?.param.orEmpty(),
+                    )
                 },
         )
-
         val detachedTwins =
             detachedForms
-                .filter {
-                    argument(fn = it.first, name = GENERATE_TWIN_ARG) != TWIN_OPT_OUT
-                }.map { it.second }
+                .filter { it.first.detached?.twin != false }
+                .map { it.second }
+        val twinSignatures = factories.filter { it.twin }.map { it.sig } + detachedTwins
         val twinImports =
-            sourceImports + "import com.parsleyj.vektor.Build" +
+            sourceImports + listOf("import $BUILD_TYPE") +
                 detachedTwins.map { "import $BUILD_PACKAGE.${it.name}" }
         write(
-            sources = sources,
             pkg = PACKAGE,
             fileName = TWIN_FILE,
             header = JVM_FACADE,
             imports = imports(lines = twinImports, ownPackage = PACKAGE),
-            body =
-                (
-                    twinned.map(
-                        transform = ::signature,
-                    ) + detachedTwins
-                ).joinToString(separator = "\n") { twin(sig = it) },
+            body = twinSignatures.joinToString(separator = "\n") { twin(sig = it) },
         )
         return emptyList()
     }
 
     private fun write(
-        sources: List<KSFile>,
         pkg: String,
         fileName: String,
         header: String,
@@ -136,9 +144,7 @@ internal class BuildTwinsProcessor(
     ) {
         val text =
             buildString {
-                append(
-                    "// GENERATED by build-logic/build-twins-ksp from the annotated factories in Build.kt. Do not edit.\n",
-                )
+                append("// GENERATED by build-logic/build-twins-ksp from the annotated factories in Build.kt. Do not edit.\n")
                 append(header)
                 append("package $pkg\n\n")
                 imports.forEach { append(it).append('\n') }
@@ -147,44 +153,22 @@ internal class BuildTwinsProcessor(
             }
         codeGenerator
             .createNewFile(
-                dependencies = Dependencies(aggregating = false, *sources.toTypedArray()),
+                dependencies = Dependencies(aggregating = false),
                 packageName = pkg,
                 fileName = fileName,
             ).bufferedWriter()
             .use { it.write(text) }
     }
 
-    private fun signature(fn: KSFunctionDeclaration): Signature {
-        val name = fn.simpleName.asString()
-        val params =
-            fn.parameters.map { p ->
-                val pName = requireNotNull(value = p.name?.asString()) { "unnamed parameter in Build.$name" }
-                val loc = location(loc = p.location, what = "Build.$name($pName)")
-                pName to
-                    paramText(
-                        loc = loc,
-                        name = pName,
-                        lines = fileLines.getOrPut(key = loc.filePath) { File(loc.filePath).readLines() },
-                    )
-            }
-        val ret =
-            fn.returnType
-                ?.resolve()
-                ?.declaration
-                ?.simpleName
-                ?.asString() ?: error(message = "Build.$name needs a return type")
-        return Signature(name = name, params = params, ret = ret)
-    }
-
-    /** The factory's signature with the collected list parameter swapped for a trailing `block`. */
-    private fun detachedSignature(fn: KSFunctionDeclaration): Signature {
-        val sig = signature(fn = fn)
-        val param = argument(fn = fn, name = COLLECTED_PARAMETER_ARG)
+    private fun detachedSignature(
+        sig: Signature,
+        spec: DetachedSpec,
+    ): Signature {
         require(
-            value = sig.params.any { it.first == param },
-        ) { "Build.${sig.name} has no parameter `$param` to collect into" }
-        val block = BLOCK_PARAMETER to "context(${argument(fn = fn, name = FRESH_SCOPE_ARG)}) () -> Unit"
-        return Signature(name = sig.name, params = sig.params.filterNot { it.first == param } + block, ret = sig.ret)
+            value = sig.params.any { it.first == spec.param },
+        ) { "Build.${sig.name} has no parameter `${spec.param}` to collect into" }
+        val block = BLOCK_PARAMETER to "context(${spec.scope}) () -> Unit"
+        return Signature(name = sig.name, params = sig.params.filterNot { it.first == spec.param } + block, ret = sig.ret)
     }
 
     private fun detachedForm(
@@ -195,7 +179,7 @@ internal class BuildTwinsProcessor(
             sig.params
                 .last()
                 .second
-                .removePrefix(prefix = CONTEXT_TYPE_PREFIX)
+                .removePrefix(prefix = "context(")
                 .substringBefore(delimiter = ')')
         val args =
             sig.params.dropLast(n = 1).joinToString(separator = "") { "${it.first} = ${it.first}, " } +
@@ -241,64 +225,76 @@ internal class BuildTwinsProcessor(
     }
 }
 
-private fun annotated(
-    resolver: Resolver,
-    annotation: String,
-): List<KSFunctionDeclaration> =
-    resolver
-        .getSymbolsWithAnnotation(annotationName = annotation)
-        .filterIsInstance<KSFunctionDeclaration>()
-        // Source order, so the generated files are byte-stable across runs.
-        .sortedWith(
-            comparator =
-                compareBy({
-                    it.containingFile?.filePath
-                }, { location(loc = it.location, what = it.simpleName.asString()).lineNumber }),
-        ).toList()
+private fun parseFactories(lines: List<String>): List<Factory> {
+    val factories = mutableListOf<Factory>()
+    var pendingTwin = false
+    var pendingDetached: DetachedSpec? = null
+    var i = 0
+    while (i < lines.size) {
+        val line = lines[i].trim()
+        if (line.startsWith(prefix = "@$TWIN_ANNOTATION") || line.contains(other = "@$TWIN_ANNOTATION")) {
+            pendingTwin = true
+        }
+        if (line.startsWith(prefix = "@$DETACHED_ANNOTATION")) {
+            pendingDetached = parseDetached(text = line)
+        }
+        val funMatch = Regex(pattern = """^(?:@\w+(?:\([^)]*\))?\s+)*public fun (?:[\w.<>?, ]+\.)?(\w+)\($""").find(input = line)
+        if (funMatch != null) {
+            val name = funMatch.groupValues[1]
+            val params = mutableListOf<Pair<String, String>>()
+            var ret: String? = null
+            var j = i + 1
+            while (j < lines.size) {
+                val paramLine = lines[j].trim()
+                val end = Regex(pattern = """^\):\s*([\w<>?,. ]+?)\s*(?:=|\{|$)""").find(input = paramLine)
+                if (end != null) {
+                    ret = end.groupValues[1].trim()
+                    break
+                }
+                val withoutComma = paramLine.removeSuffix(suffix = ",")
+                val colon = withoutComma.indexOf(char = ':')
+                if (colon > 0) {
+                    val pName = withoutComma.substring(startIndex = 0, endIndex = colon).trim()
+                    val pType = withoutComma.substring(startIndex = colon + 1).trim()
+                    params += pName to pType
+                }
+                j++
+            }
+            require(value = ret != null) { "Build.$name needs a return type" }
+            factories +=
+                Factory(
+                    sig = Signature(name = name, params = params, ret = ret),
+                    twin = pendingTwin,
+                    detached = pendingDetached,
+                )
+            pendingTwin = false
+            pendingDetached = null
+            i = j
+        }
+        i++
+    }
+    return factories
+}
 
-/** Value of `@DetachedBlock`'s argument [name] on [fn], as source text (empty when absent). */
-private fun argument(
-    fn: KSFunctionDeclaration,
-    name: String,
-): String =
-    fn.annotations
-        .first { it.shortName.asString() == DETACHED_ANNOTATION }
-        .arguments
-        .firstOrNull { it.name?.asString() == name }
-        ?.value
-        ?.toString()
-        .orEmpty()
+private fun parseDetached(text: String): DetachedSpec {
+    val args = Regex(pattern = """(\w+)\s*=\s*(?:"([^"]*)"|(\w+))""").findAll(input = text)
+    val values =
+        args.associate { match ->
+            val value = match.groupValues[2].ifEmpty { match.groupValues[3] }
+            match.groupValues[1] to value
+        }
+    return DetachedSpec(
+        param = values[COLLECTED_PARAMETER_ARG] ?: error(message = "@DetachedBlock needs a param"),
+        scope = values[FRESH_SCOPE_ARG] ?: error(message = "@DetachedBlock needs a scope"),
+        twin = values[GENERATE_TWIN_ARG] != TWIN_OPT_OUT,
+    )
+}
 
 private fun imports(
     lines: List<String>,
     ownPackage: String,
 ): List<String> =
     lines
-        .filterNot { it.removePrefix(prefix = IMPORT_PREFIX).substringBeforeLast(delimiter = '.') == ownPackage }
+        .filterNot { it.removePrefix(prefix = "import ").substringBeforeLast(delimiter = '.') == ownPackage }
         .distinct()
         .sorted()
-
-/**
- * The `Type = default` text of parameter [name], read from exactly the line KSP reports for it;
- * fails rather than guess when that line is not `name: ...,` on its own.
- */
-private fun paramText(
-    loc: FileLocation,
-    name: String,
-    lines: List<String>,
-): String {
-    val line = lines.getOrNull(index = loc.lineNumber - 1).orEmpty()
-    return Regex(pattern = """^\s+$name: (.+),$""").find(input = line)?.groupValues?.get(index = 1)
-        ?: error(
-            message = "${loc.filePath}:${loc.lineNumber}: parameter `$name` must sit alone on its own line, got `$line`",
-        )
-}
-
-private fun location(
-    loc: Location,
-    what: String,
-): FileLocation =
-    when (loc) {
-        is FileLocation -> loc
-        is NonExistLocation -> error(message = "$what has no source location")
-    }

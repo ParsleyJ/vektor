@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.build
 
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.paint.Color
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals

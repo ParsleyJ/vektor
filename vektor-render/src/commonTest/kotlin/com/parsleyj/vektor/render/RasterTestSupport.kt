@@ -9,14 +9,16 @@ import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.RasterImage
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.scene.ShaderEffects
+import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.RasterImageImpl
 import com.parsleyj.vektor.render.internal.outbound.composeBitmap
 import com.parsleyj.vektor.render.internal.outbound.encodeImage
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
+import com.parsleyj.vektor.scene.shaderEffectsOf
 
 /** A Compose [PixelMap] view of this raster, for pixel assertions in tests. */
 internal fun RasterImage.toRasterPixelMap(): PixelMap {

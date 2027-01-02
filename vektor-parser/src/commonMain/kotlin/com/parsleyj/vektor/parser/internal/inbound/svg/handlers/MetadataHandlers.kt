@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.model.SvgMetadata
+import com.parsleyj.vektor.document.model.SvgNode
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.STYLE_ELEMENT
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.CssRule

@@ -11,9 +11,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.render.internal.outbound.BitmapKey
 import kotlinx.coroutines.test.runTest
 import java.io.ByteArrayOutputStream

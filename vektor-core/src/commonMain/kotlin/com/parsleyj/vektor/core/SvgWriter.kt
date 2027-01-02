@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.core.writer.internal.inbound.WriteScope
 import com.parsleyj.vektor.core.writer.internal.inbound.alphaToOpacity
 import com.parsleyj.vektor.core.writer.internal.inbound.rootElement

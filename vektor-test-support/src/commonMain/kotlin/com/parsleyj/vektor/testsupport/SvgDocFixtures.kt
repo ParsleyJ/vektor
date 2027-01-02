@@ -1,16 +1,17 @@
 package com.parsleyj.vektor.testsupport
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.ContainerScope
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.toPersistentList
+import com.parsleyj.vektor.build.document
 
 /**
  * Build a one-root fixture [SvgDocument] in a single call.

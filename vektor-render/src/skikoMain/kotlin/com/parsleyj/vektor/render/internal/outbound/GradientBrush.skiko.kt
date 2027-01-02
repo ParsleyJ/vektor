@@ -5,9 +5,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeShader
-import com.parsleyj.vektor.core.model.SpreadMethod
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.document.model.SpreadMethod
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import org.jetbrains.skia.Color4f
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Gradient

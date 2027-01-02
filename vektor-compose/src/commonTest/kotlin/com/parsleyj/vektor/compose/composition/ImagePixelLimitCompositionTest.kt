@@ -11,9 +11,9 @@ import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberSvgPainter
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.ImageDecoder
-import com.parsleyj.vektor.core.InternalVektorApi
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.document.InternalVektorApi
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.render.internal.outbound.BitmapKey
 import com.parsleyj.vektor.render.internal.outbound.decodeImageBytes
 

@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.documentToCanvas
-import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.samples.HandleGesture
 import com.parsleyj.vektor.samples.HandleKind
 import com.parsleyj.vektor.samples.HandlesCanvas

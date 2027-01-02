@@ -1,10 +1,11 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.document.projection.internal.domain.ctmOf
 
 /**
  * The single recursion back-edge into the projection walk.

@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.style.Display
 import kotlinx.collections.immutable.toPersistentList
 
 private const val COLLAPSED_SPACE = " "

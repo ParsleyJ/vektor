@@ -3,10 +3,10 @@ package com.parsleyj.vektor.render.internal.outbound
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.render.SlotPainter
 
 /**
@@ -25,7 +25,7 @@ internal fun interface TreeRenderer {
      * out `TextLike` nodes; when `null`, text draws nothing (the
      * caller is responsible for surfacing the gap as an issue).
      *
-     * [slotPainter] paints every [com.parsleyj.vektor.core.projection.SlotMarker] in paint order; `null`
+     * [slotPainter] paints every [com.parsleyj.vektor.scene.projection.SlotMarker] in paint order; `null`
      * draws slots as nothing. [initialAmbientScale] is the scale the caller already applied
      * to [scope] outside the tree (a view zoom), so scale-dependent drawing such as
      * `vector-effect` and hairlines sees the on-screen scale.

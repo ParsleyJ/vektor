@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.compose.internal.inbound
 
 import androidx.compose.runtime.LaunchedEffect
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DataUriAssetResolver
 
 /**
  * The shared stable instance backing every composable `assetResolver` default.

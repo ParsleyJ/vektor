@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.model.ColorMatrixType
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.TransferFunction
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.model.ColorMatrixType
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.TransferFunction
+import com.parsleyj.vektor.document.paint.Color
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.math.round

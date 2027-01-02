@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.build
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.geometry.Affine
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals

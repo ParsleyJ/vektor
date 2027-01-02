@@ -28,7 +28,7 @@ import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberVektorViewState
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Rect
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.geometry.Rect as ComposeRect
 

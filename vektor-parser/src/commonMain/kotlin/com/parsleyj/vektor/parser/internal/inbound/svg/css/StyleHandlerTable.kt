@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.MaskValue
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ACCUMULATE_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.AUTO_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.COLOR_INTERPOLATION_PROPERTY
@@ -335,9 +335,9 @@ private fun paintProp(
  * anything else is unreadable.
  *
  * NOTE: neither `clip-path` nor `filter` uses this handler anymore.
- * `clip-path` widened to [com.parsleyj.vektor.core.style.ClipPathValue]
+ * `clip-path` widened to [com.parsleyj.vektor.document.style.ClipPathValue]
  * for CSS basic shapes; `filter` widened to
- * [com.parsleyj.vektor.core.style.FilterValue] for CSS filter functions.
+ * [com.parsleyj.vektor.document.style.FilterValue] for CSS filter functions.
  * Both have dedicated handlers ([clipPathProp]/[filterProp]).
  */
 private fun urlRefProp(
@@ -406,13 +406,13 @@ private fun markerShorthandProp(cssName: String) =
 /**
  * The `clip-path` handler. Widened from the shared `url(#ref)` path
  * so it produces a
- * [com.parsleyj.vektor.core.style.ClipPathValue]:
- * - `url(#id)` → [com.parsleyj.vektor.core.style.ClipPathValue.Ref];
+ * [com.parsleyj.vektor.document.style.ClipPathValue]:
+ * - `url(#id)` → [com.parsleyj.vektor.document.style.ClipPathValue.Ref];
  * - `none` and what [clearsProperty] → unset (null);
  * - a CSS `<basic-shape>` function (`circle(`/`ellipse(`/`inset(`/
  *   `polygon(`/`path(`) → [parseSvgBasicShapeClip], which parses the
  *   function body and optional `<geometry-box>` keyword into a
- *   [com.parsleyj.vektor.core.style.ClipPathValue.Shape];
+ *   [com.parsleyj.vektor.document.style.ClipPathValue.Shape];
  * - anything else → unreadable.
  *
  * `filter` deliberately does NOT use this handler — see [filterProp].
@@ -449,9 +449,9 @@ private fun clipPathProp(
 
 /**
  * The `mask` handler. Produces a
- * [com.parsleyj.vektor.core.style.MaskValue]:
- * - `url(#id)` → [com.parsleyj.vektor.core.style.MaskValue.Ref];
- * - `none` → [com.parsleyj.vektor.core.style.MaskValue.None] (the
+ * [com.parsleyj.vektor.document.style.MaskValue]:
+ * - `url(#id)` → [com.parsleyj.vektor.document.style.MaskValue.Ref];
+ * - `none` → [com.parsleyj.vektor.document.style.MaskValue.None] (the
  *   EXPLICIT none keyword — distinct from unset, it defeats a value
  *   that would otherwise cascade in);
  * - what [clearsProperty] → unset (`null`);
@@ -486,14 +486,14 @@ private fun maskProp(
 
 /**
  * The `filter` property handler. Produces a
- * [com.parsleyj.vektor.core.style.FilterValue]:
+ * [com.parsleyj.vektor.document.style.FilterValue]:
  *
  * - `none` and what [clearsProperty] → unset (`null`).
- * - Value starting with `url(` → [com.parsleyj.vektor.core.style.FilterValue.Ref]
+ * - Value starting with `url(` → [com.parsleyj.vektor.document.style.FilterValue.Ref]
  *   carrying the bare fragment id (via [parseSvgClipRef]).
  * - Anything else → treated as a CSS `<filter-function-list>` and passed to
  *   [parseCssFilterFunctions]; a successful parse wraps the resulting primitive
- *   list as [com.parsleyj.vektor.core.style.FilterValue.Inline]; a failed parse
+ *   list as [com.parsleyj.vektor.document.style.FilterValue.Inline]; a failed parse
  *   says which function could not be read.
  *
  * **Gotcha — url-prefix dispatch:** only the leading `url(` token determines

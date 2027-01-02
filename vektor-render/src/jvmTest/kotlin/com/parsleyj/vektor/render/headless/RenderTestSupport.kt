@@ -10,8 +10,8 @@ import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs

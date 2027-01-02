@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Affine
 import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test

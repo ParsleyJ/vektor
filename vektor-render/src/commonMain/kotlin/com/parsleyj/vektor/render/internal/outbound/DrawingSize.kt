@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.sizeInBytes
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.sizeInBytes
 import com.parsleyj.vektor.render.internal.domain.KeptProjection
-import com.parsleyj.vektor.render.internal.domain.forEachDrawnNode
+import com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode
 
 /** Heap bytes of one drawn node, measured on a 64-bit JVM: 150 to 570. */
 private const val BYTES_PER_DRAWN_NODE: Long = 400L

@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.samples
 
 import androidx.compose.ui.geometry.Offset
-import com.parsleyj.vektor.render.ShaderEffect
-import com.parsleyj.vektor.render.ShaderEffectEntry
-import com.parsleyj.vektor.render.ShaderEffects
-import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.scene.ShaderEffect
+import com.parsleyj.vektor.scene.ShaderEffectEntry
+import com.parsleyj.vektor.scene.ShaderEffects
+import com.parsleyj.vektor.scene.shaderEffectsOf
 import kotlin.math.abs
 import kotlin.math.max
 

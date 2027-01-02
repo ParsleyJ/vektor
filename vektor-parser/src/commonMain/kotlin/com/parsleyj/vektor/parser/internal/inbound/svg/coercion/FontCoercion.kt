@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.style.FontKerning
-import com.parsleyj.vektor.core.style.FontStretch
-import com.parsleyj.vektor.core.style.FontStyle
-import com.parsleyj.vektor.core.style.FontVariant
+import com.parsleyj.vektor.document.style.FontKerning
+import com.parsleyj.vektor.document.style.FontStretch
+import com.parsleyj.vektor.document.style.FontStyle
+import com.parsleyj.vektor.document.style.FontVariant
 
 private const val XX_SMALL_FONT_SIZE = DEFAULT_FONT_SIZE * 3f / 5f
 private const val X_SMALL_FONT_SIZE = DEFAULT_FONT_SIZE * 3f / 4f

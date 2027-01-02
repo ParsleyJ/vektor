@@ -1,28 +1,32 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.clipPath
 import com.parsleyj.vektor.build.defs
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ClipProjection
-import com.parsleyj.vektor.core.style.ClipEdge
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.ClipValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.ClipEdge
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.ClipValue
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import com.parsleyj.vektor.build.document
 
 /**
  * Projection contracts for the deprecated `clip="rect(…)"` property.

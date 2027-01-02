@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.model.ColorMatrixType
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.model.TransferFunction
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.model.ColorMatrixType
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.model.TransferFunction
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.style.FilterValue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest

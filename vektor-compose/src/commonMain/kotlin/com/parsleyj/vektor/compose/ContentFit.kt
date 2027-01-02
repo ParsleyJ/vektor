@@ -5,8 +5,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.compose.internal.inbound.composeContentFit
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
 
 /**
  * The affine that maps document user space into the pixels of a [Vektor] canvas of [canvasSize]: the same

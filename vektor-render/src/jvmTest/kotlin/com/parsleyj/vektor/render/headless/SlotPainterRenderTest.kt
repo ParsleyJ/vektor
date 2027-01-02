@@ -11,23 +11,23 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.MaskType
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.projection.ClipChild
-import com.parsleyj.vektor.core.projection.ClipDefinition
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.MaskSpec
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.SlotUnderlyingKind
-import com.parsleyj.vektor.core.style.BlendMode
-import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.MaskType
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.scene.projection.ClipChild
+import com.parsleyj.vektor.scene.projection.ClipDefinition
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.MaskSpec
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.SlotUnderlyingKind
+import com.parsleyj.vektor.document.style.BlendMode
+import com.parsleyj.vektor.document.style.FillRule
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.drawTree
 import com.parsleyj.vektor.render.toPath
@@ -37,7 +37,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.paint.Color as SvgColor
+import com.parsleyj.vektor.document.paint.Color as SvgColor
 
 /**
  * A [SlotMarker] in the canvas tree is painted by the supplied [SlotPainter] at its place in

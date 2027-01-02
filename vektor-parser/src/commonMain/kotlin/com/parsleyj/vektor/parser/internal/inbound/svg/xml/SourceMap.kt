@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.xml
 
-import com.parsleyj.vektor.core.SourceLoc
+import com.parsleyj.vektor.document.SourceLoc
 
 /**
  * Finds the line and the column of a position in [text]. The lines are looked up once, for the first

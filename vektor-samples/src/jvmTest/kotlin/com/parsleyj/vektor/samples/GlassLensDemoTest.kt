@@ -6,9 +6,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.render.ShaderEffect
-import com.parsleyj.vektor.render.ShaderEffectEntry
-import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.scene.ShaderEffect
+import com.parsleyj.vektor.scene.ShaderEffectEntry
+import com.parsleyj.vektor.scene.shaderEffectsOf
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test

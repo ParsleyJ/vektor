@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.paint
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.defs
 import com.parsleyj.vektor.build.g
@@ -10,27 +10,27 @@ import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.document.NoopIssueSink
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.ResolvedStroke
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.scene.paint.ResolvedStroke
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.StrokeLineCap
-import com.parsleyj.vektor.core.style.StrokeLineJoin
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.StrokeLineCap
+import com.parsleyj.vektor.document.style.StrokeLineJoin
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
@@ -38,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.fail
+import com.parsleyj.vektor.build.document
 
 /**
  * Tests for fill resolution, stroke resolution, and the bounds-outset

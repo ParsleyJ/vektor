@@ -2,19 +2,19 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.text.font.FontWeight
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.render.internal.domain.forEachDrawnNode
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode
 import com.parsleyj.vektor.render.internal.domain.issueValue
 import com.parsleyj.vektor.render.internal.outbound.matchFontFamily
 import com.parsleyj.vektor.render.internal.outbound.toComposeFontStyle
-import com.parsleyj.vektor.core.style.FontStyle as SvgFontStyle
+import com.parsleyj.vektor.document.style.FontStyle as SvgFontStyle
 
 private const val DATA_SCHEME = "data:"
 private const val ONE_NAME = "1 name"

@@ -1,17 +1,24 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.Severity
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.MaskType
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.MaskType
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.model.internal.domain.withId
+import com.parsleyj.vektor.document.model.internal.domain.withNodeId
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.projection.anyNode
+import com.parsleyj.vektor.scene.projection.forEachNode
 import com.parsleyj.vektor.testsupport.IssueRecorder
 import com.parsleyj.vektor.testsupport.svgDocOf
 import kotlinx.collections.immutable.persistentListOf
@@ -121,7 +128,7 @@ class TextClipProjectionTest {
     @Test
     fun `copies of clip text and their mask wrappers stop at the reference budget`() {
         val issues = IssueRecorder()
-        val targets = Array(size = 30) { subject.copy(nodeId = NodeId.mint(), id = null) }
+        val targets = Array(size = 30) { subject.withNodeId(nodeId = NodeId.mint()).withId(id = null) }
         val tree =
             VektorPipeline.renderTree(
                 document = svgDocOf(clip, *targets),

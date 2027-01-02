@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.clipPath
 import com.parsleyj.vektor.build.defs
@@ -10,33 +10,39 @@ import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.symbol
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.CreationBudget
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.document.CreationBudget
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.NoopIssueSink
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgClipPath
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgClipPath
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.Expansion
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.OriginComponent
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.TransformOrigin
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.OriginComponent
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TransformOrigin
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.FilterInputSpec
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
+import com.parsleyj.vektor.scene.projection.Renderable
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import com.parsleyj.vektor.build.document
 
 /**
  * Projection contracts for `vk:effect` (ADR-0037): an element that names an
@@ -328,7 +334,7 @@ class ShaderEffectProjectionTest {
                     use(href = "target", effect = "b")
                 }
             }
-        val issues = mutableListOf<com.parsleyj.vektor.core.SvgIssue>()
+        val issues = mutableListOf<com.parsleyj.vektor.document.SvgIssue>()
         val tree =
             VektorPipeline.renderTree(
                 document = doc,

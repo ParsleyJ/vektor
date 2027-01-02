@@ -1,13 +1,14 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgStylable
-import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
-import com.parsleyj.vektor.core.style.VectorEffect
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgStylable
+import com.parsleyj.vektor.document.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.document.projection.internal.domain.rootViewportOf
+import com.parsleyj.vektor.document.style.VectorEffect
 
 /**
  * Per-invocation context threaded down the walk: the document (for

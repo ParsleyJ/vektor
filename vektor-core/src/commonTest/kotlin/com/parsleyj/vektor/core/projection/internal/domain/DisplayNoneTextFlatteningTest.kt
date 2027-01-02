@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.style.Display
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

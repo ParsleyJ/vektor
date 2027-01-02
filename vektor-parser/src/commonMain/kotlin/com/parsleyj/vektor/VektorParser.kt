@@ -36,7 +36,7 @@ public open class VektorParser internal constructor(
      * against the supplied [systemLanguages] list (ADR-0012).
      *
      * @param xml the SVG source to parse.
-     * @param strict when `true`, any [com.parsleyj.vektor.core.Severity.Error]
+     * @param strict when `true`, any [com.parsleyj.vektor.document.Severity.Error]
      *   raised during parsing throws [IllegalArgumentException] instead
      *   of being collected in [ParseResult.issues]. Default is `false`.
      * @param unknown the policy for elements outside the supported SVG

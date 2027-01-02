@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.style.Isolation
+import com.parsleyj.vektor.document.style.Isolation
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgIsolation
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -9,12 +9,12 @@ import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.ImageDecoder
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer

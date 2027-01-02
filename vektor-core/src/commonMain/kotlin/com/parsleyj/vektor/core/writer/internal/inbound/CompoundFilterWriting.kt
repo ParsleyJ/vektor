@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.LightSource
-import com.parsleyj.vektor.core.model.TransferFunction
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.LightSource
+import com.parsleyj.vektor.document.model.TransferFunction
 
 private const val TABLE_TYPE: String = "table"
 private const val DISCRETE_TYPE: String = "discrete"

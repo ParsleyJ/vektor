@@ -2,8 +2,8 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.render.DEFAULT_MAX_IMAGE_PIXELS
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import kotlin.math.sqrt

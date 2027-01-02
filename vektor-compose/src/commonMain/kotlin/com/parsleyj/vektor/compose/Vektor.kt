@@ -55,25 +55,25 @@ import com.parsleyj.vektor.compose.internal.inbound.publishFit
 import com.parsleyj.vektor.compose.internal.inbound.publishedFrame
 import com.parsleyj.vektor.compose.internal.inbound.rememberSvgPointerModifier
 import com.parsleyj.vektor.compose.internal.inbound.withView
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
-import com.parsleyj.vektor.core.ImageDecoder
-import com.parsleyj.vektor.core.ProjectionCache
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.TextMeasureCache
-import com.parsleyj.vektor.core.description
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.withCtm
-import com.parsleyj.vektor.core.title
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.scene.ProjectionCache
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.scene.TextMeasureCache
+import com.parsleyj.vektor.document.description
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.withCtm
+import com.parsleyj.vektor.document.title
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
-import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.render.measurer
-import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.scene.shaderEffectsOf
 
 /**
  * Compose entry point — draw [document] into a [Canvas].

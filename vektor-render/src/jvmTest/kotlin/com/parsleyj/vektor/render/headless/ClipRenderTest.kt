@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.clipPath
 import com.parsleyj.vektor.build.close
@@ -10,16 +10,17 @@ import com.parsleyj.vektor.build.moveTo
 import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.ClipPathUnits
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.ClipPathUnits
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Pixel evidence for `<clipPath>` rendering. Every doc is a

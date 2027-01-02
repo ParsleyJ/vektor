@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.style.FontStyle
-import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.style.FontStyle
+import com.parsleyj.vektor.document.style.TextAnchor
 import com.parsleyj.vektor.core.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

@@ -1,16 +1,16 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgEllipse
-import com.parsleyj.vektor.core.model.SvgLine
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgPolygon
-import com.parsleyj.vektor.core.model.SvgPolyline
-import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgEllipse
+import com.parsleyj.vektor.document.model.SvgLine
+import com.parsleyj.vektor.document.model.SvgLinearGradient
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgPolygon
+import com.parsleyj.vektor.document.model.SvgPolyline
+import com.parsleyj.vektor.document.model.SvgRect
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

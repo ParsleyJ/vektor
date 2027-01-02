@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.compose
 
 import com.parsleyj.vektor.compose.internal.inbound.consumesPointerChange
-import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.document.model.NodeId
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

@@ -1,13 +1,21 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.internal.domain.inverseOrNull
-import com.parsleyj.vektor.core.geometry.internal.domain.isCollapsed
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.path.internal.domain.pathTightBounds
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.internal.domain.inverseOrNull
+import com.parsleyj.vektor.document.geometry.internal.domain.isCollapsed
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.path.internal.domain.pathTightBounds
 import com.parsleyj.vektor.core.projection.internal.domain.geometryChildren
 import com.parsleyj.vektor.core.projection.internal.domain.objectBoundingBox
+import com.parsleyj.vektor.scene.projection.ClipDefinition
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.SlotUnderlyingKind
+import com.parsleyj.vektor.scene.projection.TextLike
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

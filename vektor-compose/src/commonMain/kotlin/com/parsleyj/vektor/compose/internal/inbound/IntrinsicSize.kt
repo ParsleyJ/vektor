@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.compose.internal.inbound
 
 import androidx.compose.ui.geometry.Size
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Rect
 
 /**
  * Maps a document's viewBox extent to a Compose [Size]: returns the viewBox

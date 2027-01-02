@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.document.geometry.Size
 
 private const val SPACE_ATTRIBUTE = "xml:space"
 private const val PRESERVE = "preserve"

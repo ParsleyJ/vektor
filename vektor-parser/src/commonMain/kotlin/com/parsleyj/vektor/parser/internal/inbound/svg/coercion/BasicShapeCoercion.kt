@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.style.BasicShape
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.GeometryBox
-import com.parsleyj.vektor.core.style.InsetCorner
-import com.parsleyj.vektor.core.style.InsetRadii
-import com.parsleyj.vektor.core.style.ShapeRadius
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.style.BasicShape
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.GeometryBox
+import com.parsleyj.vektor.document.style.InsetCorner
+import com.parsleyj.vektor.document.style.InsetRadii
+import com.parsleyj.vektor.document.style.ShapeRadius
 import kotlinx.collections.immutable.toPersistentList
 
 private const val INSET_ROUND_KEYWORD = "round"

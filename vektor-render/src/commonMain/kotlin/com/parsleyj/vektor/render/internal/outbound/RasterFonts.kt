@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.parsleyj.vektor.FontData
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.RasterFontResolver
-import com.parsleyj.vektor.core.style.FontStyle as VektorFontStyle
+import com.parsleyj.vektor.document.style.FontStyle as VektorFontStyle
 
 /**
  * Build the Compose [FontFamily] of one [FontData] face for [weight] and [style].

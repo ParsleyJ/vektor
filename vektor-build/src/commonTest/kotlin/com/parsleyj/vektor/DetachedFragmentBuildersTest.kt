@@ -7,25 +7,29 @@ import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.tspan
 import com.parsleyj.vektor.build.unaryPlus
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgClipPath
-import com.parsleyj.vektor.core.model.SvgDefs
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgRadialGradient
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.SvgSymbol
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.append
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgClipPath
+import com.parsleyj.vektor.document.model.SvgDefs
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgLinearGradient
+import com.parsleyj.vektor.document.model.SvgRadialGradient
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.SvgSymbol
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.replace
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
+import com.parsleyj.vektor.document.Build
 
 /**
  * Specification for the eight detached "block twin" factories on

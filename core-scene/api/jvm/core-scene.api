@@ -1,0 +1,905 @@
+public abstract interface class com/parsleyj/vektor/scene/ProjectionCache {
+}
+
+public final class com/parsleyj/vektor/scene/ShaderEffect {
+	public fun <init> (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAnimated ()Z
+	public final fun getProgram ()Ljava/lang/String;
+	public final fun getUniforms ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class com/parsleyj/vektor/scene/ShaderEffectEntry {
+	public fun <init> (Ljava/lang/String;Lcom/parsleyj/vektor/scene/ShaderEffect;)V
+	public final fun getEffect ()Lcom/parsleyj/vektor/scene/ShaderEffect;
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/ShaderEffectKt {
+	public static final fun shaderEffectsOf ([Lcom/parsleyj/vektor/scene/ShaderEffectEntry;)Lcom/parsleyj/vektor/scene/ShaderEffects;
+}
+
+public final class com/parsleyj/vektor/scene/ShaderEffects {
+	public final fun hasAnimatedEffect (Ljava/util/List;)Z
+}
+
+public abstract interface class com/parsleyj/vektor/scene/ShaderUniformScope {
+	public abstract fun getBounds ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public abstract fun getTimeSeconds ()F
+	public abstract fun uniform (Ljava/lang/String;F)V
+	public abstract fun uniform (Ljava/lang/String;FF)V
+	public abstract fun uniform (Ljava/lang/String;FFF)V
+	public abstract fun uniform (Ljava/lang/String;FFFF)V
+	public abstract fun uniform (Ljava/lang/String;I)V
+}
+
+public abstract interface class com/parsleyj/vektor/scene/TextMeasureCache {
+}
+
+public abstract interface class com/parsleyj/vektor/scene/paint/ResolvedPaint {
+}
+
+public abstract interface class com/parsleyj/vektor/scene/paint/ResolvedPaint$Gradient : com/parsleyj/vektor/scene/paint/ResolvedPaint {
+	public abstract fun getAlpha ()F
+	public abstract fun getBoundingBox ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public abstract fun getSpread ()Lcom/parsleyj/vektor/document/model/SpreadMethod;
+	public abstract fun getStops ()Lkotlinx/collections/immutable/ImmutableList;
+	public abstract fun getTransform ()Lcom/parsleyj/vektor/document/geometry/Affine;
+}
+
+public final class com/parsleyj/vektor/scene/paint/ResolvedPaint$Linear : com/parsleyj/vektor/scene/paint/ResolvedPaint$Gradient {
+	public synthetic fun <init> (JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/model/SpreadMethod;FLcom/parsleyj/vektor/document/geometry/Rect;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/model/SpreadMethod;FLcom/parsleyj/vektor/document/geometry/Rect;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-Unyvx0U ()J
+	public final fun component2-Unyvx0U ()J
+	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component4 ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun component5 ()Lcom/parsleyj/vektor/document/model/SpreadMethod;
+	public final fun component6 ()F
+	public final fun component7 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun copy-p3Xal9M (JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/model/SpreadMethod;FLcom/parsleyj/vektor/document/geometry/Rect;)Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Linear;
+	public static synthetic fun copy-p3Xal9M$default (Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Linear;JJLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/model/SpreadMethod;FLcom/parsleyj/vektor/document/geometry/Rect;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Linear;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAlpha ()F
+	public fun getBoundingBox ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun getFrom-Unyvx0U ()J
+	public fun getSpread ()Lcom/parsleyj/vektor/document/model/SpreadMethod;
+	public fun getStops ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getTo-Unyvx0U ()J
+	public fun getTransform ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/paint/ResolvedPaint$None : com/parsleyj/vektor/scene/paint/ResolvedPaint {
+	public static final field INSTANCE Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$None;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/paint/ResolvedPaint$Pattern : com/parsleyj/vektor/scene/paint/ResolvedPaint {
+	public fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/geometry/Affine;F)V
+	public final fun component1 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component3 ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun component4 ()F
+	public final fun copy (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/geometry/Affine;F)Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Pattern;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Pattern;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/geometry/Affine;FILjava/lang/Object;)Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Pattern;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlpha ()F
+	public final fun getTile ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getTileRect ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun getTransform ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/paint/ResolvedPaint$Radial : com/parsleyj/vektor/scene/paint/ResolvedPaint$Gradient {
+	public synthetic fun <init> (JFLcom/parsleyj/vektor/document/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/model/SpreadMethod;FLcom/parsleyj/vektor/document/geometry/Rect;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JFLcom/parsleyj/vektor/document/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/model/SpreadMethod;FLcom/parsleyj/vektor/document/geometry/Rect;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-Unyvx0U ()J
+	public final fun component2 ()F
+	public final fun component3-QZ9WZEw ()Lcom/parsleyj/vektor/document/geometry/Point;
+	public final fun component4 ()F
+	public final fun component5 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component6 ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun component7 ()Lcom/parsleyj/vektor/document/model/SpreadMethod;
+	public final fun component8 ()F
+	public final fun component9 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun copy-Y22ZOF0 (JFLcom/parsleyj/vektor/document/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/model/SpreadMethod;FLcom/parsleyj/vektor/document/geometry/Rect;)Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Radial;
+	public static synthetic fun copy-Y22ZOF0$default (Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Radial;JFLcom/parsleyj/vektor/document/geometry/Point;FLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/model/SpreadMethod;FLcom/parsleyj/vektor/document/geometry/Rect;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Radial;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAlpha ()F
+	public fun getBoundingBox ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun getCenter-Unyvx0U ()J
+	public final fun getFocal-QZ9WZEw ()Lcom/parsleyj/vektor/document/geometry/Point;
+	public final fun getFocalRadius ()F
+	public final fun getRadius ()F
+	public fun getSpread ()Lcom/parsleyj/vektor/document/model/SpreadMethod;
+	public fun getStops ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun getTransform ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/paint/ResolvedPaint$Solid : com/parsleyj/vektor/scene/paint/ResolvedPaint {
+	public fun <init> (Lcom/parsleyj/vektor/document/paint/Color$Resolved;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public final fun copy (Lcom/parsleyj/vektor/document/paint/Color$Resolved;)Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Solid;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Solid;Lcom/parsleyj/vektor/document/paint/Color$Resolved;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/paint/ResolvedPaint$Solid;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/paint/ResolvedStop {
+	public fun <init> (FLcom/parsleyj/vektor/document/paint/Color$Resolved;)V
+	public final fun component1 ()F
+	public final fun component2 ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public final fun copy (FLcom/parsleyj/vektor/document/paint/Color$Resolved;)Lcom/parsleyj/vektor/scene/paint/ResolvedStop;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/paint/ResolvedStop;FLcom/parsleyj/vektor/document/paint/Color$Resolved;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/paint/ResolvedStop;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public final fun getOffset ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/paint/ResolvedStroke {
+	public fun <init> (Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;FLcom/parsleyj/vektor/document/style/StrokeLineCap;Lcom/parsleyj/vektor/document/style/StrokeLineJoin;FLkotlinx/collections/immutable/ImmutableList;F)V
+	public final fun component1 ()Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;
+	public final fun component2 ()F
+	public final fun component3 ()Lcom/parsleyj/vektor/document/style/StrokeLineCap;
+	public final fun component4 ()Lcom/parsleyj/vektor/document/style/StrokeLineJoin;
+	public final fun component5 ()F
+	public final fun component6 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component7 ()F
+	public final fun copy (Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;FLcom/parsleyj/vektor/document/style/StrokeLineCap;Lcom/parsleyj/vektor/document/style/StrokeLineJoin;FLkotlinx/collections/immutable/ImmutableList;F)Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;FLcom/parsleyj/vektor/document/style/StrokeLineCap;Lcom/parsleyj/vektor/document/style/StrokeLineJoin;FLkotlinx/collections/immutable/ImmutableList;FILjava/lang/Object;)Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDashArray ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getDashOffset ()F
+	public final fun getLineCap ()Lcom/parsleyj/vektor/document/style/StrokeLineCap;
+	public final fun getLineJoin ()Lcom/parsleyj/vektor/document/style/StrokeLineJoin;
+	public final fun getMiterLimit ()F
+	public final fun getPaint ()Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/BackdropRoot {
+	public fun <init> (Lcom/parsleyj/vektor/document/geometry/Rect;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun copy (Lcom/parsleyj/vektor/document/geometry/Rect;)Lcom/parsleyj/vektor/scene/projection/BackdropRoot;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/BackdropRoot;Lcom/parsleyj/vektor/document/geometry/Rect;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/BackdropRoot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRegion ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/ClipChild {
+	public fun <init> (Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/style/FillRule;Lcom/parsleyj/vektor/scene/projection/ClipDefinition;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/style/FillRule;Lcom/parsleyj/vektor/scene/projection/ClipDefinition;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/path/PathData;
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun component3 ()Lcom/parsleyj/vektor/document/style/FillRule;
+	public final fun component4 ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public final fun copy (Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/style/FillRule;Lcom/parsleyj/vektor/scene/projection/ClipDefinition;)Lcom/parsleyj/vektor/scene/projection/ClipChild;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/ClipChild;Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/style/FillRule;Lcom/parsleyj/vektor/scene/projection/ClipDefinition;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/ClipChild;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCtm ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun getFillRule ()Lcom/parsleyj/vektor/document/style/FillRule;
+	public final fun getIntersect ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public final fun getPath ()Lcom/parsleyj/vektor/document/path/PathData;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/ClipDefinition {
+	public fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/scene/projection/ClipDefinition;)V
+	public synthetic fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/scene/projection/ClipDefinition;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component2 ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public final fun copy (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/scene/projection/ClipDefinition;)Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/ClipDefinition;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/scene/projection/ClipDefinition;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChildren ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getIntersect ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/Container : com/parsleyj/vektor/scene/projection/Renderable {
+	public synthetic fun <init> (JLcom/parsleyj/vektor/document/geometry/Affine;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;Lcom/parsleyj/vektor/scene/projection/FilterGraphSpec;Lcom/parsleyj/vektor/document/style/BlendMode;ZLcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/scene/projection/MaskSpec;Ljava/lang/String;Lcom/parsleyj/vektor/scene/projection/BackdropRoot;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLcom/parsleyj/vektor/document/geometry/Affine;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;Lcom/parsleyj/vektor/scene/projection/FilterGraphSpec;Lcom/parsleyj/vektor/document/style/BlendMode;ZLcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/scene/projection/MaskSpec;Ljava/lang/String;Lcom/parsleyj/vektor/scene/projection/BackdropRoot;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qVwQ558 ()J
+	public final fun component10 ()Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;
+	public final fun component11 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component12 ()Lcom/parsleyj/vektor/scene/projection/MaskSpec;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Lcom/parsleyj/vektor/scene/projection/BackdropRoot;
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component4 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component5 ()F
+	public final fun component6 ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public final fun component7 ()Lcom/parsleyj/vektor/scene/projection/FilterGraphSpec;
+	public final fun component8 ()Lcom/parsleyj/vektor/document/style/BlendMode;
+	public final fun component9 ()Z
+	public final fun copy-DQr0Xiw (JLcom/parsleyj/vektor/document/geometry/Affine;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;Lcom/parsleyj/vektor/scene/projection/FilterGraphSpec;Lcom/parsleyj/vektor/document/style/BlendMode;ZLcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/scene/projection/MaskSpec;Ljava/lang/String;Lcom/parsleyj/vektor/scene/projection/BackdropRoot;)Lcom/parsleyj/vektor/scene/projection/Container;
+	public static synthetic fun copy-DQr0Xiw$default (Lcom/parsleyj/vektor/scene/projection/Container;JLcom/parsleyj/vektor/document/geometry/Affine;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;Lcom/parsleyj/vektor/scene/projection/FilterGraphSpec;Lcom/parsleyj/vektor/document/style/BlendMode;ZLcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/scene/projection/MaskSpec;Ljava/lang/String;Lcom/parsleyj/vektor/scene/projection/BackdropRoot;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/Container;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackdropRoot ()Lcom/parsleyj/vektor/scene/projection/BackdropRoot;
+	public final fun getBlendMode ()Lcom/parsleyj/vektor/document/style/BlendMode;
+	public final fun getBounds ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun getChildren ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getClip ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public fun getCtm ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun getEffect ()Lcom/parsleyj/vektor/scene/projection/FilterGraphSpec;
+	public final fun getHref ()Ljava/lang/String;
+	public final fun getIsolated ()Z
+	public fun getLocalBounds ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun getMask ()Lcom/parsleyj/vektor/scene/projection/MaskSpec;
+	public fun getNodeId-qVwQ558 ()J
+	public final fun getOpacity ()F
+	public final fun getViewportFill ()Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;
+	public final fun getViewportRect ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/FilterGraphSpec {
+	public fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Z)V
+	public synthetic fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component3 ()Z
+	public final fun copy (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Z)Lcom/parsleyj/vektor/scene/projection/FilterGraphSpec;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/FilterGraphSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;ZILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/FilterGraphSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLinearRgb ()Z
+	public final fun getNodes ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getRegion ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun getSingleOp ()Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/parsleyj/vektor/scene/projection/FilterInputSpec {
+}
+
+public final class com/parsleyj/vektor/scene/projection/FilterInputSpec$Node : com/parsleyj/vektor/scene/projection/FilterInputSpec {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lcom/parsleyj/vektor/scene/projection/FilterInputSpec$Node;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/FilterInputSpec$Node;IILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/FilterInputSpec$Node;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndex ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/FilterInputSpec$SourceAlpha : com/parsleyj/vektor/scene/projection/FilterInputSpec {
+	public static final field INSTANCE Lcom/parsleyj/vektor/scene/projection/FilterInputSpec$SourceAlpha;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/FilterInputSpec$SourceGraphic : com/parsleyj/vektor/scene/projection/FilterInputSpec {
+	public static final field INSTANCE Lcom/parsleyj/vektor/scene/projection/FilterInputSpec$SourceGraphic;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/FilterNodeSpec {
+	public fun <init> (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec;
+	public final fun component2 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component3 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun copy (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Ljava/lang/Boolean;)Lcom/parsleyj/vektor/scene/projection/FilterNodeSpec;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/FilterNodeSpec;Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/FilterNodeSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInputs ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getLinearRgb ()Ljava/lang/Boolean;
+	public final fun getOp ()Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec;
+	public final fun getSubregion ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/ImageLike : com/parsleyj/vektor/scene/projection/Renderable {
+	public synthetic fun <init> (JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/ImageRef;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;ZLcom/parsleyj/vektor/document/style/ImageRendering;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/ImageRef;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;ZLcom/parsleyj/vektor/document/style/ImageRendering;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qVwQ558 ()J
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun component3 ()Lcom/parsleyj/vektor/document/ImageRef;
+	public final fun component4 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component5 ()Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;
+	public final fun component6 ()F
+	public final fun component7 ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public final fun component8 ()Z
+	public final fun component9 ()Lcom/parsleyj/vektor/document/style/ImageRendering;
+	public final fun copy-xiOu2JM (JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/ImageRef;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;ZLcom/parsleyj/vektor/document/style/ImageRendering;)Lcom/parsleyj/vektor/scene/projection/ImageLike;
+	public static synthetic fun copy-xiOu2JM$default (Lcom/parsleyj/vektor/scene/projection/ImageLike;JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/ImageRef;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;ZLcom/parsleyj/vektor/document/style/ImageRendering;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/ImageLike;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClip ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public fun getCtm ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun getDst ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun getFit ()Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;
+	public final fun getImageRendering ()Lcom/parsleyj/vektor/document/style/ImageRendering;
+	public fun getLocalBounds ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public fun getNodeId-qVwQ558 ()J
+	public final fun getOpacity ()F
+	public final fun getSource ()Lcom/parsleyj/vektor/document/ImageRef;
+	public final fun getVisible ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/MaskSpec {
+	public fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/model/MaskType;)V
+	public final fun component1 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component3 ()Lcom/parsleyj/vektor/document/model/MaskType;
+	public final fun copy (Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/model/MaskType;)Lcom/parsleyj/vektor/scene/projection/MaskSpec;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/MaskSpec;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/model/MaskType;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/MaskSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getMaskType ()Lcom/parsleyj/vektor/document/model/MaskType;
+	public final fun getRegion ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/PathLike : com/parsleyj/vektor/scene/projection/Renderable {
+	public synthetic fun <init> (JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/document/style/FillRule;Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;ZLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/style/BlendMode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/document/style/FillRule;Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;ZLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/style/BlendMode;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qVwQ558 ()J
+	public final fun component10 ()Z
+	public final fun component11 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component12 ()Lcom/parsleyj/vektor/document/style/BlendMode;
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun component3 ()Lcom/parsleyj/vektor/document/path/PathData;
+	public final fun component4 ()Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;
+	public final fun component5 ()Lcom/parsleyj/vektor/document/style/FillRule;
+	public final fun component6 ()Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;
+	public final fun component7 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component8 ()F
+	public final fun component9 ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public final fun copy-KcNr7MU (JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/document/style/FillRule;Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;ZLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/style/BlendMode;)Lcom/parsleyj/vektor/scene/projection/PathLike;
+	public static synthetic fun copy-KcNr7MU$default (Lcom/parsleyj/vektor/scene/projection/PathLike;JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/document/style/FillRule;Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;ZLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/style/BlendMode;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/PathLike;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlendMode ()Lcom/parsleyj/vektor/document/style/BlendMode;
+	public final fun getBounds ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun getClip ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public fun getCtm ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun getFill ()Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;
+	public final fun getFillRule ()Lcom/parsleyj/vektor/document/style/FillRule;
+	public fun getLocalBounds ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public fun getNodeId-qVwQ558 ()J
+	public final fun getOpacity ()F
+	public final fun getPaintOrder ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getPath ()Lcom/parsleyj/vektor/document/path/PathData;
+	public final fun getStroke ()Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;
+	public final fun getVisible ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$Blend : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (Lcom/parsleyj/vektor/document/style/BlendMode;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/style/BlendMode;
+	public final fun copy (Lcom/parsleyj/vektor/document/style/BlendMode;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Blend;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Blend;Lcom/parsleyj/vektor/document/style/BlendMode;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Blend;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMode ()Lcom/parsleyj/vektor/document/style/BlendMode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$Blur : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (F)V
+	public final fun component1 ()F
+	public final fun copy (F)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Blur;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Blur;FILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Blur;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRadius ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$ColorMatrix : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (Lkotlinx/collections/immutable/ImmutableList;)V
+	public final fun component1 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun copy (Lkotlinx/collections/immutable/ImmutableList;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ColorMatrix;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ColorMatrix;Lkotlinx/collections/immutable/ImmutableList;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ColorMatrix;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMatrix ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$ComponentTransfer : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;)V
+	public final fun component1 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component2 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component4 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun copy (Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ComponentTransfer;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ComponentTransfer;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ComponentTransfer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTableA ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getTableB ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getTableG ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getTableR ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$Composite : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (Lcom/parsleyj/vektor/document/model/CompositeOperator;FFFF)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/model/CompositeOperator;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun copy (Lcom/parsleyj/vektor/document/model/CompositeOperator;FFFF)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Composite;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Composite;Lcom/parsleyj/vektor/document/model/CompositeOperator;FFFFILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Composite;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getK1 ()F
+	public final fun getK2 ()F
+	public final fun getK3 ()F
+	public final fun getK4 ()F
+	public final fun getOperator ()Lcom/parsleyj/vektor/document/model/CompositeOperator;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$ConvolveMatrix : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/document/model/ConvolveEdgeMode;ZZ)V
+	public final fun component1 ()I
+	public final fun component10 ()Z
+	public final fun component2 ()I
+	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()I
+	public final fun component7 ()I
+	public final fun component8 ()Lcom/parsleyj/vektor/document/model/ConvolveEdgeMode;
+	public final fun component9 ()Z
+	public final fun copy (IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/document/model/ConvolveEdgeMode;ZZ)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ConvolveMatrix;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ConvolveMatrix;IILkotlinx/collections/immutable/ImmutableList;FFIILcom/parsleyj/vektor/document/model/ConvolveEdgeMode;ZZILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ConvolveMatrix;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBias ()F
+	public final fun getDisabled ()Z
+	public final fun getDivisor ()F
+	public final fun getEdgeMode ()Lcom/parsleyj/vektor/document/model/ConvolveEdgeMode;
+	public final fun getKernel ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getOrderX ()I
+	public final fun getOrderY ()I
+	public final fun getPreserveAlpha ()Z
+	public final fun getTargetX ()I
+	public final fun getTargetY ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$DiffuseLighting : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (FFLcom/parsleyj/vektor/document/paint/Color$Resolved;Lcom/parsleyj/vektor/document/model/LightSource;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public final fun component4 ()Lcom/parsleyj/vektor/document/model/LightSource;
+	public final fun copy (FFLcom/parsleyj/vektor/document/paint/Color$Resolved;Lcom/parsleyj/vektor/document/model/LightSource;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$DiffuseLighting;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$DiffuseLighting;FFLcom/parsleyj/vektor/document/paint/Color$Resolved;Lcom/parsleyj/vektor/document/model/LightSource;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$DiffuseLighting;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiffuseConstant ()F
+	public final fun getLight ()Lcom/parsleyj/vektor/document/model/LightSource;
+	public final fun getLightingColor ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public final fun getSurfaceScale ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$DisplacementMap : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (FLcom/parsleyj/vektor/document/model/DisplacementChannel;Lcom/parsleyj/vektor/document/model/DisplacementChannel;)V
+	public final fun component1 ()F
+	public final fun component2 ()Lcom/parsleyj/vektor/document/model/DisplacementChannel;
+	public final fun component3 ()Lcom/parsleyj/vektor/document/model/DisplacementChannel;
+	public final fun copy (FLcom/parsleyj/vektor/document/model/DisplacementChannel;Lcom/parsleyj/vektor/document/model/DisplacementChannel;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$DisplacementMap;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$DisplacementMap;FLcom/parsleyj/vektor/document/model/DisplacementChannel;Lcom/parsleyj/vektor/document/model/DisplacementChannel;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$DisplacementMap;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScale ()F
+	public final fun getXChannelSelector ()Lcom/parsleyj/vektor/document/model/DisplacementChannel;
+	public final fun getYChannelSelector ()Lcom/parsleyj/vektor/document/model/DisplacementChannel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$DropShadow : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (FFFLcom/parsleyj/vektor/document/paint/Color$Resolved;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public final fun copy (FFFLcom/parsleyj/vektor/document/paint/Color$Resolved;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$DropShadow;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$DropShadow;FFFLcom/parsleyj/vektor/document/paint/Color$Resolved;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$DropShadow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public final fun getDx ()F
+	public final fun getDy ()F
+	public final fun getRadius ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$Flood : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (Lcom/parsleyj/vektor/document/paint/Color$Resolved;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public final fun copy (Lcom/parsleyj/vektor/document/paint/Color$Resolved;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Flood;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Flood;Lcom/parsleyj/vektor/document/paint/Color$Resolved;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Flood;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$ImageFragment : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (Lkotlinx/collections/immutable/ImmutableList;FF)V
+	public synthetic fun <init> (Lkotlinx/collections/immutable/ImmutableList;FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy (Lkotlinx/collections/immutable/ImmutableList;FF)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ImageFragment;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ImageFragment;Lkotlinx/collections/immutable/ImmutableList;FFILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ImageFragment;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getDx ()F
+	public final fun getDy ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$ImageRaster : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (Lcom/parsleyj/vektor/document/ImageRef$Resolved;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/ImageRef$Resolved;
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component3 ()Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;
+	public final fun copy (Lcom/parsleyj/vektor/document/ImageRef$Resolved;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ImageRaster;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ImageRaster;Lcom/parsleyj/vektor/document/ImageRef$Resolved;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$ImageRaster;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDst ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun getFit ()Lcom/parsleyj/vektor/document/geometry/PreserveAspectRatio;
+	public final fun getImage ()Lcom/parsleyj/vektor/document/ImageRef$Resolved;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$Merge : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public static final field INSTANCE Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Merge;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$Morphology : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (Lcom/parsleyj/vektor/document/model/MorphologyOperator;FF)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/model/MorphologyOperator;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy (Lcom/parsleyj/vektor/document/model/MorphologyOperator;FF)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Morphology;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Morphology;Lcom/parsleyj/vektor/document/model/MorphologyOperator;FFILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Morphology;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOperator ()Lcom/parsleyj/vektor/document/model/MorphologyOperator;
+	public final fun getRx ()F
+	public final fun getRy ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$Offset : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Offset;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Offset;FFILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Offset;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDx ()F
+	public final fun getDy ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$Shader : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Shader;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Shader;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Shader;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEffect ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$SpecularLighting : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (FFFLcom/parsleyj/vektor/document/paint/Color$Resolved;Lcom/parsleyj/vektor/document/model/LightSource;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public final fun component5 ()Lcom/parsleyj/vektor/document/model/LightSource;
+	public final fun copy (FFFLcom/parsleyj/vektor/document/paint/Color$Resolved;Lcom/parsleyj/vektor/document/model/LightSource;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$SpecularLighting;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$SpecularLighting;FFFLcom/parsleyj/vektor/document/paint/Color$Resolved;Lcom/parsleyj/vektor/document/model/LightSource;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$SpecularLighting;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLight ()Lcom/parsleyj/vektor/document/model/LightSource;
+	public final fun getLightingColor ()Lcom/parsleyj/vektor/document/paint/Color$Resolved;
+	public final fun getSpecularConstant ()F
+	public final fun getSpecularExponent ()F
+	public final fun getSurfaceScale ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$Tile : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public static final field INSTANCE Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Tile;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderEffectSpec$Turbulence : com/parsleyj/vektor/scene/projection/RenderEffectSpec {
+	public fun <init> (FFIFZZ)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()I
+	public final fun component4 ()F
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun copy (FFIFZZ)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Turbulence;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Turbulence;FFIFZZILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/RenderEffectSpec$Turbulence;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaseFrequencyX ()F
+	public final fun getBaseFrequencyY ()F
+	public final fun getFractalNoise ()Z
+	public final fun getNumOctaves ()I
+	public final fun getSeed ()F
+	public final fun getStitchTiles ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/parsleyj/vektor/scene/projection/Renderable {
+	public abstract fun getCtm ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public abstract fun getLocalBounds ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public abstract fun getNodeId-qVwQ558 ()J
+}
+
+public final class com/parsleyj/vektor/scene/projection/RenderableKt {
+	public static final fun anyNode (Ljava/util/List;Lkotlin/jvm/functions/Function1;)Z
+	public static final fun forEachNode (Ljava/util/List;ZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun forEachNode$default (Ljava/util/List;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun walk (Ljava/util/List;Lcom/parsleyj/vektor/document/geometry/Affine;Lkotlin/jvm/functions/Function2;)V
+	public static final fun withCtm (Lcom/parsleyj/vektor/scene/projection/Renderable;Lcom/parsleyj/vektor/document/geometry/Affine;)Lcom/parsleyj/vektor/scene/projection/Renderable;
+}
+
+public final class com/parsleyj/vektor/scene/projection/ResolvedTextDecoration {
+	public static final field Companion Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration$Companion;
+	public fun <init> (Lcom/parsleyj/vektor/scene/projection/TextLinePaint;Lcom/parsleyj/vektor/scene/projection/TextLinePaint;Lcom/parsleyj/vektor/scene/projection/TextLinePaint;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/scene/projection/TextLinePaint;
+	public final fun component2 ()Lcom/parsleyj/vektor/scene/projection/TextLinePaint;
+	public final fun component3 ()Lcom/parsleyj/vektor/scene/projection/TextLinePaint;
+	public final fun copy (Lcom/parsleyj/vektor/scene/projection/TextLinePaint;Lcom/parsleyj/vektor/scene/projection/TextLinePaint;Lcom/parsleyj/vektor/scene/projection/TextLinePaint;)Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration;Lcom/parsleyj/vektor/scene/projection/TextLinePaint;Lcom/parsleyj/vektor/scene/projection/TextLinePaint;Lcom/parsleyj/vektor/scene/projection/TextLinePaint;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLineThrough ()Lcom/parsleyj/vektor/scene/projection/TextLinePaint;
+	public final fun getOverline ()Lcom/parsleyj/vektor/scene/projection/TextLinePaint;
+	public final fun getPaints ()Ljava/util/List;
+	public final fun getUnderline ()Lcom/parsleyj/vektor/scene/projection/TextLinePaint;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/ResolvedTextDecoration$Companion {
+	public final fun getNONE ()Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration;
+}
+
+public final class com/parsleyj/vektor/scene/projection/ResolvedTextRun {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Float;FFFLcom/parsleyj/vektor/scene/projection/ResolvedTextStyle;Lcom/parsleyj/vektor/scene/projection/TextPathPlacement;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Float;FFFLcom/parsleyj/vektor/scene/projection/ResolvedTextStyle;Lcom/parsleyj/vektor/scene/projection/TextPathPlacement;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/Integer;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Float;
+	public final fun component3 ()Ljava/lang/Float;
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun component7 ()Lcom/parsleyj/vektor/scene/projection/ResolvedTextStyle;
+	public final fun component8 ()Lcom/parsleyj/vektor/scene/projection/TextPathPlacement;
+	public final fun component9 ()Ljava/lang/Float;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Float;FFFLcom/parsleyj/vektor/scene/projection/ResolvedTextStyle;Lcom/parsleyj/vektor/scene/projection/TextPathPlacement;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/String;)Lcom/parsleyj/vektor/scene/projection/ResolvedTextRun;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/ResolvedTextRun;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Float;FFFLcom/parsleyj/vektor/scene/projection/ResolvedTextStyle;Lcom/parsleyj/vektor/scene/projection/TextPathPlacement;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/ResolvedTextRun;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaselineShift ()F
+	public final fun getContent ()Ljava/lang/String;
+	public final fun getDx ()F
+	public final fun getDy ()F
+	public final fun getHref ()Ljava/lang/String;
+	public final fun getLengthGroup ()Ljava/lang/Integer;
+	public final fun getRotate ()Ljava/lang/Float;
+	public final fun getStyle ()Lcom/parsleyj/vektor/scene/projection/ResolvedTextStyle;
+	public final fun getTextPath ()Lcom/parsleyj/vektor/scene/projection/TextPathPlacement;
+	public final fun getX ()Ljava/lang/Float;
+	public final fun getY ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/ResolvedTextStyle {
+	public fun <init> (Ljava/lang/String;FILcom/parsleyj/vektor/document/style/FontStyle;Lcom/parsleyj/vektor/document/style/TextAnchor;Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration;Lcom/parsleyj/vektor/document/style/DominantBaseline;Lcom/parsleyj/vektor/document/style/AlignmentBaseline;FFLcom/parsleyj/vektor/document/style/Direction;Lcom/parsleyj/vektor/document/style/UnicodeBidi;Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;ZLcom/parsleyj/vektor/scene/paint/ResolvedStroke;Lkotlinx/collections/immutable/ImmutableList;)V
+	public synthetic fun <init> (Ljava/lang/String;FILcom/parsleyj/vektor/document/style/FontStyle;Lcom/parsleyj/vektor/document/style/TextAnchor;Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration;Lcom/parsleyj/vektor/document/style/DominantBaseline;Lcom/parsleyj/vektor/document/style/AlignmentBaseline;FFLcom/parsleyj/vektor/document/style/Direction;Lcom/parsleyj/vektor/document/style/UnicodeBidi;Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;ZLcom/parsleyj/vektor/scene/paint/ResolvedStroke;Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()F
+	public final fun component11 ()Lcom/parsleyj/vektor/document/style/Direction;
+	public final fun component12 ()Lcom/parsleyj/vektor/document/style/UnicodeBidi;
+	public final fun component13 ()Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;
+	public final fun component14 ()Z
+	public final fun component15 ()Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;
+	public final fun component16 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component2 ()F
+	public final fun component3 ()I
+	public final fun component4 ()Lcom/parsleyj/vektor/document/style/FontStyle;
+	public final fun component5 ()Lcom/parsleyj/vektor/document/style/TextAnchor;
+	public final fun component6 ()Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration;
+	public final fun component7 ()Lcom/parsleyj/vektor/document/style/DominantBaseline;
+	public final fun component8 ()Lcom/parsleyj/vektor/document/style/AlignmentBaseline;
+	public final fun component9 ()F
+	public final fun copy (Ljava/lang/String;FILcom/parsleyj/vektor/document/style/FontStyle;Lcom/parsleyj/vektor/document/style/TextAnchor;Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration;Lcom/parsleyj/vektor/document/style/DominantBaseline;Lcom/parsleyj/vektor/document/style/AlignmentBaseline;FFLcom/parsleyj/vektor/document/style/Direction;Lcom/parsleyj/vektor/document/style/UnicodeBidi;Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;ZLcom/parsleyj/vektor/scene/paint/ResolvedStroke;Lkotlinx/collections/immutable/ImmutableList;)Lcom/parsleyj/vektor/scene/projection/ResolvedTextStyle;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/ResolvedTextStyle;Ljava/lang/String;FILcom/parsleyj/vektor/document/style/FontStyle;Lcom/parsleyj/vektor/document/style/TextAnchor;Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration;Lcom/parsleyj/vektor/document/style/DominantBaseline;Lcom/parsleyj/vektor/document/style/AlignmentBaseline;FFLcom/parsleyj/vektor/document/style/Direction;Lcom/parsleyj/vektor/document/style/UnicodeBidi;Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;ZLcom/parsleyj/vektor/scene/paint/ResolvedStroke;Lkotlinx/collections/immutable/ImmutableList;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/ResolvedTextStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlignmentBaseline ()Lcom/parsleyj/vektor/document/style/AlignmentBaseline;
+	public final fun getDirection ()Lcom/parsleyj/vektor/document/style/Direction;
+	public final fun getDominantBaseline ()Lcom/parsleyj/vektor/document/style/DominantBaseline;
+	public final fun getFill ()Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;
+	public final fun getFontFamily ()Ljava/lang/String;
+	public final fun getFontSize ()F
+	public final fun getFontStyle ()Lcom/parsleyj/vektor/document/style/FontStyle;
+	public final fun getFontWeight ()I
+	public final fun getLetterSpacing ()F
+	public final fun getPaintOrder ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getStroke ()Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;
+	public final fun getTextAnchor ()Lcom/parsleyj/vektor/document/style/TextAnchor;
+	public final fun getTextDecoration ()Lcom/parsleyj/vektor/scene/projection/ResolvedTextDecoration;
+	public final fun getUnicodeBidi ()Lcom/parsleyj/vektor/document/style/UnicodeBidi;
+	public final fun getVisible ()Z
+	public final fun getWordSpacing ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/SlotMarker : com/parsleyj/vektor/scene/projection/Renderable {
+	public synthetic fun <init> (JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/model/SvgNode;Lcom/parsleyj/vektor/scene/projection/SlotUnderlyingKind;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qVwQ558 ()J
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun component3 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component4 ()Lcom/parsleyj/vektor/document/model/SvgNode;
+	public final fun component5 ()Lcom/parsleyj/vektor/scene/projection/SlotUnderlyingKind;
+	public final fun copy-2CtXUo0 (JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/model/SvgNode;Lcom/parsleyj/vektor/scene/projection/SlotUnderlyingKind;)Lcom/parsleyj/vektor/scene/projection/SlotMarker;
+	public static synthetic fun copy-2CtXUo0$default (Lcom/parsleyj/vektor/scene/projection/SlotMarker;JLcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/geometry/Rect;Lcom/parsleyj/vektor/document/model/SvgNode;Lcom/parsleyj/vektor/scene/projection/SlotUnderlyingKind;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/SlotMarker;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public fun getCtm ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public fun getLocalBounds ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun getNode ()Lcom/parsleyj/vektor/document/model/SvgNode;
+	public fun getNodeId-qVwQ558 ()J
+	public final fun getUnderlyingKind ()Lcom/parsleyj/vektor/scene/projection/SlotUnderlyingKind;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/parsleyj/vektor/scene/projection/SlotUnderlyingKind {
+}
+
+public final class com/parsleyj/vektor/scene/projection/SlotUnderlyingKind$Geometry : com/parsleyj/vektor/scene/projection/SlotUnderlyingKind {
+	public static final field INSTANCE Lcom/parsleyj/vektor/scene/projection/SlotUnderlyingKind$Geometry;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/SlotUnderlyingKind$Runtime : com/parsleyj/vektor/scene/projection/SlotUnderlyingKind {
+	public static final field INSTANCE Lcom/parsleyj/vektor/scene/projection/SlotUnderlyingKind$Runtime;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/SlotUnderlyingKind$Text : com/parsleyj/vektor/scene/projection/SlotUnderlyingKind {
+	public static final field INSTANCE Lcom/parsleyj/vektor/scene/projection/SlotUnderlyingKind$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/TextLengthGroup {
+	public fun <init> (FLcom/parsleyj/vektor/document/style/LengthAdjust;)V
+	public final fun component1 ()F
+	public final fun component2 ()Lcom/parsleyj/vektor/document/style/LengthAdjust;
+	public final fun copy (FLcom/parsleyj/vektor/document/style/LengthAdjust;)Lcom/parsleyj/vektor/scene/projection/TextLengthGroup;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/TextLengthGroup;FLcom/parsleyj/vektor/document/style/LengthAdjust;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/TextLengthGroup;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdjust ()Lcom/parsleyj/vektor/document/style/LengthAdjust;
+	public final fun getTargetLength ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/TextLike : com/parsleyj/vektor/scene/projection/Renderable {
+	public synthetic fun <init> (JLcom/parsleyj/vektor/document/geometry/Affine;Lkotlinx/collections/immutable/ImmutableList;JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/style/TextAnchor;Lcom/parsleyj/vektor/document/style/WritingMode;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLcom/parsleyj/vektor/document/geometry/Affine;Lkotlinx/collections/immutable/ImmutableList;JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/style/TextAnchor;Lcom/parsleyj/vektor/document/style/WritingMode;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qVwQ558 ()J
+	public final fun component10 ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component4-Unyvx0U ()J
+	public final fun component5 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component6 ()Lcom/parsleyj/vektor/document/style/TextAnchor;
+	public final fun component7 ()Lcom/parsleyj/vektor/document/style/WritingMode;
+	public final fun component8 ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public final fun component9 ()F
+	public final fun copy-LG8rjfU (JLcom/parsleyj/vektor/document/geometry/Affine;Lkotlinx/collections/immutable/ImmutableList;JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/style/TextAnchor;Lcom/parsleyj/vektor/document/style/WritingMode;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;)Lcom/parsleyj/vektor/scene/projection/TextLike;
+	public static synthetic fun copy-LG8rjfU$default (Lcom/parsleyj/vektor/scene/projection/TextLike;JLcom/parsleyj/vektor/document/geometry/Affine;Lkotlinx/collections/immutable/ImmutableList;JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/document/style/TextAnchor;Lcom/parsleyj/vektor/document/style/WritingMode;Lcom/parsleyj/vektor/document/geometry/Rect;FLcom/parsleyj/vektor/scene/projection/ClipDefinition;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/TextLike;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchor-Unyvx0U ()J
+	public final fun getClip ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;
+	public fun getCtm ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun getLengthGroups ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun getLocalBounds ()Lcom/parsleyj/vektor/document/geometry/Rect;
+	public fun getNodeId-qVwQ558 ()J
+	public final fun getOpacity ()F
+	public final fun getRuns ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getTextAnchor ()Lcom/parsleyj/vektor/document/style/TextAnchor;
+	public final fun getWritingMode ()Lcom/parsleyj/vektor/document/style/WritingMode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/TextLinePaint {
+	public fun <init> (Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;
+	public final fun component2 ()Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;
+	public final fun copy (Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;)Lcom/parsleyj/vektor/scene/projection/TextLinePaint;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/TextLinePaint;Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/TextLinePaint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFill ()Lcom/parsleyj/vektor/scene/paint/ResolvedPaint;
+	public final fun getStroke ()Lcom/parsleyj/vektor/scene/paint/ResolvedStroke;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/scene/projection/TextPathPlacement {
+	public fun <init> (Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/geometry/Length;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/path/PathData;
+	public final fun component2 ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun component3 ()Lcom/parsleyj/vektor/document/geometry/Length;
+	public final fun copy (Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/geometry/Length;)Lcom/parsleyj/vektor/scene/projection/TextPathPlacement;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/scene/projection/TextPathPlacement;Lcom/parsleyj/vektor/document/path/PathData;Lcom/parsleyj/vektor/document/geometry/Affine;Lcom/parsleyj/vektor/document/geometry/Length;ILjava/lang/Object;)Lcom/parsleyj/vektor/scene/projection/TextPathPlacement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Lcom/parsleyj/vektor/document/path/PathData;
+	public final fun getPathTransform ()Lcom/parsleyj/vektor/document/geometry/Affine;
+	public final fun getStartOffset ()Lcom/parsleyj/vektor/document/geometry/Length;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

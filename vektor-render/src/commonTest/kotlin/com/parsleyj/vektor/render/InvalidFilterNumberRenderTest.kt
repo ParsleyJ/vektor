@@ -4,9 +4,9 @@ import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgRect
 import com.parsleyj.vektor.parser.ParseResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.SlotClipping
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberVektorViewState
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Affine
 
 private const val OVERSIZE_DP: Int = 400
 private const val IRREGULAR_TILE_ID: String = "tile3"

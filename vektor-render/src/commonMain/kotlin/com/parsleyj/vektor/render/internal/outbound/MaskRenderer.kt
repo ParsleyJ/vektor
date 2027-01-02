@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.MaskSpec
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.style.BlendMode
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.MaskSpec
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.document.style.BlendMode
 import androidx.compose.ui.graphics.Paint as ComposePaint
 
 internal class MaskRenderer(

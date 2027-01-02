@@ -1,19 +1,20 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.MeetOrSlice
-import com.parsleyj.vektor.core.geometry.ParAlignment
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.MeetOrSlice
+import com.parsleyj.vektor.document.geometry.ParAlignment
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.style.Style
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Pixel evidence for `<image>`: a data-URI PNG decodes,
@@ -216,7 +217,7 @@ class ImageRenderTest {
     /**
      * A foreign decoder's key the built-in renderer does not recognise.
      * Implements [ImageRef.CustomKey] — the open escape hatch a non-built-in
-     * [com.parsleyj.vektor.core.ImageDecoder] mints. The renderer carries no
+     * [com.parsleyj.vektor.document.ImageDecoder] mints. The renderer carries no
      * `is`-branch that draws it, so the lenient contract ("reserve the bounds,
      * paint nothing") must apply, exactly as for [ImageRef.Unresolved].
      */

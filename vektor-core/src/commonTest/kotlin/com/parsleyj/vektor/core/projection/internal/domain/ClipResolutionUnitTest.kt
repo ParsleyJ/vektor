@@ -1,28 +1,29 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.clipPath
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.scene.projection.PathLike
 import com.parsleyj.vektor.core.projection.internal.domain.ClipProjection.ClipResolution
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import com.parsleyj.vektor.build.document
 
 /**
  * Unit contracts for [ClipProjection.project] (the scope-taking

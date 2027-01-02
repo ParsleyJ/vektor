@@ -10,9 +10,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.core.projection.ResolvedTextStyle
-import com.parsleyj.vektor.core.style.Direction
-import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.scene.projection.ResolvedTextStyle
+import com.parsleyj.vektor.document.style.Direction
+import com.parsleyj.vektor.document.style.FontStyle
 import androidx.compose.ui.text.font.FontStyle as ComposeFontStyle
 import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
 

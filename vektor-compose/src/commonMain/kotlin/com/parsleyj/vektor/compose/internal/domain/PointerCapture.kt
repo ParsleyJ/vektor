@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.compose.internal.domain
 
-import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.document.model.NodeId
 
 /**
  * Pointer capture (ADR-0033): remembers, per pointer id, the node under the pointer at Down, so

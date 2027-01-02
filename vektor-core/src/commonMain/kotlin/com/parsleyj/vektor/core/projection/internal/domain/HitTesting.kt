@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.path.internal.domain.flattenedChords
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.document.path.internal.domain.flattenedChords
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.core.projection.hitTest
 
 // Per-variant hit predicates for hit testing (ADR-0032). Each takes the point already
@@ -86,6 +86,8 @@ internal fun slotHits(
 internal fun containerAccepts(
     node: Container,
     local: Point,
-): Boolean =
-    clipAccepts(clip = node.clip, point = local) &&
-        (node.mask?.region != GLYPH_CLIP_REGION || node.mask.content.hitTest(point = local) != null)
+): Boolean {
+    val mask = node.mask
+    return clipAccepts(clip = node.clip, point = local) &&
+        (mask?.region != GLYPH_CLIP_REGION || mask.content.hitTest(point = local) != null)
+}

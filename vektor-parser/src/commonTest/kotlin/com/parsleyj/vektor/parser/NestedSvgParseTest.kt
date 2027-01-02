@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgClipPath
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgClipPath
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgRect
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,7 +14,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.geometry.Rect as GeomRect
+import com.parsleyj.vektor.document.geometry.Rect as GeomRect
 
 /**
  * Parser coverage for nested `<svg>` frames and percentage resolution

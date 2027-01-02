@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.style.FontKerning
-import com.parsleyj.vektor.core.style.FontStretch
-import com.parsleyj.vektor.core.style.FontStyle
-import com.parsleyj.vektor.core.style.FontVariant
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.style.FontKerning
+import com.parsleyj.vektor.document.style.FontStretch
+import com.parsleyj.vektor.document.style.FontStyle
+import com.parsleyj.vektor.document.style.FontVariant
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

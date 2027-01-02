@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.internal.domain.CURRENT_COLOR_KEYWORD
-import com.parsleyj.vektor.core.internal.domain.HEX_COLOR_PREFIX
-import com.parsleyj.vektor.core.internal.domain.RGBA_FUNCTION_PREFIX
-import com.parsleyj.vektor.core.internal.domain.RGB_FUNCTION_PREFIX
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.internal.domain.CURRENT_COLOR_KEYWORD
+import com.parsleyj.vektor.document.internal.domain.HEX_COLOR_PREFIX
+import com.parsleyj.vektor.document.internal.domain.RGBA_FUNCTION_PREFIX
+import com.parsleyj.vektor.document.internal.domain.RGB_FUNCTION_PREFIX
+import com.parsleyj.vektor.document.paint.Color
 import kotlin.math.roundToInt
 
 private const val BYTE_MAX = 255f

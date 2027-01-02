@@ -1,16 +1,16 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.ColorInterpolation
-import com.parsleyj.vektor.core.style.BlendMode
-import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.core.style.EnableBackground
-import com.parsleyj.vektor.core.style.ImageRendering
-import com.parsleyj.vektor.core.style.Isolation
-import com.parsleyj.vektor.core.style.Overflow
-import com.parsleyj.vektor.core.style.ShapeRendering
-import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.ColorInterpolation
+import com.parsleyj.vektor.document.style.BlendMode
+import com.parsleyj.vektor.document.style.Display
+import com.parsleyj.vektor.document.style.EnableBackground
+import com.parsleyj.vektor.document.style.ImageRendering
+import com.parsleyj.vektor.document.style.Isolation
+import com.parsleyj.vektor.document.style.Overflow
+import com.parsleyj.vektor.document.style.ShapeRendering
+import com.parsleyj.vektor.document.style.Visibility
 
 // Rendering-behaviour coercers (split from AttributeCoercion.kt):
 // display, visibility, overflow, rendering hints, blending, isolation.

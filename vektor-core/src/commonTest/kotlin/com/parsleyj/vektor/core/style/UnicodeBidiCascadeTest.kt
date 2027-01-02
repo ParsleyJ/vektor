@@ -1,15 +1,19 @@
 package com.parsleyj.vektor.core.style
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.unaryPlus
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.model.SvgText
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
+import com.parsleyj.vektor.document.style.ResolvedStyle
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.UnicodeBidi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import com.parsleyj.vektor.build.document
 
 /**
  * Cascade tests for `unicode-bidi`.

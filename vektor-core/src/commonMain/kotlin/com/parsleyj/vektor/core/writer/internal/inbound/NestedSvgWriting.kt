@@ -1,8 +1,9 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.model.NestedSvgViewport
-import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.model.NestedSvgViewport
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.internal.domain.withTransform
 
 /** Writes a nested SVG with its authored children and frame. */
 internal fun nestedSvgElement(
@@ -20,7 +21,7 @@ internal fun nestedSvgElement(
                 if (keepsTransform) {
                     g
                 } else {
-                    g.copy(transform = Affine.identity())
+                    g.withTransform(transform = Affine.identity())
                 },
             scope = scope,
             attributes =

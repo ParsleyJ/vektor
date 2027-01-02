@@ -11,15 +11,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.set
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.parsleyj.vektor.build.document
 
 /**
  * Asserts that mutating `SvgDocument` through `doc.set` propagates

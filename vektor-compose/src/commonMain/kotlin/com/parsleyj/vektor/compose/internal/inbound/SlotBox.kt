@@ -20,7 +20,7 @@ import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.internal.domain.OverlayPlacement
 import com.parsleyj.vektor.compose.internal.domain.overlayPlacement
-import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.document.model.NodeId
 
 /**
  * One declared slot, carried to [SlotHost] as the [SlotBox]'s layout id. [key] is its host key;

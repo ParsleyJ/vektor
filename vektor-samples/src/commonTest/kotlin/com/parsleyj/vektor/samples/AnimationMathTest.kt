@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.samples
 
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.paint.Color
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

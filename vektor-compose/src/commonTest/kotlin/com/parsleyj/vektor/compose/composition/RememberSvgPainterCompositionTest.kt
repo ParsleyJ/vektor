@@ -16,19 +16,20 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.rememberSvgPainter
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.parsleyj.vektor.build.document
 
 // ---------------------------------------------------------------------------
 // Composition smoke test (CI-only on headless macos_x64).

@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.document.model.SvgG
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

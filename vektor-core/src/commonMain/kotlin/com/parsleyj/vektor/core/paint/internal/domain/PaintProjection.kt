@@ -1,50 +1,51 @@
 package com.parsleyj.vektor.core.paint.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.internal.domain.issueValue
-import com.parsleyj.vektor.core.model.GradientUnits
-import com.parsleyj.vektor.core.model.SpreadMethod
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgEllipse
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgGradient
-import com.parsleyj.vektor.core.model.SvgGraphic
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.model.SvgLine
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgPath
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgPolygon
-import com.parsleyj.vektor.core.model.SvgPolyline
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.ColorInterpolation
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.ResolvedStop
-import com.parsleyj.vektor.core.paint.ResolvedStroke
+import com.parsleyj.vektor.document.InternalVektorApi
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.internal.domain.issueValue
+import com.parsleyj.vektor.document.model.GradientUnits
+import com.parsleyj.vektor.document.model.SpreadMethod
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgContainer
+import com.parsleyj.vektor.document.model.SvgDesc
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgEllipse
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgGradient
+import com.parsleyj.vektor.document.model.SvgGraphic
+import com.parsleyj.vektor.document.model.SvgImage
+import com.parsleyj.vektor.document.model.SvgLine
+import com.parsleyj.vektor.document.model.SvgMetadata
+import com.parsleyj.vektor.document.model.SvgPath
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgPolygon
+import com.parsleyj.vektor.document.model.SvgPolyline
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTitle
+import com.parsleyj.vektor.document.model.SvgUse
+import com.parsleyj.vektor.document.model.SvgView
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.ColorInterpolation
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.scene.paint.ResolvedStop
+import com.parsleyj.vektor.scene.paint.ResolvedStroke
 import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
 import com.parsleyj.vektor.core.projection.internal.domain.ViewportLookup
 import com.parsleyj.vektor.core.projection.internal.domain.ViewportMemo
 import com.parsleyj.vektor.core.projection.internal.domain.viewportAround
-import com.parsleyj.vektor.core.style.ResolvedStyle
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.VectorEffect
-import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
-import com.parsleyj.vektor.core.style.internal.domain.resolved
+import com.parsleyj.vektor.document.style.ResolvedStyle
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.VectorEffect
+import com.parsleyj.vektor.document.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.document.style.internal.domain.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.abs
@@ -76,7 +77,8 @@ private const val MIN_ROTATED_DETERMINANT: Double = 1.0 / (1L shl 36)
  * contract owner) that depends only on the [SvgDocument] (for paint-server id
  * lookups) and the [IssueSink] — never on the slot gate.
  */
-internal object PaintProjection {
+@InternalVektorApi
+public object PaintProjection {
     /**
      * Returns the [ResolvedPaint] for this element's fill.
      *
@@ -242,7 +244,8 @@ internal object PaintProjection {
      * and [ReferenceResolution.visited] is the paint-reference cycle guard threaded through nested
      * pattern tiles.
      */
-    internal fun projectPaint(
+    @InternalVektorApi
+    public fun projectPaint(
         paint: Paint,
         currentColor: Color.Resolved,
         alpha: Float,
@@ -278,8 +281,9 @@ internal object PaintProjection {
                 // SVG <paint> fallback: when the referenced server paints nothing
                 // (missing id, non-invertible transform, no stops, …), fall back to
                 // the `<color>`/`none` after `url(...)`.
-                if (server == ResolvedPaint.None && paint.fallback != null) {
-                    resolvePaintFallback(fallback = paint.fallback, alpha = alpha, currentColor = currentColor)
+                val fallback = paint.fallback
+                if (server == ResolvedPaint.None && fallback != null) {
+                    resolvePaintFallback(fallback = fallback, alpha = alpha, currentColor = currentColor)
                 } else {
                     server
                 }
@@ -349,7 +353,7 @@ internal object PaintProjection {
     /**
      * Fill paint alpha: `fill-opacity` only (defaults to 1 when unset).
      * Element `opacity` is deliberately excluded — the caller folds it
-     * in afterwards, or routes it to [com.parsleyj.vektor.core.projection.PathLike.opacity]
+     * in afterwards, or routes it to [com.parsleyj.vektor.scene.projection.PathLike.opacity]
      * per the hybrid rule.
      */
     private fun resolvedFillAlpha(resolved: ResolvedStyle): Float = resolved.fillOpacity

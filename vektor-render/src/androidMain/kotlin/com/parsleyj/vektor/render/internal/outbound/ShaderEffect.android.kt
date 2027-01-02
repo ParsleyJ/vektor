@@ -9,12 +9,12 @@ import android.graphics.Shader
 import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.render.ShaderEffect
-import com.parsleyj.vektor.render.ShaderUniformScope
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.scene.ShaderEffect
+import com.parsleyj.vektor.scene.ShaderUniformScope
 import kotlin.math.sqrt
 
 private const val MIN_SHADER_API: Int = 33

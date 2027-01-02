@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.model.GradientUnits
-import com.parsleyj.vektor.core.model.PatternContentUnits
-import com.parsleyj.vektor.core.model.PatternUnits
-import com.parsleyj.vektor.core.model.SpreadMethod
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.PaintOrderSlot
+import com.parsleyj.vektor.document.model.GradientUnits
+import com.parsleyj.vektor.document.model.PatternContentUnits
+import com.parsleyj.vektor.document.model.PatternUnits
+import com.parsleyj.vektor.document.model.SpreadMethod
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.PaintOrderSlot
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.decodeCssEscapes
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.endOfString
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.endOfUnescaped

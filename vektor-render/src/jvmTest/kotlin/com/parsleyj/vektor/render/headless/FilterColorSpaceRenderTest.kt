@@ -5,18 +5,18 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.filter
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.TransferFunction
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.TransferFunction
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
@@ -24,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 class FilterColorSpaceRenderTest {
     /** @covers SVG11.15.11.02 */

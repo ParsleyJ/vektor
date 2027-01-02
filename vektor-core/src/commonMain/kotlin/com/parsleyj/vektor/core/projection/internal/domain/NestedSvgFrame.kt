@@ -1,21 +1,27 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.internal.domain.inverseOrNull
-import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
-import com.parsleyj.vektor.core.projection.ClipChild
-import com.parsleyj.vektor.core.projection.ClipDefinition
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.style.EnableBackground
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.Overflow
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.geometry.internal.domain.inverseOrNull
+import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgUse
+import com.parsleyj.vektor.document.model.internal.domain.withEffectOf
+import com.parsleyj.vektor.document.model.internal.domain.withStyleOf
+import com.parsleyj.vektor.document.model.internal.domain.withTransform
+import com.parsleyj.vektor.document.model.internal.domain.withTransformOf
+import com.parsleyj.vektor.document.model.internal.domain.withViewport
+import com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry
+import com.parsleyj.vektor.scene.projection.ClipChild
+import com.parsleyj.vektor.scene.projection.ClipDefinition
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.document.projection.internal.domain.nestedViewportOf
+import com.parsleyj.vektor.document.style.EnableBackground
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.Overflow
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
@@ -52,7 +58,7 @@ internal fun viewportSizedForUse(
     val sizeAuthored =
         viewport.sizeAuthored || positiveDimension(value = use.width) != null ||
             positiveDimension(value = use.height) != null
-    return target.copy(
+    return target.withViewport(
         viewport = viewport.copy(size = Size(width = width, height = height), sizeAuthored = sizeAuthored),
     )
 }
@@ -164,8 +170,7 @@ internal fun nestedSvgWithEffects(
             listOf(element = clipped)
         } ?: children
     val effectNode =
-        node.copy(
-            transform = frame.fit,
+        node.withStyleOf(
             style =
                 Style(
                     filter = node.style.filter,
@@ -184,7 +189,7 @@ internal fun nestedSvgWithEffects(
                     // (root on the outer container) puts it.
                     enableBackground = node.style.enableBackground?.inContentSpace(fit = frame.fit),
                 ),
-        )
+        ).withTransformOf(transform = frame.fit)
     val viewport = nestedViewportOf(node = node)
     val effected =
         ContainerProjection.container(
@@ -198,10 +203,9 @@ internal fun nestedSvgWithEffects(
         // the outer one must not apply them a second time. Neither may it
         // carry the backdrop-root candidate — that rode the inner one.
         node =
-            node.copy(
+            node.withStyleOf(
                 style = node.style.copy(filter = null, clipPath = null, mask = null, enableBackground = null),
-                effect = null,
-            ),
+            ).withEffectOf(effect = null),
         children = listOf(element = effected),
         scope = scope,
     )

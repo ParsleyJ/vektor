@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

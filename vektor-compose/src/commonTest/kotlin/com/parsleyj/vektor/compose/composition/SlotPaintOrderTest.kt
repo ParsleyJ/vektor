@@ -20,7 +20,7 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.VektorSlotScope
 import com.parsleyj.vektor.compose.VektorViewState
 import com.parsleyj.vektor.compose.rememberVektorViewState
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Rect
 import kotlin.test.Test
 
 /** An element slot paints at the element's place in the template's paint order. */

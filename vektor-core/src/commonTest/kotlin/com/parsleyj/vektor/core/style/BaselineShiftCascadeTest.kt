@@ -1,22 +1,26 @@
 package com.parsleyj.vektor.core.style
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.tspan
 import com.parsleyj.vektor.build.unaryPlus
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
 import com.parsleyj.vektor.core.projection.internal.domain.TextFlattening
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
+import com.parsleyj.vektor.document.style.BaselineShift
+import com.parsleyj.vektor.document.style.ResolvedStyle
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Cascade and text-flattening tests for `baseline-shift`.

@@ -9,7 +9,7 @@ import com.parsleyj.vektor.Insets
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.document.style.FontStyle
 import com.parsleyj.vektor.rasterFontResolverOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

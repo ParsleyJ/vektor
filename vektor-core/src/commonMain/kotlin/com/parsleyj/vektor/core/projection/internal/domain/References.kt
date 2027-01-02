@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.MaskValue
+import com.parsleyj.vektor.document.style.Style
 
 /** The vertices a `marker-mid` leaves out. */
 private const val END_VERTICES: Int = 2

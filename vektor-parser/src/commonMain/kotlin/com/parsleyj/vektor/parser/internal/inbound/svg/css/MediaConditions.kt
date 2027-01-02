@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.parser.MediaSituation
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength

@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -136,7 +136,7 @@ class UnsupportedFeaturesTest {
 
     /**
      * A fill of "url(#missing) red" captures the `red` fallback on the
-     * [com.parsleyj.vektor.core.paint.Paint.Ref] and honors it at paint
+     * [com.parsleyj.vektor.document.paint.Paint.Ref] and honors it at paint
      * resolution, so it is no longer a scope gap: `unsupportedFeatures()`
      * must not contain "paint:url-fallback".
      */

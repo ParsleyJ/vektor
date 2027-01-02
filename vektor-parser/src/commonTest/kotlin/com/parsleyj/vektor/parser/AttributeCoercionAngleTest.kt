@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.model.MarkerOrient
+import com.parsleyj.vektor.document.model.MarkerOrient
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgAngle
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOrient
 import kotlin.math.PI

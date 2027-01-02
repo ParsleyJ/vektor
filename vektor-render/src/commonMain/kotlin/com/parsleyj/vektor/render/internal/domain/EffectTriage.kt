@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.projection.FilterGraphSpec
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.scene.projection.FilterGraphSpec
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
 
 /** What every platform does with a filter graph before it lowers a single primitive. */
 internal sealed class EffectTriage {

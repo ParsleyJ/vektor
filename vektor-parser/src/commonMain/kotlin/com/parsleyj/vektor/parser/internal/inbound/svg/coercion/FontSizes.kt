@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthContext
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthContext
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.geometry.resolve
 
 /**
  * The font sizes that `em`, `ex` and percentages of an element are measured with, and the viewport for the

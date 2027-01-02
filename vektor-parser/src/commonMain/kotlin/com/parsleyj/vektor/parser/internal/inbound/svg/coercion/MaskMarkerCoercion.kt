@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.model.MarkerOrient
-import com.parsleyj.vektor.core.model.MarkerUnits
-import com.parsleyj.vektor.core.model.MaskContentUnits
-import com.parsleyj.vektor.core.model.MaskType
-import com.parsleyj.vektor.core.model.MaskUnits
+import com.parsleyj.vektor.document.model.MarkerOrient
+import com.parsleyj.vektor.document.model.MarkerUnits
+import com.parsleyj.vektor.document.model.MaskContentUnits
+import com.parsleyj.vektor.document.model.MaskType
+import com.parsleyj.vektor.document.model.MaskUnits
 
 // Mask/marker coercers (split from AttributeCoercion.kt): mask
 // units and type, marker units and orient.

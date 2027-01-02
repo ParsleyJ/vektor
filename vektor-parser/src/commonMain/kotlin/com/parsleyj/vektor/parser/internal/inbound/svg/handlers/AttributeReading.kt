@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.WHITESPACE_RUN
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgTransform
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.ElementMatchKey

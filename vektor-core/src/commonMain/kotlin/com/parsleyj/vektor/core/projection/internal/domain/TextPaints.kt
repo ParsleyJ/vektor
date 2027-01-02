@@ -1,17 +1,18 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.internal.domain.linePainters
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
-import com.parsleyj.vektor.core.projection.ResolvedTextDecoration
-import com.parsleyj.vektor.core.projection.TextLinePaint
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.internal.domain.paintsOnly
-import com.parsleyj.vektor.core.style.internal.domain.resolved
+import com.parsleyj.vektor.scene.projection.ResolvedTextDecoration
+import com.parsleyj.vektor.scene.projection.TextLinePaint
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.internal.domain.paintsOnly
+import com.parsleyj.vektor.document.style.internal.domain.resolved
 
 private val NO_BOX: Rect = Rect(x = 0f, y = 0f, width = 0f, height = 0f)
 
@@ -58,7 +59,7 @@ internal class TextPaints(
             return ResolvedTextDecoration.NONE
         }
         val lines = style.textDecoration ?: return ResolvedTextDecoration.NONE
-        val painters = lines.painters
+        val painters = lines.linePainters()
         return ResolvedTextDecoration(
             underline = lineOf(isDrawn = lines.underline, painter = painters?.underline, style = style),
             overline = lineOf(isDrawn = lines.overline, painter = painters?.overline, style = style),

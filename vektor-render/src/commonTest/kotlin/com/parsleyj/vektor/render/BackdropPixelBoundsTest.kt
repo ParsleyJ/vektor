@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.render.internal.outbound.backdropPixelBounds
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -9,7 +9,7 @@ plugins {
 kotlin {
     // What the modules share among themselves (`@InternalVektorApi`).
     compilerOptions {
-        optIn.add("com.parsleyj.vektor.core.InternalVektorApi")
+        optIn.add("com.parsleyj.vektor.document.InternalVektorApi")
     }
 
     // baseName for the iOS frameworks (per-module artifact name).
@@ -25,6 +25,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(projects.coreDocument)
+            api(projects.coreScene)
             implementation(libs.kotlinx.coroutines.core)
             // Multiplatform monitor lock (SynchronizedObject) for the
             // thread-safe ProjectionCache: real on JVM/Native, no-op on

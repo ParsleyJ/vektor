@@ -156,6 +156,7 @@ jobs:
         if: steps.probe.outputs.gate == 'true' && inputs.tasks == ''
         run: >-
           xvfb-run -a ./gradlew -Pcomposition
+          :core-document:check :core-scene:check
           :vektor-core:check :vektor-build:check :vektor-parser:check
           :vektor-render:check :vektor-test-support:check :vektor-conformance:check
           --no-daemon --stacktrace

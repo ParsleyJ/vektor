@@ -4,16 +4,16 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * A load replaced by a new key must not publish its document under that key,

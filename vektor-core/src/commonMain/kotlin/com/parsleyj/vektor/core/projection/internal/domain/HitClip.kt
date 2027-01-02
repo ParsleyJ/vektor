@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.internal.domain.inverseOrNull
-import com.parsleyj.vektor.core.path.internal.domain.flattenedChords
-import com.parsleyj.vektor.core.projection.ClipChild
-import com.parsleyj.vektor.core.projection.ClipDefinition
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.internal.domain.inverseOrNull
+import com.parsleyj.vektor.document.path.internal.domain.flattenedChords
+import com.parsleyj.vektor.scene.projection.ClipChild
+import com.parsleyj.vektor.scene.projection.ClipDefinition
 
 /** Whether [point] passes [clip], or always when there is no clip. */
 internal fun clipAccepts(

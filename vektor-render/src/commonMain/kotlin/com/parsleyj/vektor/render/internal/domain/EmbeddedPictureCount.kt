@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.CreationBudget
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.CreationBudget
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
 
 /** A picture that is decoded again counts as one element for this many bytes, about what a short element takes. */
 private const val BYTES_PER_ELEMENT: Int = 64

@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.MarkerOrient
-import com.parsleyj.vektor.core.model.MarkerUnits
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgMarker
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.MarkerOrient
+import com.parsleyj.vektor.document.model.MarkerUnits
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgMarker
 import kotlinx.coroutines.test.runTest
 import kotlin.math.PI
 import kotlin.test.Test

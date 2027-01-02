@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.model.page
+import com.parsleyj.vektor.document.model.page
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

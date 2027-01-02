@@ -7,9 +7,9 @@ import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.chain
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.chain
 import com.parsleyj.vektor.render.ssim.WINDOW_SIZE
 import com.parsleyj.vektor.render.ssim.ssim
 import com.parsleyj.vektor.render.toComposeBitmap

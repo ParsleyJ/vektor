@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.core.style.LengthAdjust
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.style.Display
+import com.parsleyj.vektor.document.style.LengthAdjust
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ViewportAxis
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat

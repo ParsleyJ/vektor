@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry
 import com.parsleyj.vektor.render.internal.domain.ShadowGeometry
 import com.parsleyj.vektor.render.internal.domain.canvasAxisScale

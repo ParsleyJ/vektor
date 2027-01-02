@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.hypot

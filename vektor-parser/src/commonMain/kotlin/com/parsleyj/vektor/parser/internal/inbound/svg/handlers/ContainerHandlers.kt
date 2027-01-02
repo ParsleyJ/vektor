@@ -1,17 +1,17 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.NestedSvgViewport
-import com.parsleyj.vektor.core.model.SvgDefs
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.NestedSvgViewport
+import com.parsleyj.vektor.document.model.SvgDefs
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.SvgSymbol
 import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.SVG_ELEMENT
@@ -19,7 +19,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.ViewportAxis
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgLength
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.toUserUnits
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.withSizeOf
-import com.parsleyj.vektor.viewportG
+import com.parsleyj.vektor.document.viewportG
 import kotlinx.collections.immutable.PersistentList
 
 /** Reserve the drawing levels used by the viewport fit and clip. */

@@ -2,10 +2,10 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.PathLike
 import com.parsleyj.vektor.core.projection.hitTest
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

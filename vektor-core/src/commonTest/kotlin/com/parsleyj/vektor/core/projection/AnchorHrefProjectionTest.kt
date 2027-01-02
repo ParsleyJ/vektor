@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.document.model.SvgTextRun
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.asTextLike
 import com.parsleyj.vektor.testsupport.svgDoc
@@ -16,8 +16,8 @@ import kotlin.test.assertNull
 
 /**
  * An `<a>`'s hyperlink target must thread from the
- * model ([com.parsleyj.vektor.core.model.SvgG.href] /
- * [com.parsleyj.vektor.core.model.SvgTextRun.Tspan.href]) into the
+ * model ([com.parsleyj.vektor.document.model.SvgG.href] /
+ * [com.parsleyj.vektor.document.model.SvgTextRun.Tspan.href]) into the
  * projected tree ([Container.href] / [ResolvedTextRun.href]) so the
  * Compose adapter's link-activation collector has something to read.
  *

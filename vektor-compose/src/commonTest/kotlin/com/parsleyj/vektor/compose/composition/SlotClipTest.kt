@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.SlotClipping
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

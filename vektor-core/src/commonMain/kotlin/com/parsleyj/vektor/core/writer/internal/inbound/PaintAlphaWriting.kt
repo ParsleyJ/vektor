@@ -1,27 +1,31 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgGradient
-import com.parsleyj.vektor.core.model.SvgGraphic
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgStylable
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.model.internal.domain.withChildren
-import com.parsleyj.vektor.core.model.internal.domain.withStyle
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.model.SvgContainer
+import com.parsleyj.vektor.document.model.SvgDesc
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgGradient
+import com.parsleyj.vektor.document.model.SvgGraphic
+import com.parsleyj.vektor.document.model.SvgMetadata
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.model.SvgStylable
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.model.SvgTitle
+import com.parsleyj.vektor.document.model.SvgUse
+import com.parsleyj.vektor.document.model.SvgView
+import com.parsleyj.vektor.document.model.internal.domain.withChildren
+import com.parsleyj.vektor.document.model.internal.domain.withChildrenOf
+import com.parsleyj.vektor.document.model.internal.domain.withRuns
+import com.parsleyj.vektor.document.model.internal.domain.withStyle
+import com.parsleyj.vektor.document.model.internal.domain.withStyleOf
+import com.parsleyj.vektor.document.model.internal.domain.withTile
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
@@ -117,10 +121,9 @@ private class AlphaToOpacity(
 
     internal fun root(root: SvgSvg): SvgSvg {
         val written = write(node = root, parent = PaintOpacities(fill = INITIAL_OPACITY, stroke = INITIAL_OPACITY))
-        return root.copy(
-            style = written.style,
-            children = children(nodes = root.children, inherited = written.inEffect),
-        )
+        return root
+            .withStyleOf(style = written.style)
+            .withChildrenOf(newChildren = children(nodes = root.children, inherited = written.inEffect))
     }
 
     private fun children(
@@ -143,16 +146,16 @@ private class AlphaToOpacity(
 
             is SvgText -> {
                 val written = write(node = node, parent = inherited)
-                node.copy(
-                    style = written.style,
-                    runs =
-                        runs(
-                            runs = node.runs,
-                            inherited = written.inEffect,
-                            canMoveAlpha =
-                                node.nodeId !in reach.donors,
-                        ),
-                )
+                node
+                    .withRuns(
+                        runs =
+                            runs(
+                                runs = node.runs,
+                                inherited = written.inEffect,
+                                canMoveAlpha =
+                                    node.nodeId !in reach.donors,
+                            ),
+                    ).withStyleOf(style = written.style)
             }
 
             is SvgGraphic, is SvgUse -> {
@@ -161,7 +164,9 @@ private class AlphaToOpacity(
 
             is SvgPattern -> {
                 val written = write(node = node, parent = inherited)
-                node.copy(style = written.style, tile = children(nodes = node.tile, inherited = written.inEffect))
+                node
+                    .withTile(tile = children(nodes = node.tile, inherited = written.inEffect))
+                    .withStyleOf(style = written.style)
             }
 
             is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView,

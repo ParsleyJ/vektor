@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.parser.internal.domain.GeometryUpdate
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgColor

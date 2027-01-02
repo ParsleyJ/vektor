@@ -1,23 +1,24 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.defs
 import com.parsleyj.vektor.build.linearGradient
 import com.parsleyj.vektor.build.radialGradient
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.GradientUnits
-import com.parsleyj.vektor.core.model.SpreadMethod
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.GradientUnits
+import com.parsleyj.vektor.document.model.SpreadMethod
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Pixel evidence for gradient painting: linear endpoint
@@ -154,7 +155,7 @@ class GradientRenderTest {
                         linearGradient(
                             id = "g",
                             gradientTransform =
-                                com.parsleyj.vektor.core.geometry.Affine
+                                com.parsleyj.vektor.document.geometry.Affine
                                     .rotate(radians = (kotlin.math.PI / 2).toFloat()),
                         ) {
                             stop(offset = 0f, color = TestColors.RED)

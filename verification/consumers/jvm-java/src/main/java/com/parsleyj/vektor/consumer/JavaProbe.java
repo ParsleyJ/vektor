@@ -1,20 +1,21 @@
 package com.parsleyj.vektor.consumer;
 
-import com.parsleyj.vektor.Build;
+import com.parsleyj.vektor.document.Build;
+import static com.parsleyj.vektor.document.CreationBudgetKt.DEFAULT_MAX_CREATED_ELEMENTS;
 import com.parsleyj.vektor.VektorParser;
 import com.parsleyj.vektor.core.SvgWriteResult;
 import com.parsleyj.vektor.core.SvgWriterKt;
 import com.parsleyj.vektor.core.VektorPipeline;
-import com.parsleyj.vektor.core.geometry.Affine;
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio;
-import com.parsleyj.vektor.core.geometry.Rect;
-import com.parsleyj.vektor.core.model.SvgCircle;
-import com.parsleyj.vektor.core.model.SvgDocument;
-import com.parsleyj.vektor.core.model.SvgNode;
-import com.parsleyj.vektor.core.model.SvgRect;
-import com.parsleyj.vektor.core.model.SvgSvg;
-import com.parsleyj.vektor.core.projection.Renderable;
-import com.parsleyj.vektor.core.style.Style;
+import com.parsleyj.vektor.document.geometry.Affine;
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio;
+import com.parsleyj.vektor.document.geometry.Rect;
+import com.parsleyj.vektor.document.model.SvgCircle;
+import com.parsleyj.vektor.document.model.SvgDocument;
+import com.parsleyj.vektor.document.model.SvgNode;
+import com.parsleyj.vektor.document.model.SvgRect;
+import com.parsleyj.vektor.document.model.SvgSvg;
+import com.parsleyj.vektor.scene.projection.Renderable;
+import com.parsleyj.vektor.document.style.Style;
 import com.parsleyj.vektor.parser.CssPolicy;
 import com.parsleyj.vektor.parser.ParseResult;
 import com.parsleyj.vektor.parser.UnknownPolicy;
@@ -56,23 +57,23 @@ public final class JavaProbe {
         line(out, "parse.unsupported", UnsupportedFeaturesKt.unsupportedFeatures(parsed).size());
 
         Affine identity = Affine.Companion.identity();
-        SvgRect bg = Build.INSTANCE.rect(0f, 0f, SIZE, SIZE, null, null, new Style(), identity, "bg");
-        SvgCircle dot = Build.INSTANCE.circle(CENTER, CENTER, RADIUS, new Style(), Affine.Companion.translate(1f, 2f), "dot");
+        SvgRect bg = Build.INSTANCE.rect(0f, 0f, SIZE, SIZE, null, null, new Style(), identity, "bg", null);
+        SvgCircle dot = Build.INSTANCE.circle(CENTER, CENTER, RADIUS, new Style(), Affine.Companion.translate(1f, 2f), "dot", null);
         ImmutableList<SvgNode> children = ExtensionsKt.<SvgNode>persistentListOf(bg, dot);
         SvgSvg root = Build.INSTANCE.svg(
-                new Rect(0f, 0f, SIZE, SIZE), children, PreserveAspectRatio.Companion.getDEFAULT(), new Style(), identity, "root", null, null);
+                new Rect(0f, 0f, SIZE, SIZE), children, PreserveAspectRatio.Companion.getDEFAULT(), new Style(), identity, "root", null, null, null, null);
         SvgDocument built = Build.INSTANCE.document(root);
         line(out, "build.elements", countNodes(built));
         line(out, "build.dot", built.getElementById("dot") != null);
 
         AtomicInteger issues = new AtomicInteger();
-        List<Renderable> tree = VektorPipeline.Default.renderTree(built, null, issue -> {
+        List<Renderable> tree = VektorPipeline.Default.renderTree(built, null, DEFAULT_MAX_CREATED_ELEMENTS, issue -> {
             issues.incrementAndGet();
             return Unit.INSTANCE;
         });
         line(out, "pipeline.roots", tree.size());
         line(out, "pipeline.issues", issues.get());
-        Rect bounds = VektorPipeline.Default.intrinsicBounds(built);
+        Rect bounds = VektorPipeline.Default.intrinsicBounds(built, DEFAULT_MAX_CREATED_ELEMENTS);
         line(out, "pipeline.bounds", bounds.getX() + "," + bounds.getY() + "," + bounds.getWidth() + "," + bounds.getHeight());
 
         SvgWriteResult written = SvgWriterKt.writeSvg(built);

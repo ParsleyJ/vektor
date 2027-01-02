@@ -1,16 +1,19 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.NoopIssueSink
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.core.style.ImageRendering
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.ImageRendering
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import com.parsleyj.vektor.build.document
 
 /**
  * Projection tests for `image-rendering`.

@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core.paint.internal.domain
 
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.ResolvedStop
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.scene.paint.ResolvedStop
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow

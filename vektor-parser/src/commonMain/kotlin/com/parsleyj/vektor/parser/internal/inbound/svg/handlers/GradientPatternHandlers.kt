@@ -1,18 +1,18 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.model.ConditionalProcessing
-import com.parsleyj.vektor.core.model.GradientUnits
-import com.parsleyj.vektor.core.model.SpreadMethod
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgRadialGradient
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgStop
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.ColorInterpolation
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.model.ConditionalProcessing
+import com.parsleyj.vektor.document.model.GradientUnits
+import com.parsleyj.vektor.document.model.SpreadMethod
+import com.parsleyj.vektor.document.model.SvgLinearGradient
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgRadialGradient
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.model.SvgStop
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.ColorInterpolation
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FRAGMENT_PREFIX
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.INHERIT_KEYWORD
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgGradientUnits
@@ -119,7 +119,7 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
  * the two units attributes, `patternTransform`, `href`, and `id`, then
  * collects the tile template children via [ParseContext.parseContainerChildren]
  * (the children-only collector — a pattern is a bare [SvgPattern] leaf, NOT
- * an [com.parsleyj.vektor.core.model.SvgContainer], so the children land in the
+ * an [com.parsleyj.vektor.document.model.SvgContainer], so the children land in the
  * [SvgPattern.tile] field rather than on a container surface). [finishTile]
  * then applies style sheet rules, `data-*` and conditional attributes to them.
  *

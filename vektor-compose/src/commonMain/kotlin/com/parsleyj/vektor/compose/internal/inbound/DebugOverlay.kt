@@ -13,7 +13,7 @@ import com.parsleyj.vektor.compose.OverlayItem
 import com.parsleyj.vektor.compose.OverlayKind
 import com.parsleyj.vektor.compose.computeOverlay
 import com.parsleyj.vektor.compose.flashAlpha
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Rect
 
 /** Font size of overlay labels, in scaled pixels. */
 private const val LABEL_FONT_SIZE_SP: Int = 10

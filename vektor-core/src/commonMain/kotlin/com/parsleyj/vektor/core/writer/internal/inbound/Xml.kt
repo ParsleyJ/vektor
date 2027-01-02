@@ -1,36 +1,36 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.internal.domain.issueValue
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgClipPath
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgDefs
-import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgGradient
-import com.parsleyj.vektor.core.model.SvgGraphic
-import com.parsleyj.vektor.core.model.SvgMarker
-import com.parsleyj.vektor.core.model.SvgMask
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.SvgSymbol
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
-import com.parsleyj.vektor.core.model.internal.domain.asGroupOrNull
-import com.parsleyj.vektor.core.projection.internal.domain.nestedViewportOf
-import com.parsleyj.vektor.core.projection.internal.domain.rootViewportOf
-import com.parsleyj.vektor.core.projection.internal.domain.viewportInside
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.internal.domain.issueValue
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgClipPath
+import com.parsleyj.vektor.document.model.SvgContainer
+import com.parsleyj.vektor.document.model.SvgDefs
+import com.parsleyj.vektor.document.model.SvgDesc
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgGradient
+import com.parsleyj.vektor.document.model.SvgGraphic
+import com.parsleyj.vektor.document.model.SvgMarker
+import com.parsleyj.vektor.document.model.SvgMask
+import com.parsleyj.vektor.document.model.SvgMetadata
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.SvgSymbol
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTitle
+import com.parsleyj.vektor.document.model.SvgUse
+import com.parsleyj.vektor.document.model.SvgView
+import com.parsleyj.vektor.document.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.document.model.internal.domain.asGroupOrNull
+import com.parsleyj.vektor.document.projection.internal.domain.nestedViewportOf
+import com.parsleyj.vektor.document.projection.internal.domain.rootViewportOf
+import com.parsleyj.vektor.document.projection.internal.domain.viewportInside
 
 /** A named attribute in the writer's ordered XML output. */
 internal data class XmlAttribute(
@@ -84,8 +84,9 @@ internal class WriteScope private constructor(
     /** The scope for the children of [node]. */
     internal fun inside(node: SvgNode): WriteScope {
         val group = node.asGroupOrNull()
-        return if (group != null && group.nodeId in useTargets && group.viewport != null &&
-            group.viewport.viewBox == null
+        val groupViewport = group?.viewport
+        return if (group != null && group.nodeId in useTargets && groupViewport != null &&
+            groupViewport.viewBox == null
         ) {
             around(viewport = null)
         } else {

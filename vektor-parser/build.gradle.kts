@@ -20,14 +20,14 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(projects.vektorCore)
-            implementation(projects.vektorBuild)
+            implementation(projects.coreDocument)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutinesTest)
             // Shared cross-module test helpers (TestColors, fixture DSL).
             implementation(projects.vektorTestSupport)
+            implementation(projects.vektorCore)
         }
     }
 }

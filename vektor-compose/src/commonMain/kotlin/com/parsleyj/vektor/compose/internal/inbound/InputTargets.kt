@@ -16,19 +16,19 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import com.parsleyj.vektor.compose.VektorViewState
 import com.parsleyj.vektor.compose.internal.domain.overlayPlacement
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.core.projection.hitTestAll
-import com.parsleyj.vektor.core.projection.walk
+import com.parsleyj.vektor.scene.projection.walk
 
 /** A template node that catches taps: [nodeId] at its local [bounds], under the canvas-space [ctm]. */
 internal data class TapRegion(

@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgG
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 import kotlin.test.Test

@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.model.SvgDocument
 
 /**
  * The output of `VektorParser.parse(xml, ...)` — the parsed document plus every

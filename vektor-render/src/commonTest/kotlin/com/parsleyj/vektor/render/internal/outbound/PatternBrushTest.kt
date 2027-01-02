@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.render.awaitSkiaRuntime
 import com.parsleyj.vektor.render.internal.domain.patternTileGeometry
 import kotlinx.collections.immutable.persistentListOf

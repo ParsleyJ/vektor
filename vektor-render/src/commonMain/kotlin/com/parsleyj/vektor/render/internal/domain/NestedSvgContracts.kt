@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.model.SvgDocument
 
 /** Parses the markup of an SVG payload referenced by `<image>`. */
 internal fun interface NestedSvgParser {

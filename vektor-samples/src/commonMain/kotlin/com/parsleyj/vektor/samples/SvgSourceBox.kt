@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.samples
 
 import androidx.compose.runtime.Composable
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.core.writeSvg
 
 /**

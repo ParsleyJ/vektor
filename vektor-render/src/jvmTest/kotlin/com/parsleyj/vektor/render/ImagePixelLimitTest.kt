@@ -7,10 +7,10 @@ import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.model.SvgImage
 import kotlinx.coroutines.test.runTest
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream

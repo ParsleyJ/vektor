@@ -1,20 +1,26 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.document.CreationBudget
+import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.document.InternalVektorApi
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.viewBoxFit
 import com.parsleyj.vektor.core.internal.di.coreCascadeStyle
 import com.parsleyj.vektor.core.internal.di.coreExpandUses
 import com.parsleyj.vektor.core.internal.di.coreProjectGeometry
 import com.parsleyj.vektor.core.internal.di.coreToCanvas
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.scene.ProjectionCache
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.core.projection.internal.domain.ExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.Expansion
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
@@ -24,21 +30,6 @@ import com.parsleyj.vektor.core.projection.internal.domain.ViewportBucket
 import com.parsleyj.vektor.core.projection.internal.domain.limitReferences
 import com.parsleyj.vektor.core.style.internal.domain.CascadeStyle
 
-/**
- * How many elements the references of a document may create unless a call sets `maxCreatedElements`.
- *
- * `<use>`, markers, patterns, masks, clip paths, `<tref>` and `feImage` copy what they refer to, and copies
- * of copies multiply: a file of one kilobyte can ask for millions of elements. When a document asks for more
- * than the limit, one [Severity.Error] issue says so and what would go over it is not drawn; the rest is.
- *
- * Every element of a copy counts, and so do the groups around it; a marker, pattern, mask, clip path or filter
- * that is used once does not count. The default is enough for a chart of 10,000 points with a marker on each,
- * or for 6,600 letters that are each a `<use>` of a glyph; 4,000 when the glyphs are symbols that clip, which is
- * their default. A dense page exported from a PDF may need a higher value.
- *
- * What a file writes itself does not count: for files from unknown sources, limit the file size as well.
- */
-public const val DEFAULT_MAX_CREATED_ELEMENTS: Int = 20_000
 
 /**
  * The `:vektor-core` pipeline: projects an [SvgDocument] into viewBox-space

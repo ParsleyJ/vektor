@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.PathData
 import com.parsleyj.vektor.render.internal.outbound.PathTranslator
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

@@ -1,6 +1,6 @@
 package com.parsleyj.vektor
 
-import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.document.style.FontStyle
 
 /**
  * Supplies blocking fonts to headless rasterization by `font-family` name.

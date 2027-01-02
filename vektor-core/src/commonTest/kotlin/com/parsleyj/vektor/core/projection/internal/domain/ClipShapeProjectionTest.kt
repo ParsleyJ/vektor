@@ -1,28 +1,29 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
-import com.parsleyj.vektor.core.projection.ClipDefinition
-import com.parsleyj.vektor.core.style.BasicShape
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.GeometryBox
-import com.parsleyj.vektor.core.style.InsetCorner
-import com.parsleyj.vektor.core.style.InsetRadii
-import com.parsleyj.vektor.core.style.ShapeRadius
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry
+import com.parsleyj.vektor.scene.projection.ClipDefinition
+import com.parsleyj.vektor.document.style.BasicShape
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.GeometryBox
+import com.parsleyj.vektor.document.style.InsetCorner
+import com.parsleyj.vektor.document.style.InsetRadii
+import com.parsleyj.vektor.document.style.ShapeRadius
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.fail
+import com.parsleyj.vektor.build.document
 
 /**
  * Unit contracts for [ClipProjection.project] when [ClipPathValue.Shape] is
@@ -381,7 +382,7 @@ class ClipShapeProjectionTest {
     fun `path shape emits the parsed PathData verbatim as the clip`() {
         // A simple triangle path in user coordinates — already absolute, no resolution needed.
         val pathData =
-            com.parsleyj.vektor.core.path.PathData(
+            com.parsleyj.vektor.document.path.PathData(
                 commands =
                     persistentListOf(
                         PathCommand.MoveTo(x = 10f, y = 10f),
@@ -417,7 +418,7 @@ class ClipShapeProjectionTest {
 
     /**
      * `circle() view-box` on a 200×200 viewport: [ClipProjection.project]
-     * reads the viewport from the document root's [com.parsleyj.vektor.core.model.SvgSvg.viewBox].
+     * reads the viewport from the document root's [com.parsleyj.vektor.document.model.SvgSvg.viewBox].
      * closest-side from centre (100,100) in the 200×200 box = 100.
      * Expected: ellipsePath(100, 100, 100, 100).
      */

@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import com.parsleyj.vektor.core.ProjectionCacheBudget
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.scene.ProjectionCacheBudget
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.KeptProjection

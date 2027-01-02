@@ -4,9 +4,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import com.parsleyj.vektor.core.paint.ResolvedStroke
-import com.parsleyj.vektor.core.style.StrokeLineCap
-import com.parsleyj.vektor.core.style.StrokeLineJoin
+import com.parsleyj.vektor.scene.paint.ResolvedStroke
+import com.parsleyj.vektor.document.style.StrokeLineCap
+import com.parsleyj.vektor.document.style.StrokeLineJoin
 
 /**
  * Converts this [ResolvedStroke] to the Compose [Stroke] draw style.

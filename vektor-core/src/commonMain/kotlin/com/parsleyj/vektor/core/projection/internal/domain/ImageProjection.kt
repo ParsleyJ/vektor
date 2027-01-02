@@ -1,15 +1,16 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.projection.ClipDefinition
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.style.Visibility
-import com.parsleyj.vektor.core.style.internal.domain.resolved
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgImage
+import com.parsleyj.vektor.scene.projection.ClipDefinition
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.document.projection.internal.domain.pivotedCtm
+import com.parsleyj.vektor.document.style.Visibility
+import com.parsleyj.vektor.document.style.internal.domain.resolved
 
 /**
  * Geometry lowering for `<image>` into an [ImageLike] (split from

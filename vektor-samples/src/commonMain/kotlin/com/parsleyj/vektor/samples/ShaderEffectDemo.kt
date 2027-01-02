@@ -11,9 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.render.ShaderEffect
-import com.parsleyj.vektor.render.ShaderEffectEntry
-import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.scene.ShaderEffect
+import com.parsleyj.vektor.scene.ShaderEffectEntry
+import com.parsleyj.vektor.scene.shaderEffectsOf
 
 private const val SHADER_HEIGHT_DP: Int = 200
 private const val TINT_NAME: String = "tint"

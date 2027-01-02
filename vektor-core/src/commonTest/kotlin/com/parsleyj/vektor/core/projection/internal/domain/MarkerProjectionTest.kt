@@ -1,33 +1,35 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.defs
 import com.parsleyj.vektor.build.marker
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.MarkerOrient
-import com.parsleyj.vektor.core.model.MarkerUnits
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.style.ResolvedStyle
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.MarkerOrient
+import com.parsleyj.vektor.document.model.MarkerUnits
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgContainer
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.document.style.ResolvedStyle
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
+import com.parsleyj.vektor.document.IssueSink
 
 /**
  * Unit tests for [MarkerProjection.expand].
@@ -47,8 +49,7 @@ class MarkerProjectionTest {
         val issues: MutableList<SvgIssue> = mutableListOf()
 
         fun asIssueSink() =
-            com.parsleyj.vektor.core
-                .IssueSink { issues.add(element = it) }
+            IssueSink { issues.add(element = it) }
     }
 
     /** A standard 200×200 viewport used across all tests. */
@@ -566,14 +567,14 @@ class MarkerProjectionTest {
                         id = "m",
                         markerUnits = markerUnits,
                         markerWidth =
-                            com.parsleyj.vektor.core.geometry.Length(
+                            com.parsleyj.vektor.document.geometry.Length(
                                 value = 3f,
-                                unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                unit = com.parsleyj.vektor.document.geometry.LengthUnit.USER,
                             ),
                         markerHeight =
-                            com.parsleyj.vektor.core.geometry.Length(
+                            com.parsleyj.vektor.document.geometry.Length(
                                 value = 3f,
-                                unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                unit = com.parsleyj.vektor.document.geometry.LengthUnit.USER,
                             ),
                     ) {
                         rect(x = 0f, y = 0f, width = 3f, height = 3f)

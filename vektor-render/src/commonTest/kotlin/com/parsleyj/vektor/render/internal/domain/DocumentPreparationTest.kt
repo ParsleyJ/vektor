@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.CreationBudget
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.CreationBudget
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlin.test.Test
 import kotlin.test.assertEquals

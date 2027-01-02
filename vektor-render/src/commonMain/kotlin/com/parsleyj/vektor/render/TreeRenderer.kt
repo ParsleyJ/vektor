@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.SlotMarker
 
 /**
  * Paints a slot at its place in the paint order. [scope] is already under the marker's full

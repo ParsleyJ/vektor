@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.FilterPrimitive
 
 private const val SECOND_INPUT_ATTRIBUTE: String = "in2"
 

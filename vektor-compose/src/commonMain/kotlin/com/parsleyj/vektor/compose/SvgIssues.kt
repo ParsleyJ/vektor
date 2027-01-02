@@ -5,7 +5,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.SvgIssue
 
 /**
  * An observable, [androidx.compose.runtime.State]-backed sink for the

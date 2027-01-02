@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.Insets
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterImage
@@ -16,11 +16,11 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
@@ -28,6 +28,7 @@ import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Tests for the density + padding parameters of [VektorRasterizer.rasterize].
@@ -300,7 +301,7 @@ class DensityPaddingRasterizeTest {
         )
 
         // At least one Warning issue must have been delivered.
-        val warnings = issues.filter { it.severity == com.parsleyj.vektor.core.Severity.Warning }
+        val warnings = issues.filter { it.severity == com.parsleyj.vektor.document.Severity.Warning }
         assertTrue(
             actual = warnings.isNotEmpty(),
             message = "expected at least one Severity.Warning issue when padding exceeds canvas, got issues=$issues",

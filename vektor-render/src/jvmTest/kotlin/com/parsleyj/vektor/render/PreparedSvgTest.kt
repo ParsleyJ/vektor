@@ -10,25 +10,25 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.document.DataUriAssetResolver
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.viewBoxFit
 import com.parsleyj.vektor.core.loadAssets
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SpliceAnchor
 import com.parsleyj.vektor.core.projection.spliceSlots
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,8 +36,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Paint as ComposePaint
-import com.parsleyj.vektor.core.geometry.Size as CoreSize
-import com.parsleyj.vektor.core.paint.Color as VektorColor
+import com.parsleyj.vektor.document.geometry.Size as CoreSize
+import com.parsleyj.vektor.document.paint.Color as VektorColor
+import com.parsleyj.vektor.build.document
 
 /**
  * Pins for the `PreparedSvg` seam. The seam bundles the

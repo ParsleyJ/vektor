@@ -1,22 +1,23 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.close
 import com.parsleyj.vektor.build.lineTo
 import com.parsleyj.vektor.build.moveTo
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgPath
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.projection.TextPathPlacement
-import com.parsleyj.vektor.core.style.OriginComponent
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.TransformOrigin
+import com.parsleyj.vektor.build.path
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgPath
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.scene.projection.TextPathPlacement
+import com.parsleyj.vektor.document.style.OriginComponent
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TransformOrigin
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -94,7 +95,7 @@ class TextPathFlatteningTest {
     /**
      * A [SvgTextRun.TextPath] whose [SvgTextRun.TextPath.href] resolves to a
      * `<path>` in the document must produce [ResolvedTextRun]s whose
-     * [textPath][com.parsleyj.vektor.core.projection.ResolvedTextRun.textPath]
+     * [textPath][com.parsleyj.vektor.scene.projection.ResolvedTextRun.textPath]
      * is non-null and whose
      * [TextPathPlacement.path] matches the referenced path's [PathData].
      */
@@ -307,7 +308,7 @@ class TextPathFlatteningTest {
      * A [SvgTextRun.TextPath] whose [SvgTextRun.TextPath.href] resolves to
      * nothing must still flatten the child content to runs — the content is
      * not silently dropped — but each run's
-     * [textPath][com.parsleyj.vektor.core.projection.ResolvedTextRun.textPath]
+     * [textPath][com.parsleyj.vektor.scene.projection.ResolvedTextRun.textPath]
      * must be `null` (plain-baseline fallback).
      */
     @Test

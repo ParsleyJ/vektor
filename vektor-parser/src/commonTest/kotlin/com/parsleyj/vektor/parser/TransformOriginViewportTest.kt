@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.core.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

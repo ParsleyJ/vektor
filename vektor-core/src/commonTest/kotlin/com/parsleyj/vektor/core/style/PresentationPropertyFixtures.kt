@@ -1,15 +1,15 @@
-package com.parsleyj.vektor.core.style
+package com.parsleyj.vektor.document.style
 
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.MaskType
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.ColorInterpolation
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.internal.domain.StyleAccumulator
-import com.parsleyj.vektor.core.style.internal.domain.StyleProp
-import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.MaskType
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.ColorInterpolation
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.internal.domain.StyleAccumulator
+import com.parsleyj.vektor.document.style.internal.domain.StyleProp
+import com.parsleyj.vektor.document.style.internal.domain.SvgInitialValues
 import kotlinx.collections.immutable.persistentListOf
 
 /**

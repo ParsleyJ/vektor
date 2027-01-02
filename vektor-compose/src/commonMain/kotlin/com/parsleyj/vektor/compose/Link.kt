@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Immutable
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.TextLike
 
 /**
  * One activatable `<a>` region resolved from the projected tree
@@ -14,7 +14,7 @@ import com.parsleyj.vektor.core.projection.TextLike
  * [bounds] is the node-local AABB the region occupies — exact geometry for
  * a container anchor ([Container.href]), or the enclosing `<text>`
  * element's generous, glyph-less estimate ([TextLike.localBounds]) for an
- * inline anchor ([com.parsleyj.vektor.core.projection.ResolvedTextRun.href]).
+ * inline anchor ([com.parsleyj.vektor.scene.projection.ResolvedTextRun.href]).
  * Text hit-testing is therefore coarser than shape hit-testing today: core
  * cannot measure glyphs, so a `<text>` with only PART of its content
  * wrapped in an inline `<a>` reports the WHOLE element's bounds as the

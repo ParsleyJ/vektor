@@ -4,23 +4,23 @@
 
 package com.parsleyj.vektor.build
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgStop
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.style.EnableBackground
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgImage
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgStop
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.style.EnableBackground
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
@@ -75,8 +75,7 @@ public fun svg(
     val inner = ContainerScope()
     with(receiver = inner) { block() }
     doc.root =
-        SvgSvg(
-            nodeId = NodeId.mint(),
+        Build.svg(
             viewBox = viewBox,
             children = inner.childrenSnapshot(),
             preserveAspectRatio = preserveAspectRatio,

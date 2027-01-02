@@ -3,22 +3,23 @@ package com.parsleyj.vektor.render.headless
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterImage
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Tests for the pluggable encoder seam.

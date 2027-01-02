@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.style.FontVariant
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.style.FontVariant
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFontVariant
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

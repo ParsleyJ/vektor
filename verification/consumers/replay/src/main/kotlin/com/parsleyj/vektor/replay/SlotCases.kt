@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.replay
 
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SpliceAnchor
 import com.parsleyj.vektor.core.projection.spliceSlots

@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.style.BasicShape
-import com.parsleyj.vektor.core.style.ShapeRadius
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.style.BasicShape
+import com.parsleyj.vektor.document.style.ShapeRadius
 
 private const val SHAPE_POSITION_KEYWORD = "at"
 private const val CENTER_KEYWORD = "center"

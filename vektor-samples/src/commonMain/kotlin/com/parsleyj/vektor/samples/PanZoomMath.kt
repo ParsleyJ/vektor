@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.samples
 
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
 
 /** The zoom level a viewer starts at and returns to: the whole square viewBox. */
 internal const val PAN_ZOOM_MIN_ZOOM: Float = 1f

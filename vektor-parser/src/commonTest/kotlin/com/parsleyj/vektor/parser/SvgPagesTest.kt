@@ -1,17 +1,17 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.SvgDefs
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.page
-import com.parsleyj.vektor.core.model.pages
-import com.parsleyj.vektor.core.style.Overflow
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.SvgDefs
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.page
+import com.parsleyj.vektor.document.model.pages
+import com.parsleyj.vektor.document.style.Overflow
 import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.set
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

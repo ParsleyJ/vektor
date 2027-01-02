@@ -6,7 +6,7 @@ import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.document.AssetResolver
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 

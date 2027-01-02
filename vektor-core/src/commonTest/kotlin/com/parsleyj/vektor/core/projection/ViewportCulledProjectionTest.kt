@@ -1,41 +1,44 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.internal.domain.withId
+import com.parsleyj.vektor.document.model.internal.domain.withStyleOf
+import com.parsleyj.vektor.document.model.internal.domain.withTransform
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.InliningExpandUses
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectionCache
 import com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.core.style.OriginComponent
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.TransformOrigin
-import com.parsleyj.vektor.core.style.VectorEffect
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.MaskValue
+import com.parsleyj.vektor.document.style.OriginComponent
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TransformOrigin
+import com.parsleyj.vektor.document.style.VectorEffect
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
-import com.parsleyj.vektor.get
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.get
+import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.testsupport.svgDoc
 import com.parsleyj.vektor.testsupport.svgDocOf
 import kotlinx.collections.immutable.persistentListOf
@@ -450,7 +453,11 @@ class ViewportCulledProjectionTest {
             )
         val turned =
             mapOf(
-                "shape" to upperLeft.copy(style = origin, transform = halfTurn, id = "t"),
+                "shape" to
+                    upperLeft
+                        .withStyleOf(style = origin)
+                        .withTransform(transform = halfTurn)
+                        .withId(id = "t"),
                 "group" to
                     Build.g(children = persistentListOf(upperLeft), style = origin, transform = halfTurn, id = "t"),
             )
@@ -477,11 +484,11 @@ class ViewportCulledProjectionTest {
         val movedIn = Build.rect(x = 210f, y = 10f, width = 30f, height = 30f, style = HAIRLINE)
         val movedOut = Build.rect(x = 10f, y = 10f, width = 30f, height = 30f, style = HAIRLINE)
         val onRoot =
-            Build
-                .svg(
-                    viewBox = VIEW,
-                    children = persistentListOf(movedIn, movedOut),
-                ).copy(transform = fromRight)
+            Build.svg(
+                viewBox = VIEW,
+                children = persistentListOf(movedIn, movedOut),
+                transform = fromRight,
+            )
         val onGroup =
             Build.svg(
                 viewBox = VIEW,

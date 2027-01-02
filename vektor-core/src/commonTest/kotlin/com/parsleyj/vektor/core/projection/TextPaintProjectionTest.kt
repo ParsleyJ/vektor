@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.TextScope
 import com.parsleyj.vektor.build.defs
 import com.parsleyj.vektor.build.linearGradient
@@ -9,13 +9,14 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.tspan
 import com.parsleyj.vektor.build.unaryPlus
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.style.PaintOrderSlot
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.document.style.PaintOrderSlot
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.asTextLike
@@ -25,6 +26,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import com.parsleyj.vektor.build.document
 
 /** What fills and outlines the runs of a text, and the box that a gradient on it spans. */
 class TextPaintProjectionTest {

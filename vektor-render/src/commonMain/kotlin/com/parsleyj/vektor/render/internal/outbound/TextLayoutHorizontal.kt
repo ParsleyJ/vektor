@@ -1,15 +1,15 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.projection.ResolvedTextRun
-import com.parsleyj.vektor.core.projection.ResolvedTextStyle
-import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.style.AlignmentBaseline
-import com.parsleyj.vektor.core.style.Direction
-import com.parsleyj.vektor.core.style.DominantBaseline
-import com.parsleyj.vektor.core.style.LengthAdjust
-import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.scene.projection.ResolvedTextRun
+import com.parsleyj.vektor.scene.projection.ResolvedTextStyle
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.document.style.AlignmentBaseline
+import com.parsleyj.vektor.document.style.Direction
+import com.parsleyj.vektor.document.style.DominantBaseline
+import com.parsleyj.vektor.document.style.LengthAdjust
+import com.parsleyj.vektor.document.style.TextAnchor
 
 // HORIZONTAL text layout: the straight-baseline pen walk —
 // anchor chunking, textLength corrections and baseline offsets. The other
@@ -156,7 +156,7 @@ private class GroupExtent(
  * A dry pen walk (x only — `textLength` is a horizontal correction)
  * replays absolute-`x` resets, `dx` shifts and natural advances to find
  * each group's natural extent `endX − startX`; the delta vs the group's
- * [TextLengthGroup.targetLength][com.parsleyj.vektor.core.projection.TextLengthGroup.targetLength]
+ * [TextLengthGroup.targetLength][com.parsleyj.vektor.scene.projection.TextLengthGroup.targetLength]
  * then becomes per-run corrections:
  *
  * - [LengthAdjust.SPACING]: the delta splits evenly over the group's

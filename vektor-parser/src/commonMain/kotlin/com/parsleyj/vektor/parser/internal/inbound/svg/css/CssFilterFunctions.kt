@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.model.ColorMatrixType
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.TransferFunction
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.model.ColorMatrixType
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.TransferFunction
+import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.FontSizes
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SCALE
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.PERCENT_SUFFIX

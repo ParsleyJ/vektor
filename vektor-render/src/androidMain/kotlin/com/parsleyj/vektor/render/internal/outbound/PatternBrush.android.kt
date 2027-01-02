@@ -6,8 +6,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.render.internal.domain.patternTileGeometry
 
 internal actual fun patternBrush(

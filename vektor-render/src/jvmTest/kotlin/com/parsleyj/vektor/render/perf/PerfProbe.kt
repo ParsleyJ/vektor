@@ -11,15 +11,15 @@ import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.drawTree
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.coroutines.runBlocking
 import kotlin.system.measureNanoTime
 import kotlin.test.Test
-import com.parsleyj.vektor.core.geometry.Size as CoreSize
+import com.parsleyj.vektor.document.geometry.Size as CoreSize
 
 /**
  * Hand-authored micro-benchmark for the soft performance targets,

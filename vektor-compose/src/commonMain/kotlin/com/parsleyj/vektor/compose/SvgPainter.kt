@@ -24,14 +24,14 @@ import com.parsleyj.vektor.compose.internal.inbound.ReportUnresolvedFonts
 import com.parsleyj.vektor.compose.internal.inbound.composeContentFit
 import com.parsleyj.vektor.compose.internal.inbound.intrinsicSizeOf
 import com.parsleyj.vektor.compose.internal.inbound.producePreparedSvg
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
-import com.parsleyj.vektor.core.ImageDecoder
-import com.parsleyj.vektor.core.ProjectionCache
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.TextMeasureCache
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.scene.ProjectionCache
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.scene.TextMeasureCache
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.measurer
 
 /**

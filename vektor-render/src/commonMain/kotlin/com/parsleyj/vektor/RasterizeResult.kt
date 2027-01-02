@@ -1,6 +1,6 @@
 package com.parsleyj.vektor
 
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.SvgIssue
 
 /**
  * The outcome of a rasterization call: the produced image and every diagnostic emitted while

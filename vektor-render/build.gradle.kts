@@ -12,7 +12,7 @@ plugins {
 kotlin {
     // What the modules share among themselves (`@InternalVektorApi`).
     compilerOptions {
-        optIn.add("com.parsleyj.vektor.core.InternalVektorApi")
+        optIn.add("com.parsleyj.vektor.document.InternalVektorApi")
     }
 
     // baseName for the iOS frameworks (per-module artifact name).

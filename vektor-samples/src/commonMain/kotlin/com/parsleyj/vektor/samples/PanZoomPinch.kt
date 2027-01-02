@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.samples
 
-import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.document.geometry.Point
 import kotlin.math.sqrt
 
 /** Two pinch points closer than this give no usable scale factor, so the pinch leaves zoom alone. */

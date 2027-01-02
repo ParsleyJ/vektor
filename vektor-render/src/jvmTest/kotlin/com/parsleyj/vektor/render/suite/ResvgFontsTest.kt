@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.style.FontStyle as VektorFontStyle
+import com.parsleyj.vektor.document.style.FontStyle as VektorFontStyle
 
 /** Pins the resvg harness fonts (ADR-0026 Q2). */
 internal class ResvgFontsTest {

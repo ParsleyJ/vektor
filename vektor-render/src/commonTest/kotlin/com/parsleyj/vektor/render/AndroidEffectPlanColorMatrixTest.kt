@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
 import com.parsleyj.vektor.render.internal.domain.AndroidEffectPlan
 import com.parsleyj.vektor.render.internal.domain.planAndroidEffect
 import kotlinx.collections.immutable.persistentListOf

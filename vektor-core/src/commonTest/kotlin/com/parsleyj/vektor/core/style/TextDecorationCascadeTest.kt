@@ -1,24 +1,28 @@
 package com.parsleyj.vektor.core.style
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.unaryPlus
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.projection.ResolvedTextDecoration
-import com.parsleyj.vektor.core.projection.TextLinePaint
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.scene.projection.ResolvedTextDecoration
+import com.parsleyj.vektor.scene.projection.TextLinePaint
 import com.parsleyj.vektor.core.projection.internal.domain.TextFlattening
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
+import com.parsleyj.vektor.document.style.ResolvedStyle
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TextDecoration
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import com.parsleyj.vektor.build.document
 
 /**
  * How the lines of `text-decoration` reach a text and its parts. A line runs along everything inside

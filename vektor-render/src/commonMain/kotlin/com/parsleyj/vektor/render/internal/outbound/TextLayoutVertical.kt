@@ -2,11 +2,11 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.unit.TextUnit
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.projection.ResolvedTextRun
-import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.graphemes
-import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.scene.projection.ResolvedTextRun
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.document.projection.graphemes
+import com.parsleyj.vektor.document.style.TextAnchor
 
 // VERTICAL text layout: per-glyph block-axis stacking for
 // `writing-mode: vertical-*`. The horizontal pen walk lives in

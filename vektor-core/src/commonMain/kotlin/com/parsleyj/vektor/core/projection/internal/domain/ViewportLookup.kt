@@ -1,21 +1,25 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthContext
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.resolve
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
-import com.parsleyj.vektor.core.model.internal.domain.asGroupOrNull
-import com.parsleyj.vektor.core.model.internal.domain.pathFromRoot
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthContext
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.geometry.resolve
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.document.model.internal.domain.asGroupOrNull
+import com.parsleyj.vektor.document.model.internal.domain.pathFromRoot
 import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
+import com.parsleyj.vektor.document.InternalVektorApi
+import com.parsleyj.vektor.document.projection.internal.domain.nestedViewportOf
+import com.parsleyj.vektor.document.projection.internal.domain.rootViewportOf
 
 /** Finds the viewport surrounding a node. */
-internal fun interface ViewportLookup {
+@InternalVektorApi
+public fun interface ViewportLookup {
     public fun around(nodeId: NodeId): Size?
 }
 
@@ -54,43 +58,3 @@ internal fun SvgDocument.viewportAround(nodeId: NodeId): Size? {
     }
     return viewport
 }
-
-/** The size of the viewport that [root] sets up for its content, or `null` when it states none. */
-internal fun rootViewportOf(root: SvgSvg): Size? =
-    root.viewBox?.let { box -> Size(width = box.width, height = box.height) } ?: absoluteSizeOf(root = root)
-
-/** The size of the viewport that a nested `<svg>`, lowered to the group [node], sets up for its content. */
-internal fun nestedViewportOf(node: SvgNode): Size? =
-    node.asGroupOrNull()?.viewport?.let { viewport ->
-        viewport.viewBox?.let { box -> Size(width = box.width, height = box.height) } ?: viewport.size
-    }
-
-/**
- * The size of the viewport that the children of [node] stand in, when [node] stands in [around].
- * A walk down the tree carries it, so that nothing has to look it up per element.
- *
- * Unlike [viewportAround], it counts the content of a `<symbol>` that a `<use>` copied: there the
- * place of the copy is known.
- */
-internal fun viewportInside(
-    node: SvgNode,
-    around: Size?,
-): Size? = nestedViewportOf(node = node) ?: symbolViewportInside(node = node, around = around)
-
-/** The `width` and `height` of [root], or `null` unless both are given and neither is a percentage. */
-private fun absoluteSizeOf(root: SvgSvg): Size? {
-    val fontSize = root.style.fontSize ?: DEFAULT_FONT_SIZE
-    val width = absoluteOrNull(length = root.width, fontSize = fontSize) ?: return null
-    val height = absoluteOrNull(length = root.height, fontSize = fontSize) ?: return null
-    return Size(width = width, height = height)
-}
-
-private fun absoluteOrNull(
-    length: Length?,
-    fontSize: Float,
-): Float? =
-    if (length == null || length.unit == LengthUnit.PERCENT) {
-        null
-    } else {
-        length.resolve(ctx = LengthContext(viewportRefLength = 0f, fontSize = fontSize))
-    }

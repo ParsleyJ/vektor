@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.samples
 
-import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.document.path.PathCommand
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals

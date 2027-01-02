@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.document.geometry.Size
 import kotlin.math.sqrt
 
 /**

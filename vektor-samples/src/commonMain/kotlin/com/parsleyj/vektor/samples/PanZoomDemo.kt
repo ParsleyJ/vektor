@@ -15,11 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.SvgPointerEvent
 import com.parsleyj.vektor.compose.SvgPointerKind
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.set
 
 private const val PAN_ZOOM_HINT: String =
     "Drag to pan, scroll the wheel to zoom about the pointer, or pinch two pointers to zoom about " +

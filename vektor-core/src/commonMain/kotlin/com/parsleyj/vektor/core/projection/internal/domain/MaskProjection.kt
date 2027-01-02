@@ -1,21 +1,22 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthContext
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.resolve
-import com.parsleyj.vektor.core.model.MaskContentUnits
-import com.parsleyj.vektor.core.model.MaskUnits
-import com.parsleyj.vektor.core.model.SvgMask
-import com.parsleyj.vektor.core.model.internal.domain.withTransform
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthContext
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.resolve
+import com.parsleyj.vektor.document.model.MaskContentUnits
+import com.parsleyj.vektor.document.model.MaskUnits
+import com.parsleyj.vektor.document.model.SvgMask
+import com.parsleyj.vektor.document.model.internal.domain.withTransform
 import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
-import com.parsleyj.vektor.core.projection.MaskSpec
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.core.style.internal.domain.maskProp
-import com.parsleyj.vektor.core.style.internal.domain.maskTypeProp
+import com.parsleyj.vektor.scene.projection.MaskSpec
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.document.projection.internal.domain.withFoldedOrigin
+import com.parsleyj.vektor.document.style.MaskValue
+import com.parsleyj.vektor.document.style.internal.domain.maskProp
+import com.parsleyj.vektor.document.style.internal.domain.maskTypeProp
 import kotlinx.collections.immutable.toPersistentList
 
 /**

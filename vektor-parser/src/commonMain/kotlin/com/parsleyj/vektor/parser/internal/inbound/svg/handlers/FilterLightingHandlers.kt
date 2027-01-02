@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.LightSource
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.LightSource
+import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.xml.XmlEvent
 

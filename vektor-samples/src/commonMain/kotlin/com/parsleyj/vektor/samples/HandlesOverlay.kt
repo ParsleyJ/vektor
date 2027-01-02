@@ -26,11 +26,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.parsleyj.vektor.compose.SvgPointerEvent
 import com.parsleyj.vektor.compose.documentToCanvas
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.get
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.get
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.min

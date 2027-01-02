@@ -16,8 +16,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.compose.SlotClipping
 import com.parsleyj.vektor.compose.internal.domain.inverseOrNull
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.core.projection.FramedClip
 import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SplicedTree

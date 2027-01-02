@@ -466,7 +466,7 @@ public class ReviewRuleTest {
             fixture(
                 text = """
                 package com.parsleyj.vektor.conformance
-                import com.parsleyj.vektor.core.SvgIssue as Issue
+                import com.parsleyj.vektor.document.SvgIssue as Issue
 
                 fun inspect(name: String, line: Int, names: List<String>) {
                     val location = "${'$'}name:${'$'}line"
@@ -946,7 +946,7 @@ public class ReviewRuleTest {
         val source =
             fixture(
                 text = """
-                package com.parsleyj.vektor.core.model
+                package com.parsleyj.vektor.document.model
 
                 public class NodeId {
                     public companion object {

@@ -2,10 +2,10 @@ package com.parsleyj.vektor.samples
 
 import com.parsleyj.vektor.compose.SvgPointerEvent
 import com.parsleyj.vektor.compose.SvgPointerKind
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.get
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.get
 
 /** The two kinds of shape the mini editor draws; a duplicate is rebuilt as the same kind. */
 internal enum class EditorShapeKind {

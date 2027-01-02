@@ -11,18 +11,18 @@ import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.get
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgImage
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.get
 import com.parsleyj.vektor.rasterFontResolverOf
 import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
 import com.parsleyj.vektor.render.ssim.ssim
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
@@ -35,7 +35,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.paint.Color as PaintColor
+import com.parsleyj.vektor.document.paint.Color as PaintColor
 
 /**
  * End-to-end template smoke test: a card template arrives as

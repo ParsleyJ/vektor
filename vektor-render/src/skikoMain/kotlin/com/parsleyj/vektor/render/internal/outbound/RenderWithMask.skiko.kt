@@ -2,8 +2,8 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.MaskType
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.MaskType
 import org.jetbrains.skia.BlendMode
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.Paint as SkiaPaint

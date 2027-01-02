@@ -1,28 +1,34 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgGraphic
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgRadialGradient
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.model.internal.domain.asContainerOrNull
-import com.parsleyj.vektor.core.model.internal.domain.withChildren
-import com.parsleyj.vektor.core.model.internal.domain.withNodeId
-import com.parsleyj.vektor.core.model.internal.domain.withStyle
-import com.parsleyj.vektor.core.model.internal.domain.withTransform
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgContainer
+import com.parsleyj.vektor.document.model.SvgDesc
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgGraphic
+import com.parsleyj.vektor.document.model.SvgLinearGradient
+import com.parsleyj.vektor.document.model.SvgMetadata
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgRadialGradient
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.model.SvgTitle
+import com.parsleyj.vektor.document.model.SvgUse
+import com.parsleyj.vektor.document.model.SvgView
+import com.parsleyj.vektor.document.model.internal.domain.asContainerOrNull
+import com.parsleyj.vektor.document.model.internal.domain.svgG
+import com.parsleyj.vektor.document.model.internal.domain.withChildren
+import com.parsleyj.vektor.document.model.internal.domain.withChildrenOf
+import com.parsleyj.vektor.document.model.internal.domain.withData
+import com.parsleyj.vektor.document.model.internal.domain.withId
+import com.parsleyj.vektor.document.model.internal.domain.withNodeId
+import com.parsleyj.vektor.document.model.internal.domain.withStyle
+import com.parsleyj.vektor.document.model.internal.domain.withTransform
+import com.parsleyj.vektor.document.projection.internal.domain.viewportInside
+import com.parsleyj.vektor.document.projection.internal.domain.withFoldedOrigin
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
@@ -38,7 +44,7 @@ internal fun shapeCopyGroup(
     outerTransform: Affine,
     content: SvgNode,
 ): SvgG =
-    SvgG(
+    svgG(
         nodeId = NodeId.mint(),
         children = persistentListOf(content),
         style = Style(fontSize = use.style.fontSize, transformOrigin = use.style.transformOrigin),
@@ -61,7 +67,11 @@ internal fun copyOfShapeCopy(
     return shapeCopyGroup(
         use = use,
         outerTransform = outerTransform,
-        content = copied.copy(id = null, data = shapeCopyData(own = persistentMapOf()), children = shape),
+        content =
+            copied
+                .withChildrenOf(newChildren = shape)
+                .withData(data = shapeCopyData(own = persistentMapOf()))
+                .withId(id = null),
     )
 }
 

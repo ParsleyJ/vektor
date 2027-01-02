@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.model.NodeId
 
 /** An [issue] of a walk. One with the same [about] is given only once per walk. */
 internal class WalkIssue(

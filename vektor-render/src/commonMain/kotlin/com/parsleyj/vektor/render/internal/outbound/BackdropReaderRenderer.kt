@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.FilterGraphSpec
-import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.FilterGraphSpec
+import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.render.internal.domain.EFFECT_LAYER_MAX_PIXELS
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.shaderStepOrNull

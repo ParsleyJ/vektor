@@ -24,11 +24,11 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.VektorViewState
 import com.parsleyj.vektor.compose.internal.domain.PointerCapture
 import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.core.projection.hitTest
 
 /**

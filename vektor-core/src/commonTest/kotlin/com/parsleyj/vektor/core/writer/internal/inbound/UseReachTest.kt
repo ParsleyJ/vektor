@@ -1,8 +1,9 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.model.internal.domain.withStyleOf
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.testsupport.svgDocOf
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -29,7 +30,7 @@ class UseReachTest {
                 style = Style(markerStart = "", markerMid = "", markerEnd = ""),
             )
         val withoutMarker = useReach(doc = svgDocOf(marker, shape))
-        val withMarker = useReach(doc = svgDocOf(marker, shape.copy(style = Style(markerEnd = "m"))))
+        val withMarker = useReach(doc = svgDocOf(marker, shape.withStyleOf(style = Style(markerEnd = "m"))))
 
         assertTrue(actual = withoutMarker.donors.isEmpty())
         assertFalse(actual = withMarker.donors.isEmpty())

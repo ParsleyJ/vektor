@@ -11,29 +11,29 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.model.MaskType
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.projection.ClipDefinition
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.FilterGraphSpec
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.MaskSpec
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.anyNode
-import com.parsleyj.vektor.core.style.BlendMode
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.ImageRendering
-import com.parsleyj.vektor.core.style.PaintOrderSlot
-import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.document.model.MaskType
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.scene.projection.ClipDefinition
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.FilterGraphSpec
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.MaskSpec
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.projection.anyNode
+import com.parsleyj.vektor.document.style.BlendMode
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.ImageRendering
+import com.parsleyj.vektor.document.style.PaintOrderSlot
+import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.internal.domain.EFFECT_LAYER_MAX_PIXELS
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
@@ -41,7 +41,7 @@ import com.parsleyj.vektor.render.internal.domain.largePatternCells
 import com.parsleyj.vektor.render.internal.domain.shaderStepOrNull
 import com.parsleyj.vektor.render.internal.domain.triageEffect
 import com.parsleyj.vektor.render.internal.domain.withoutShaderSteps
-import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.scene.shaderEffectsOf
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.math.abs
@@ -50,7 +50,7 @@ import kotlin.math.sqrt
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.Paint as ComposePaint
-import com.parsleyj.vektor.core.geometry.Size as CoreSize
+import com.parsleyj.vektor.document.geometry.Size as CoreSize
 
 /**
  * Held while an SVG text is measured AND painted, by every draw in the process,

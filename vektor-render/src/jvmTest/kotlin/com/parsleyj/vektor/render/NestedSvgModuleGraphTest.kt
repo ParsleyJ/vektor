@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.render
 
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.render.internal.di.nestedSvgRasterizer
 import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg

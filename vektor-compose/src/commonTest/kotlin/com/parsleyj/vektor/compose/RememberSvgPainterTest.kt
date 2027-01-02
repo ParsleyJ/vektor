@@ -2,7 +2,7 @@ package com.parsleyj.vektor.compose
 
 import androidx.compose.ui.geometry.Size
 import com.parsleyj.vektor.compose.internal.inbound.intrinsicSizeOf
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Rect
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

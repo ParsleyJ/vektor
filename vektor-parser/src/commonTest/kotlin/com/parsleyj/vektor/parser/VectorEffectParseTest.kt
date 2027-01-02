@@ -2,16 +2,16 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.style.VectorEffect
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.document.style.VectorEffect
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -57,7 +57,7 @@ class VectorEffectParseTest {
             val rect =
                 result.doc.root.children
                     .single() as?
-                    com.parsleyj.vektor.core.model.SvgRect
+                    com.parsleyj.vektor.document.model.SvgRect
                     ?: fail(message = "expected SvgRect")
             assertEquals(
                 expected = VectorEffect.NonScalingStroke,
@@ -74,7 +74,7 @@ class VectorEffectParseTest {
             val rect =
                 result.doc.root.children
                     .single() as?
-                    com.parsleyj.vektor.core.model.SvgRect
+                    com.parsleyj.vektor.document.model.SvgRect
                     ?: fail(message = "expected SvgRect")
             assertEquals(
                 expected = VectorEffect.None,
@@ -93,7 +93,7 @@ class VectorEffectParseTest {
             val rect =
                 result.doc.root.children
                     .single() as?
-                    com.parsleyj.vektor.core.model.SvgRect
+                    com.parsleyj.vektor.document.model.SvgRect
                     ?: fail(message = "expected SvgRect")
             assertNull(
                 actual = rect.style.vectorEffect,
@@ -124,12 +124,12 @@ class VectorEffectParseTest {
             val presentationRect =
                 presentationResult.doc.root.children
                     .single() as?
-                    com.parsleyj.vektor.core.model.SvgRect
+                    com.parsleyj.vektor.document.model.SvgRect
                     ?: fail(message = "expected SvgRect for presentation-attribute doc")
             val styleRect =
                 styleResult.doc.root.children
                     .single() as?
-                    com.parsleyj.vektor.core.model.SvgRect
+                    com.parsleyj.vektor.document.model.SvgRect
                     ?: fail(message = "expected SvgRect for style-attribute doc")
             assertEquals(
                 expected = presentationRect.style.vectorEffect,

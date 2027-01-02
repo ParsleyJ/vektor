@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.MaskValue
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.testsupport.svgDocOf
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

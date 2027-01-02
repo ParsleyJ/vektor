@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.samples
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.style.BlendMode
-import com.parsleyj.vektor.core.style.Isolation
-import com.parsleyj.vektor.core.style.ResolvedStyle
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.style.BlendMode
+import com.parsleyj.vektor.document.style.Isolation
+import com.parsleyj.vektor.document.style.ResolvedStyle
 import com.parsleyj.vektor.samples.slots.REFERENCE_BOARD_NORMAL_BLEND_SVG
 import com.parsleyj.vektor.samples.slots.REFERENCE_BOARD_SVG
 import kotlinx.coroutines.runBlocking

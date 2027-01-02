@@ -1,43 +1,64 @@
 package com.parsleyj.vektor.core.style.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgClipPath
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgDefs
-import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgEllipse
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.model.SvgLine
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgMarker
-import com.parsleyj.vektor.core.model.SvgMask
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPath
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgPolygon
-import com.parsleyj.vektor.core.model.SvgPolyline
-import com.parsleyj.vektor.core.model.SvgRadialGradient
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgStop
-import com.parsleyj.vektor.core.model.SvgStylable
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.SvgSymbol
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.document.InternalVektorApi
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgClipPath
+import com.parsleyj.vektor.document.model.SvgContainer
+import com.parsleyj.vektor.document.model.SvgDefs
+import com.parsleyj.vektor.document.model.SvgDesc
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgEllipse
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgImage
+import com.parsleyj.vektor.document.model.SvgLine
+import com.parsleyj.vektor.document.model.SvgLinearGradient
+import com.parsleyj.vektor.document.model.SvgMarker
+import com.parsleyj.vektor.document.model.SvgMask
+import com.parsleyj.vektor.document.model.SvgMetadata
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgPath
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgPolygon
+import com.parsleyj.vektor.document.model.SvgPolyline
+import com.parsleyj.vektor.document.model.SvgRadialGradient
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.model.SvgStop
+import com.parsleyj.vektor.document.model.SvgStylable
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.SvgSymbol
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTitle
+import com.parsleyj.vektor.document.model.SvgUse
+import com.parsleyj.vektor.document.model.SvgView
+import com.parsleyj.vektor.document.model.internal.domain.colorInterpolationOverrideOrNull
+import com.parsleyj.vektor.document.model.internal.domain.withChildren
+import com.parsleyj.vektor.document.model.internal.domain.withPrimitivesAndColorInterpolation
+import com.parsleyj.vektor.document.model.internal.domain.withStopsAndColorInterpolation
+import com.parsleyj.vektor.document.model.internal.domain.withStyle
+import com.parsleyj.vektor.document.model.internal.domain.withStyleOf
+import com.parsleyj.vektor.document.model.internal.domain.withTile
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.core.paint.internal.domain.resolveColor
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.internal.domain.StyleAccumulator
+import com.parsleyj.vektor.document.style.internal.domain.StyleProp
+import com.parsleyj.vektor.document.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.document.style.internal.domain.colorProp
+import com.parsleyj.vektor.document.style.internal.domain.displayProp
+import com.parsleyj.vektor.document.style.internal.domain.fillProp
+import com.parsleyj.vektor.document.style.internal.domain.mapPainters
+import com.parsleyj.vektor.document.style.internal.domain.opacityProp
+import com.parsleyj.vektor.document.style.internal.domain.paintsOnly
+import com.parsleyj.vektor.document.style.internal.domain.presentationProps
+import com.parsleyj.vektor.document.style.internal.domain.strokeProp
+import com.parsleyj.vektor.document.style.internal.domain.viewportFillProp
+import com.parsleyj.vektor.document.style.internal.domain.withLines
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
@@ -79,7 +100,7 @@ internal fun interface CascadeStyle {
  * Merges one generic (non-special) row of the cascade: replacement
  * inheritance when [row] inherits (own wins, else the parent's resolved
  * value propagates), own-value-only otherwise (`null` stays `null` —
- * unset, defaulted later at the [com.parsleyj.vektor.core.style.ResolvedStyle] boundary). A file-level
+ * unset, defaulted later at the [com.parsleyj.vektor.document.style.ResolvedStyle] boundary). A file-level
  * helper (not inlined into [InheritingCascadeStyle.resolveStyle]'s loop
  * body) so the per-row type parameter `T` of [StyleProp] stays scoped to
  * a single call, per the no-local-functions house rule.
@@ -187,7 +208,8 @@ internal class IdentityCascadeStyle : CascadeStyle {
  * [SvgTitle], [SvgDesc], and [SvgMetadata] are not stylable and pass
  * through untouched.
  */
-internal class InheritingCascadeStyle : CascadeStyle {
+@InternalVektorApi
+public class InheritingCascadeStyle : CascadeStyle {
     // onIssue is accepted for the uniform stage shape (see [CascadeStyle]);
     // CascadeStyle emits no issues yet, so it is intentionally not reported to.
     override fun invoke(
@@ -215,25 +237,25 @@ internal class InheritingCascadeStyle : CascadeStyle {
         when (node) {
             is SvgSvg -> {
                 cascadeContainer(node = node, inherited = inherited) { style, children ->
-                    node.copy(style = style, children = children)
+                    node.withStyleOf(style = style).withChildren(newChildren = children)
                 }
             }
 
             is SvgG -> {
                 cascadeContainer(node = node, inherited = inherited) { style, children ->
-                    node.copy(style = style, children = children)
+                    node.withStyleOf(style = style).withChildren(newChildren = children)
                 }
             }
 
             is SvgClipPath -> {
                 cascadeContainer(node = node, inherited = inherited) { style, children ->
-                    node.copy(style = style, children = children)
+                    node.withStyleOf(style = style).withChildren(newChildren = children)
                 }
             }
 
             is SvgMask -> {
                 cascadeContainer(node = node, inherited = inherited) { style, children ->
-                    node.copy(style = style, children = children)
+                    node.withStyleOf(style = style).withChildren(newChildren = children)
                 }
             }
 
@@ -242,19 +264,19 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // matters when the symbol is projected at vertices).
             is SvgMarker -> {
                 cascadeContainer(node = node, inherited = inherited) { style, children ->
-                    node.copy(style = style, children = children)
+                    node.withStyleOf(style = style).withChildren(newChildren = children)
                 }
             }
 
             is SvgDefs -> {
                 cascadeContainer(node = node, inherited = inherited) { style, children ->
-                    node.copy(style = style, children = children)
+                    node.withStyleOf(style = style).withChildren(newChildren = children)
                 }
             }
 
             is SvgSymbol -> {
                 cascadeContainer(node = node, inherited = inherited) { style, children ->
-                    node.copy(style = style, children = children)
+                    node.withStyleOf(style = style).withChildren(newChildren = children)
                 }
             }
 
@@ -262,55 +284,55 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // totality for direct stage calls): resolve like a leaf.
             is SvgUse -> {
                 cascadeLeaf(node = node, inherited = inherited) { style ->
-                    node.copy(style = style)
+                    node.withStyle(style = style)
                 }
             }
 
             is SvgCircle -> {
                 cascadeLeaf(node = node, inherited = inherited) { style ->
-                    node.copy(style = style)
+                    node.withStyle(style = style)
                 }
             }
 
             is SvgRect -> {
                 cascadeLeaf(node = node, inherited = inherited) { style ->
-                    node.copy(style = style)
+                    node.withStyle(style = style)
                 }
             }
 
             is SvgEllipse -> {
                 cascadeLeaf(node = node, inherited = inherited) { style ->
-                    node.copy(style = style)
+                    node.withStyle(style = style)
                 }
             }
 
             is SvgLine -> {
                 cascadeLeaf(node = node, inherited = inherited) { style ->
-                    node.copy(style = style)
+                    node.withStyle(style = style)
                 }
             }
 
             is SvgPolygon -> {
                 cascadeLeaf(node = node, inherited = inherited) { style ->
-                    node.copy(style = style)
+                    node.withStyle(style = style)
                 }
             }
 
             is SvgPolyline -> {
                 cascadeLeaf(node = node, inherited = inherited) { style ->
-                    node.copy(style = style)
+                    node.withStyle(style = style)
                 }
             }
 
             is SvgPath -> {
                 cascadeLeaf(node = node, inherited = inherited) { style ->
-                    node.copy(style = style)
+                    node.withStyle(style = style)
                 }
             }
 
             is SvgImage -> {
                 cascadeLeaf(node = node, inherited = inherited) { style ->
-                    node.copy(style = style)
+                    node.withStyle(style = style)
                 }
             }
 
@@ -318,7 +340,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // inside the runs fold at projection time instead.
             is SvgText -> {
                 cascadeLeaf(node = node, inherited = inherited) { style ->
-                    node.copy(style = style)
+                    node.withStyle(style = style)
                 }
             }
 
@@ -330,11 +352,15 @@ internal class InheritingCascadeStyle : CascadeStyle {
                         color = inherited.color,
                         rewrite = FilterPrimitive::withCurrentColor,
                     )
-                val colorSpace = node.colorInterpolationOverride ?: inherited.colorInterpolationLinear
-                if (primitives == null && colorSpace == node.colorInterpolationOverride) {
+                val ownColorSpace = node.colorInterpolationOverrideOrNull()
+                val colorSpace = ownColorSpace ?: inherited.colorInterpolationLinear
+                if (primitives == null && colorSpace == ownColorSpace) {
                     node
                 } else {
-                    node.copy(primitives = primitives ?: node.primitives, colorInterpolationOverride = colorSpace)
+                    node.withPrimitivesAndColorInterpolation(
+                        primitives = primitives ?: node.primitives,
+                        colorInterpolationOverride = colorSpace,
+                    )
                 }
             }
 
@@ -367,7 +393,10 @@ internal class InheritingCascadeStyle : CascadeStyle {
                 if (stops == null && interpolation == node.colorInterpolation) {
                     node
                 } else {
-                    node.copy(stops = stops ?: node.stops, colorInterpolation = interpolation)
+                    node.withStopsAndColorInterpolation(
+                        stops = stops ?: node.stops,
+                        colorInterpolation = interpolation,
+                    )
                 }
             }
 
@@ -382,7 +411,10 @@ internal class InheritingCascadeStyle : CascadeStyle {
                 if (stops == null && interpolation == node.colorInterpolation) {
                     node
                 } else {
-                    node.copy(stops = stops ?: node.stops, colorInterpolation = interpolation)
+                    node.withStopsAndColorInterpolation(
+                        stops = stops ?: node.stops,
+                        colorInterpolation = interpolation,
+                    )
                 }
             }
 
@@ -392,7 +424,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
                 if (resolved == node.style && tile.indices.all { tile[it] === node.tile[it] }) {
                     node
                 } else {
-                    node.copy(style = resolved, tile = tile.toPersistentList())
+                    node.withTile(tile = tile.toPersistentList()).withStyle(style = resolved)
                 }
             }
 

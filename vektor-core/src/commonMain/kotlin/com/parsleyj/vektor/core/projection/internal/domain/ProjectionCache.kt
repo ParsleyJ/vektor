@@ -1,15 +1,16 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.ProjectionCacheBudget
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.sizeInBytes
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.scene.ProjectionCacheBudget
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.sizeInBytes
+import com.parsleyj.vektor.scene.projection.Renderable
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import com.parsleyj.vektor.document.InternalVektorApi
 
 /**
  * Memoizes per-subtree projection results so unchanged subtrees — those
@@ -62,7 +63,8 @@ import kotlinx.atomicfu.locks.synchronized
  */
 internal typealias ProjectionCache = SubtreeMemo
 
-internal class SubtreeMemo(
+@InternalVektorApi
+public class SubtreeMemo(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
     private val maxBytes: Long = DEFAULT_MAX_BYTES,
     private val budget: ProjectionCacheBudget? = null,

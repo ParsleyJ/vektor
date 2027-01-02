@@ -1,34 +1,35 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.LengthContext
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.resolve
-import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.internal.domain.issueValue
-import com.parsleyj.vektor.core.model.MarkerOrient
-import com.parsleyj.vektor.core.model.MarkerUnits
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.path.MarkerPlacement
-import com.parsleyj.vektor.core.path.MarkerVertex
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.path.markerVertices
-import com.parsleyj.vektor.core.path.orientAngleDegrees
-import com.parsleyj.vektor.core.style.Overflow
-import com.parsleyj.vektor.core.style.ResolvedStyle
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.internal.domain.StyleProp
-import com.parsleyj.vektor.core.style.internal.domain.markerEndProp
-import com.parsleyj.vektor.core.style.internal.domain.markerMidProp
-import com.parsleyj.vektor.core.style.internal.domain.markerStartProp
-import com.parsleyj.vektor.core.style.internal.domain.resolved
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.LengthContext
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.geometry.resolve
+import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.document.internal.domain.issueValue
+import com.parsleyj.vektor.document.model.MarkerOrient
+import com.parsleyj.vektor.document.model.MarkerUnits
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.internal.domain.svgG
+import com.parsleyj.vektor.document.path.MarkerPlacement
+import com.parsleyj.vektor.document.path.MarkerVertex
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.document.path.markerVertices
+import com.parsleyj.vektor.document.path.orientAngleDegrees
+import com.parsleyj.vektor.document.style.Overflow
+import com.parsleyj.vektor.document.style.ResolvedStyle
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.internal.domain.StyleProp
+import com.parsleyj.vektor.document.style.internal.domain.markerEndProp
+import com.parsleyj.vektor.document.style.internal.domain.markerMidProp
+import com.parsleyj.vektor.document.style.internal.domain.markerStartProp
+import com.parsleyj.vektor.document.style.internal.domain.resolved
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
@@ -41,7 +42,7 @@ private const val DEGREES_PER_HALF_TURN: Double = 180.0
  * ordinary children by the dispatcher. A stateless collaborator of
  * `BasicShapesProjectGeometry`, mirroring [MaskProjection] / [ClipProjection];
  * it depends only on the [SvgDocument] (its `markerById` index) and the per-
- * vertex marker geometry in [com.parsleyj.vektor.core.path.MarkerVertices],
+ * vertex marker geometry in [com.parsleyj.vektor.document.path.MarkerVertices],
  * never on the dispatcher class.
  *
  * Distinct from [MaskProjection] / [ClipProjection] in shape: those RESOLVE a
@@ -54,7 +55,7 @@ private const val DEGREES_PER_HALF_TURN: Double = 180.0
  * **Why a projection-stage collaborator and not a pipeline pre-pass like
  * [com.parsleyj.vektor.core.projection.internal.domain.ExpandUses]:** marker placement needs the
  * shape's FLATTENED-command vertices and the referencing element's resolved
- * `stroke-width` (for [com.parsleyj.vektor.core.model.MarkerUnits.STROKE_WIDTH]
+ * `stroke-width` (for [com.parsleyj.vektor.document.model.MarkerUnits.STROKE_WIDTH]
  * scaling) and resolved `marker-*` refs — all post-cascade, per-leaf data the
  * `<use>` pre-pass does not have. So expansion runs at projection time, at the
  * marker-bearing leaf arms, gated on the leaf actually carrying a marker ref.
@@ -156,8 +157,8 @@ internal object MarkerProjection {
      * only need the node list (e.g., unit tests); [ProjectGeometry] uses this
      * overload to thread the correct visited set and apply the overflow clip
      * (the caller applies [MarkerInstance.clipBox] as a
-     * [com.parsleyj.vektor.core.projection.ClipDefinition] on the projected
-     * [com.parsleyj.vektor.core.projection.Container] renderable, bypassing the
+     * [com.parsleyj.vektor.scene.projection.ClipDefinition] on the projected
+     * [com.parsleyj.vektor.scene.projection.Container] renderable, bypassing the
      * document-lookup path that cannot see projection-time synthetic nodes).
      */
     internal fun expandTagged(
@@ -325,7 +326,7 @@ internal object MarkerProjection {
                         }.toPersistentList()
 
                 val instance =
-                    SvgG(
+                    svgG(
                         nodeId = NodeId.mint(),
                         children = clonedChildren,
                         style = Style(),

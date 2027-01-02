@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.headless.RenderTestSupport.rasterizeToPixels

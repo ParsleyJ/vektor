@@ -1,31 +1,40 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.MarkerUnits
-import com.parsleyj.vektor.core.model.NestedSvgViewport
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
-import com.parsleyj.vektor.core.style.BasicShape
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.GeometryBox
-import com.parsleyj.vektor.core.style.InsetRadii
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.replace
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.MarkerUnits
+import com.parsleyj.vektor.document.model.NestedSvgViewport
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.model.internal.domain.withViewport
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry
+import com.parsleyj.vektor.document.style.BasicShape
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.GeometryBox
+import com.parsleyj.vektor.document.style.InsetRadii
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.replace
+import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.scene.projection.ClipDefinition
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.projection.walk
 import com.parsleyj.vektor.testsupport.nodeAs
-import com.parsleyj.vektor.viewportG
+import com.parsleyj.vektor.document.viewportG
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,7 +88,7 @@ class NearestViewportProjectionTest {
         )
         assertEdit(
             before = inNested,
-            after = inNested.replace(nodeId = outer.nodeId, new = outer.copy(viewport = wider)),
+            after = inNested.replace(nodeId = outer.nodeId, new = outer.withViewport(viewport = wider)),
             expected = Size(width = 800f, height = 600f),
         )
     }

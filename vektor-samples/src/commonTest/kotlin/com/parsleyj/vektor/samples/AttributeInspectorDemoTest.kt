@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.samples
 
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.get
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.get
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

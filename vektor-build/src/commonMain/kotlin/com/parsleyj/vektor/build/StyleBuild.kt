@@ -1,17 +1,17 @@
 package com.parsleyj.vektor.build
 
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.FontStyle
-import com.parsleyj.vektor.core.style.PaintOrderSlot
-import com.parsleyj.vektor.core.style.StrokeLineCap
-import com.parsleyj.vektor.core.style.StrokeLineJoin
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.style.VectorEffect
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.FontStyle
+import com.parsleyj.vektor.document.style.PaintOrderSlot
+import com.parsleyj.vektor.document.style.StrokeLineCap
+import com.parsleyj.vektor.document.style.StrokeLineJoin
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TextAnchor
+import com.parsleyj.vektor.document.style.VectorEffect
 import kotlinx.collections.immutable.toPersistentList
 
 /**

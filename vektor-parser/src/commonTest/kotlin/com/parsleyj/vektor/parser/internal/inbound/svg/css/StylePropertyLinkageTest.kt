@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.presentationPropertyNames
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.presentationPropertyNames
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

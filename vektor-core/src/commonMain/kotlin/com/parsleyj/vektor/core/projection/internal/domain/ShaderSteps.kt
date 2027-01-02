@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
 
 /**
  * [this] op as a shader step (`vk:effect`, ADR-0037), or `null` for every filter

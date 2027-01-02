@@ -4,12 +4,14 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.scene.ShaderEffects
+import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.inverseFit
+import com.parsleyj.vektor.scene.shaderEffectsOf
 
 /**
  * A document made ready to draw: the async-loaded assets and the viewBox-space

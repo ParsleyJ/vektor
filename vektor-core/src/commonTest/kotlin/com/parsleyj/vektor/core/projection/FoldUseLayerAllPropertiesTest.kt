@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.core.projection.internal.domain.foldUseLayer
-import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.core.style.PresentationPropertyFixtures
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.Display
+import com.parsleyj.vektor.document.style.PresentationPropertyFixtures
+import com.parsleyj.vektor.document.style.Style
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

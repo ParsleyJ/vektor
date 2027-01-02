@@ -6,10 +6,10 @@ import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.model.SvgImage
 import com.parsleyj.vektor.render.internal.outbound.BitmapKey
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

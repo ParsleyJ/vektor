@@ -1,21 +1,21 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
-import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
-import com.parsleyj.vektor.core.internal.domain.issueValue
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.FilterUnits
-import com.parsleyj.vektor.core.model.LightSource
-import com.parsleyj.vektor.core.model.TransferFunction
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.internal.domain.drawableCoordinate
+import com.parsleyj.vektor.document.internal.domain.FRAGMENT_PREFIX
+import com.parsleyj.vektor.document.internal.domain.issueValue
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.FilterUnits
+import com.parsleyj.vektor.document.model.LightSource
+import com.parsleyj.vektor.document.model.TransferFunction
+import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.core.paint.internal.domain.resolveColor
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
 
 /** Upper bound of SVG's feSpecularLighting specularExponent. */
 private const val MAX_SPECULAR_EXPONENT: Float = 128f

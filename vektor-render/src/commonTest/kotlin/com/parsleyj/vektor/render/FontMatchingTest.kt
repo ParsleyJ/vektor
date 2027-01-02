@@ -6,8 +6,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.fontResolverOf
 import com.parsleyj.vektor.render.internal.outbound.FontMatch
 import com.parsleyj.vektor.render.internal.outbound.matchFontFamily

@@ -1,14 +1,19 @@
 package com.parsleyj.vektor.core.style
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.model.SvgCircle
 import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
+import com.parsleyj.vektor.document.style.BlendMode
+import com.parsleyj.vektor.document.style.Isolation
+import com.parsleyj.vektor.document.style.ResolvedStyle
+import com.parsleyj.vektor.document.style.Style
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import com.parsleyj.vektor.build.document
 
 /**
  * Cascade tests for `mix-blend-mode` and `isolation`.

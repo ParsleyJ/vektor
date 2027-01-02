@@ -1,58 +1,65 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgClipPath
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgDefs
-import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgEllipse
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.model.SvgLine
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgMarker
-import com.parsleyj.vektor.core.model.SvgMask
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPath
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgPolygon
-import com.parsleyj.vektor.core.model.SvgPolyline
-import com.parsleyj.vektor.core.model.SvgRadialGradient
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgStylable
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.SvgSymbol
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.model.internal.domain.asGroupOrNull
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedStroke
+import com.parsleyj.vektor.document.InternalVektorApi
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgClipPath
+import com.parsleyj.vektor.document.model.SvgContainer
+import com.parsleyj.vektor.document.model.SvgDefs
+import com.parsleyj.vektor.document.model.SvgDesc
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgEllipse
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgImage
+import com.parsleyj.vektor.document.model.SvgLine
+import com.parsleyj.vektor.document.model.SvgLinearGradient
+import com.parsleyj.vektor.document.model.SvgMarker
+import com.parsleyj.vektor.document.model.SvgMask
+import com.parsleyj.vektor.document.model.SvgMetadata
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgPath
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgPolygon
+import com.parsleyj.vektor.document.model.SvgPolyline
+import com.parsleyj.vektor.document.model.SvgRadialGradient
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.model.SvgStylable
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.SvgSymbol
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTitle
+import com.parsleyj.vektor.document.model.SvgUse
+import com.parsleyj.vektor.document.model.SvgView
+import com.parsleyj.vektor.document.model.internal.domain.asGroupOrNull
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.paint.ResolvedStroke
 import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
-import com.parsleyj.vektor.core.path.internal.domain.ShapeGeometry
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.ResolvedTextRun
-import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.withCtm
-import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.core.style.ResolvedStyle
-import com.parsleyj.vektor.core.style.StrokeLineJoin
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.internal.domain.SvgInitialValues
-import com.parsleyj.vektor.core.style.internal.domain.resolved
+import com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.ResolvedTextRun
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.projection.internal.domain.TextBounds
+import com.parsleyj.vektor.scene.projection.internal.domain.estimatedTextBounds
+import com.parsleyj.vektor.scene.projection.withCtm
+import com.parsleyj.vektor.document.projection.internal.domain.ctmOf
+import com.parsleyj.vektor.document.projection.internal.domain.pivotedCtm
+import com.parsleyj.vektor.document.projection.internal.domain.rootViewportOf
+import com.parsleyj.vektor.document.projection.internal.domain.viewportInside
+import com.parsleyj.vektor.document.style.Display
+import com.parsleyj.vektor.document.style.ResolvedStyle
+import com.parsleyj.vektor.document.style.StrokeLineJoin
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.internal.domain.SvgInitialValues
+import com.parsleyj.vektor.document.style.internal.domain.resolved
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -68,7 +75,8 @@ import kotlinx.collections.immutable.toPersistentList
  * defaulting) instead of inherited ones. The canonical stage order is
  * stated once at [com.parsleyj.vektor.core.VektorPipeline.renderTree].
  */
-internal fun interface ProjectGeometry {
+@InternalVektorApi
+public fun interface ProjectGeometry {
     public operator fun invoke(
         doc: SvgDocument,
         viewport: Rect?,
@@ -80,7 +88,7 @@ internal fun interface ProjectGeometry {
 }
 
 /**
- * The current projection: containers → [com.parsleyj.vektor.core.projection.Container]; the basic shapes
+ * The current projection: containers → [com.parsleyj.vektor.scene.projection.Container]; the basic shapes
  * (`circle`, `rect`, `ellipse`, `line`, `polygon`, `polyline`) → one
  * [PathLike] each; the a11y nodes (`title`, `desc`, `metadata`) →
  * nothing. Future shape variants land here as `is …` arms; the
@@ -131,7 +139,8 @@ internal fun interface ProjectGeometry {
  * The recursion inside a reference (non-empty `visited`: clip, mask, marker,
  * pattern tile) is NOT memoized.
  */
-internal class BasicShapesProjectGeometry(
+@InternalVektorApi
+public class BasicShapesProjectGeometry(
     private val cache: ProjectionCache = ProjectionCache(),
 ) : ProjectGeometry {
     /**

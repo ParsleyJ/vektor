@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.samples
 
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.get
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.get
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals

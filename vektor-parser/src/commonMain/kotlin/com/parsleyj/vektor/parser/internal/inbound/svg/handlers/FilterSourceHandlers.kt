@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgNumberList
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgOpacity

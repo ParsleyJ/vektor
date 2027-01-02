@@ -8,40 +8,40 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.CreationBudget
-import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.ImageDecoder
-import com.parsleyj.vektor.core.ProjectionCache
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.TextMeasureCache
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.CreationBudget
+import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.scene.ProjectionCache
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.scene.TextMeasureCache
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.chain
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.document.chain
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.viewBoxFit
 import com.parsleyj.vektor.core.loadAssets
-import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgGradient
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgStylable
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.document.model.SvgDesc
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgGradient
+import com.parsleyj.vektor.document.model.SvgMetadata
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.model.SvgStylable
+import com.parsleyj.vektor.document.model.SvgTitle
+import com.parsleyj.vektor.document.model.SvgView
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.PreparedSvg
-import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.render.imageDecoder
 import com.parsleyj.vektor.render.internal.di.nestedSvgParser
 import com.parsleyj.vektor.render.internal.di.projectDocument
@@ -55,7 +55,7 @@ import com.parsleyj.vektor.render.internal.domain.NoProjectionCache
 import com.parsleyj.vektor.render.internal.domain.ProjectDocument
 import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
-import com.parsleyj.vektor.render.internal.domain.forEachDrawnNode
+import com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode
 import com.parsleyj.vektor.render.internal.domain.inverseFit
 import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.LoadFailures
@@ -71,7 +71,7 @@ import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitive
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.projectionCache
 import com.parsleyj.vektor.render.reportUnresolvedFonts
-import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.scene.shaderEffectsOf
 import com.parsleyj.vektor.render.textMeasureCache
 import com.parsleyj.vektor.render.warningImageDecoder
 import kotlinx.coroutines.currentCoroutineContext
@@ -79,7 +79,7 @@ import kotlinx.coroutines.ensureActive
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.unit.Density as ComposeDensity
-import com.parsleyj.vektor.core.geometry.Size as CoreSize
+import com.parsleyj.vektor.document.geometry.Size as CoreSize
 
 /**
  * The `:vektor-render` entry points: headless rasterization ([rasterize],
@@ -490,7 +490,7 @@ public open class VektorRasterizer internal constructor(
 
     /**
      * Fold parse and rasterize into a single call — the shortest path from raw SVG markup
-     * to a rendered [RasterizeResult] without managing a [com.parsleyj.vektor.core.model.SvgDocument]
+     * to a rendered [RasterizeResult] without managing a [com.parsleyj.vektor.document.model.SvgDocument]
      * lifetime.
      *
      * Parses [xml] and immediately rasterizes the resulting document. All rasterization
@@ -502,7 +502,7 @@ public open class VektorRasterizer internal constructor(
      * **Gotcha:** [RasterizeResult.issues] contains issues from *both* parse and render
      * phases. When [strict] is `false` (the default), a partially invalid document renders
      * best-effort and the parse issues describe what was dropped; callers that need to
-     * distinguish phases must inspect [com.parsleyj.vektor.core.SvgIssue.severity] or
+     * distinguish phases must inspect [com.parsleyj.vektor.document.SvgIssue.severity] or
      * parse separately.
      *
      * The media conditions in [xml] are checked against a screen in light mode. For dark mode, print or a size
@@ -522,7 +522,7 @@ public open class VektorRasterizer internal constructor(
      * @param unknown policy for elements outside the supported SVG subset
      *   (default [UnknownPolicy.Drop]).
      * @param maxCreatedElements how many elements references may create; see [rasterize].
-     * @param onIssue receiver for parse and render [com.parsleyj.vektor.core.SvgIssue]s
+     * @param onIssue receiver for parse and render [com.parsleyj.vektor.document.SvgIssue]s
      *   as they are emitted. Defaults to dropping them.
      * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
      * @param timeSeconds shader time in seconds; defaults to zero without reading a clock.
@@ -598,7 +598,7 @@ public open class VektorRasterizer internal constructor(
      * @param unknown policy for elements outside the supported SVG subset
      *   (default [UnknownPolicy.Drop]).
      * @param maxCreatedElements how many elements references may create; see [rasterize].
-     * @param onIssue receiver for parse and render [com.parsleyj.vektor.core.SvgIssue]s.
+     * @param onIssue receiver for parse and render [com.parsleyj.vektor.document.SvgIssue]s.
      *   Defaults to dropping them.
      * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
      * @return the encoded image as a byte array.

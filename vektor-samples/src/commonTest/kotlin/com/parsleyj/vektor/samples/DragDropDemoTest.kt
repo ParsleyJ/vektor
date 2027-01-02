@@ -2,12 +2,12 @@ package com.parsleyj.vektor.samples
 
 import com.parsleyj.vektor.compose.SvgPointerEvent
 import com.parsleyj.vektor.compose.SvgPointerKind
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.childNodes
-import com.parsleyj.vektor.get
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.childNodes
+import com.parsleyj.vektor.document.get
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.style.OriginComponent
-import com.parsleyj.vektor.core.style.TransformOrigin
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.style.OriginComponent
+import com.parsleyj.vektor.document.style.TransformOrigin
 
 private const val ORIGIN_COMPONENTS_WITH_Z = 3
 

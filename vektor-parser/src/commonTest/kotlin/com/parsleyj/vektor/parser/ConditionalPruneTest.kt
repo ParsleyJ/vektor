@@ -1,17 +1,17 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.model.ConditionalProcessing
-import com.parsleyj.vektor.core.model.SvgDefs
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.parentOf
+import com.parsleyj.vektor.document.model.ConditionalProcessing
+import com.parsleyj.vektor.document.model.SvgDefs
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.model.SvgUse
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.document.parentOf
 import com.parsleyj.vektor.parser.internal.domain.MAX_SINGLE_REMOVALS
 import com.parsleyj.vektor.parser.internal.domain.applyConditionalProcessing
 import kotlinx.collections.immutable.ImmutableList
@@ -297,7 +297,7 @@ class ConditionalPruneTest {
                 message = "The <text> element must survive.",
             )
             val textNode =
-                assertIs<com.parsleyj.vektor.core.model.SvgText>(
+                assertIs<com.parsleyj.vektor.document.model.SvgText>(
                     value =
                         result.doc.root.children
                             .single(),

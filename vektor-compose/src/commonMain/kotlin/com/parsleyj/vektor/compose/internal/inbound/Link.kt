@@ -5,16 +5,16 @@ import com.parsleyj.vektor.compose.LinkActivation
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.VektorViewState
 import com.parsleyj.vektor.compose.internal.domain.overlayPlacement
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.anyNode
-import com.parsleyj.vektor.core.projection.walk
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.projection.anyNode
+import com.parsleyj.vektor.scene.projection.walk
 
 // Link activation: the Compose activation hook for `<a>`
 // hyperlinks. A tree walk collects absolute placement information the
@@ -27,7 +27,7 @@ import com.parsleyj.vektor.core.projection.walk
  * Walk this canvas-space tree and collect every activatable `<a>` region
  * A [Container] whose [Container.href] is non-null
  * contributes one [LinkActivation] at its own bounds; a [TextLike] with
- * at least one [com.parsleyj.vektor.core.projection.ResolvedTextRun.href]
+ * at least one [com.parsleyj.vektor.scene.projection.ResolvedTextRun.href]
  * contributes one [LinkActivation] per distinct href at the element's
  * [TextLike.localBounds] (see [LinkActivation]'s KDoc for the coarse
  * text-granularity rationale). A linked container's

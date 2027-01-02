@@ -6,10 +6,10 @@ import com.parsleyj.vektor.Insets
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.Severity
 import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.io.encoding.Base64

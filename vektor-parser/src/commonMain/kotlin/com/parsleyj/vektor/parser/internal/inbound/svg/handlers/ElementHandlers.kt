@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgNode
 
 // Element dispatch: the handler type and the single name→handler index
 // `ParseContext.parseStartTag` looks up. The handler BODIES live in the

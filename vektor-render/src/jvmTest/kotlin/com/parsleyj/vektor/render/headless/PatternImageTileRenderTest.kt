@@ -1,19 +1,20 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.append
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.append
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.PatternUnits
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.PatternUnits
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Pixel evidence that a `<pattern>` whose tile is a raster
@@ -21,7 +22,7 @@ import kotlin.test.assertTrue
  *
  * The defect this pins (four short-circuits, now removed):
  * 1. `loadAssets` skipped `SvgPattern.tile` → the tile image stayed
- *    [com.parsleyj.vektor.core.ImageRef.Unresolved].
+ *    [com.parsleyj.vektor.document.ImageRef.Unresolved].
  * 2. The tile projection returned `null` for `SvgImage` → tile was empty.
  * 3. The pattern painted nothing → the filled rect stayed background (white).
  *

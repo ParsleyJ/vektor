@@ -2,8 +2,8 @@ package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.parsleyj.vektor.core.ProjectionCache
-import com.parsleyj.vektor.core.TextMeasureCache
+import com.parsleyj.vektor.scene.ProjectionCache
+import com.parsleyj.vektor.scene.TextMeasureCache
 import com.parsleyj.vektor.render.projectionCache
 import com.parsleyj.vektor.render.textMeasureCache
 

@@ -1,62 +1,72 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.internal.domain.isCollapsed
-import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.internal.domain.issueValue
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgClipPath
-import com.parsleyj.vektor.core.model.SvgContainer
-import com.parsleyj.vektor.core.model.SvgDefs
-import com.parsleyj.vektor.core.model.SvgDesc
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgEllipse
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgGraphic
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.model.SvgLine
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgMarker
-import com.parsleyj.vektor.core.model.SvgMask
-import com.parsleyj.vektor.core.model.SvgMetadata
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPath
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgPolygon
-import com.parsleyj.vektor.core.model.SvgPolyline
-import com.parsleyj.vektor.core.model.SvgRadialGradient
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.model.SvgStylable
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.SvgSymbol
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.model.internal.domain.withChildren
-import com.parsleyj.vektor.core.model.internal.domain.withNodeId
-import com.parsleyj.vektor.core.model.internal.domain.withStyle
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.internal.domain.StyleAccumulator
-import com.parsleyj.vektor.core.style.internal.domain.StyleProp
-import com.parsleyj.vektor.core.style.internal.domain.displayProp
-import com.parsleyj.vektor.core.style.internal.domain.fillProp
-import com.parsleyj.vektor.core.style.internal.domain.mapPainters
-import com.parsleyj.vektor.core.style.internal.domain.opacityProp
-import com.parsleyj.vektor.core.style.internal.domain.presentationProps
-import com.parsleyj.vektor.core.style.internal.domain.strokeProp
-import com.parsleyj.vektor.core.style.internal.domain.within
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.geometry.internal.domain.isCollapsed
+import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.document.internal.domain.issueValue
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgClipPath
+import com.parsleyj.vektor.document.model.SvgContainer
+import com.parsleyj.vektor.document.model.SvgDefs
+import com.parsleyj.vektor.document.model.SvgDesc
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgEllipse
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgGraphic
+import com.parsleyj.vektor.document.model.SvgImage
+import com.parsleyj.vektor.document.model.SvgLine
+import com.parsleyj.vektor.document.model.SvgLinearGradient
+import com.parsleyj.vektor.document.model.SvgMarker
+import com.parsleyj.vektor.document.model.SvgMask
+import com.parsleyj.vektor.document.model.SvgMetadata
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgPath
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgPolygon
+import com.parsleyj.vektor.document.model.SvgPolyline
+import com.parsleyj.vektor.document.model.SvgRadialGradient
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.model.SvgStylable
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.SvgSymbol
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.model.SvgTitle
+import com.parsleyj.vektor.document.model.SvgUse
+import com.parsleyj.vektor.document.model.SvgView
+import com.parsleyj.vektor.document.model.internal.domain.svgG
+import com.parsleyj.vektor.document.model.internal.domain.withChildren
+import com.parsleyj.vektor.document.model.internal.domain.withChildrenOf
+import com.parsleyj.vektor.document.model.internal.domain.withEdits
+import com.parsleyj.vektor.document.model.internal.domain.withId
+import com.parsleyj.vektor.document.model.internal.domain.withNodeId
+import com.parsleyj.vektor.document.model.internal.domain.withRuns
+import com.parsleyj.vektor.document.model.internal.domain.withStyle
+import com.parsleyj.vektor.document.model.internal.domain.withTile
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.projection.internal.domain.rootViewportOf
+import com.parsleyj.vektor.document.projection.internal.domain.viewportInside
+import com.parsleyj.vektor.document.projection.internal.domain.withoutTransformOrigin
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.Display
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.internal.domain.StyleAccumulator
+import com.parsleyj.vektor.document.style.internal.domain.StyleProp
+import com.parsleyj.vektor.document.style.internal.domain.displayProp
+import com.parsleyj.vektor.document.style.internal.domain.fillProp
+import com.parsleyj.vektor.document.style.internal.domain.mapPainters
+import com.parsleyj.vektor.document.style.internal.domain.opacityProp
+import com.parsleyj.vektor.document.style.internal.domain.presentationProps
+import com.parsleyj.vektor.document.style.internal.domain.strokeProp
+import com.parsleyj.vektor.document.style.internal.domain.within
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -173,7 +183,7 @@ internal class InliningExpandUses : ExpandUses {
                 place = UsePlace(enclosing = emptySet(), viewport = rootViewportOf(root = doc.root), level = TOP_LEVEL),
             )
                 ?: return doc
-        return SvgDocument.fromRoot(root = doc.root.copy(children = newChildren))
+        return SvgDocument.fromRoot(root = doc.root.withChildrenOf(newChildren = newChildren))
     }
 
     /**
@@ -250,10 +260,10 @@ internal class InliningExpandUses : ExpandUses {
                 val expandedTile =
                     expandChildren(children = node.tile, expansion = expansion, place = place.inside(node = node))
                         ?: return node
-                node.copy(
+                node.withTile(
                     tile =
                         expandedTile.ifEmpty {
-                            persistentListOf(SvgG(nodeId = node.tile.first().nodeId, children = persistentListOf()))
+                            persistentListOf(svgG(nodeId = node.tile.first().nodeId, children = persistentListOf()))
                         },
                 )
             }
@@ -292,7 +302,7 @@ internal class InliningExpandUses : ExpandUses {
         val box = viewportBox(use = use, around = place.viewport)
         val shapeUse =
             if (place.isClipChild) {
-                use.copy(effect = null)
+                use.withEdits(effect = null)
             } else {
                 use
             }
@@ -344,7 +354,7 @@ internal class InliningExpandUses : ExpandUses {
                         children = sizedTarget.children,
                         expansion = expansion,
                         place = targetPlace.inside(node = sizedTarget),
-                    )?.let { sizedTarget.copy(children = it) } ?: sizedTarget
+                    )?.let { sizedTarget.withChildrenOf(newChildren = it) } ?: sizedTarget
                 // Context paints in the shadow tree defer to the use element's
                 // paints; an unset use paint lowers the sentinel to
                 // plain inheritance through the wrapper.
@@ -384,7 +394,7 @@ internal class InliningExpandUses : ExpandUses {
                 // The symbol's own `transform` is IGNORED (SVG 1.1
                 // semantics; resvg structure/symbol/with-transform).
                 val inner =
-                    SvgG(
+                    svgG(
                         nodeId = NodeId.mint(),
                         children =
                             expandedChildren
@@ -420,7 +430,7 @@ internal class InliningExpandUses : ExpandUses {
                     // One use stands at several places when its parent is used again, each with a viewport of its own.
                     val clipId = "$USE_VIEWPORT_CLIP_PREFIX${use.nodeId}$clipBox"
                     if (!clipsInside) {
-                        SvgG(
+                        svgG(
                             nodeId = use.nodeId,
                             children =
                                 persistentListOf(
@@ -441,7 +451,7 @@ internal class InliningExpandUses : ExpandUses {
                         val clip =
                             viewportClipPath(id = clipId, box = clipBox, style = Style(), transform = fit.inverse())
                         val clipped =
-                            SvgG(
+                            svgG(
                                 nodeId = NodeId.mint(),
                                 children = inner.children,
                                 style = Style(clipPath = ClipPathValue.Ref(id = clipId)),
@@ -449,7 +459,7 @@ internal class InliningExpandUses : ExpandUses {
                         useWrapper(
                             use = use,
                             outerTransform = outerTransform,
-                            children = listOf(element = inner.copy(children = persistentListOf(clip, clipped))),
+                            children = listOf(element = inner.withChildrenOf(newChildren = persistentListOf(clip, clipped))),
                         )
                     }
                 } else {
@@ -551,7 +561,7 @@ internal class InliningExpandUses : ExpandUses {
     ): SvgNode? {
         val innerUse =
             if (use.effect != null) {
-                use.copy(id = null, data = persistentMapOf(), effect = null, style = Style())
+                use.withEdits(id = null, data = persistentMapOf(), effect = null, style = Style())
             } else {
                 use
             }
@@ -591,7 +601,7 @@ internal class InliningExpandUses : ExpandUses {
             )
         ) {
             useWrapper(
-                use = use.copy(nodeId = NodeId.mint()),
+                use = use.withEdits(nodeId = NodeId.mint()),
                 outerTransform = outerTransform,
                 children = listOf(element = copy),
             )
@@ -610,7 +620,7 @@ internal class InliningExpandUses : ExpandUses {
         outerTransform: Affine,
         children: List<SvgNode>,
     ): SvgG =
-        SvgG(
+        svgG(
             nodeId = use.nodeId,
             children = children.toPersistentList(),
             style = use.style,
@@ -632,9 +642,9 @@ internal class InliningExpandUses : ExpandUses {
         outerTransform: Affine,
     ): SvgNode {
         if (needsShapeEffectWrapper(use = use, target = target)) {
-            val innerUse = use.copy(id = null, data = persistentMapOf(), effect = null)
+            val innerUse = use.withEdits(id = null, data = persistentMapOf(), effect = null)
             return useWrapper(
-                use = use.copy(nodeId = NodeId.mint()),
+                use = use.withEdits(nodeId = NodeId.mint()),
                 outerTransform = outerTransform,
                 children =
                     listOf(
@@ -657,7 +667,7 @@ internal class InliningExpandUses : ExpandUses {
         return if (use.style.transformOrigin == null && target.style.transformOrigin == null) {
             inlineShape(use = use, target = target, transform = outerTransform * target.transform, style = style)
         } else {
-            val anonymous = use.copy(id = null, data = persistentMapOf())
+            val anonymous = use.withEdits(id = null, data = persistentMapOf())
             val shape =
                 inlineShape(
                     use = anonymous,
@@ -700,13 +710,10 @@ private fun viewportClipPath(
     style: Style,
     transform: Affine = Affine.identity(),
 ): SvgClipPath =
-    SvgClipPath(
-        nodeId = NodeId.mint(),
-        id = id,
+    Build.clipPath(
         children =
             persistentListOf(
-                SvgRect(
-                    nodeId = NodeId.mint(),
+                Build.rect(
                     x = 0f,
                     y = 0f,
                     width = box.width,
@@ -714,6 +721,7 @@ private fun viewportClipPath(
                     transform = transform,
                 ),
             ),
+        id = id,
         style = style,
     )
 
@@ -764,7 +772,7 @@ internal fun reidentNode(node: SvgNode): SvgNode {
         // Tile children are NOT in the container-tree (not an SvgContainer),
         // so they must be re-identified explicitly here rather than via
         // the SvgContainer arm's withChildren recursion.
-        is SvgPattern -> fresh.copy(tile = fresh.tile.map(transform = ::reidentNode).toPersistentList())
+        is SvgPattern -> fresh.withTile(tile = fresh.tile.map(transform = ::reidentNode).toPersistentList())
     }
 }
 
@@ -779,28 +787,28 @@ private fun withoutDefinitionId(node: SvgNode): SvgNode =
             if (node.id?.startsWith(prefix = USE_VIEWPORT_CLIP_PREFIX) == true) {
                 node
             } else {
-                node.copy(id = null)
+                node.withId(id = null)
             }
         }
 
         is SvgMask -> {
-            node.copy(id = null)
+            node.withId(id = null)
         }
 
         is SvgMarker -> {
-            node.copy(id = null)
+            node.withId(id = null)
         }
 
         is SvgPattern -> {
-            node.copy(id = null)
+            node.withId(id = null)
         }
 
         is SvgLinearGradient -> {
-            node.copy(id = null)
+            node.withId(id = null)
         }
 
         is SvgRadialGradient -> {
-            node.copy(id = null)
+            node.withId(id = null)
         }
 
         is SvgGraphic,
@@ -852,7 +860,7 @@ internal fun substituteContextPaint(
         }
     val withRuns =
         if (restyled is SvgText) {
-            restyled.copy(
+            restyled.withRuns(
                 runs =
                     restyled.runs
                         .map {
@@ -1012,11 +1020,13 @@ internal fun Style.foldUseLayer(use: Style): Style {
     }
     acc.fill = resolveContextPaint(paint = fill, contextFill = use.fill, contextStroke = use.stroke) ?: use.fill
     acc.stroke = resolveContextPaint(paint = stroke, contextFill = use.fill, contextStroke = use.stroke) ?: use.stroke
+    val ownOpacity = opacity
+    val useOpacity = use.opacity
     acc.opacity =
         when {
-            opacity == null -> use.opacity
-            use.opacity == null -> opacity
-            else -> opacity * use.opacity
+            ownOpacity == null -> useOpacity
+            useOpacity == null -> ownOpacity
+            else -> ownOpacity * useOpacity
         }
     // display is NOT inherited; a display:none <use> suppresses the entire subtree
     // unconditionally — the use's None beats the target's own non-null display.

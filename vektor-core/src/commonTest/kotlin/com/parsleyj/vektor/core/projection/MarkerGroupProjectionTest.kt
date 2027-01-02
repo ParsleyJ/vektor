@@ -1,34 +1,46 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.ClipPathUnits
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.MarkerUnits
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgMarker
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.style.BlendMode
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.core.style.OriginComponent
-import com.parsleyj.vektor.core.style.Overflow
-import com.parsleyj.vektor.core.style.PaintOrderSlot
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.TransformOrigin
-import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.ClipPathUnits
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.MarkerUnits
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgMarker
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.model.internal.domain.withChildrenOf
+import com.parsleyj.vektor.document.model.internal.domain.withId
+import com.parsleyj.vektor.document.model.internal.domain.withStyleOf
+import com.parsleyj.vektor.document.model.internal.domain.withTransform
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.document.style.BlendMode
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.MaskValue
+import com.parsleyj.vektor.document.style.OriginComponent
+import com.parsleyj.vektor.document.style.Overflow
+import com.parsleyj.vektor.document.style.PaintOrderSlot
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TransformOrigin
+import com.parsleyj.vektor.document.style.Visibility
+import com.parsleyj.vektor.scene.projection.ClipDefinition
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.projection.walk
 import com.parsleyj.vektor.testsupport.IssueRecorder
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.node
@@ -88,7 +100,7 @@ class MarkerGroupProjectionTest {
                         children =
                             persistentListOf(
                                 Build.g(
-                                    children = persistentListOf(leaf.copy(style = style)),
+                                    children = persistentListOf(leaf.withStyleOf(style = style)),
                                     style = Style(markerEnd = ""),
                                 ),
                             ),
@@ -171,7 +183,7 @@ class MarkerGroupProjectionTest {
     fun `a marker that reaches into the view keeps its shape and so does one with text`() {
         val words = Build.text(x = 0f, y = 0f, runs = persistentListOf(SvgTextRun.Text(content = "AB")))
         val longMarker = marker(width = 900f)
-        val textMarker = marker().copy(children = persistentListOf(words))
+        val textMarker = marker().withChildrenOf(newChildren = persistentListOf(words))
         val rightOfShape = Rect(x = 900f, y = 0f, width = 50f, height = 50f)
 
         assertEquals(
@@ -195,7 +207,7 @@ class MarkerGroupProjectionTest {
         val enlarged = Affine.scale(sx = 20f, sy = 20f)
         for (style in listOf(markedStyle, markedStyle.copy(markerEnd = null))) {
             val square = Build.path(d = openSquare, style = style)
-            val ownOrigin = square.copy(style = style.copy(transformOrigin = centreOfSquare), transform = enlarged)
+            val ownOrigin = square.withStyleOf(style = style.copy(transformOrigin = centreOfSquare)).withTransform(transform = enlarged)
             val groupOrigin =
                 Build.g(
                     children = persistentListOf(square),
@@ -243,8 +255,8 @@ class MarkerGroupProjectionTest {
     @Test
     fun `a marker on the content of a marker is drawn and covered by the box`() {
         val stem = Build.path(d = openSquare, style = Style(fill = Paint.None, markerEnd = "inner"))
-        val outer = marker().copy(children = persistentListOf(stem))
-        val doc = markedDoc(marker = outer, extra = marker(width = 500f).copy(id = "inner"))
+        val outer = marker().withChildrenOf(newChildren = persistentListOf(stem))
+        val doc = markedDoc(marker = outer, extra = marker(width = 500f).withId(id = "inner"))
 
         val tree = render(doc = doc)
 

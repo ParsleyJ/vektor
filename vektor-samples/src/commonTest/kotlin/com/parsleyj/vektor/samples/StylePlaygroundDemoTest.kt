@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.samples
 
 import com.parsleyj.vektor.build.color
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.get
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.get
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

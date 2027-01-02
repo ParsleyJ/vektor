@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser.internal.domain
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.set
 import kotlinx.collections.immutable.ImmutableMap
 
 /**

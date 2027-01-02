@@ -1,30 +1,30 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
-import com.parsleyj.vektor.core.style.BaselineShift
-import com.parsleyj.vektor.core.style.FontStretch
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.TextDecoration
-import com.parsleyj.vektor.core.style.WritingMode
-import com.parsleyj.vektor.core.style.internal.domain.alignmentBaselineProp
-import com.parsleyj.vektor.core.style.internal.domain.baselineShiftProp
-import com.parsleyj.vektor.core.style.internal.domain.directionProp
-import com.parsleyj.vektor.core.style.internal.domain.dominantBaselineProp
-import com.parsleyj.vektor.core.style.internal.domain.fontFamilyProp
-import com.parsleyj.vektor.core.style.internal.domain.fontKerningProp
-import com.parsleyj.vektor.core.style.internal.domain.fontSizeProp
-import com.parsleyj.vektor.core.style.internal.domain.fontStretchProp
-import com.parsleyj.vektor.core.style.internal.domain.fontStyleProp
-import com.parsleyj.vektor.core.style.internal.domain.fontVariantProp
-import com.parsleyj.vektor.core.style.internal.domain.fontWeightProp
-import com.parsleyj.vektor.core.style.internal.domain.isolationProp
-import com.parsleyj.vektor.core.style.internal.domain.letterSpacingProp
-import com.parsleyj.vektor.core.style.internal.domain.mixBlendModeProp
-import com.parsleyj.vektor.core.style.internal.domain.textAnchorProp
-import com.parsleyj.vektor.core.style.internal.domain.textDecorationProp
-import com.parsleyj.vektor.core.style.internal.domain.unicodeBidiProp
-import com.parsleyj.vektor.core.style.internal.domain.wordSpacingProp
-import com.parsleyj.vektor.core.style.internal.domain.writingModeProp
+import com.parsleyj.vektor.document.geometry.internal.domain.PERCENT_SCALE
+import com.parsleyj.vektor.document.style.BaselineShift
+import com.parsleyj.vektor.document.style.FontStretch
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TextDecoration
+import com.parsleyj.vektor.document.style.WritingMode
+import com.parsleyj.vektor.document.style.internal.domain.alignmentBaselineProp
+import com.parsleyj.vektor.document.style.internal.domain.baselineShiftProp
+import com.parsleyj.vektor.document.style.internal.domain.directionProp
+import com.parsleyj.vektor.document.style.internal.domain.dominantBaselineProp
+import com.parsleyj.vektor.document.style.internal.domain.fontFamilyProp
+import com.parsleyj.vektor.document.style.internal.domain.fontKerningProp
+import com.parsleyj.vektor.document.style.internal.domain.fontSizeProp
+import com.parsleyj.vektor.document.style.internal.domain.fontStretchProp
+import com.parsleyj.vektor.document.style.internal.domain.fontStyleProp
+import com.parsleyj.vektor.document.style.internal.domain.fontVariantProp
+import com.parsleyj.vektor.document.style.internal.domain.fontWeightProp
+import com.parsleyj.vektor.document.style.internal.domain.isolationProp
+import com.parsleyj.vektor.document.style.internal.domain.letterSpacingProp
+import com.parsleyj.vektor.document.style.internal.domain.mixBlendModeProp
+import com.parsleyj.vektor.document.style.internal.domain.textAnchorProp
+import com.parsleyj.vektor.document.style.internal.domain.textDecorationProp
+import com.parsleyj.vektor.document.style.internal.domain.unicodeBidiProp
+import com.parsleyj.vektor.document.style.internal.domain.wordSpacingProp
+import com.parsleyj.vektor.document.style.internal.domain.writingModeProp
 
 private const val CAMEL_HUMP_PATTERN: String = "[a-z](?=[A-Z])"
 private val CAMEL_HUMP = Regex(pattern = CAMEL_HUMP_PATTERN)

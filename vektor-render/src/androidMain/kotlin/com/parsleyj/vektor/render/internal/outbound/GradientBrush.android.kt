@@ -7,9 +7,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.model.SpreadMethod
-import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.model.SpreadMethod
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
 
 /**
  * Android-backed gradients via `android.graphics` shaders with

@@ -4,8 +4,8 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.render.internal.outbound.TreeRenderer

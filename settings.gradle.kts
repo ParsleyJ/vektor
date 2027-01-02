@@ -40,6 +40,8 @@ plugins {
 
 include(":androidApp")
 include(":desktopApp")
+include(":core-document")
+include(":core-scene")
 include(":vektor-core")
 include(":vektor-build")
 include(":vektor-parser")

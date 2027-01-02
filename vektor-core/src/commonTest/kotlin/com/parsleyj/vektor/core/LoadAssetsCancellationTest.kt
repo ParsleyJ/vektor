@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import kotlinx.coroutines.cancel
@@ -11,6 +11,12 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import com.parsleyj.vektor.build.document
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageRef
 
 /**
  * Pins how [loadAssets] treats a read that ends after its load was

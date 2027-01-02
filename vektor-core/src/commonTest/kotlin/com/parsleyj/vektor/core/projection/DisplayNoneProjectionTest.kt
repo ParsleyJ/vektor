@@ -1,19 +1,22 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.Display
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.PathLike
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Projection tests for `display:none`.

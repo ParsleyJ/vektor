@@ -2,16 +2,16 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.projection.FilterGraphSpec
-import com.parsleyj.vektor.core.projection.FilterInputSpec
-import com.parsleyj.vektor.core.projection.FilterNodeSpec
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.ShaderUniformScope
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.scene.projection.FilterGraphSpec
+import com.parsleyj.vektor.scene.projection.FilterInputSpec
+import com.parsleyj.vektor.scene.projection.FilterNodeSpec
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.ShaderUniformScope
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.canvasAxisScale
 import com.parsleyj.vektor.render.internal.domain.isDisabledPassThrough

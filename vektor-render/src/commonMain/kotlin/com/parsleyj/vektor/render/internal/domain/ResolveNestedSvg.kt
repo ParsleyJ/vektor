@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthContext
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.geometry.resolve
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthContext
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.geometry.resolve
+import com.parsleyj.vektor.document.model.SvgDocument
 import kotlin.math.ceil
 
 /**

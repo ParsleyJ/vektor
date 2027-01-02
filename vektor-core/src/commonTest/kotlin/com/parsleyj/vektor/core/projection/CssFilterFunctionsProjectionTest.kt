@@ -1,21 +1,26 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.filter
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.model.ColorMatrixType
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.model.ColorMatrixType
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgNode
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.FilterInputSpec
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
+import com.parsleyj.vektor.scene.projection.Renderable
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import com.parsleyj.vektor.build.document
 
 /**
  * Projection contracts for CSS `filter` shorthand functions.
@@ -294,6 +299,6 @@ private fun assertTrue(
 
 /** Convenience: project [doc] with no viewport cull. */
 private fun BasicShapesProjectGeometry.projectUnculled(
-    doc: com.parsleyj.vektor.core.model.SvgDocument,
-    onIssue: com.parsleyj.vektor.core.IssueSink,
+    doc: com.parsleyj.vektor.document.model.SvgDocument,
+    onIssue: com.parsleyj.vektor.document.IssueSink,
 ): List<Renderable> = this(doc = doc, viewport = null, onIssue = onIssue)

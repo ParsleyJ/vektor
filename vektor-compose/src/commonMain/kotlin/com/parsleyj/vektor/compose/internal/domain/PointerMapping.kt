@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.compose.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Point
 
 /**
  * Maps a composable-local [pixel] point into document user space by inverting [fit].

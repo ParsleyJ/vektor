@@ -8,7 +8,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
@@ -16,9 +16,10 @@ import com.parsleyj.vektor.compose.DebugOverlay
 import com.parsleyj.vektor.compose.FlashConfig
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
 import kotlin.test.Test
+import com.parsleyj.vektor.build.document
 
 /**
  * Compose UI smoke tests for the recomposition-flash overlay draw path.

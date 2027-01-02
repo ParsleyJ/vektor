@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.style.EnableBackground
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.internal.domain.enableBackgroundProp
+import com.parsleyj.vektor.document.style.EnableBackground
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.internal.domain.enableBackgroundProp
 
 private const val NEW_KEYWORD: String = "new"
 

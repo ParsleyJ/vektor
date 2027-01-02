@@ -11,8 +11,8 @@ import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.render.drawTree
 import com.parsleyj.vektor.render.headless.RenderTestSupport.rasterizeToPixels
 import com.parsleyj.vektor.render.suite.resvgRasterFontResolver

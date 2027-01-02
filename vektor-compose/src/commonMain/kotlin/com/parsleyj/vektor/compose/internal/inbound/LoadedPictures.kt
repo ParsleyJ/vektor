@@ -2,14 +2,14 @@ package com.parsleyj.vektor.compose.internal.inbound
 
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.CreationBudget
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.ImageDecoder
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.CreationBudget
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.core.loadAssets
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.imageDecoder
 import com.parsleyj.vektor.render.warningImageDecoder
 import kotlin.coroutines.Continuation

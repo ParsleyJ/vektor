@@ -4,9 +4,9 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.core.ProjectionCache
-import com.parsleyj.vektor.core.ProjectionCacheBudget
-import com.parsleyj.vektor.core.TextMeasureCache
+import com.parsleyj.vektor.scene.ProjectionCache
+import com.parsleyj.vektor.scene.ProjectionCacheBudget
+import com.parsleyj.vektor.scene.TextMeasureCache
 import com.parsleyj.vektor.core.createSubtreeMemo
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized

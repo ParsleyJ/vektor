@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.core.internal.outbound
 
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.ImageDecoder
-import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.core.internal.domain.AssetRead
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext

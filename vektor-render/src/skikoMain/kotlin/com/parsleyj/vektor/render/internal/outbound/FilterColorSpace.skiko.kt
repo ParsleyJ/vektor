@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
 import com.parsleyj.vektor.render.internal.domain.CHANNEL_MAX
 import com.parsleyj.vektor.render.internal.domain.SRGB_ENCODE_THRESHOLD
 import com.parsleyj.vektor.render.internal.domain.SRGB_GAMMA

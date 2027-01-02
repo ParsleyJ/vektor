@@ -11,7 +11,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.image
@@ -22,20 +22,21 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.internal.inbound.PreparedDocument
 import com.parsleyj.vektor.compose.internal.inbound.ReportUnresolvedFonts
 import com.parsleyj.vektor.compose.rememberSvgPainter
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.fontResolverOf
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.style.FontStyle as SvgFontStyle
+import com.parsleyj.vektor.document.style.FontStyle as SvgFontStyle
+import com.parsleyj.vektor.build.document
 
 @OptIn(ExperimentalTestApi::class)
 internal class FontResolverCompositionTest {

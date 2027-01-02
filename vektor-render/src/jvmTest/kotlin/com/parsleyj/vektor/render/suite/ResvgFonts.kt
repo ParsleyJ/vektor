@@ -11,7 +11,7 @@ import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.fontResolverOf
 import java.nio.file.Files
 import java.nio.file.Path
-import com.parsleyj.vektor.core.style.FontStyle as VektorFontStyle
+import com.parsleyj.vektor.document.style.FontStyle as VektorFontStyle
 
 private val RESVG_FONTS: Path = Path.of("test-resources/resvg-suite/fonts")
 

@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.render.headless
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgFilter
 import com.parsleyj.vektor.render.headless.RenderTestSupport.rasterizeToPixels
 import com.parsleyj.vektor.testsupport.node
 import kotlinx.coroutines.runBlocking

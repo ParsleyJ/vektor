@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.document.path.PathCommand
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgPathData
 import kotlin.math.PI
 import kotlin.math.abs

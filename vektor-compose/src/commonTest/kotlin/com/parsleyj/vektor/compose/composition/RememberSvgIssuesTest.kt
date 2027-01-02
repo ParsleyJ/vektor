@@ -6,18 +6,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.SvgIssues
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberSvgIssues
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.geometry.Rect
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Composition-requiring test for `rememberSvgIssues()`

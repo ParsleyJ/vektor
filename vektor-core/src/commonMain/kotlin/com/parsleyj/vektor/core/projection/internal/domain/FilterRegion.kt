@@ -1,21 +1,21 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthContext
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.internal.domain.PERCENT_SCALE
-import com.parsleyj.vektor.core.geometry.internal.domain.drawableCoordinate
-import com.parsleyj.vektor.core.geometry.internal.domain.drawableSize
-import com.parsleyj.vektor.core.geometry.resolve
-import com.parsleyj.vektor.core.internal.domain.issueValue
-import com.parsleyj.vektor.core.model.FilterSubregion
-import com.parsleyj.vektor.core.model.FilterUnits
-import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthContext
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.internal.domain.PERCENT_SCALE
+import com.parsleyj.vektor.document.geometry.internal.domain.drawableCoordinate
+import com.parsleyj.vektor.document.geometry.internal.domain.drawableSize
+import com.parsleyj.vektor.document.geometry.resolve
+import com.parsleyj.vektor.document.internal.domain.issueValue
+import com.parsleyj.vektor.document.model.FilterSubregion
+import com.parsleyj.vektor.document.model.FilterUnits
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.core.paint.internal.domain.DEFAULT_FONT_SIZE
 
 /** How far the default filter and mask regions extend past each side of the bounding box. */

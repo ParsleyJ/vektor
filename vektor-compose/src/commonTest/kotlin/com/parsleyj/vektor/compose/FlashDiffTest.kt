@@ -1,17 +1,17 @@
 package com.parsleyj.vektor.compose
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.SlotUnderlyingKind
-import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.SlotUnderlyingKind
+import com.parsleyj.vektor.document.style.FillRule
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.test.Test
@@ -47,7 +47,7 @@ class FlashDiffTest {
     private val anyFill: ResolvedPaint =
         ResolvedPaint.Solid(
             color =
-                com.parsleyj.vektor.core.paint.Color
+                com.parsleyj.vektor.document.paint.Color
                     .Resolved(r = 0f, g = 0f, b = 0f, a = 1f),
         )
 

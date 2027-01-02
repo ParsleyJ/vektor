@@ -1,22 +1,23 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.NestedSvgViewport
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.style.OriginComponent
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.TransformOrigin
-import com.parsleyj.vektor.replace
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.NestedSvgViewport
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.model.internal.domain.withViewport
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.document.style.OriginComponent
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TransformOrigin
+import com.parsleyj.vektor.document.replace
 import com.parsleyj.vektor.testsupport.nodeAs
 import com.parsleyj.vektor.testsupport.svgDocOf
-import com.parsleyj.vektor.viewportG
+import com.parsleyj.vektor.document.viewportG
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,7 +59,7 @@ class NestedViewportOfTargetTest {
             )
         val nested = doc.nodeAs<SvgG>(svgId = "nested")
         val wider =
-            nested.copy(
+            nested.withViewport(
                 viewport = nested.viewport?.copy(viewBox = Rect(x = 0f, y = 0f, width = 80f, height = 60f)),
             )
         val edit = ProjectionEdit(before = doc, after = doc.replace(nodeId = nested.nodeId, new = wider))

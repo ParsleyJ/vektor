@@ -87,7 +87,7 @@ internal class XmlPull(
 
     /**
      * Byte offset (into the source string) at which the most recent
-     * event begins. Used by the driver to derive [com.parsleyj.vektor.core.SourceLoc].
+     * event begins. Used by the driver to derive [com.parsleyj.vektor.document.SourceLoc].
      */
     internal var eventOffset: Int = 0
         private set

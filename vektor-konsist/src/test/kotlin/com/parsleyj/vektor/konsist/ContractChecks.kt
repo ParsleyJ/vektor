@@ -230,7 +230,7 @@ private fun isPublishedPolygonPoints(type: KtTypeReference): Boolean {
     return parameter.name == "points" && parameter.hasValOrVar() && type == parameter.typeReference &&
         type.text == "ImmutableList<Pair<Length, Length>>" &&
         constructor.getContainingClassOrObject().fqName?.asString() ==
-        "com.parsleyj.vektor.core.style.BasicShape.Polygon"
+        "com.parsleyj.vektor.document.style.BasicShape.Polygon"
 }
 
 internal fun importedName(

@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.xml
 
-import com.parsleyj.vektor.core.SourceLoc
+import com.parsleyj.vektor.document.SourceLoc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

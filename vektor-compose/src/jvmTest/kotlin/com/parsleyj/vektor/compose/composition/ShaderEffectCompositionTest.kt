@@ -17,11 +17,11 @@ import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.VektorViewState
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.render.ShaderEffect
-import com.parsleyj.vektor.render.ShaderEffectEntry
-import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.scene.ShaderEffect
+import com.parsleyj.vektor.scene.ShaderEffectEntry
+import com.parsleyj.vektor.scene.shaderEffectsOf
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

@@ -12,8 +12,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.render.internal.domain.PatternTileGeometry
 import kotlin.math.hypot
 import kotlin.math.min

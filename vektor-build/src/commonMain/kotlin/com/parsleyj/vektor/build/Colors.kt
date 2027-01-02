@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.build
 
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.paint.Color
 
 /** Largest value of an 8-bit colour channel, the divisor that normalises channels to `[0, 1]`. */
 private const val CHANNEL_MAX: Float = 255f

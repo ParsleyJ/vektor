@@ -2,9 +2,9 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.util.lerp
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.ResolvedStop
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.scene.paint.ResolvedStop
 import com.parsleyj.vektor.render.internal.domain.ARGB_ALPHA_SHIFT
 import com.parsleyj.vektor.render.internal.domain.ARGB_GREEN_SHIFT
 import com.parsleyj.vektor.render.internal.domain.ARGB_RED_SHIFT

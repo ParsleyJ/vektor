@@ -2,36 +2,37 @@ package com.parsleyj.vektor.replay
 
 import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.append
-import com.parsleyj.vektor.bringToFront
+import com.parsleyj.vektor.document.append
+import com.parsleyj.vektor.document.bringToFront
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.hex
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.get
-import com.parsleyj.vektor.indexInParent
-import com.parsleyj.vektor.move
-import com.parsleyj.vektor.parentOf
+import com.parsleyj.vektor.document.get
+import com.parsleyj.vektor.document.indexInParent
+import com.parsleyj.vektor.document.move
+import com.parsleyj.vektor.document.parentOf
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
-import com.parsleyj.vektor.remove
-import com.parsleyj.vektor.replace
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.remove
+import com.parsleyj.vektor.document.replace
+import com.parsleyj.vektor.document.set
 import java.io.File
+import com.parsleyj.vektor.build.document
 
 private const val POLICY_CANVAS_PX: Int = 64
 private const val EDIT_VIEWBOX: Float = 100f

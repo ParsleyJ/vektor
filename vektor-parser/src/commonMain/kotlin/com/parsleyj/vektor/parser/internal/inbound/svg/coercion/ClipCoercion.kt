@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.ClipPathUnits
-import com.parsleyj.vektor.core.style.ClipEdge
-import com.parsleyj.vektor.core.style.ClipValue
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.ClipPathUnits
+import com.parsleyj.vektor.document.style.ClipEdge
+import com.parsleyj.vektor.document.style.ClipValue
 import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader
 
 // Clip coercers (split from AttributeCoercion.kt): clip-path

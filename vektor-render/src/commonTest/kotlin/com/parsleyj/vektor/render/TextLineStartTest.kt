@@ -2,9 +2,9 @@ package com.parsleyj.vektor.render
 
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
 import com.parsleyj.vektor.render.internal.outbound.TextChunk
 import com.parsleyj.vektor.render.internal.outbound.TextLayout

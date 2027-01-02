@@ -3,7 +3,7 @@ package com.parsleyj.vektor.render.internal.outbound
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.core.DecodedImage
+import com.parsleyj.vektor.document.DecodedImage
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.Codec

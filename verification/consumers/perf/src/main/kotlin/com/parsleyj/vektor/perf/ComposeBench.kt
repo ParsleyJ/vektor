@@ -18,8 +18,8 @@ import com.parsleyj.vektor.compose.InputTargetTap
 import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDocument
 import androidx.compose.ui.geometry.Rect as PixelRect
 
 // Compose layout microbenchmark for edit-bench: drives the public `Vektor { Slot(...) }` headlessly

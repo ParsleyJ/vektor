@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.internal.domain.painters
-import com.parsleyj.vektor.core.style.internal.domain.paintsOnly
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.internal.domain.painters
+import com.parsleyj.vektor.document.style.internal.domain.paintsOnly
 
 private val UNPAINTED: Style = Style()
 

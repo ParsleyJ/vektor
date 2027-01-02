@@ -42,13 +42,13 @@ public final class com/parsleyj/vektor/parser/MediaSituation {
 }
 
 public final class com/parsleyj/vektor/parser/ParseResult {
-	public fun <init> (Lcom/parsleyj/vektor/core/model/SvgDocument;Ljava/util/List;)V
-	public final fun component1 ()Lcom/parsleyj/vektor/core/model/SvgDocument;
+	public fun <init> (Lcom/parsleyj/vektor/document/model/SvgDocument;Ljava/util/List;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/model/SvgDocument;
 	public final fun component2 ()Ljava/util/List;
-	public final fun copy (Lcom/parsleyj/vektor/core/model/SvgDocument;Ljava/util/List;)Lcom/parsleyj/vektor/parser/ParseResult;
-	public static synthetic fun copy$default (Lcom/parsleyj/vektor/parser/ParseResult;Lcom/parsleyj/vektor/core/model/SvgDocument;Ljava/util/List;ILjava/lang/Object;)Lcom/parsleyj/vektor/parser/ParseResult;
+	public final fun copy (Lcom/parsleyj/vektor/document/model/SvgDocument;Ljava/util/List;)Lcom/parsleyj/vektor/parser/ParseResult;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/parser/ParseResult;Lcom/parsleyj/vektor/document/model/SvgDocument;Ljava/util/List;ILjava/lang/Object;)Lcom/parsleyj/vektor/parser/ParseResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getDoc ()Lcom/parsleyj/vektor/core/model/SvgDocument;
+	public final fun getDoc ()Lcom/parsleyj/vektor/document/model/SvgDocument;
 	public final fun getIssues ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

@@ -7,8 +7,8 @@ import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.render.internal.domain.patternTileGeometry
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Image

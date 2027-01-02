@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.CreationBudget
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.CreationBudget
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.scene.projection.Renderable
 
 /** Projects a document to its viewBox-space renderable tree. */
 internal fun interface TreeProjector {

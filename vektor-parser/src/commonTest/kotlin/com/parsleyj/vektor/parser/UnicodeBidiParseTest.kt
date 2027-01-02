@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.core.style.UnicodeBidi
+import com.parsleyj.vektor.document.model.SvgText
+import com.parsleyj.vektor.document.style.UnicodeBidi
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgUnicodeBidi
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

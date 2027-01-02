@@ -13,14 +13,15 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.desc
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.title
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Rect
 import kotlin.test.Test
+import com.parsleyj.vektor.build.document
 
 /**
  * Semantics / `contentDescription` wiring on the `Vektor` composable.
@@ -173,7 +174,7 @@ class SemanticsContentDescriptionTest {
     //   SemanticsProperties.ContentDescription)
     // -------------------------------------------------------------------------
 
-    private fun docWithTitle(title: String): com.parsleyj.vektor.core.model.SvgDocument =
+    private fun docWithTitle(title: String): com.parsleyj.vektor.document.model.SvgDocument =
         Build.document {
             svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 title(text = title)
@@ -190,7 +191,7 @@ class SemanticsContentDescriptionTest {
     private fun docWithTitleAndDesc(
         title: String,
         desc: String,
-    ): com.parsleyj.vektor.core.model.SvgDocument =
+    ): com.parsleyj.vektor.document.model.SvgDocument =
         Build.document {
             svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 title(text = title)
@@ -208,7 +209,7 @@ class SemanticsContentDescriptionTest {
     // mount, then waitUntil to poll for the semantics to appear.
     // -------------------------------------------------------------------------
 
-    private fun docWithoutTitle(): com.parsleyj.vektor.core.model.SvgDocument =
+    private fun docWithoutTitle(): com.parsleyj.vektor.document.model.SvgDocument =
         Build.document {
             svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 rect(x = 0f, y = 0f, width = 10f, height = 10f)

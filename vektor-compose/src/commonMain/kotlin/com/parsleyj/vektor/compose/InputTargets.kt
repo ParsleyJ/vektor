@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Immutable
-import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.document.geometry.Point
 
 /**
  * A tap on a template element listed in `Vektor`'s `inputTargets`.

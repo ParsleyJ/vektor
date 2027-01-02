@@ -59,19 +59,19 @@ private fun assertBannedOperatorsAbsent(
 private fun findSourceFile(fileName: String): String? {
     val relPaths =
         listOf(
-            "src/commonMain/kotlin/com/parsleyj/vektor/$fileName",
+            "vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/build/$fileName",
+            "vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/$fileName",
+            "core-document/src/commonMain/kotlin/com/parsleyj/vektor/document/$fileName",
             "src/commonMain/kotlin/com/parsleyj/vektor/build/$fileName",
+            "src/commonMain/kotlin/com/parsleyj/vektor/document/$fileName",
+            "src/commonMain/kotlin/com/parsleyj/vektor/$fileName",
         )
     var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
     while (dir != null) {
         for (relPath in relPaths) {
-            val direct = File(dir, relPath)
-            if (direct.isFile) {
-                return direct.readText()
-            }
-            val nested = File(dir, "vektor-build/$relPath")
-            if (nested.isFile) {
-                return nested.readText()
+            val candidate = File(dir, relPath)
+            if (candidate.isFile) {
+                return candidate.readText()
             }
         }
         dir = dir.parentFile

@@ -1,11 +1,13 @@
 package com.parsleyj.vektor.core.paint
 
 import com.parsleyj.vektor.core.paint.internal.domain.linearLightStops
+import com.parsleyj.vektor.scene.paint.ResolvedStop
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.document.paint.Color
 
 class LinearLightAccuracyTest {
     @Test

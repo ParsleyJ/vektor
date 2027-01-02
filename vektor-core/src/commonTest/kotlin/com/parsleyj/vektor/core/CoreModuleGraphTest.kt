@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.core.internal.di.corePipeline
 import com.parsleyj.vektor.core.internal.domain.LoadAssets
 import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
@@ -12,6 +12,10 @@ import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.parsleyj.vektor.build.document
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.document.DecodedImage
 
 /**
  * The core factory builds a working pipeline and asset loader.

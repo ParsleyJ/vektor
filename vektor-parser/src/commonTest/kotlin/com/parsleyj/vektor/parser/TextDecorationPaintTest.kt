@@ -2,11 +2,11 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.TextLinePaint
-import com.parsleyj.vektor.core.projection.forEachNode
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.projection.TextLinePaint
+import com.parsleyj.vektor.scene.projection.forEachNode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Affine
 
 /** Undo a canvas fit where possible; singular fits cannot carry visible area. */
 internal fun inverseFit(fit: Affine): Affine =

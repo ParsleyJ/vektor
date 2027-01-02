@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.model.ColorMatrixType
-import com.parsleyj.vektor.core.model.TransferFunction
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.document.model.ColorMatrixType
+import com.parsleyj.vektor.document.model.TransferFunction
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

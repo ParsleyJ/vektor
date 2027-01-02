@@ -2,11 +2,11 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.ParAlignment
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgDefs
-import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.document.geometry.ParAlignment
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgDefs
+import com.parsleyj.vektor.document.model.SvgView
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -96,7 +96,7 @@ class ViewParseTest {
 
     /**
      * A document containing a `<view>` plus a `<circle>` must project to the SAME
-     * single [com.parsleyj.vektor.core.projection.PathLike] as a document with just
+     * single [com.parsleyj.vektor.scene.projection.PathLike] as a document with just
      * the `<circle>`. The `<view>` is definitional and must not contribute any
      * rendered node.
      *
@@ -134,10 +134,10 @@ class ViewParseTest {
                 message = "baseline document must produce one root container",
             )
             val withViewRoot =
-                withViewTree.single() as? com.parsleyj.vektor.core.projection.Container
+                withViewTree.single() as? com.parsleyj.vektor.scene.projection.Container
                     ?: fail(message = "expected a Container root")
             val withoutViewRoot =
-                withoutViewTree.single() as? com.parsleyj.vektor.core.projection.Container
+                withoutViewTree.single() as? com.parsleyj.vektor.scene.projection.Container
                     ?: fail(message = "expected a Container root (baseline)")
             assertEquals(
                 expected = withoutViewRoot.children.size,

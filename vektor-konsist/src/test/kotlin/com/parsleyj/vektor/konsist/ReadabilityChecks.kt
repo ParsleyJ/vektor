@@ -43,8 +43,10 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 
 private const val CORE_PATH: String = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core"
+private const val DOCUMENT_PATH: String = "core-document/src/commonMain/kotlin/com/parsleyj/vektor/document"
+private const val SCENE_PATH: String = "core-scene/src/commonMain/kotlin/com/parsleyj/vektor/scene"
 internal const val TEST_SUPPORT_PATH: String = "vektor-test-support/src/commonMain/kotlin/com/parsleyj/vektor/testsupport"
-internal const val CORE_STYLE_PROPS_PATH: String = "$CORE_PATH/style/internal/domain/PresentationProps.kt"
+internal const val CORE_STYLE_PROPS_PATH: String = "$DOCUMENT_PATH/style/internal/domain/PresentationProps.kt"
 internal const val CORE_WRITER_PATH: String = "$CORE_PATH/writer/internal/inbound"
 
 private val writerMarkupFiles: Set<String> =
@@ -70,14 +72,14 @@ private val xmlEntity: Regex = Regex(pattern = "&(?:amp|lt|gt|quot|#(?:9|10|13))
 
 private val geometryFiles: Set<String> =
     setOf(
-        "$CORE_PATH/path/ArcGeometry.kt", // SVG endpoint-to-center arc formulas.
-        "$CORE_PATH/path/ArcToCubic.kt", // Trigonometric arc-to-Bézier conversion.
-        "$CORE_PATH/path/internal/domain/ShapeGeometry.kt", // Parametric geometry of primitive shapes.
+        "$DOCUMENT_PATH/path/ArcGeometry.kt", // SVG endpoint-to-center arc formulas.
+        "$DOCUMENT_PATH/path/ArcToCubic.kt", // Trigonometric arc-to-Bézier conversion.
+        "$DOCUMENT_PATH/path/internal/domain/ShapeGeometry.kt", // Parametric geometry of primitive shapes.
     )
 
 private val dataTableFiles: Set<String> =
     setOf(
-        "$CORE_PATH/paint/internal/inbound/CssNamedColors.kt", // CSS named-color keywords and channel values.
+        "$DOCUMENT_PATH/paint/internal/inbound/CssNamedColors.kt", // CSS named-color keywords and channel values.
         "$CORE_PATH/projection/internal/domain/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
         "$CORE_WRITER_PATH/FilterFunctionMatrices.kt", // Spec coefficients of the filter functions that are matrices.
     )
@@ -170,7 +172,10 @@ private fun isExemptStringUsage(
     source: Source,
     literal: KtStringTemplateExpression,
 ): Boolean {
-    if (source.path.startsWith(prefix = "$CORE_PATH/") &&
+    if (
+        (source.path.startsWith(prefix = "$CORE_PATH/") ||
+            source.path.startsWith(prefix = "$DOCUMENT_PATH/") ||
+            source.path.startsWith(prefix = "$SCENE_PATH/")) &&
         (
             isInlineVocabulary(source = source, literal = literal) ||
                 isCoreInlineDiagnostic(source = source, literal = literal)
@@ -307,7 +312,7 @@ private fun isCoreInlineDiagnostic(
     literal: KtStringTemplateExpression,
 ): Boolean {
     val function = literal.getStrictParentOfType<KtNamedFunction>()
-    if (source.path == "$CORE_PATH/model/SvgPages.kt" && function?.name == "unknownPage" &&
+    if (source.path == "$DOCUMENT_PATH/model/SvgPages.kt" && function?.name == "unknownPage" &&
         function.bodyExpression == literal
     ) {
         return true
@@ -327,9 +332,9 @@ private fun isCoreInlineDiagnostic(
     val call = argument.getStrictParentOfType<KtCallExpression>() ?: return false
     val callee = call.calleeExpression?.text
     return when (source.path) {
-        "$CORE_PATH/model/internal/domain/DocumentEdits.kt",
-        "$CORE_PATH/model/internal/domain/DocumentRebuild.kt",
-        "$CORE_PATH/model/SvgPages.kt",
+        "$DOCUMENT_PATH/model/internal/domain/DocumentEdits.kt",
+        "$DOCUMENT_PATH/model/internal/domain/DocumentRebuild.kt",
+        "$DOCUMENT_PATH/model/SvgPages.kt",
         -> {
             when (callee) {
                 "asContainerOrError", "asSvgOrError" -> argument.isArgument(call = call, name = "where", index = 0)
@@ -447,7 +452,7 @@ private fun isDiagnosticArgument(
         }
     return when (projectName) {
         "com.parsleyj.vektor.conformance.schemaError" -> argument.isArgument(call = call, name = "message", index = 0)
-        "com.parsleyj.vektor.core.SvgIssue" -> argument.isArgument(call = call, name = "message", index = 1)
+        "com.parsleyj.vektor.document.SvgIssue" -> argument.isArgument(call = call, name = "message", index = 1)
         else -> isTestSupportDiagnostic(path = source.path, name = projectName, call = call, argument = argument)
     }
 }
@@ -502,7 +507,7 @@ private fun isExemptInlineData(
 ): Boolean {
     val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
     return when (source.path) {
-        "vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/Build.kt" -> {
+        "core-document/src/commonMain/kotlin/com/parsleyj/vektor/document/Build.kt" -> {
             // KSP copies these two default expressions verbatim into generated public functions.
             val parameter = literal.getStrictParentOfType<KtParameter>()
             function == "marker" && parameter?.name in setOf("markerWidth", "markerHeight") &&

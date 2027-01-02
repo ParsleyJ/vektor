@@ -6,6 +6,7 @@ import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.parsleyj.vektor.document.Build
 
 /**
  * Signature-parity guard for the build DSL: every `context(ContainerScope)`
@@ -37,11 +38,12 @@ class BuildDslParityTest {
     @Test
     fun `every ContainerScope builder mirrors a Build factory or detached form`() {
         val factories = Build::class.java.declaredMethods.filter { Modifier.isPublic(it.modifiers) }
-        // Both twins and detached forms carry one leading JVM parameter (scope / Build receiver).
+        // Both twins, detached forms and Build extensions carry one leading JVM parameter (scope / Build receiver).
         val missing =
             builders().filter { b ->
                 factories.none { f -> mirrors(builder = b, factory = f) } &&
-                    detachedForms().none { d -> sameShape(builder = b, detached = d) }
+                    detachedForms().none { d -> sameShape(builder = b, detached = d) } &&
+                    buildExtensions().none { e -> sameShape(builder = b, detached = e) }
             }
         assertEquals(
             expected = emptyList(),
@@ -85,6 +87,15 @@ private fun detachedForms(): List<Method> =
         .forName("com.parsleyj.vektor.BuildDetachedKt")
         .declaredMethods
         .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic }
+
+/** The hand-written `Build` extensions in the DSL package (receiver first). */
+private fun buildExtensions(): List<Method> =
+    Class
+        .forName("com.parsleyj.vektor.build.BuildScopesKt")
+        .declaredMethods
+        .filter {
+            Modifier.isPublic(it.modifiers) && !it.isSynthetic && it.parameterTypes.firstOrNull() == Build::class.java
+        }
 
 /** [detached] is [factory] minus one `ImmutableList` parameter, plus the `Build` receiver and a trailing block. */
 private fun detachedFrom(

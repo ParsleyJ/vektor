@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.build
 
 import com.parsleyj.vektor.build.VektorDsl
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.PathData
 import kotlinx.collections.immutable.toPersistentList
 
 /**

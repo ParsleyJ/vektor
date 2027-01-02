@@ -4,16 +4,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.parsleyj.vektor.compose.internal.inbound.FlashHighlightColor
 import com.parsleyj.vektor.compose.internal.inbound.NANOS_PER_MILLI
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.walk
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.projection.walk
 
 /** Default time for a flash highlight to fade out, in milliseconds. */
 private const val DEFAULT_FADE_MILLIS: Long = 450L
@@ -83,7 +83,7 @@ public data class FlashConfig(
  *
  * @property rect the node's axis-aligned bounding box in canvas (device) coordinates,
  *   already accounting for all ancestor transforms. The rect is a core
- *   [com.parsleyj.vektor.core.geometry.Rect] — no Compose types — so [OverlayItem]s are
+ *   [com.parsleyj.vektor.document.geometry.Rect] — no Compose types — so [OverlayItem]s are
  *   usable in headless tests without a composition.
  * @property label the id text to render at the rect's top-left corner, or `null` when
  *   [DebugOverlay.ids] is `false` or the node carries no id.

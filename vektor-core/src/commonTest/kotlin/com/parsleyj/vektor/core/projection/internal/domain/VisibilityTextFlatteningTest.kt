@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgTextRun
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.Visibility
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
  * Unlike `display:none`, a `<tspan>` with `visibility:hidden`
  * must NOT be dropped from the flattened run list. The run is retained so
  * the layout slot (pen position advance) is preserved, but the run's
- * [com.parsleyj.vektor.core.projection.ResolvedTextStyle.visible] must be
+ * [com.parsleyj.vektor.scene.projection.ResolvedTextStyle.visible] must be
  * `false` so the renderer suppresses paint for that run only.
  */
 class VisibilityTextFlatteningTest {

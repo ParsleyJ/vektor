@@ -18,25 +18,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.cubicTo
 import com.parsleyj.vektor.build.lineTo
 import com.parsleyj.vektor.build.moveTo
 import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.path.length
-import com.parsleyj.vektor.core.style.StrokeLineCap
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.document.path.length
+import com.parsleyj.vektor.document.style.StrokeLineCap
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.set
 import kotlinx.collections.immutable.persistentListOf
+import com.parsleyj.vektor.build.document
 
 private const val DASH_REVEAL_DURATION_MS = 2500
 private const val DASH_REVEAL_TRANSITION_LABEL = "dashReveal"

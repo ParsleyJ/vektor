@@ -1,16 +1,16 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.model.Attributes
-import com.parsleyj.vektor.core.style.OriginComponent
-import com.parsleyj.vektor.core.style.PaintOrderSlot
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.TransformOrigin
-import com.parsleyj.vektor.core.style.presentationPropertyNames
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.model.Attributes
+import com.parsleyj.vektor.document.style.OriginComponent
+import com.parsleyj.vektor.document.style.PaintOrderSlot
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TransformOrigin
+import com.parsleyj.vektor.document.style.presentationPropertyNames
 import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

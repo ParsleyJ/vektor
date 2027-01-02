@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.projection.FilterGraphSpec
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.scene.projection.FilterGraphSpec
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.render.internal.domain.androidDroppedFilterPrimitives
 
 /** The effect registry, issue reporter and animation time for a draw. */

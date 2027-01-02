@@ -30,6 +30,8 @@ plugins {
 knotary {
     mode(KnotaryMode.LIBRARY)
     module(":test-clock") { tier(SupermoduleTier.TESTING); packageName("knotary.testclock") }
+    module(":core-document") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor.document") }
+    module(":core-scene") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor.scene") }
     module(":vektor-core") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor") }
     module(":vektor-build") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
     module(":vektor-parser") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
@@ -171,7 +173,7 @@ tasks.withType<Detekt>().configureEach {
 // public declaration shows up as reviewable lines instead of passing silently.
 // Regenerate with `./gradlew apiDump` and commit the result.
 //
-// Scope is the five library modules. `:vektor-samples` (demo gallery) and
+// Scope is the public library modules. `:vektor-samples` (demo gallery) and
 // `:vektor-test-support` (test-only tooling) are not published, and the app
 // modules + `:vektor-conformance` are not libraries at all, so none of them
 // carries a dump. `explicitApi()` is NOT scoped this way — the compiler gate
@@ -179,6 +181,8 @@ tasks.withType<Detekt>().configureEach {
 // ABI dump is publication-scoped.
 val apiValidatedModules =
     setOf(
+        "core-document",
+        "core-scene",
         "vektor-core",
         "vektor-build",
         "vektor-parser",
@@ -190,7 +194,7 @@ apiValidation {
     ignoredProjects += subprojects.map { it.name } - apiValidatedModules
 
     // Shared between the modules only, so it is no part of the checked surface.
-    nonPublicMarkers += "com.parsleyj.vektor.core.InternalVektorApi"
+    nonPublicMarkers += "com.parsleyj.vektor.document.InternalVektorApi"
 
     // klib (Kotlin/Native + JS/Wasm) ABI validation is still marked
     // experimental upstream, but it is the only way a KMP library's non-JVM

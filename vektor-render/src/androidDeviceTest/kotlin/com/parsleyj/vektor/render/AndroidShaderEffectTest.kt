@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Affine
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -28,7 +28,7 @@ class AndroidShaderEffectTest {
                 uniform float vkPixelRatio;
                 half4 main(float2 p) { return content.eval(p); }
                 """.trimIndent()
-            val issues = mutableListOf<com.parsleyj.vektor.core.SvgIssue>()
+            val issues = mutableListOf<com.parsleyj.vektor.document.SvgIssue>()
             val picture = drawRedWithShader(program, issues)
             assertTrue(AndroidColor.red(picture.getPixel(100, 100)) > 230)
             assertTrue(issues.none { it.message.contains("shader") })
@@ -41,7 +41,7 @@ class AndroidShaderEffectTest {
                 return@runTest
             }
             val program = "half4 main(float2 p) { return half4(0, 0, 1, 1); }"
-            val issues = mutableListOf<com.parsleyj.vektor.core.SvgIssue>()
+            val issues = mutableListOf<com.parsleyj.vektor.document.SvgIssue>()
             val picture = drawRedWithShader(program, issues)
             val pixel = picture.getPixel(100, 100)
             assertTrue(AndroidColor.red(pixel) > 230 && AndroidColor.blue(pixel) < 25)
@@ -64,7 +64,7 @@ class AndroidShaderEffectTest {
             val program = "uniform shader content; half4 main(float2 p) { return content.eval(p); }"
             val effects = shaderEffectsOf(ShaderEffectEntry("test", ShaderEffect(program)))
             val prepared = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(svg).doc)
-            val issues = mutableListOf<com.parsleyj.vektor.core.SvgIssue>()
+            val issues = mutableListOf<com.parsleyj.vektor.document.SvgIssue>()
             hardwarePicture { canvas ->
                 CanvasDrawScope().draw(
                     Density(1f),
@@ -144,7 +144,7 @@ class AndroidShaderEffectTest {
             val program = "uniform shader content; half4 main(float2 p) { return content.eval(p); }"
             val effects = shaderEffectsOf(ShaderEffectEntry("test", ShaderEffect(program) { uniform("missing", 1f) }))
             val prepared = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(svg).doc)
-            val issues = mutableListOf<com.parsleyj.vektor.core.SvgIssue>()
+            val issues = mutableListOf<com.parsleyj.vektor.document.SvgIssue>()
             val picture =
                 hardwarePicture { canvas ->
                     CanvasDrawScope().draw(
@@ -334,7 +334,7 @@ class AndroidShaderEffectTest {
 
     private suspend fun drawRedWithShader(
         program: String,
-        issues: MutableList<com.parsleyj.vektor.core.SvgIssue>,
+        issues: MutableList<com.parsleyj.vektor.document.SvgIssue>,
     ): android.graphics.Bitmap {
         val svg =
             """

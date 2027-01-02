@@ -1,9 +1,10 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.FilterUnits
-import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.FilterUnits
+import com.parsleyj.vektor.document.model.SvgFilter
+import com.parsleyj.vektor.document.model.internal.domain.colorInterpolationOverrideOrNull
 
 private const val FILTER_ELEMENT: String = "filter"
 
@@ -43,7 +44,7 @@ internal fun filterElement(
                     FilterUnits.USER_SPACE_ON_USE -> Unit
                     FilterUnits.OBJECT_BOUNDING_BOX -> attr(name = "primitiveUnits", value = BOUNDING_BOX)
                 }
-                filterColorSpace(isLinear = f.colorInterpolationOverride)
+                filterColorSpace(isLinear = f.colorInterpolationOverrideOrNull())
             },
         style = null,
         children = f.primitives.map(transform = ::primitiveElement),

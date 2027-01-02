@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterImage
 import com.parsleyj.vektor.RasterizeResult
@@ -17,22 +17,23 @@ import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.hex
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.walk
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.walk
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.render.PreparedSvg
 import java.nio.ByteBuffer
 import java.util.Locale
 import java.util.zip.CRC32
-import com.parsleyj.vektor.core.geometry.Size as VektorSize
+import com.parsleyj.vektor.document.geometry.Size as VektorSize
+import com.parsleyj.vektor.build.document
 
 private const val NODE_COUNT: Int = 100
 private const val RENDER_PX: Int = 256

@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.render.headless
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.ImageDecoder
-import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.loadAssets
 import kotlinx.coroutines.runBlocking

@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Path
-import com.parsleyj.vektor.core.projection.ClipDefinition
+import com.parsleyj.vektor.scene.projection.ClipDefinition
 import com.parsleyj.vektor.render.internal.outbound.PathTranslator
 
 /**

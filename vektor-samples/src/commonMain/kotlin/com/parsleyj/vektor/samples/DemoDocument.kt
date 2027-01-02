@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.samples
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.arcTo
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.clipPath
@@ -26,22 +26,23 @@ import com.parsleyj.vektor.build.title
 import com.parsleyj.vektor.build.tspan
 import com.parsleyj.vektor.build.unaryPlus
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.core.style.FontStyle
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.ClipPathValue
+import com.parsleyj.vektor.document.style.FontStyle
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TextAnchor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.PI
+import com.parsleyj.vektor.build.document
 
 /**
  * Initial-document fixture: every shape arranged in a 200x200 viewBox around

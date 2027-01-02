@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.Matrix
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Rect
 import androidx.compose.ui.geometry.Rect as ComposeRect
 
 /** Far outside any canvas, and small enough that a transform and a subtraction still give a finite number. */

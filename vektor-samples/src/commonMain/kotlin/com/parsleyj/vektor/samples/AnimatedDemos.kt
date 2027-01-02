@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgDocument
 
 private const val ANIMATED_CANVAS_HEIGHT_DP: Int = 240
 internal const val ANIMATED_CONTROL_GAP_DP: Int = 12

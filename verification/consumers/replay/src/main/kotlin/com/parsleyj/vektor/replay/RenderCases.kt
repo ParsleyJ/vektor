@@ -13,13 +13,13 @@ import com.parsleyj.vektor.FontWeight
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.style.FontStyle
 import com.parsleyj.vektor.render.PreparedSvg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -29,7 +29,7 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import androidx.compose.ui.geometry.Size as ComposeSize
-import com.parsleyj.vektor.core.geometry.Size as VektorSize
+import com.parsleyj.vektor.document.geometry.Size as VektorSize
 
 private const val SCENE_WIDTH_PX: Int = 200
 private const val SCENE_HEIGHT_PX: Int = 100

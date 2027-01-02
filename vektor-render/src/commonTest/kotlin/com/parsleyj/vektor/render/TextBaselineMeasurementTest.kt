@@ -6,9 +6,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.walk
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.projection.walk
 import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
 import com.parsleyj.vektor.render.internal.outbound.baselineMetricDensity
 import com.parsleyj.vektor.render.internal.outbound.layoutText

@@ -9,8 +9,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.effectLayerGeometry
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.impl.use

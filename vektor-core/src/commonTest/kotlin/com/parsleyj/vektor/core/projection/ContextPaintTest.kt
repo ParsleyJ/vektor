@@ -1,13 +1,15 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.model.NodeId
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.model.NodeId
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgRect
+import com.parsleyj.vektor.document.model.internal.domain.svgG
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.core.projection.internal.domain.foldUseLayer
 import com.parsleyj.vektor.core.projection.internal.domain.substituteContextPaint
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +28,7 @@ class ContextPaintTest {
     @Test
     fun `context sentinels substitute with the supplied paints throughout the subtree`() {
         val tree =
-            SvgG(
+            svgG(
                 nodeId = NodeId.mint(),
                 children =
                     persistentListOf(
@@ -95,8 +97,7 @@ class ContextPaintTest {
     }
 
     private fun rect(style: Style) =
-        SvgRect(
-            nodeId = NodeId.mint(),
+        Build.rect(
             x = 0f,
             y = 0f,
             width = 10f,

@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.testsupport
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 

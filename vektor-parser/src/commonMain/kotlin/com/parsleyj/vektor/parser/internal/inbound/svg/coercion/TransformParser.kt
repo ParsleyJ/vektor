@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.coercion
 
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Affine
 import kotlin.math.PI
 
 private const val MATRIX_ARGUMENT_COUNT = 6

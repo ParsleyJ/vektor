@@ -2,9 +2,13 @@
 
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.document.SvgIssue
 import kotlinx.coroutines.await
 import kotlinx.coroutines.test.runTest
 import kotlin.js.ExperimentalWasmJsInterop
@@ -15,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertSame
 import kotlin.test.fail
+import com.parsleyj.vektor.build.document
 
 /** Rejects like `fetch` on an offline page: nothing listens on this port. */
 private fun fetchWithoutConnection(): Promise<JsAny?> = js("fetch('http://localhost:1/logo.png')")

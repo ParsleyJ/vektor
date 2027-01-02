@@ -1,16 +1,16 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.internal.domain.FRAGMENT_PREFIX
-import com.parsleyj.vektor.core.model.GradientUnits
-import com.parsleyj.vektor.core.model.PatternContentUnits
-import com.parsleyj.vektor.core.model.PatternUnits
-import com.parsleyj.vektor.core.model.SpreadMethod
-import com.parsleyj.vektor.core.model.SvgGradient
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgRadialGradient
-import com.parsleyj.vektor.core.model.SvgSolidColor
-import com.parsleyj.vektor.core.style.internal.domain.colorInterpolationProp
+import com.parsleyj.vektor.document.internal.domain.FRAGMENT_PREFIX
+import com.parsleyj.vektor.document.model.GradientUnits
+import com.parsleyj.vektor.document.model.PatternContentUnits
+import com.parsleyj.vektor.document.model.PatternUnits
+import com.parsleyj.vektor.document.model.SpreadMethod
+import com.parsleyj.vektor.document.model.SvgGradient
+import com.parsleyj.vektor.document.model.SvgLinearGradient
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgRadialGradient
+import com.parsleyj.vektor.document.model.SvgSolidColor
+import com.parsleyj.vektor.document.style.internal.domain.colorInterpolationProp
 
 internal fun gradientElement(
     g: SvgGradient,

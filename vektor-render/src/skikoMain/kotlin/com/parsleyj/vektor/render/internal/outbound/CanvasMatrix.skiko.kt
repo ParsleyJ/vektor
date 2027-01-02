@@ -2,7 +2,7 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.skiaCanvas
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Affine
 import org.jetbrains.skia.Matrix33
 
 // Places in Skia's 3x3 matrix, which is stored row by row.

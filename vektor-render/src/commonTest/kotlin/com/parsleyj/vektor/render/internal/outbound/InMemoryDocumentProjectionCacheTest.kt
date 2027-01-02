@@ -2,21 +2,21 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.render.awaitSkiaRuntime
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.KeptProjection
@@ -29,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import com.parsleyj.vektor.build.document
 
 /**
  * Unit tests for [InMemoryDocumentProjectionCache] and [DocProjectionKey].
@@ -521,7 +522,7 @@ class InMemoryDocumentProjectionCacheTest {
 // ---------------------------------------------------------------------------
 
 /**
- * Minimal [com.parsleyj.vektor.core.model.SvgDocument] for cache-key tests — one
+ * Minimal [com.parsleyj.vektor.document.model.SvgDocument] for cache-key tests — one
  * circle inside a 100×100 viewBox. Each call mints a new instance, so two
  * calls produce reference-distinct documents with identical structure.
  */

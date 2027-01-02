@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.scene.projection.Renderable
 
 /**
  * Skiko actual of [reportDroppedEffectPrimitives]: a no-op. The Skiko

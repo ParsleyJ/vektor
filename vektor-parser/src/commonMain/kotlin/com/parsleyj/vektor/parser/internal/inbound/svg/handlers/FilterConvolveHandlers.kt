@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.handlers
 
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.model.ConvolveEdgeMode
-import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.model.ConvolveEdgeMode
+import com.parsleyj.vektor.document.model.FilterPrimitive
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgFloat
 import kotlinx.collections.immutable.toPersistentList
 

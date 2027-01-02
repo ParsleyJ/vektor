@@ -1,18 +1,20 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.internal.domain.issueValue
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.style.internal.domain.StyleProp
+import com.parsleyj.vektor.document.InternalVektorApi
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.internal.domain.issueValue
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.style.internal.domain.StyleProp
 
 /**
  * Per-resolution context for `url(#id)` / href lookups: the [doc] that owns the
  * referenced ids, the [visited] ids on the current chain (cycle guard), and the
  * lenient [onIssue] sink for unresolved or cyclic references.
  */
-internal class ReferenceResolution(
+@InternalVektorApi
+public class ReferenceResolution(
     internal val doc: SvgDocument,
     internal val visited: Set<String>,
     internal val onIssue: IssueSink,

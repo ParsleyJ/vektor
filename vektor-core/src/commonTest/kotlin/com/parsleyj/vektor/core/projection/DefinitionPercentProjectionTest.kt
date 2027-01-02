@@ -1,36 +1,45 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.model.GradientUnits
-import com.parsleyj.vektor.core.model.MaskUnits
-import com.parsleyj.vektor.core.model.NestedSvgViewport
-import com.parsleyj.vektor.core.model.PatternUnits
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgLinearGradient
-import com.parsleyj.vektor.core.model.SvgMask
-import com.parsleyj.vektor.core.model.SvgNode
-import com.parsleyj.vektor.core.model.SvgPattern
-import com.parsleyj.vektor.core.model.SvgStop
-import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.move
-import com.parsleyj.vektor.replace
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.model.GradientUnits
+import com.parsleyj.vektor.document.model.MaskUnits
+import com.parsleyj.vektor.document.model.NestedSvgViewport
+import com.parsleyj.vektor.document.model.PatternUnits
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.model.SvgLinearGradient
+import com.parsleyj.vektor.document.model.SvgMask
+import com.parsleyj.vektor.document.model.SvgNode
+import com.parsleyj.vektor.document.model.SvgPattern
+import com.parsleyj.vektor.document.model.SvgStop
+import com.parsleyj.vektor.document.model.SvgSvg
+import com.parsleyj.vektor.document.model.internal.domain.withStyleOf
+import com.parsleyj.vektor.document.model.internal.domain.withViewport
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
+import com.parsleyj.vektor.document.style.MaskValue
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.move
+import com.parsleyj.vektor.document.replace
+import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.projection.walk
 import com.parsleyj.vektor.testsupport.nodeAs
-import com.parsleyj.vektor.viewportG
+import com.parsleyj.vektor.document.viewportG
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -136,7 +145,7 @@ class DefinitionPercentProjectionTest {
         )
         assertEquals(
             expected = halfOf(size = Size(width = 200f, height = 200f)),
-            actual = measured(doc = Build.document(root = root.copy(style = Style(fontSize = 20f)))),
+            actual = measured(doc = Build.document(root = root.withStyleOf(style = Style(fontSize = 20f)))),
         )
     }
 
@@ -220,7 +229,7 @@ class DefinitionPercentProjectionTest {
         )
         assertEdit(
             before = inNested,
-            after = inNested.replace(nodeId = outer.nodeId, new = outer.copy(viewport = wider)),
+            after = inNested.replace(nodeId = outer.nodeId, new = outer.withViewport(viewport = wider)),
             expected = Size(width = 800f, height = 600f),
         )
         assertEdit(
@@ -260,7 +269,7 @@ class DefinitionPercentProjectionTest {
 
         assertEdit(
             before = doc,
-            after = doc.replace(nodeId = outer.nodeId, new = outer.copy(viewport = other)),
+            after = doc.replace(nodeId = outer.nodeId, new = outer.withViewport(viewport = other)),
             expected = Size(width = 80f, height = 10f),
         )
     }

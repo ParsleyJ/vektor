@@ -23,7 +23,7 @@ import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.VektorSlotScope
 import com.parsleyj.vektor.compose.VektorViewState
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Affine
 
 private const val DEMO_GAP_DP: Int = 8
 private const val MIN_VIEW_ZOOM: Float = 1f

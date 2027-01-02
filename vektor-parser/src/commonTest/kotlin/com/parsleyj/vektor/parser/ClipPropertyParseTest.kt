@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.core.style.ClipEdge
-import com.parsleyj.vektor.core.style.ClipValue
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.model.SvgImage
+import com.parsleyj.vektor.document.style.ClipEdge
+import com.parsleyj.vektor.document.style.ClipValue
 import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgClip
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

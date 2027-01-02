@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.model.ColorMatrixType
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.model.ColorMatrixType
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.paint.Color
 
 private const val TYPE_ATTRIBUTE: String = "type"
 private const val MATRIX_TYPE: String = "matrix"

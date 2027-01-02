@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
 
 /**
  * Notes the calls of one load that threw. [com.parsleyj.vektor.core.loadAssets] turns such an exception

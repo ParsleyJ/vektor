@@ -1,15 +1,16 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.projection.Container
-import com.parsleyj.vektor.core.projection.FilterGraphSpec
-import com.parsleyj.vektor.core.projection.FilterInputSpec
-import com.parsleyj.vektor.core.projection.FilterNodeSpec
-import com.parsleyj.vektor.core.projection.ImageLike
-import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
-import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.FilterGraphSpec
+import com.parsleyj.vektor.scene.projection.FilterInputSpec
+import com.parsleyj.vektor.scene.projection.FilterNodeSpec
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
 import kotlinx.collections.immutable.toPersistentList
 
 // SVG element names used when reporting filter primitives dropped by the Android backend.

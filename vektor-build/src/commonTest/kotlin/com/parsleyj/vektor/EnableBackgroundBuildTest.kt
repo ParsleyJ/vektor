@@ -3,15 +3,17 @@ package com.parsleyj.vektor
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.style.EnableBackground
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.style.EnableBackground
+import com.parsleyj.vektor.document.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import com.parsleyj.vektor.build.document
+import com.parsleyj.vektor.document.Build
 
 /**
  * The `enableBackground` attribute of the container factories ([Build.g],

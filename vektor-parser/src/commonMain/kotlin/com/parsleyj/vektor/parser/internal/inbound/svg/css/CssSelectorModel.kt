@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser.internal.inbound.svg.css
 
-import com.parsleyj.vektor.core.geometry.Size
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Size
+import com.parsleyj.vektor.document.style.Style
 
 // CSS selector model (split from CssStyleSheet.kt): the selector,
 // rule, and element-identity types the parser produces and the cascade

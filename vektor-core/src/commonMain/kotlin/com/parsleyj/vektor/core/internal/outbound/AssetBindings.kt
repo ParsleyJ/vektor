@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.core.internal.outbound
 
-import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DecodedImage
-import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.core.internal.domain.AssetRead
 import com.parsleyj.vektor.core.internal.domain.AssetSource
 import com.parsleyj.vektor.core.internal.domain.ImageCodec

@@ -1,21 +1,25 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.filter
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.model.SvgNode
 import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
+import com.parsleyj.vektor.scene.projection.Renderable
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Projection / lowering contracts for `feOffset`.
@@ -84,7 +88,7 @@ class FeOffsetProjectionTest {
                         width = origWidth,
                         height = origHeight,
                         style =
-                            com.parsleyj.vektor.core.style
+                            com.parsleyj.vektor.document.style
                                 .Style(
                                     filter =
                                         FilterValue.Inline(
@@ -135,7 +139,7 @@ class FeOffsetProjectionTest {
                         width = origWidth,
                         height = origHeight,
                         style =
-                            com.parsleyj.vektor.core.style
+                            com.parsleyj.vektor.document.style
                                 .Style(
                                     filter =
                                         FilterValue.Inline(
@@ -184,7 +188,7 @@ class FeOffsetProjectionTest {
                         width = origWidth,
                         height = origHeight,
                         style =
-                            com.parsleyj.vektor.core.style
+                            com.parsleyj.vektor.document.style
                                 .Style(
                                     filter =
                                         FilterValue.Inline(
@@ -228,7 +232,7 @@ private fun docWithOffset(
                 width = 10f,
                 height = 10f,
                 style =
-                    com.parsleyj.vektor.core.style
+                    com.parsleyj.vektor.document.style
                         .Style(filter = FilterValue.Ref(id = "off")),
             )
         }
@@ -251,5 +255,5 @@ private fun resolveWrapper(doc: SvgDocument): Container {
 /** Convenience: project [doc] using [BasicShapesProjectGeometry] with no viewport. */
 private fun BasicShapesProjectGeometry.projectUnculled(
     doc: SvgDocument,
-    onIssue: com.parsleyj.vektor.core.IssueSink,
+    onIssue: com.parsleyj.vektor.document.IssueSink,
 ): List<Renderable> = this(doc = doc, viewport = null, onIssue = onIssue)

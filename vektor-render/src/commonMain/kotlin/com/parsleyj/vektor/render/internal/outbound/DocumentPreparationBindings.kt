@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import com.parsleyj.vektor.core.CreationBudget
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.ProjectionCache
-import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.document.CreationBudget
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.scene.ProjectionCache
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.DroppedEffectReporter
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
 

@@ -10,9 +10,9 @@ import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
 import com.parsleyj.vektor.compose.internal.inbound.SlotHostState
 import com.parsleyj.vektor.compose.internal.inbound.SlotPose
 import com.parsleyj.vektor.compose.internal.inbound.slotPose
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.Rect
 
 /**
  * The zoom and pan of one [Vektor], and the host's geometry queries for its template and slots.

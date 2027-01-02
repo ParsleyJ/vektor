@@ -1,15 +1,15 @@
 package com.parsleyj.vektor.core.writer.internal.inbound
 
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.MeetOrSlice
-import com.parsleyj.vektor.core.geometry.ParAlignment
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.MeetOrSlice
+import com.parsleyj.vektor.document.geometry.ParAlignment
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.path.PathCommand
+import com.parsleyj.vektor.document.path.PathData
 
 private const val WHOLE_NUMBER_SUFFIX: String = ".0"
 private const val PERCENT_SUFFIX: String = "%"

@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.model.SvgPath
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.geometry.Affine
+import com.parsleyj.vektor.document.model.SvgPath
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.path.PathCommand
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -94,7 +94,7 @@ class PathParseTest {
                         result.doc.root.children
                             .single(),
                 )
-            assertEquals(expected = com.parsleyj.vektor.core.paint.Paint.None, actual = path.style.fill)
+            assertEquals(expected = com.parsleyj.vektor.document.paint.Paint.None, actual = path.style.fill)
             assertEquals(expected = Affine.translate(tx = 5f, ty = 0f), actual = path.transform)
         }
 
@@ -103,7 +103,7 @@ class PathParseTest {
         runTest {
             val result = VektorParser.parse(xml = """<svg><g><path d="M 0 0 H 5"/></g></svg>""")
             val g =
-                assertIs<com.parsleyj.vektor.core.model.SvgG>(
+                assertIs<com.parsleyj.vektor.document.model.SvgG>(
                     value =
                         result.doc.root.children
                             .single(),

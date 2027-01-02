@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.document.geometry.Point
+import com.parsleyj.vektor.document.style.FillRule
 
 /** Floats per chord in a flattened chord list: x0, y0, x1, y1. */
 private const val FLOATS_PER_CHORD: Int = 4

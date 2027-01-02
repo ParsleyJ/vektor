@@ -33,10 +33,10 @@ import com.parsleyj.vektor.compose.FlashConfig
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberSvgPainter
-import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.get
-import com.parsleyj.vektor.set
+import com.parsleyj.vektor.document.model.SvgCircle
+import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.document.get
+import com.parsleyj.vektor.document.set
 
 private const val DEMO_CONTROL_GAP_DP = 12
 private const val INTERACTIVE_CANVAS_HEIGHT_DP = 220

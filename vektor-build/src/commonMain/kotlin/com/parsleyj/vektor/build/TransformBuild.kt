@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.build
 
-import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.document.geometry.Affine
 
 /**
  * Receiver scope of the `transform { ... }` builder block: accumulates a

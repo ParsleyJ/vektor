@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.render.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.ConvolveEdgeMode
-import com.parsleyj.vektor.core.model.MorphologyOperator
-import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.ConvolveEdgeMode
+import com.parsleyj.vektor.document.model.MorphologyOperator
+import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.min
 

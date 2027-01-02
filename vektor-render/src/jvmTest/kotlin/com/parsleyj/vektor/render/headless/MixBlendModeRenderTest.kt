@@ -4,19 +4,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.style.BlendMode
-import com.parsleyj.vektor.core.style.Isolation
-import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.BlendMode
+import com.parsleyj.vektor.document.style.Isolation
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.build.document
 
 /**
  * Pixel evidence for `mix-blend-mode` and `isolation` rendering.
@@ -72,7 +73,7 @@ class MixBlendModeRenderTest {
         val midGray =
             Paint.Solid(
                 color =
-                    com.parsleyj.vektor.core.paint.Color
+                    com.parsleyj.vektor.document.paint.Color
                         .Resolved(r = 0.5f, g = 0.5f, b = 0.5f, a = 1f),
             )
         val doc =
@@ -139,7 +140,7 @@ class MixBlendModeRenderTest {
         val midGray =
             Paint.Solid(
                 color =
-                    com.parsleyj.vektor.core.paint.Color
+                    com.parsleyj.vektor.document.paint.Color
                         .Resolved(r = 0.5f, g = 0.5f, b = 0.5f, a = 1f),
             )
         val doc =

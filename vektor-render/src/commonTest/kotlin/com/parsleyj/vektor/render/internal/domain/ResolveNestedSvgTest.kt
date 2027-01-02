@@ -2,8 +2,8 @@ package com.parsleyj.vektor.render.internal.domain
 
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.model.SvgDocument
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

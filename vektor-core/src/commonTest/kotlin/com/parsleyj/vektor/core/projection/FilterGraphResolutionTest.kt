@@ -1,19 +1,22 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.geometry.Length
-import com.parsleyj.vektor.core.geometry.LengthUnit
-import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.FilterPrimitive
-import com.parsleyj.vektor.core.model.FilterUnits
-import com.parsleyj.vektor.core.model.LightSource
-import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.IssueSink
+import com.parsleyj.vektor.document.NoopIssueSink
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.geometry.Length
+import com.parsleyj.vektor.document.geometry.LengthUnit
+import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.model.FilterPrimitive
+import com.parsleyj.vektor.document.model.FilterUnits
+import com.parsleyj.vektor.document.model.LightSource
+import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.core.projection.internal.domain.FilterProjection
 import com.parsleyj.vektor.core.projection.internal.domain.projectionTestScope
-import com.parsleyj.vektor.core.style.FilterValue
+import com.parsleyj.vektor.document.style.FilterValue
+import com.parsleyj.vektor.scene.projection.FilterGraphSpec
+import com.parsleyj.vektor.scene.projection.FilterInputSpec
+import com.parsleyj.vektor.scene.projection.RenderEffectSpec
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -191,7 +194,7 @@ class FilterGraphResolutionTest {
             resolve(
                 FilterPrimitive.GaussianBlur(stdDeviation = 2f, result = "blurred"),
                 FilterPrimitive.Blend(
-                    mode = com.parsleyj.vektor.core.style.BlendMode.Multiply,
+                    mode = com.parsleyj.vektor.document.style.BlendMode.Multiply,
                     input = "SourceGraphic",
                     input2 = "blurred",
                 ),
@@ -215,7 +218,7 @@ class FilterGraphResolutionTest {
         val graph =
             resolve(
                 FilterPrimitive.GaussianBlur(stdDeviation = 2f),
-                FilterPrimitive.Composite(operator = com.parsleyj.vektor.core.model.CompositeOperator.Over),
+                FilterPrimitive.Composite(operator = com.parsleyj.vektor.document.model.CompositeOperator.Over),
             )
         val composite = graph.nodes[1]
         assertEquals(
@@ -255,8 +258,8 @@ class FilterGraphResolutionTest {
             resolve(
                 FilterPrimitive.DisplacementMap(
                     scale = 20f,
-                    xChannelSelector = com.parsleyj.vektor.core.model.DisplacementChannel.R,
-                    yChannelSelector = com.parsleyj.vektor.core.model.DisplacementChannel.G,
+                    xChannelSelector = com.parsleyj.vektor.document.model.DisplacementChannel.R,
+                    yChannelSelector = com.parsleyj.vektor.document.model.DisplacementChannel.G,
                 ),
             )
         val outset =
@@ -275,21 +278,21 @@ class FilterGraphResolutionTest {
     @Test
     fun `explicit OBB filter region resolves against the subject bbox`() {
         val filter =
-            com.parsleyj.vektor.Build.filter(
+            com.parsleyj.vektor.document.Build.filter(
                 id = "f",
                 primitives =
                     persistentListOf<FilterPrimitive>(FilterPrimitive.GaussianBlur(stdDeviation = 2f)),
                 x =
-                    com.parsleyj.vektor.core.geometry
-                        .Length(value = -0.2f, unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER),
+                    com.parsleyj.vektor.document.geometry
+                        .Length(value = -0.2f, unit = com.parsleyj.vektor.document.geometry.LengthUnit.USER),
                 width =
-                    com.parsleyj.vektor.core.geometry
-                        .Length(value = 140f, unit = com.parsleyj.vektor.core.geometry.LengthUnit.PERCENT),
+                    com.parsleyj.vektor.document.geometry
+                        .Length(value = 140f, unit = com.parsleyj.vektor.document.geometry.LengthUnit.PERCENT),
             )
         val doc =
-            com.parsleyj.vektor.Build.document(
+            com.parsleyj.vektor.document.Build.document(
                 root =
-                    com.parsleyj.vektor.Build
+                    com.parsleyj.vektor.document.Build
                         .svg(viewBox = null, children = persistentListOf(filter)),
             )
         val scope = projectionTestScope(doc = doc)
@@ -298,7 +301,7 @@ class FilterGraphResolutionTest {
                 .project(
                     scope = scope,
                     filter =
-                        com.parsleyj.vektor.core.style.FilterValue
+                        com.parsleyj.vektor.document.style.FilterValue
                             .Ref(id = "f"),
                     subjectBounds = Rect(x = 10f, y = 20f, width = 100f, height = 50f),
                 ).let(block = ::assertNotNull)
@@ -342,15 +345,15 @@ class FilterGraphResolutionTest {
     @Test
     fun `primitiveUnits objectBoundingBox scales offset lengths by the bbox`() {
         val filter =
-            com.parsleyj.vektor.Build.filter(
+            com.parsleyj.vektor.document.Build.filter(
                 id = "f",
                 primitives = persistentListOf<FilterPrimitive>(FilterPrimitive.Offset(dx = 0.25f, dy = 0.5f)),
-                primitiveUnits = com.parsleyj.vektor.core.model.FilterUnits.OBJECT_BOUNDING_BOX,
+                primitiveUnits = com.parsleyj.vektor.document.model.FilterUnits.OBJECT_BOUNDING_BOX,
             )
         val doc =
-            com.parsleyj.vektor.Build.document(
+            com.parsleyj.vektor.document.Build.document(
                 root =
-                    com.parsleyj.vektor.Build
+                    com.parsleyj.vektor.document.Build
                         .svg(viewBox = null, children = persistentListOf(filter)),
             )
         val scope = projectionTestScope(doc = doc)
@@ -359,7 +362,7 @@ class FilterGraphResolutionTest {
                 .project(
                     scope = scope,
                     filter =
-                        com.parsleyj.vektor.core.style.FilterValue
+                        com.parsleyj.vektor.document.style.FilterValue
                             .Ref(id = "f"),
                     subjectBounds = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
                 ).let(block = ::assertNotNull)
@@ -428,10 +431,10 @@ class FilterGraphResolutionTest {
     @Test
     fun `generator subregion default is the whole region not the chained input`() {
         val red =
-            com.parsleyj.vektor.core.paint.Color
+            com.parsleyj.vektor.document.paint.Color
                 .Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
         val filter =
-            com.parsleyj.vektor.Build.filter(
+            com.parsleyj.vektor.document.Build.filter(
                 id = "f",
                 primitives =
                     persistentListOf<FilterPrimitive>(
@@ -439,28 +442,28 @@ class FilterGraphResolutionTest {
                             floodColor = red,
                             floodOpacity = 1f,
                             subregion =
-                                com.parsleyj.vektor.core.model.FilterSubregion(
+                                com.parsleyj.vektor.document.model.FilterSubregion(
                                     x =
-                                        com.parsleyj.vektor.core.geometry
+                                        com.parsleyj.vektor.document.geometry
                                             .Length(
                                                 value = 50f,
-                                                unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                                unit = com.parsleyj.vektor.document.geometry.LengthUnit.USER,
                                             ),
                                     y =
-                                        com.parsleyj.vektor.core.geometry
+                                        com.parsleyj.vektor.document.geometry
                                             .Length(
                                                 value = 50f,
-                                                unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                                unit = com.parsleyj.vektor.document.geometry.LengthUnit.USER,
                                             ),
                                     width =
-                                        com.parsleyj.vektor.core.geometry.Length(
+                                        com.parsleyj.vektor.document.geometry.Length(
                                             value = 10f,
-                                            unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                            unit = com.parsleyj.vektor.document.geometry.LengthUnit.USER,
                                         ),
                                     height =
-                                        com.parsleyj.vektor.core.geometry.Length(
+                                        com.parsleyj.vektor.document.geometry.Length(
                                             value = 10f,
-                                            unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                            unit = com.parsleyj.vektor.document.geometry.LengthUnit.USER,
                                         ),
                                 ),
                         ),
@@ -469,9 +472,9 @@ class FilterGraphResolutionTest {
                     ),
             )
         val doc =
-            com.parsleyj.vektor.Build.document(
+            com.parsleyj.vektor.document.Build.document(
                 root =
-                    com.parsleyj.vektor.Build
+                    com.parsleyj.vektor.document.Build
                         .svg(viewBox = null, children = persistentListOf(filter)),
             )
         val scope = projectionTestScope(doc = doc)
@@ -480,7 +483,7 @@ class FilterGraphResolutionTest {
                 .project(
                     scope = scope,
                     filter =
-                        com.parsleyj.vektor.core.style.FilterValue
+                        com.parsleyj.vektor.document.style.FilterValue
                             .Ref(id = "f"),
                     subjectBounds = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
                 ).let(block = ::assertNotNull)
@@ -560,9 +563,9 @@ private val WHITE: Color.Resolved = Color.Resolved(r = 1f, g = 1f, b = 1f, a = 1
 
 /** A minimal empty document for Inline resolution (no index lookups involved). */
 private fun emptyDoc() =
-    com.parsleyj.vektor.Build
+    com.parsleyj.vektor.document.Build
         .document(
             root =
-                com.parsleyj.vektor.Build
+                com.parsleyj.vektor.document.Build
                     .svg(viewBox = null, children = persistentListOf()),
         )
