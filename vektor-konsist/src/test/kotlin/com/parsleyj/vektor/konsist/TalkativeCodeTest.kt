@@ -1257,6 +1257,70 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-19 checks role packages without internal`() {
+        val sources =
+            listOf(
+                """
+                package com.parsleyj.vektor.shared.render.domain
+                import com.parsleyj.vektor.shared.render.outbound.cache.Cache
+                import androidx.compose.ui.graphics.Canvas
+                """,
+                """
+                package com.parsleyj.vektor.shared.render.inbound.facade
+                import com.parsleyj.vektor.shared.render.outbound.cache.Cache
+                import com.parsleyj.vektor.shared.render.domain.Scene
+                """,
+                """
+                package com.parsleyj.vektor.feature.write.domain
+                import com.parsleyj.vektor.feature.write.di.Wiring
+                """,
+            ).map(transform = ::fixture)
+        assertEquals(
+            expected = listOf("domain-imports-adapter", "domain-imports-platform", "adapter-imports-adapter", "role-imports-di"),
+            actual = sources.flatMap(transform = ::rolePackageImports).map { it.reason },
+        )
+    }
+
+    @Test
+    public fun `K-19 allows only another supermodule inbound facade`() {
+        val source =
+            fixture(
+                text = """
+                package com.parsleyj.vektor.shared.render.outbound.project
+                import com.parsleyj.vektor.shared.project.inbound.facade.VektorPipeline
+                import com.parsleyj.vektor.shared.render.inbound.facade.RenderFacade
+                import com.parsleyj.vektor.shared.project.inbound.parser.Parser
+                import com.parsleyj.vektor.shared.project.outbound.cache.Cache
+                """,
+            )
+        assertEquals(
+            expected = listOf("adapter-imports-adapter", "adapter-imports-adapter", "adapter-imports-adapter"),
+            actual = rolePackageImports(source = source).map { it.reason },
+        )
+    }
+
+    @Test
+    public fun `K-19 checks legacy test roles but not new layout test roles`() {
+        val legacy =
+            fixture(
+                text = """
+                package com.parsleyj.vektor.render.internal.domain
+                import androidx.compose.ui.graphics.Canvas
+                """,
+            ).copy(path = TEST_PROBE)
+        val newLayout =
+            fixture(
+                text = """
+                package com.parsleyj.vektor.shared.project.domain
+                import com.parsleyj.vektor.shared.project.inbound.facade.VektorPipeline
+                import java.io.File
+                """,
+            ).copy(path = TEST_PROBE)
+        assertEquals(expected = listOf("domain-imports-platform"), actual = rolePackageImports(source = legacy).map { it.reason })
+        assertEquals(expected = emptyList(), actual = rolePackageImports(source = newLayout))
+    }
+
+    @Test
     public fun `K-19 flags role packages that name di`() {
         val sources =
             listOf(

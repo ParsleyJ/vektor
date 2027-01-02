@@ -63,7 +63,7 @@ private val qualifiedRoots: List<String> =
 private val qualifiedName = Regex(pattern = """^[a-z]\w*(?:\.[A-Za-z_]\w*)+""")
 
 // The role package plus the lowercase segment after it, which names one adapter.
-private val rolePattern = Regex(pattern = """\.internal\.(domain|inbound|outbound|di)(\.[a-z][a-z0-9_]*)?(?=\.|$)""")
+private val rolePattern = Regex(pattern = """\.(?:internal\.)?(domain|inbound|outbound|di)(\.[a-z][a-z0-9_]*)?(?=\.|$)""")
 
 // Platform, UI, DI and I/O namespaces a domain package may not name.
 private val platformPrefixes: List<String> =
@@ -124,6 +124,7 @@ private enum class Role {
 private data class RolePackage(
     val prefix: String,
     val role: Role,
+    val supermodule: String,
 )
 
 private data class Reference(
@@ -318,7 +319,11 @@ internal fun stringEdges(sources: List<Source>): Set<Edge> {
  * anything.
  */
 internal fun rolePackageImports(source: Source): List<Finding> {
-    val own = rolePackage(name = source.psi.packageFqName.asString()) ?: return emptyList()
+    val packageName = source.psi.packageFqName.asString()
+    if (source.isTestSource && !isInternalPackage(name = packageName)) {
+        return emptyList()
+    }
+    val own = rolePackage(name = packageName) ?: return emptyList()
     return packageReferences(source = source).mapNotNull { reference ->
         val target = rolePackage(name = reference.name)
         val reason =
@@ -340,7 +345,10 @@ internal fun rolePackageImports(source: Source): List<Finding> {
                 -> {
                     if (target?.role == Role.DI) {
                         "role-imports-di"
-                    } else if (target != null && target.role != Role.DOMAIN && target.prefix != own.prefix) {
+                    } else if (target != null && target.role != Role.DOMAIN && target.prefix != own.prefix &&
+                        !(target.role == Role.INBOUND && target.prefix.endsWith(suffix = ".inbound.facade") &&
+                            target.supermodule != own.supermodule)
+                    ) {
                         "adapter-imports-adapter"
                     } else {
                         null
@@ -859,5 +867,9 @@ private fun rolePackage(name: String): RolePackage? {
             "di" -> Role.DI
             else -> Role.OUTBOUND
         }
-    return RolePackage(prefix = name.substring(startIndex = 0, endIndex = match.range.last + 1), role = role)
+    return RolePackage(
+        prefix = name.substring(startIndex = 0, endIndex = match.range.last + 1),
+        role = role,
+        supermodule = name.substring(startIndex = 0, endIndex = match.range.first).removeSuffix(suffix = ".internal"),
+    )
 }
