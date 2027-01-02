@@ -58,13 +58,18 @@ dependencyResolutionManagement {
 includeBuild(vektorRoot) {
     dependencySubstitution {
         mapOf(
-            "core-document" to "core-document",
-            "core-scene" to "core-scene",
-            "infra-draw" to "infra-draw",
+            "vektor-core-document" to "core-document",
+            "vektor-core-scene" to "core-scene",
+            "vektor-infra-draw-internal" to "infra-draw",
             "vektor-build" to "lib-build",
             "vektor-write" to "lib-write",
             "vektor-parse" to "lib-parse",
             "vektor-feature-parse" to "feature-parse",
+            "vektor-feature-build" to "feature-build",
+            "vektor-feature-build-in-dsl" to "feature-build:in-dsl",
+            "vektor-feature-write" to "feature-write",
+            "vektor-feature-write-in-facade" to "feature-write:in-facade",
+            "vektor-feature-write-domain-internal" to "feature-write:domain",
             "vektor-shared-parse-internal" to "shared-parse",
             "vektor-shared-project-internal" to "shared-project",
             "vektor-shared-render-internal" to "shared-render",

@@ -1,5 +1,3 @@
-import org.gradle.api.publish.PublishingExtension
-import org.gradle.api.publish.maven.MavenPublication
 import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
 
 plugins {
@@ -18,15 +16,6 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.featureParse)
-        }
-    }
-}
-
-// Library-mode publishes every module behind a lib; this facade is the consumer artifact `vektor-parse`.
-plugins.withId("maven-publish") {
-    extensions.configure<PublishingExtension> {
-        publications.withType<MavenPublication>().configureEach {
-            artifactId = artifactId.replaceFirst(oldValue = "lib-parse", newValue = "vektor-parse")
         }
     }
 }

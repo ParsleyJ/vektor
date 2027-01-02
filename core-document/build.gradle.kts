@@ -1,5 +1,3 @@
-import org.gradle.api.publish.PublishingExtension
-import org.gradle.api.publish.maven.MavenPublication
 import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
 
 plugins {
@@ -30,15 +28,6 @@ kotlin {
             implementation(projects.vektorTestSupport)
             implementation(projects.sharedProject)
             implementation(project(":shared-project:domain"))
-        }
-    }
-}
-
-// Library-mode publishes every module behind a lib; this module keeps the `vektor-` artifact prefix.
-plugins.withId("maven-publish") {
-    extensions.configure<PublishingExtension> {
-        publications.withType<MavenPublication>().configureEach {
-            artifactId = artifactId.replaceFirst(oldValue = "core-document", newValue = "vektor-core-document")
         }
     }
 }

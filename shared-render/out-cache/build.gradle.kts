@@ -8,9 +8,6 @@ plugins {
 
 // Unique internal Gradle identity for this nested module; it is published under `com.parsleyj`.
 group = "com.parsleyj.shared-render"
-tasks.withType<org.gradle.api.tasks.bundling.Jar>().configureEach {
-    archiveBaseName.set("vektor-shared-render-out-cache")
-}
 
 kotlin {
     // What the modules share among themselves (`@InternalVektorApi`).
@@ -48,7 +45,6 @@ plugins.withId("maven-publish") {
     extensions.configure<PublishingExtension> {
         publications.withType<MavenPublication>().configureEach {
             groupId = "com.parsleyj"
-            artifactId = artifactId.replaceFirst(oldValue = "out-cache", newValue = "vektor-shared-render-out-cache")
         }
     }
 }

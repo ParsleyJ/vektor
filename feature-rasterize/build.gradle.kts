@@ -1,8 +1,6 @@
 import org.gradle.api.file.ArchiveOperations
 import org.gradle.api.file.FileSystemLocation
 import org.gradle.api.file.FileTree
-import org.gradle.api.publish.PublishingExtension
-import org.gradle.api.publish.maven.MavenPublication
 import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
 import javax.inject.Inject
 
@@ -134,15 +132,6 @@ if (providers.gradleProperty("androidDeviceTests").orNull.toBoolean()) {
                 "-PandroidDeviceTests=true raises minSdk to 31 for device tests. " +
                     "Build the release AAR in a separate run without that flag.",
             )
-        }
-    }
-}
-
-// Library-mode publishes every module behind a lib; this module keeps the `vektor-` artifact prefix.
-plugins.withId("maven-publish") {
-    extensions.configure<PublishingExtension> {
-        publications.withType<MavenPublication>().configureEach {
-            artifactId = artifactId.replaceFirst(oldValue = "feature-rasterize", newValue = "vektor-feature-rasterize")
         }
     }
 }

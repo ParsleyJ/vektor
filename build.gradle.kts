@@ -31,6 +31,7 @@ plugins {
 
 knotary {
     mode(KnotaryMode.LIBRARY)
+    artifactPrefix("vektor-")
     module(":test-clock") { tier(SupermoduleTier.TESTING); packageName("knotary.testclock") }
     module(":core-document") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor.document") }
     module(":core-scene") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor.scene") }
@@ -40,19 +41,19 @@ knotary {
     module(":shared-render") { tier(SupermoduleTier.SHARED) }
     module(":feature-parse") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.parse") }
     module(":feature-parse:in-facade") { packageName("com.parsleyj.vektor.parse") }
-    module(":lib-parse") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.parse") }
-    module(":lib-build") { packageName("com.parsleyj.vektor.build") }
+    module(":lib-parse") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.parse"); artifactName("parse") }
+    module(":lib-build") { packageName("com.parsleyj.vektor.build"); artifactName("build") }
     module(":feature-build") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.build") }
     module(":feature-build:in-dsl") { packageName("com.parsleyj.vektor.build") }
-    module(":lib-write") { packageName("com.parsleyj.vektor.write") }
+    module(":lib-write") { packageName("com.parsleyj.vektor.write"); artifactName("write") }
     module(":feature-write") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.write") }
     module(":feature-write:in-facade") { packageName("com.parsleyj.vektor.write") }
     module(":feature-rasterize") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.raster") }
     module(":feature-rasterize:in-facade") { packageName("com.parsleyj.vektor.raster") }
-    module(":lib-raster") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.raster") }
+    module(":lib-raster") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.raster"); artifactName("raster") }
     module(":feature-display") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.compose") }
     module(":feature-display:in-presentation") { packageName("com.parsleyj.vektor.compose") }
-    module(":lib-compose") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.compose") }
+    module(":lib-compose") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.compose"); artifactName("compose") }
     module(":vektor-build-ksp") { tier(SupermoduleTier.VERIFICATION) }
     module(":vektor-conformance") { tier(SupermoduleTier.VERIFICATION) }
     module(":vektor-konsist") { tier(SupermoduleTier.VERIFICATION) }
@@ -69,6 +70,17 @@ knotary {
 allprojects {
     group = "com.parsleyj"
     version = "0.0.0-SNAPSHOT"
+}
+
+// Composite consumers need distinct local JAR filenames for same-named child projects.
+subprojects {
+    if (path.count { it == ':' } > 1) {
+        plugins.withId("base") {
+            extensions.configure<org.gradle.api.plugins.BasePluginExtension> {
+                archivesName.set(project.path.removePrefix(":").replace(':', '-'))
+            }
+        }
+    }
 }
 
 // ---- spotless (ktlint, full standard ruleset) ------------------------------

@@ -1,5 +1,3 @@
-import org.gradle.api.publish.PublishingExtension
-import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.api.file.ArchiveOperations
 import org.gradle.api.file.FileSystemLocation
 import org.gradle.api.file.FileTree
@@ -75,13 +73,4 @@ fun composeDesktopHostRuntime(): String {
             else -> "linux-$hostArch"
         }
     return "org.jetbrains.compose.desktop:desktop-jvm-$skikoHost:${libs.versions.composeMultiplatform.get()}"
-}
-
-// Library-mode publishes every module behind a lib; this facade is the consumer artifact `vektor-raster`.
-plugins.withId("maven-publish") {
-    extensions.configure<PublishingExtension> {
-        publications.withType<MavenPublication>().configureEach {
-            artifactId = artifactId.replaceFirst(oldValue = "lib-raster", newValue = "vektor-raster")
-        }
-    }
 }

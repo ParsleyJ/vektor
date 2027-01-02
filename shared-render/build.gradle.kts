@@ -1,5 +1,3 @@
-import org.gradle.api.publish.PublishingExtension
-import org.gradle.api.publish.maven.MavenPublication
 import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
 
 plugins {
@@ -37,15 +35,6 @@ kotlin {
             // Shared cross-module test helpers (TestColors, fixture DSL).
             implementation(projects.vektorTestSupport)
             implementation(projects.sharedProject)
-        }
-    }
-}
-
-// Library-mode publishes every module behind a lib; this module keeps the `vektor-` artifact prefix.
-plugins.withId("maven-publish") {
-    extensions.configure<PublishingExtension> {
-        publications.withType<MavenPublication>().configureEach {
-            artifactId = artifactId.replaceFirst(oldValue = "shared-render", newValue = "vektor-shared-render")
         }
     }
 }

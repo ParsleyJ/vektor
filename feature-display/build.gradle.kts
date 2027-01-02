@@ -47,7 +47,6 @@ plugins.withId("maven-publish") {
     extensions.configure<PublishingExtension> {
         publications.withType<MavenPublication>().configureEach {
             groupId = "com.parsleyj"
-            artifactId = artifactId.replaceFirst(oldValue = "feature-display", newValue = "vektor-feature-display")
         }
     }
 }
