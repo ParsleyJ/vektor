@@ -710,7 +710,7 @@ public class ReviewRuleTest {
     @Test
     public fun `K-15 recognizes named boundary calls without allowing changed behavior`() {
         val resolver = """
-            package com.parsleyj.vektor.core.internal.outbound
+            package com.parsleyj.vektor.shared.render.outbound.assets
             class ResolverAssetSource {
                 fun readOnce(href: String) = try {
                     resolver.resolve(href = href)?.let(block = AssetRead::Found) ?: AssetRead.Missing
@@ -721,7 +721,7 @@ public class ReviewRuleTest {
                 }
             }
         """
-        val path = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/internal/outbound/AssetBindings.kt"
+        val path = "shared-render/out-assets/src/commonMain/kotlin/com/parsleyj/vektor/shared/render/outbound/assets/AssetBindings.kt"
         assertEquals(expected = emptyList(), actual = broadCatches(text = resolver, path = path))
         assertEquals(
             expected = listOf(element = "Exception"),
@@ -991,7 +991,7 @@ public class ReviewRuleTest {
     public fun `K-15 accepts the asset failure catch only when it checks the caller is active first`() {
         val accepted =
             """
-            package com.parsleyj.vektor.core.internal.domain
+            package com.parsleyj.vektor.shared.render.outbound.assets
 
             private suspend fun loadImage(resolver: AssetResolver, decoder: ImageDecoder, warn: (String) -> Unit): DecodedImage? {
                 var problem = NOT_RESOLVED

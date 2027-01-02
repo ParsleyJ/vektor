@@ -2,6 +2,17 @@ package com.parsleyj.vektor.scene
 import com.parsleyj.vektor.document.InternalVektorApi
 
 /**
+ * Opaque identity token for one cache-key axis, such as the asset resolver, the image decoder
+ * or the font resolver a projection was made with.
+ *
+ * Equality compares the wrapped [value]; wrapping the same instance yields equal tokens.
+ */
+@InternalVektorApi
+public data class ProjectionToken(
+    public val value: Any,
+)
+
+/**
  * Consumer-owned projection storage. Instances come from the render module's `projectionCache()` factory;
  * implementations elsewhere are not accepted.
  */

@@ -5,8 +5,8 @@ import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.render.internal.di.nestedSvgRasterizer
-import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
-import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
+import com.parsleyj.vektor.shared.render.inbound.facade.EmbeddedPictureCount
+import com.parsleyj.vektor.shared.render.inbound.facade.ResolveNestedSvg
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -31,7 +31,7 @@ class NestedSvgModuleGraphTest {
 
             assertNotNull(
                 actual =
-                    secondResolve(
+                    secondResolve.resolve(
                         bytes = NESTED.encodeToByteArray(),
                         depth = 0,
                         parser = parser,
@@ -53,7 +53,7 @@ class NestedSvgModuleGraphTest {
 
             assertNotNull(
                 actual =
-                    firstResolve(
+                    firstResolve.resolve(
                         bytes = NESTED.encodeToByteArray(),
                         depth = 0,
                         parser = parser,

@@ -19,9 +19,9 @@ import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
-import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
-import com.parsleyj.vektor.render.internal.domain.KeptProjection
+import com.parsleyj.vektor.shared.render.inbound.facade.DocProjectionKey
+import com.parsleyj.vektor.shared.render.inbound.facade.DocumentProjectionCache
+import com.parsleyj.vektor.shared.render.inbound.facade.KeptProjection
 import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.testsupport.TestColors
@@ -31,6 +31,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.scene.ProjectionToken
 
 /**
  * [VektorRasterizer.rasterize] against the [DocumentProjectionCache] port,
@@ -55,14 +56,14 @@ class DocumentProjectionCachePortTest {
             )
         }
 
-        val expectedKey = DocProjectionKey(document = doc, resolverToken = resolver, viewport = null)
+        val expectedKey = DocProjectionKey(document = doc, resolverToken = ProjectionToken(value = resolver), viewport = null)
         assertEquals(
             expected = listOf(element = expectedKey),
             actual = cache.lookups,
             message = "one lookup under the document key",
         )
         assertEquals(
-            expected = listOf<Any?>(element = fonts),
+            expected = listOf<ProjectionToken?>(element = ProjectionToken(value = fonts)),
             actual = cache.lookupFonts,
             message = "the lookup carries the caller's font resolver",
         )
@@ -75,7 +76,7 @@ class DocumentProjectionCachePortTest {
         assertSame(expected = doc, actual = stored.key.document, message = "the key holds the document by reference")
         assertSame(
             expected = resolver,
-            actual = stored.key.resolverToken,
+            actual = stored.key.resolverToken.value,
             message = "the key holds the resolver by reference",
         )
         assertTrue(actual = stored.projection.tree.isNotEmpty(), message = "the stored tree is the computed projection")
@@ -85,7 +86,7 @@ class DocumentProjectionCachePortTest {
         )
         assertSame(
             expected = fonts,
-            actual = stored.projection.fontResolver,
+            actual = stored.projection.fontResolver?.value,
             message = "the store carries the caller's font resolver",
         )
     }
@@ -125,13 +126,20 @@ private class StoredProjection(
 private class RecordingProjectionCache(
     private val cached: KeptProjection?,
 ) : DocumentProjectionCache {
+    override val misses: Int
+        get() = 0
+
     val lookups: MutableList<DocProjectionKey> = mutableListOf()
-    val lookupFonts: MutableList<Any?> = mutableListOf()
+    val lookupFonts: MutableList<ProjectionToken?> = mutableListOf()
     val stores: MutableList<StoredProjection> = mutableListOf()
+
+    override fun resetMisses() {
+        // no misses are counted by this fake
+    }
 
     override fun get(
         key: DocProjectionKey,
-        fontResolver: Any?,
+        fontResolver: ProjectionToken?,
     ): KeptProjection? {
         lookups += key
         lookupFonts += fontResolver

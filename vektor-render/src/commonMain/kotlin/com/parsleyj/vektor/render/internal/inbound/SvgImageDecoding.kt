@@ -5,9 +5,9 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageDecoder
-import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
-import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
-import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
+import com.parsleyj.vektor.shared.render.inbound.facade.EmbeddedPictureCount
+import com.parsleyj.vektor.shared.render.inbound.facade.NestedSvgRasterizer
+import com.parsleyj.vektor.shared.render.inbound.facade.ResolveNestedSvg
 import kotlin.concurrent.Volatile
 
 /**
@@ -60,7 +60,7 @@ internal class SvgAwareImageDecoder(
 
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
         platform.decode(bytes = bytes)?.let { return it }
-        return resolveNestedSvg(
+        return resolveNestedSvg.resolve(
             bytes = bytes,
             depth = depth,
             parser = rasterizer.nestedParser,

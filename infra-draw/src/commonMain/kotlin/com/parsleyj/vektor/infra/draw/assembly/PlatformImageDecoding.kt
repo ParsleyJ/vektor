@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.SizedImageKey
 import kotlin.math.sqrt
 
 /** Allows ordinary phone photos and keeps a four-byte raster below Android's bitmap draw limit. */
@@ -22,8 +23,14 @@ public class BitmapKey(
     public val bitmap: ImageBitmap,
     public val reducedFrom: IntSize? = null,
     public val isPartial: Boolean = false,
-) : ImageRef.CustomKey {
+) : SizedImageKey {
     internal val sampling: PictureSampling = PictureSampling(bitmap = bitmap)
+
+    override val pixelWidth: Int
+        get() = bitmap.width
+
+    override val pixelHeight: Int
+        get() = bitmap.height
 }
 
 /** Platform codec hook for [DefaultImageDecoder]; `null` = undecodable. */

@@ -8,7 +8,7 @@ import com.parsleyj.vektor.document.InternalVektorApi
 import com.parsleyj.vektor.scene.ProjectionCache
 import com.parsleyj.vektor.scene.TextMeasureCache
 import com.parsleyj.vektor.infra.draw.assembly.RenderTextMeasureCache
-import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
+import com.parsleyj.vektor.shared.render.assembly.RenderAssembly
 
 private const val DEFAULT_CACHE_BYTES: Long = 128L * 1024L * 1024L
 private const val DEFAULT_MAX_DOCUMENTS: Int = 6
@@ -21,7 +21,7 @@ public fun projectionCache(
     maxSubtrees: Int = DEFAULT_MAX_SUBTREES,
 ): ProjectionCache {
     require(value = maxBytes >= 0 && maxDocuments >= 0 && maxSubtrees >= 0) { "Cache limits must be non-negative" }
-    return RenderProjectionCache(maxBytes = maxBytes, maxDocuments = maxDocuments, maxSubtrees = maxSubtrees)
+    return RenderAssembly.projectionCache(maxBytes = maxBytes, maxDocuments = maxDocuments, maxSubtrees = maxSubtrees)
 }
 
 /** Creates consumer-owned text measurement storage; the only way to create a [TextMeasureCache]. */

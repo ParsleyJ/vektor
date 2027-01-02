@@ -86,7 +86,7 @@ private fun isResolverReadBoundary(
 ): Boolean {
     // The asset source binding rethrows the resolver's own cancellation first, then reports any
     // other resolver exception as a failed read carrying that exception.
-    val path = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/internal/outbound/AssetBindings.kt"
+    val path = "shared-render/out-assets/src/commonMain/kotlin/com/parsleyj/vektor/shared/render/outbound/assets/AssetBindings.kt"
     if (source.path != path || type != "Exception") {
         return false
     }
@@ -96,7 +96,7 @@ private fun isResolverReadBoundary(
     val cancellation = catches.firstOrNull() ?: return false
     val cancellationBody = (cancellation.catchBody as? KtBlockExpression)?.statements.orEmpty()
     val body = (clause.catchBody as? KtBlockExpression)?.statements.orEmpty()
-    return function.fqName?.asString() == "com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource.readOnce" &&
+    return function.fqName?.asString() == "com.parsleyj.vektor.shared.render.outbound.assets.ResolverAssetSource.readOnce" &&
         attempt.tryBlock.statements
             .singleOrNull()
             ?.text in setOf(
@@ -122,7 +122,7 @@ private fun isResolverReadBoundary(
 }
 
 internal const val ASSET_LOADING_PATH: String =
-    "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/internal/domain/LoadImage.kt"
+    "shared-render/out-assets/src/commonMain/kotlin/com/parsleyj/vektor/shared/render/outbound/assets/LoadImage.kt"
 
 private fun isAssetFailureBoundary(
     source: Source,
@@ -140,7 +140,7 @@ private fun isAssetFailureBoundary(
     val attempt = clause.parent as? KtTryExpression ?: return false
     val firstCatch = attempt.catchClauses.first().text
     val firstStatement = (clause.catchBody as? KtBlockExpression)?.statements?.firstOrNull()
-    return function.fqName?.asString() == "com.parsleyj.vektor.core.internal.domain.loadImage" &&
+    return function.fqName?.asString() == "com.parsleyj.vektor.shared.render.outbound.assets.loadImage" &&
         firstCatch.replace(
             regex = Regex(pattern = "\\s+"),
             replacement = " ",

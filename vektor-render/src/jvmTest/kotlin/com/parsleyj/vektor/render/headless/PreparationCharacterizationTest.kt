@@ -12,9 +12,9 @@ import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
-import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
-import com.parsleyj.vektor.render.internal.domain.KeptProjection
+import com.parsleyj.vektor.shared.render.inbound.facade.DocProjectionKey
+import com.parsleyj.vektor.shared.render.inbound.facade.DocumentProjectionCache
+import com.parsleyj.vektor.shared.render.inbound.facade.KeptProjection
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -23,6 +23,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.scene.ProjectionToken
 
 /**
  * Characterization of the preparation half of [VektorRasterizer]: issue
@@ -62,7 +63,8 @@ class PreparationCharacterizationTest {
             actual =
                 cache.stores
                     .single()
-                    .projection.fontResolver,
+                    .projection.fontResolver
+                    ?.value,
         )
     }
 
@@ -220,12 +222,19 @@ private class Store(
 private class RecordingCache(
     private val cached: KeptProjection?,
 ) : DocumentProjectionCache {
+    override val misses: Int
+        get() = 0
+
     val calls: MutableList<String> = mutableListOf()
     val stores: MutableList<Store> = mutableListOf()
 
+    override fun resetMisses() {
+        // no misses are counted by this fake
+    }
+
     override fun get(
         key: DocProjectionKey,
-        fontResolver: Any?,
+        fontResolver: ProjectionToken?,
     ): KeptProjection? {
         calls += "get"
         return cached

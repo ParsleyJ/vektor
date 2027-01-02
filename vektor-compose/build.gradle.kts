@@ -26,6 +26,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.sharedProject)
+            implementation(projects.sharedRender)
             api(projects.vektorRender)
             implementation(projects.featureParse)
             implementation(projects.infraDraw)

@@ -6,7 +6,7 @@ import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
-import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
+import com.parsleyj.vektor.shared.render.inbound.facade.EmbeddedPictureCount
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals

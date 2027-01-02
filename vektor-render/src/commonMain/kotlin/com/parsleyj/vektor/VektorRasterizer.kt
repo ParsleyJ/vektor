@@ -8,7 +8,8 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.shared.render.assembly.RenderAssembly
+import com.parsleyj.vektor.shared.render.assembly.loadAssets
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.CreationBudget
 import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
@@ -40,30 +41,28 @@ import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.imageDecoder
 import com.parsleyj.vektor.render.internal.di.nestedSvgParser
-import com.parsleyj.vektor.render.internal.di.projectDocument
-import com.parsleyj.vektor.render.internal.di.reuseProjection
 import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
-import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
-import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
-import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
-import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
-import com.parsleyj.vektor.render.internal.domain.NoProjectionCache
-import com.parsleyj.vektor.render.internal.domain.ProjectDocument
-import com.parsleyj.vektor.render.internal.domain.ProjectionStore
-import com.parsleyj.vektor.render.internal.domain.TreeProjector
-import com.parsleyj.vektor.render.internal.domain.inverseFit
-import com.parsleyj.vektor.render.internal.outbound.LoadFailures
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
-import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
+import com.parsleyj.vektor.render.internal.outbound.PlatformDroppedEffectReporter
 import com.parsleyj.vektor.render.internal.outbound.RasterImageImpl
-import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
 import com.parsleyj.vektor.render.internal.outbound.asComposeFontResolver
 import com.parsleyj.vektor.render.internal.outbound.asFontLookup
+import com.parsleyj.vektor.shared.render.inbound.facade.DocProjectionKey
+import com.parsleyj.vektor.shared.render.inbound.facade.DocumentPreparation
+import com.parsleyj.vektor.shared.render.inbound.facade.DocumentProjectionCache
+import com.parsleyj.vektor.shared.render.inbound.facade.EmbeddedPictureCount
+import com.parsleyj.vektor.shared.render.inbound.facade.LoadFailures
+import com.parsleyj.vektor.shared.render.inbound.facade.NestedSvgParser
+import com.parsleyj.vektor.shared.render.inbound.facade.NoProjectionCache
+import com.parsleyj.vektor.shared.render.inbound.facade.ProjectionStore
+import com.parsleyj.vektor.shared.render.inbound.facade.TreeProjector
+import com.parsleyj.vektor.shared.render.inbound.facade.inverseFit
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.projectionCache
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 import com.parsleyj.vektor.render.textMeasureCache
 import com.parsleyj.vektor.scene.ProjectionCache
+import com.parsleyj.vektor.scene.ProjectionToken
 import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.scene.TextMeasureCache
 import com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode
@@ -115,11 +114,12 @@ public open class VektorRasterizer internal constructor(
     private val projectionHolder: ProjectionCache? = null,
     private val textHolder: TextMeasureCache? = null,
 ) {
-    private val reuseProjection = reuseProjection()
-    internal val projectDocument: ProjectDocument = projectDocument()
+    internal val preparation: DocumentPreparation =
+        RenderAssembly.documentPreparation(droppedEffects = PlatformDroppedEffectReporter)
 
     // Built once per rasterizer, so a cache hit allocates no projector.
-    internal val treeProjector: TreeProjector = PipelineTreeProjector(pipeline = pipeline, cache = projectionHolder)
+    internal val treeProjector: TreeProjector =
+        RenderAssembly.treeProjector(pipeline = pipeline, holder = projectionHolder)
 
     // Built once per rasterizer: the nested-SVG parser port every decoder shares.
     internal val nestedParser: NestedSvgParser = nestedSvgParser(rasterizer = this)
@@ -282,17 +282,17 @@ public open class VektorRasterizer internal constructor(
         val cacheKey =
             DocProjectionKey(
                 document = document,
-                resolverToken = assetResolver,
+                resolverToken = ProjectionToken(value = assetResolver),
                 viewport = null,
-                decoderToken = imageDecoder,
+                decoderToken = imageDecoder?.let(::ProjectionToken),
                 maxCreatedElements = maxCreatedElements,
             )
         currentCoroutineContext().ensureActive()
         val tree =
-            reuseProjection(
+            preparation.reuseProjection(
                 cache = projectionCache,
                 key = cacheKey,
-                fontResolver = fontResolverToken,
+                fontResolver = fontResolverToken?.let(::ProjectionToken),
                 onIssue = collector::report,
             )
                 ?: run {
@@ -339,12 +339,12 @@ public open class VektorRasterizer internal constructor(
                                 cache = projectionCache,
                                 key = cacheKey,
                                 dependsOnFonts = svgDecoder?.decodedSvg == true,
-                                fontResolver = fontResolverToken,
+                                fontResolver = fontResolverToken?.let(::ProjectionToken),
                                 loadIssues = collector.issues,
                             )
                         }
                     currentCoroutineContext().ensureActive()
-                    projectDocument(
+                    preparation.projectDocument(
                         document = loaded,
                         projector = treeProjector,
                         budget = budget,
@@ -699,7 +699,7 @@ public open class VektorRasterizer internal constructor(
                 onIssue = onIssue,
             )
         val tree =
-            projectDocument(
+            preparation.projectDocument(
                 document = loaded,
                 projector = treeProjector,
                 budget = budget,
@@ -795,12 +795,8 @@ public open class VektorRasterizer internal constructor(
     )
 }
 
-private fun documentsOf(projectionCache: ProjectionCache): DocumentProjectionCache {
-    require(value = projectionCache is RenderProjectionCache) {
-        "projectionCache must come from the render module's projectionCache() factory"
-    }
-    return projectionCache.documents
-}
+private fun documentsOf(projectionCache: ProjectionCache): DocumentProjectionCache =
+    RenderAssembly.documentsOf(holder = projectionCache)
 
 private fun checkedTextMeasureCache(textMeasureCache: TextMeasureCache): TextMeasureCache {
     require(value = textMeasureCache is RenderTextMeasureCache) {

@@ -16,8 +16,8 @@ import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
-import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.shared.render.inbound.facade.DocProjectionKey
+import com.parsleyj.vektor.shared.render.assembly.RenderAssembly
 import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.TimeoutCancellationException
@@ -30,6 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import com.parsleyj.vektor.scene.ProjectionToken
 
 /**
  * A resolver or a decoder that throws leaves its picture out of the drawing
@@ -37,7 +38,7 @@ import kotlin.test.assertNull
  * tries again.
  */
 class ImageLoadExceptionTest {
-    private val cache = InMemoryDocumentProjectionCache()
+    private val cache = RenderAssembly.inMemoryDocumentProjectionCache()
     private val rasterizer =
         VektorRasterizer(
             parser = VektorParser.Default,
@@ -225,7 +226,7 @@ class ImageLoadExceptionTest {
             }
         }
         assertEquals(expected = emptyList(), actual = issues)
-        assertNull(actual = cache.get(key = DocProjectionKey(document = doc, resolverToken = waiting, viewport = null)))
+        assertNull(actual = cache.get(key = DocProjectionKey(document = doc, resolverToken = ProjectionToken(value = waiting), viewport = null)))
     }
 
     @Test

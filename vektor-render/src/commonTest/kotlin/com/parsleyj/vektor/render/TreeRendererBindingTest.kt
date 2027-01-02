@@ -6,7 +6,7 @@ import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.infra.draw.assembly.TreeRenderer
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.shared.render.assembly.RenderAssembly
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import dev.mokkery.answering.returns
@@ -60,7 +60,7 @@ class TreeRendererBindingTest {
                     parser = VektorParser.Default,
                     pipeline = ProjectAssembly.pipeline(),
                     treeRenderer = renderer,
-                    projectionCache = InMemoryDocumentProjectionCache(),
+                    projectionCache = RenderAssembly.inMemoryDocumentProjectionCache(),
                 )
             val prepared =
                 PreparedSvg(

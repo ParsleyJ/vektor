@@ -37,6 +37,7 @@ knotary {
     module(":infra-draw") { tier(SupermoduleTier.INFRA); uiKit() }
     module(":shared-parse") { tier(SupermoduleTier.SHARED) }
     module(":shared-project") { tier(SupermoduleTier.SHARED) }
+    module(":shared-render") { tier(SupermoduleTier.SHARED) }
     module(":feature-parse") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.parse") }
     module(":feature-parse:in-facade") { packageName("com.parsleyj.vektor.parse") }
     module(":lib-parse") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.parse") }

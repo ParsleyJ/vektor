@@ -10,7 +10,7 @@ import com.parsleyj.vektor.build.radialGradient
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.write.writeSvg
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Length
@@ -26,10 +26,7 @@ import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.svgDoc
-import com.parsleyj.vektor.testsupport.svgDocOf
-import com.parsleyj.vektor.write.writeSvg
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -107,28 +104,6 @@ class IssueMessageTest {
         assertUseCycle(chain = "a -> $shown -> c -> a", ids = listOf("a", longId, "c"))
         assertUseCycle(chain = "a -> b -> … -> $shown -> a", ids = listOf("a", "b", "c", "d", longId))
     }
-
-    @Test
-    fun `every kind of image that does not resolve quotes only a preview of its href`() =
-        runTest {
-            val href = "data:image/png,$payload"
-            val image = Build.image(href = ImageRef.Unresolved(href = href), x = 0f, y = 0f, width = 4f, height = 4f)
-            val size = Length(value = 4f, unit = LengthUnit.USER)
-            val doc =
-                svgDocOf(
-                    image,
-                    Build.pattern(id = "p", tile = persistentListOf(image), width = size, height = size),
-                    Build.filter(id = "f", primitives = persistentListOf(feImage(href = href))),
-                )
-            val decoder =
-                object : ImageDecoder {
-                    override suspend fun decode(bytes: ByteArray): DecodedImage? = null
-                }
-            val issues = mutableListOf<SvgIssue>()
-            loadAssets(doc = doc, resolver = { null }, decoder = decoder) { issues += it }
-            assertEquals(expected = 3, actual = issues.count { "did not resolve" in it.message })
-            assertBounded(issues = issues)
-        }
 
     @Test
     fun `writer bounds element ids attribute names and invalid url targets without changing output ids`() {

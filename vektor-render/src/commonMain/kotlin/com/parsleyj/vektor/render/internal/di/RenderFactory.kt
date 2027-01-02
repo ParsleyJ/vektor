@@ -4,21 +4,14 @@ import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.ImageDecoder
-import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
-import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
-import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
-import com.parsleyj.vektor.render.internal.domain.ProjectDocument
-import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
-import com.parsleyj.vektor.render.internal.domain.ReuseProjection
 import com.parsleyj.vektor.render.internal.inbound.NestedSvgRasterizerFactory
 import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
-import com.parsleyj.vektor.render.internal.outbound.PlatformDroppedEffectReporter
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgRasterizer
-
-internal fun projectDocument(): ProjectDocument = ProjectDocument(droppedEffects = PlatformDroppedEffectReporter)
-
-internal fun reuseProjection(): ReuseProjection = ReuseProjection(droppedEffects = PlatformDroppedEffectReporter)
+import com.parsleyj.vektor.shared.render.inbound.facade.EmbeddedPictureCount
+import com.parsleyj.vektor.shared.render.inbound.facade.NestedSvgParser
+import com.parsleyj.vektor.shared.render.inbound.facade.NestedSvgRasterizer
+import com.parsleyj.vektor.shared.render.inbound.facade.ResolveNestedSvg
 
 internal fun svgAwareDecoder(
     rasterizer: VektorRasterizer,

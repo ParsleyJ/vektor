@@ -11,7 +11,7 @@ import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.shared.render.assembly.loadAssets
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.DataUriAssetResolver
 import com.parsleyj.vektor.document.DecodedImage

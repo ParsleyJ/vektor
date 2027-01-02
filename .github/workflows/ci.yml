@@ -160,7 +160,7 @@ jobs:
           :vektor-core:check
           :feature-build:check :feature-build:in-dsl:check
           :feature-write:check :feature-write:in-facade:check :feature-write:domain:check
-          :shared-parse:check :shared-project:check :feature-parse:check :lib-parse:check
+          :shared-parse:check :shared-project:check :shared-render:check :feature-parse:check :lib-parse:check
           :vektor-render:check :vektor-test-support:check :vektor-conformance:check
           --no-daemon --stacktrace
 

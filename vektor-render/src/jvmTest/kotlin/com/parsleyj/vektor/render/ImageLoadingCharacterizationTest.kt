@@ -6,7 +6,7 @@ import com.parsleyj.vektor.FontWeight
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.shared.render.assembly.loadAssets
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageDecoder
@@ -18,7 +18,7 @@ import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.shared.render.assembly.RenderAssembly
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.runBlocking
 import java.util.Base64
@@ -307,7 +307,7 @@ class ImageLoadingCharacterizationTest {
 
     @Test
     fun `a drawing is cached for its image decoder only`() {
-        val cache = InMemoryDocumentProjectionCache()
+        val cache = RenderAssembly.inMemoryDocumentProjectionCache()
         val rasterizer =
             VektorRasterizer(
                 parser = VektorParser.Default,

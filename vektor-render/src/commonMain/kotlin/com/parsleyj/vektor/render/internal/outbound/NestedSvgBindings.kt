@@ -12,12 +12,13 @@ import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
-import com.parsleyj.vektor.render.internal.domain.NestedParse
-import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
-import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
 import com.parsleyj.vektor.scene.shaderEffectsOf
+import com.parsleyj.vektor.shared.render.inbound.facade.EmbeddedPictureCount
+import com.parsleyj.vektor.shared.render.inbound.facade.LoadFailures
+import com.parsleyj.vektor.shared.render.inbound.facade.NestedParse
+import com.parsleyj.vektor.shared.render.inbound.facade.NestedSvgParser
+import com.parsleyj.vektor.shared.render.inbound.facade.NestedSvgRasterizer
 
 private const val ASSET_HREF_LABEL: String = " href '"
 private const val UNRESOLVED_ASSET_SUFFIX: String = "; leaving unresolved"

@@ -212,23 +212,57 @@ shared-project/domain	core-scene	commonMain	-	com.parsleyj.vektor.scene.projecti
 shared-project/domain	core-scene	commonMain	implementation	-	module	O1	shared project assembly wiring
 shared-project/domain	core-scene	commonTest	-	com.parsleyj.vektor.scene.projection.internal.domain.estimatedTextBounds	internal	O1	core vocabulary shared across the split modules
 shared-project/domain	shared-project	commonTest	implementation	-	module	O1	shared project assembly wiring
+shared-project/domain	shared-render	commonTest	implementation	-	module	O4	shared project tests exercise asset loading
 shared-project/domain	vektor-core	commonTest	implementation	-	module	O1	shared project assembly wiring
 shared-project/domain	vektor-test-support	commonTest	implementation	-	module	O1	shared project assembly wiring
 shared-project/in-facade	core-document	commonMain	api	-	module	O1	shared project assembly wiring
 shared-project/in-facade	core-scene	commonMain	api	-	module	O1	shared project assembly wiring
 shared-project/in-facade	shared-project/domain	commonMain	implementation	-	module	O1	shared project assembly wiring
+shared-render	core-document	commonMain	implementation	-	module	O9	shared render assembly uses core document types
+shared-render	core-scene	commonMain	implementation	-	module	O9	shared render assembly uses core scene types
+shared-render	shared-project	commonMain	api	-	module	O9	shared render assembly calls the projection pipeline
+shared-render	shared-project	commonTest	implementation	-	module	O9	shared render tests exercise projection
+shared-render	shared-render/domain	commonMain	implementation	-	module	O9	shared render assembly wires the domain
+shared-render	shared-render/in-facade	commonMain	api	-	module	O9	shared render assembly exposes its inbound facade
+shared-render	shared-render/out-assets	commonMain	implementation	-	module	O9	shared render assembly wires the asset adapter
+shared-render	shared-render/out-cache	commonMain	implementation	-	module	O9	shared render assembly wires the cache adapter
+shared-render	shared-render/out-project	commonMain	implementation	-	module	O9	shared render assembly wires the projection adapter
+shared-render	vektor-test-support	commonTest	implementation	-	module	O10	test fixtures and document builders for tests
+shared-render/domain	core-document	commonMain	implementation	-	module	O5	shared render domain uses core document types
+shared-render/domain	core-scene	commonMain	implementation	-	module	O5	shared render domain uses core scene types
+shared-render/domain	shared-parse	commonTest	implementation	-	module	O5	shared render domain tests parse fixture markup
+shared-render/domain	vektor-test-support	commonTest	implementation	-	module	O10	test fixtures and document builders for tests
+shared-render/in-facade	core-document	commonMain	api	-	module	O9	shared render facade exposes core document types
+shared-render/in-facade	core-scene	commonMain	api	-	module	O9	shared render facade exposes core scene types
+shared-render/in-facade	shared-render/domain	commonMain	implementation	-	module	O9	shared render facade delegates to the domain
+shared-render/out-assets	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.FRAGMENT_PREFIX	internal	O1	core vocabulary shared across the split modules
+shared-render/out-assets	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.issueValue	internal	O1	core vocabulary shared across the split modules
+shared-render/out-assets	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.setAttrInternal	internal	O1	core vocabulary shared across the split modules
+shared-render/out-assets	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withChildren	internal	O1	core vocabulary shared across the split modules
+shared-render/out-assets	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withHref	internal	O1	core vocabulary shared across the split modules
+shared-render/out-assets	core-document	commonMain	implementation	-	module	O6	asset adapter uses core document types
+shared-render/out-assets	shared-parse	commonTest	implementation	-	module	O6	asset tests parse fixture markup
+shared-render/out-assets	shared-project	commonTest	implementation	-	module	O6	asset tests exercise projection
+shared-render/out-assets	shared-render/domain	commonMain	implementation	-	module	O6	asset adapter implements the domain asset port
+shared-render/out-assets	vektor-test-support	commonTest	implementation	-	module	O10	test fixtures and document builders for tests
+shared-render/out-cache	core-document	commonMain	implementation	-	module	O5	cache adapter uses core document types
+shared-render/out-cache	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode	internal	O5	core scene tree walk used by cache size accounting
+shared-render/out-cache	core-scene	commonMain	implementation	-	module	O5	cache adapter implements the core projection cache
+shared-render/out-cache	shared-project	commonMain	implementation	-	module	O5	cache adapter calls the shared subtree memo factory
+shared-render/out-cache	shared-render/domain	commonMain	implementation	-	module	O5	cache adapter implements the domain cache contract
+shared-render/out-cache	vektor-test-support	commonTest	implementation	-	module	O10	test fixtures and document builders for tests
+shared-render/out-project	core-document	commonMain	implementation	-	module	O5	projection adapter uses core document types
+shared-render/out-project	core-scene	commonMain	implementation	-	module	O5	projection adapter uses core scene types
+shared-render/out-project	shared-project	commonMain	implementation	-	module	O5	projection adapter calls the shared projection pipeline
+shared-render/out-project	shared-render/domain	commonMain	implementation	-	module	O5	projection adapter implements the domain projector contract
 vektor-compose	feature-parse	commonMain	implementation	-	module	O8	Compose display parses SVG strings
 vektor-compose	infra-draw	commonMain	implementation	-	module	O8	Compose uses the drawing module until feature-display split
 vektor-compose	shared-project	commonMain	implementation	-	module	O7	renderer and compose front the projection engine
+vektor-compose	shared-render	commonMain	implementation	-	module	O8	compose display loads assets through shared-render
 vektor-compose	vektor-render	commonMain	api	-	module	O8	provider types appear in the consumer public API
 vektor-compose	vektor-test-support	commonTest	implementation	-	module	O8	test fixtures and document builders for tests
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.inverseOrNull	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.isCollapsed	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.FRAGMENT_PREFIX	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.issueValue	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.setAttrInternal	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withChildren	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withHref	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.flattenedChords	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.pathTightBounds	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	api	-	module	O1	core module dependency after the S4 split
@@ -246,6 +280,7 @@ vektor-render	feature-parse	commonMain	implementation	-	module	O7	Rasterization 
 vektor-render	feature-parse	jvmTest	implementation	-	module	O7	test fixtures and document builders for tests
 vektor-render	infra-draw	commonMain	implementation	-	module	O7	renderer uses the drawing module
 vektor-render	shared-project	commonMain	implementation	-	module	O7	renderer and compose front the projection engine
+vektor-render	shared-render	commonMain	implementation	-	module	O7	renderer prepares documents through shared-render
 vektor-render	vektor-core	commonMain	api	-	module	O7	provider types appear in the consumer public API
 vektor-render	vektor-test-support	commonTest	implementation	-	module	O7	test fixtures and document builders for tests
 vektor-samples	lib-build	commonMain	implementation	-	module	O11	consumer implementation calls the provider

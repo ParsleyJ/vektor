@@ -10,7 +10,7 @@ import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.scene.projection.Renderable
-import com.parsleyj.vektor.render.internal.domain.inverseFit
+import com.parsleyj.vektor.shared.render.inbound.facade.inverseFit
 import com.parsleyj.vektor.render.internal.outbound.asFontLookup
 import com.parsleyj.vektor.scene.shaderEffectsOf
 import com.parsleyj.vektor.infra.draw.assembly.SlotPainter as InfraSlotPainter

@@ -14,7 +14,7 @@ import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.shared.render.assembly.loadAssets
 import com.parsleyj.vektor.document.model.FilterPrimitive
 import com.parsleyj.vektor.document.model.SvgFilter
 import com.parsleyj.vektor.document.model.SvgImage

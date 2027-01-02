@@ -7,7 +7,7 @@ import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.shared.render.assembly.RenderAssembly
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -19,7 +19,7 @@ class CachedDrawingIssuesTest {
     @Test
     fun `every call reports the issues of the drawing and of its load`() =
         runTest {
-            val cache = InMemoryDocumentProjectionCache()
+            val cache = RenderAssembly.inMemoryDocumentProjectionCache()
             val rasterizer =
                 VektorRasterizer(
                     parser = VektorParser,

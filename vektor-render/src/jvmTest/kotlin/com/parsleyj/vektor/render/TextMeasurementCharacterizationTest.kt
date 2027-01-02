@@ -28,7 +28,7 @@ import com.parsleyj.vektor.infra.draw.assembly.TreeRenderer
 import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
 import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.render.headless.inkIn
-import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.shared.render.assembly.RenderAssembly
 import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
@@ -214,7 +214,7 @@ private fun rasterizerWith(renderer: TreeRenderer): VektorRasterizer =
         parser = VektorParser.Default,
         pipeline = ProjectAssembly.pipeline(),
         treeRenderer = renderer,
-        projectionCache = InMemoryDocumentProjectionCache(),
+        projectionCache = RenderAssembly.inMemoryDocumentProjectionCache(),
         textHolder = textMeasureCache(),
     )
 

@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.render.internal.domain.NestedParse
+import com.parsleyj.vektor.shared.render.inbound.facade.NestedParse
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch

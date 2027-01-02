@@ -1,0 +1,78 @@
+package com.parsleyj.vektor.shared.render.outbound.assets
+
+import com.parsleyj.vektor.build.document
+import com.parsleyj.vektor.build.image
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The core asset loader binds one LoadAssets that reaches each call's own resolver.
+ */
+class AssetModuleGraphTest {
+    @Test
+    fun `assets module binds one LoadAssets that reaches each call's own resolver`() =
+        runTest {
+            val first = RecordingResolver(payload = byteArrayOf(1))
+            val second = RecordingResolver(payload = byteArrayOf(2))
+            val firstDecoder = RecordingDecoder()
+            val secondDecoder = RecordingDecoder()
+            val firstLoad = LoadAssets()
+            val secondLoad = LoadAssets()
+            val doc =
+                Build.document {
+                    svg(viewBox = null) { image(href = "file:a.png", x = 0f, y = 0f, width = 1f, height = 1f) }
+                }
+
+            secondLoad.load(
+                doc = doc,
+                source = ResolverAssetSource(resolver = second),
+                codec = DecoderImageCodec(decoder = secondDecoder),
+            ) {
+            }
+
+            assertEquals(expected = emptyList(), actual = first.hrefs)
+            assertEquals(expected = listOf(element = "file:a.png"), actual = second.hrefs)
+            assertEquals(expected = emptyList(), actual = firstDecoder.payloads)
+            assertEquals(expected = listOf(element = listOf<Byte>(element = 2)), actual = secondDecoder.payloads)
+
+            firstLoad.load(
+                doc = doc,
+                source = ResolverAssetSource(resolver = first),
+                codec = DecoderImageCodec(decoder = firstDecoder),
+            ) {
+            }
+
+            assertEquals(expected = listOf(element = "file:a.png"), actual = first.hrefs)
+            assertEquals(expected = listOf(element = "file:a.png"), actual = second.hrefs)
+            assertEquals(expected = listOf(element = listOf<Byte>(element = 1)), actual = firstDecoder.payloads)
+            assertEquals(expected = listOf(element = listOf<Byte>(element = 2)), actual = secondDecoder.payloads)
+        }
+}
+
+/** Records every href it is asked for and resolves each to its own [payload]. */
+private class RecordingResolver(
+    private val payload: ByteArray,
+) : AssetResolver {
+    val hrefs: MutableList<String> = mutableListOf()
+
+    override suspend fun resolve(href: String): ByteArray {
+        hrefs += href
+        return payload
+    }
+}
+
+/** Records every payload it is asked to decode and decodes none. */
+private class RecordingDecoder : ImageDecoder {
+    val payloads: MutableList<List<Byte>> = mutableListOf()
+
+    override suspend fun decode(bytes: ByteArray): DecodedImage? {
+        payloads += bytes.toList()
+        return null
+    }
+}

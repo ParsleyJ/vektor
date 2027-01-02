@@ -9,7 +9,7 @@ import com.parsleyj.vektor.document.InternalVektorApi
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
-import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
+import com.parsleyj.vektor.shared.render.inbound.facade.EmbeddedPictureCount
 import com.parsleyj.vektor.infra.draw.assembly.warningImageDecoder
 
 /** [VektorRasterizer.imageDecoder] for pictures that use up the [budget] of the document around them. */
@@ -57,7 +57,7 @@ public fun VektorRasterizer.prepareSvgUnloaded(
     onIssue: (SvgIssue) -> Unit,
 ): PreparedSvg {
     val tree =
-        projectDocument(
+        preparation.projectDocument(
             document = document,
             projector = treeProjector,
             budget = budget,
