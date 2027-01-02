@@ -2,7 +2,7 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import com.parsleyj.vektor.scene.ProjectionCache
 import com.parsleyj.vektor.scene.ProjectionCacheBudget
-import com.parsleyj.vektor.core.createSubtreeMemo
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 
@@ -12,7 +12,12 @@ internal class RenderProjectionCache(
     maxSubtrees: Int,
 ) : ProjectionCache {
     internal val budget: SharedProjectionBudget = SharedProjectionBudget(maxBytes = maxBytes)
-    private val memo: Any = createSubtreeMemo(maxEntries = maxSubtrees, maxBytes = maxBytes, budget = budget)
+    private val memo: Any =
+        ProjectAssembly.createSubtreeMemo(
+            maxEntries = maxSubtrees,
+            maxBytes = maxBytes,
+            budget = budget,
+        )
     internal val documents: InMemoryDocumentProjectionCache =
         InMemoryDocumentProjectionCache(maxEntries = maxDocuments, maxBytes = maxBytes, budget = budget)
 

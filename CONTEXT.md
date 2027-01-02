@@ -118,7 +118,7 @@ document. `systemLanguages` defaults to `["en"]`, overridable via `VektorParser.
 SVG Tiny 1.2 §11.8 definitional paint server. Modeled as `SvgSolidColor` — a
 leaf that is neither `SvgContainer` nor `SvgStylable`; `solidColor` +
 `solidOpacity` collapse to `ResolvedPaint.Solid` in the paint owner,
-`PaintProjection` (`paint/internal/domain/PaintProjection.kt`)
+`PaintProjection` (`PaintProjection.kt`)
 (opacity folds into the color channel; `currentColor` resolves at the
 reference site). resvg doesn't implement it → unit-test-only acceptance
 (ADR-0013).

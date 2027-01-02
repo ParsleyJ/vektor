@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SpliceAnchor
 import com.parsleyj.vektor.core.projection.hitTest
@@ -17,6 +16,7 @@ import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgPattern
 import com.parsleyj.vektor.document.replace
 import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -126,7 +126,7 @@ class PatternViewBoxParsingTest {
                         ),
                 )
             val shape = requireNotNull(value = edited.getElementById(svgId = "shape"))
-            val tree = VektorPipeline.renderTree(document = edited)
+            val tree = ProjectAssembly.pipeline().renderTree(document = edited)
             assertEquals(expected = shape.nodeId, actual = tree.hitTest(point = Point(x = 10f, y = 10f)))
             val slot = NodeId.mint()
             val replaced =

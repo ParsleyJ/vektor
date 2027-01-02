@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.projection.hitTest
 import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,7 +67,7 @@ class TransformOriginPlacesTest {
             val moved =
                 document(content = """<rect width="4" height="4" transform="scale(-1)" transform-origin="450 450"/>""")
             val visible =
-                VektorPipeline.renderTree(
+                ProjectAssembly.pipeline().renderTree(
                     document = moved,
                     viewport = Rect(x = 890f, y = 890f, width = 20f, height = 20f),
                 )
@@ -92,7 +92,7 @@ class TransformOriginPlacesTest {
                         <rect x="${shape.x}" y="${shape.y}" width="10" height="10"/><rect x="9999999" width="10" height="10"/></svg>"""
                 val doc = VektorParser.parse(xml = svg).doc
                 val visible =
-                    VektorPipeline.renderTree(
+                    ProjectAssembly.pipeline().renderTree(
                         document = doc,
                         viewport = Rect(x = 0f, y = 0f, width = 30f, height = 30f),
                     )
@@ -118,7 +118,7 @@ class TransformOriginPlacesTest {
                         newValue = "<rect id=\"shape\"",
                     )}</defs><use id="use" href="#shape"/>""",
                 )
-            val tree = VektorPipeline.renderTree(document = doc)
+            val tree = ProjectAssembly.pipeline().renderTree(document = doc)
             assertIs<PathLike>(value = assertIs<Container>(value = tree.single()).children.single())
             assertEquals(
                 expected = doc.getElementById(svgId = "use")?.nodeId,

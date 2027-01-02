@@ -1,21 +1,21 @@
 package com.parsleyj.vektor.perf
 
-import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.projection.SlotSplice
+import com.parsleyj.vektor.core.projection.SpliceAnchor
+import com.parsleyj.vektor.core.projection.SplicedTree
+import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.ImageLike
 import com.parsleyj.vektor.scene.projection.PathLike
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.SlotSplice
-import com.parsleyj.vektor.core.projection.SpliceAnchor
-import com.parsleyj.vektor.core.projection.SplicedTree
 import com.parsleyj.vektor.scene.projection.TextLike
-import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.scene.projection.walk
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import java.util.Locale
 import kotlin.random.Random
 
@@ -115,7 +115,7 @@ internal suspend fun slotCases(): List<SpliceCase> =
         val svg = buildString { appendTemplate(this, shape, random) }
         val doc = VektorParser.parse(svg).doc
         val fit = canvasFit(doc)
-        val canvasTree = VektorPipeline.toCanvas(VektorPipeline.renderTree(doc), fit)
+        val canvasTree = ProjectAssembly.pipeline().toCanvas(ProjectAssembly.pipeline().renderTree(doc), fit)
         val elementLabels = elementLabels(doc)
         SpliceRow.entries.map { row ->
             val slots = slotsFor(row, shape, doc, random)

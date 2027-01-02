@@ -30,6 +30,8 @@ kotlin {
             implementation(projects.vektorTestSupport)
             implementation(projects.vektorBuild)
             implementation(projects.vektorCore)
+            implementation(projects.sharedProject)
+            implementation(project(":shared-project:domain"))
         }
     }
 }

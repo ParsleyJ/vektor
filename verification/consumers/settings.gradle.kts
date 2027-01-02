@@ -66,6 +66,7 @@ includeBuild(vektorRoot) {
             "vektor-parse" to "lib-parse",
             "vektor-feature-parse" to "feature-parse",
             "vektor-shared-parse-internal" to "shared-parse",
+            "vektor-shared-project-internal" to "shared-project",
             "vektor-render" to "vektor-render",
             "vektor-compose" to "vektor-compose",
         ).forEach { (module, projectPath) ->

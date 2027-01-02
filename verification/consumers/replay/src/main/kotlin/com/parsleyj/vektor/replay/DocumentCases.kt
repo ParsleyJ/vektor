@@ -1,38 +1,38 @@
 package com.parsleyj.vektor.replay
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.document.Build
-import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.document.append
-import com.parsleyj.vektor.document.bringToFront
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.hex
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.writeSvg
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.CssPolicy
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.document.UnknownPolicy
+import com.parsleyj.vektor.document.append
+import com.parsleyj.vektor.document.bringToFront
 import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.get
+import com.parsleyj.vektor.document.indexInParent
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.model.SvgRect
-import com.parsleyj.vektor.document.paint.Paint
-import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.document.get
-import com.parsleyj.vektor.document.indexInParent
 import com.parsleyj.vektor.document.move
+import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.document.parentOf
-import com.parsleyj.vektor.document.CssPolicy
-import com.parsleyj.vektor.parse.ParseResult
-import com.parsleyj.vektor.document.UnknownPolicy
 import com.parsleyj.vektor.document.remove
 import com.parsleyj.vektor.document.replace
 import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.parse.ParseResult
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import java.io.File
-import com.parsleyj.vektor.build.document
 
 private const val POLICY_CANVAS_PX: Int = 64
 private const val EDIT_VIEWBOX: Float = 100f
@@ -146,7 +146,7 @@ internal suspend fun parsePolicyOrder(
     recordParse(trace, STEP_MIXED_LANG_IT) { VektorParser.parse(mixed, systemLanguages = listOf(ITALIAN)) }
     val parsed = VektorParser.parse(mixed).doc
     val pipelineIssues = mutableListOf<SvgIssue>()
-    VektorPipeline.renderTree(parsed, onIssue = { issue -> pipelineIssues += issue })
+    ProjectAssembly.pipeline().renderTree(parsed, onIssue = { issue -> pipelineIssues += issue })
     issueRows(trace, STEP_MIXED_RENDER_TREE, KIND_ISSUE, pipelineIssues)
     // One callback sees parse issues and render issues; their interleaving is the observation.
     val result =
@@ -210,8 +210,8 @@ internal suspend fun documentEditRoundtrip(
     val rewritten = writeSvg(reparsed.doc).svg
     trace.add(STEP_REPARSE, KEY_WRITE, textHash(rewritten))
     trace.add(STEP_REPARSE, KEY_STABLE, (rewritten == written.svg).toString())
-    trace.add(STEP_BOUNDS_EDITED, KEY_INTRINSIC, "", rectFloats(BOUNDS_PREFIX, VektorPipeline.intrinsicBounds(removed)))
-    trace.add(STEP_BOUNDS_REPARSED, KEY_INTRINSIC, "", rectFloats(BOUNDS_PREFIX, VektorPipeline.intrinsicBounds(reparsed.doc)))
+    trace.add(STEP_BOUNDS_EDITED, KEY_INTRINSIC, "", rectFloats(BOUNDS_PREFIX, ProjectAssembly.pipeline().intrinsicBounds(removed)))
+    trace.add(STEP_BOUNDS_REPARSED, KEY_INTRINSIC, "", rectFloats(BOUNDS_PREFIX, ProjectAssembly.pipeline().intrinsicBounds(reparsed.doc)))
 }
 
 /** The resvg suite's test directory inside [root], the root under test. */

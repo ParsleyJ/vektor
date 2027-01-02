@@ -5,9 +5,9 @@ import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.model.SpreadMethod
 import com.parsleyj.vektor.document.paint.Color
-import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.document.style.StrokeLineCap
 import com.parsleyj.vektor.document.style.StrokeLineJoin
+import com.parsleyj.vektor.scene.projection.Renderable
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -16,7 +16,7 @@ import kotlinx.collections.immutable.ImmutableList
  *
  * **Post-resolution invariants:**
  * - [Paint.CurrentColor] is unrepresentable here by construction —
- *   [com.parsleyj.vektor.core.paint.internal.domain.PaintProjection]
+ *   [com.parsleyj.vektor.shared.project.domain.PaintProjection]
  *   resolves every `currentColor` reference against the `color` of the
  *   element that paints before a [ResolvedPaint] is built (the cascade
  *   keeps the keyword in `fill`/`stroke` so an inherited one takes the

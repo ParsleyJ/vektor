@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.model.SvgDocument
@@ -17,6 +16,7 @@ import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.scene.projection.TextLinePaint
 import com.parsleyj.vektor.scene.projection.withCtm
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
@@ -29,7 +29,8 @@ import kotlin.test.assertTrue
 
 /** What [this] document draws, with absolute transforms, without fresh ids, signs of zero or groups that only place content. */
 internal fun SvgDocument.drawing(): String =
-    VektorPipeline
+    ProjectAssembly
+        .pipeline()
         .renderTree(document = this)
         .drawing(parent = Affine.identity())
         .replace(regex = Regex(pattern = "NodeId\\(raw=-?\\d+\\)"), replacement = "NodeId")

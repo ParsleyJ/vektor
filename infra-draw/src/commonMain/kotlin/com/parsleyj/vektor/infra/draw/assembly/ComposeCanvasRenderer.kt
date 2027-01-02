@@ -544,7 +544,7 @@ public class ComposeCanvasRenderer : TreeRenderer {
      * structural no-op here BY DESIGN. Marker symbols are not painted at
      * this draw site: the projection stage synthesises one ordinary `<g>`
      * Renderable per marker vertex (see
-     * `com.parsleyj.vektor.core.projection.internal.domain.MarkerProjection`), so they
+     * `com.parsleyj.vektor.shared.project.domain.MarkerProjection`), so they
      * paint through the normal container/shape draw path — this slot never gains
      * draw logic. The canonical FILL→STROKE→MARKERS order produces byte-identical
      * output to the previous hardcoded fill-then-stroke implementation.

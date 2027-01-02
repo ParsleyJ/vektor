@@ -41,13 +41,13 @@ Work the pipeline top to bottom; each stage has a test seam.
    - If the property is also settable via CSS (`<style>` rules), check the
      cascade merge in `SvgParser.kt` / `CssCascade.kt` handles it — geometry
      properties go through `applyGeometryCssToDoc` (`parser/internal/domain/CascadeApplication.kt`).
-4. **Consume it in [projection](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/)**
-   - Geometry: the shape's builder in [ShapeProjection.kt](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ShapeProjection.kt),
+4. **Consume it in [projection](../shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/)**
+   - Geometry: the shape's builder in [ShapeProjection.kt](../shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/ShapeProjection.kt),
      reached from the dispatch arm in `ProjectGeometry.kt` (+ helpers like
      `ShapeGeometry`). Example: auto radii resolve via
      `mirroredEllipseRadius(value, fallback)` at projection time — the model
      stores what was authored, projection resolves it.
-   - Paint/style: [PaintProjection.kt](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/domain/PaintProjection.kt) (the one paint owner —
+   - Paint/style: [PaintProjection.kt](../shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/PaintProjection.kt) (the one paint owner —
      entry point `PaintProjection.projectPaint`; per-server-type lowering lives
      in `GradientResolution.kt` / `PatternResolution.kt` beside it).
    - Ask: does the *renderer* need to know, or can projection fully resolve it
@@ -95,7 +95,7 @@ Everything in section A, plus:
    server, `<use>` target, marker…), wire the lookup through the document's
    `elementsById` at *projection* time, never at render time (the renderer has
    no `SvgDocument`). Follow the paint-server dispatch inside
-   [PaintProjection.kt](../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/domain/PaintProjection.kt) (the `resolvePaintServer` helper under
+   [PaintProjection.kt](../shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/PaintProjection.kt) (the `resolvePaintServer` helper under
    `PaintProjection.projectPaint`) as the template.
 
 ## C. Prove it: which tests (ADR-0013 decision tree)

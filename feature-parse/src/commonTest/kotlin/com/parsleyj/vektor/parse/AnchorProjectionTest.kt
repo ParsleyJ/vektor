@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.paint.Color
@@ -8,6 +7,7 @@ import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -164,7 +164,7 @@ class AnchorProjectionTest {
      */
     private suspend fun projectRootContainer(xml: String): Container {
         val doc = VektorParser.parse(xml = xml).doc
-        val tree = VektorPipeline.renderTree(document = doc)
+        val tree = ProjectAssembly.pipeline().renderTree(document = doc)
         return tree.single() as? Container ?: fail(message = "expected a single root Container, got: $tree")
     }
 }

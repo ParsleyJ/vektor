@@ -1,13 +1,14 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.clipPath
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.use
+import com.parsleyj.vektor.core.projection.internal.domain.clipChildContains
+import com.parsleyj.vektor.core.projection.internal.domain.clipContains
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.ImageRef
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.geometry.Rect
@@ -18,8 +19,6 @@ import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.document.path.PathCommand
 import com.parsleyj.vektor.document.path.PathData
-import com.parsleyj.vektor.core.projection.internal.domain.clipChildContains
-import com.parsleyj.vektor.core.projection.internal.domain.clipContains
 import com.parsleyj.vektor.document.style.ClipPathValue
 import com.parsleyj.vektor.document.style.FillRule
 import com.parsleyj.vektor.document.style.Style
@@ -29,6 +28,7 @@ import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.SlotUnderlyingKind
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.asTextLike
 import com.parsleyj.vektor.testsupport.svgDoc
@@ -188,7 +188,12 @@ class HitTestCoverageTest {
     fun `a text element is hit inside the glyph-less box of its letters`() {
         val doc = svgDocOf(Build.text(x = 0f, y = 0f, runs = persistentListOf(SvgTextRun.Text(content = "link"))))
         val text =
-            asTextLike(node = asContainer(node = VektorPipeline.renderTree(document = doc).single()).children.single())
+            asTextLike(
+                node =
+                    asContainer(
+                        node = ProjectAssembly.pipeline().renderTree(document = doc).single(),
+                    ).children.single(),
+            )
         assertEquals(expected = text.nodeId, actual = hitAt(doc = doc, x = 20f, y = -5f))
         assertNull(actual = hitAt(doc = doc, x = -20f, y = -5f))
     }
@@ -227,7 +232,7 @@ class HitTestCoverageTest {
             svgDoc(viewBox = null) {
                 rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(fill = solid))
             }
-        val root = asContainer(node = VektorPipeline.renderTree(document = doc).single())
+        val root = asContainer(node = ProjectAssembly.pipeline().renderTree(document = doc).single())
         val leaf = root.children.single()
         assertEquals(expected = leaf.nodeId, actual = listOf(element = leaf).hitTest(point = Point(x = 5f, y = 5f)))
         val singular =
@@ -257,5 +262,5 @@ class HitTestCoverageTest {
         doc: SvgDocument,
         x: Float,
         y: Float,
-    ): NodeId? = VektorPipeline.renderTree(document = doc).hitTest(point = Point(x = x, y = y))
+    ): NodeId? = ProjectAssembly.pipeline().renderTree(document = doc).hitTest(point = Point(x = x, y = y))
 }

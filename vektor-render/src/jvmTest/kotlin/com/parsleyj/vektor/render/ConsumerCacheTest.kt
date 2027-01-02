@@ -5,20 +5,20 @@ import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.CreationBudget
 import com.parsleyj.vektor.document.DataUriAssetResolver
 import com.parsleyj.vektor.document.IssueSink
-import com.parsleyj.vektor.scene.ProjectionCache
-import com.parsleyj.vektor.scene.TextMeasureCache
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.infra.draw.assembly.KEPT_TEXT_ENVIRONMENTS
-import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
 import com.parsleyj.vektor.infra.draw.assembly.RenderTextMeasureCache
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
+import com.parsleyj.vektor.scene.ProjectionCache
+import com.parsleyj.vektor.scene.TextMeasureCache
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -68,7 +68,7 @@ class ConsumerCacheTest {
     @Test
     fun `zero subtree limit retains no subtree entries`() {
         val holder = projectionCache(maxDocuments = 0, maxSubtrees = 0) as RenderProjectionCache
-        VektorPipeline.renderTree(
+        ProjectAssembly.pipeline().renderTree(
             document = svgDoc(),
             viewport = null,
             budget = CreationBudget(),
@@ -107,7 +107,7 @@ class ConsumerCacheTest {
         runBlocking {
             val document = svgDoc()
             val subtreeProbe = projectionCache(maxDocuments = 0) as RenderProjectionCache
-            VektorPipeline.renderTree(
+            ProjectAssembly.pipeline().renderTree(
                 document = document,
                 viewport = null,
                 budget = CreationBudget(),
@@ -119,7 +119,7 @@ class ConsumerCacheTest {
             val subtreeBytes = subtreeProbe.budget.retainedBytes
             assertTrue(actual = subtreeBytes > 0)
             val subtree = projectionCache(maxBytes = subtreeBytes + 1, maxDocuments = 0) as RenderProjectionCache
-            VektorPipeline.renderTree(
+            ProjectAssembly.pipeline().renderTree(
                 document = document,
                 viewport = null,
                 budget = CreationBudget(),
@@ -163,7 +163,7 @@ class ConsumerCacheTest {
             val document = svgDoc()
             val resolver = DataUriAssetResolver()
             val subtreeProbe = projectionCache(maxDocuments = 0) as RenderProjectionCache
-            VektorPipeline.renderTree(
+            ProjectAssembly.pipeline().renderTree(
                 document = document,
                 viewport = null,
                 budget = CreationBudget(),
@@ -186,7 +186,7 @@ class ConsumerCacheTest {
             val documentsOnly =
                 VektorRasterizer(
                     parser = VektorParser.Default,
-                    pipeline = VektorPipeline.Default,
+                    pipeline = ProjectAssembly.pipeline(),
                     treeRenderer = ComposeCanvasRenderer(),
                     projectionCache = documentsFirst.documents,
                 )
@@ -196,7 +196,7 @@ class ConsumerCacheTest {
                 assetResolver = resolver,
             )
             assertEquals(expected = documentBytes, actual = documentsFirst.budget.retainedBytes)
-            VektorPipeline.renderTree(
+            ProjectAssembly.pipeline().renderTree(
                 document = document,
                 viewport = null,
                 budget = CreationBudget(),
@@ -220,7 +220,7 @@ class ConsumerCacheTest {
             )
 
             val subtreesFirst = projectionCache(maxBytes = limit) as RenderProjectionCache
-            VektorPipeline.renderTree(
+            ProjectAssembly.pipeline().renderTree(
                 document = document,
                 viewport = null,
                 budget = CreationBudget(),
@@ -270,7 +270,8 @@ class ConsumerCacheTest {
 
         val pipelineError =
             assertFailsWith<IllegalArgumentException> {
-                VektorPipeline
+                ProjectAssembly
+                    .pipeline()
                     .renderTree(
                         document = svgDoc(),
                         viewport = null,

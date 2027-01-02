@@ -6,8 +6,8 @@ import com.parsleyj.vektor.document.geometry.internal.domain.inverseOrNull
 import com.parsleyj.vektor.document.geometry.internal.domain.isCollapsed
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.path.internal.domain.pathTightBounds
-import com.parsleyj.vektor.core.projection.internal.domain.geometryChildren
-import com.parsleyj.vektor.core.projection.internal.domain.objectBoundingBox
+import com.parsleyj.vektor.scene.internal.domain.geometryChildren
+import com.parsleyj.vektor.scene.internal.domain.objectBoundingBox
 import com.parsleyj.vektor.scene.projection.ClipDefinition
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.ImageLike

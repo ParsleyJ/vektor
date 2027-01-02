@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.geometry.Affine
@@ -21,6 +20,7 @@ import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.scene.projection.anyNode
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -168,7 +168,8 @@ private fun projectedPattern(
     doc: SvgDocument,
     onIssue: (SvgIssue) -> Unit = {},
 ): ResolvedPaint.Pattern {
-    val root = assertIs<Container>(value = VektorPipeline.renderTree(document = doc, onIssue = onIssue).single())
+    val root =
+        assertIs<Container>(value = ProjectAssembly.pipeline().renderTree(document = doc, onIssue = onIssue).single())
     val shape = assertIs<PathLike>(value = root.children.single())
     return assertIs<ResolvedPaint.Pattern>(value = shape.fill)
 }

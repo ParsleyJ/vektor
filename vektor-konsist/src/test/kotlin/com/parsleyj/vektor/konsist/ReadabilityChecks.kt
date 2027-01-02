@@ -43,6 +43,8 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 
 private const val CORE_PATH: String = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core"
+private const val PROJECT_DOMAIN_PATH: String =
+    "shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain"
 private const val DOCUMENT_PATH: String = "core-document/src/commonMain/kotlin/com/parsleyj/vektor/document"
 private const val SCENE_PATH: String = "core-scene/src/commonMain/kotlin/com/parsleyj/vektor/scene"
 internal const val TEST_SUPPORT_PATH: String = "vektor-test-support/src/commonMain/kotlin/com/parsleyj/vektor/testsupport"
@@ -80,7 +82,7 @@ private val geometryFiles: Set<String> =
 private val dataTableFiles: Set<String> =
     setOf(
         "$DOCUMENT_PATH/paint/internal/inbound/CssNamedColors.kt", // CSS named-color keywords and channel values.
-        "$CORE_PATH/projection/internal/domain/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
+        "$PROJECT_DOMAIN_PATH/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
         "$CORE_WRITER_PATH/FilterFunctionMatrices.kt", // Spec coefficients of the filter functions that are matrices.
     )
 
@@ -173,9 +175,12 @@ private fun isExemptStringUsage(
     literal: KtStringTemplateExpression,
 ): Boolean {
     if (
-        (source.path.startsWith(prefix = "$CORE_PATH/") ||
-            source.path.startsWith(prefix = "$DOCUMENT_PATH/") ||
-            source.path.startsWith(prefix = "$SCENE_PATH/")) &&
+        (
+            source.path.startsWith(prefix = "$CORE_PATH/") ||
+                source.path.startsWith(prefix = "$DOCUMENT_PATH/") ||
+                source.path.startsWith(prefix = "$SCENE_PATH/") ||
+                source.path.startsWith(prefix = "$PROJECT_DOMAIN_PATH/")
+        ) &&
         (
             isInlineVocabulary(source = source, literal = literal) ||
                 isCoreInlineDiagnostic(source = source, literal = literal)
@@ -317,7 +322,7 @@ private fun isCoreInlineDiagnostic(
     ) {
         return true
     }
-    if (source.path == "$CORE_PATH/projection/internal/domain/ExpandUses.kt" &&
+    if (source.path == "$PROJECT_DOMAIN_PATH/ExpandUses.kt" &&
         isUseCycleSeparator(literal = literal)
     ) {
         return true
@@ -511,7 +516,8 @@ private fun isExemptInlineData(
             // KSP copies these two default expressions verbatim into generated public functions.
             val parameter = literal.getStrictParentOfType<KtParameter>()
             function == "marker" && parameter?.name in setOf("markerWidth", "markerHeight") &&
-                parameter?.defaultValue?.text in setOf(
+                parameter?.defaultValue?.text in
+                setOf(
                     "Length(3f, LengthUnit.USER)",
                     "Length(value = 3f, unit = LengthUnit.USER)",
                 ) && literal.text == "3f"

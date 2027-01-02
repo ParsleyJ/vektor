@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.shared.parse.domain
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.model.ConditionalProcessing
 import com.parsleyj.vektor.document.model.SvgDefs
@@ -11,6 +10,7 @@ import com.parsleyj.vektor.document.model.SvgRect
 import com.parsleyj.vektor.document.model.SvgUse
 import com.parsleyj.vektor.document.parentOf
 import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -237,7 +237,7 @@ class ConditionalPruneTest {
             assertEquals(expected = "x", actual = useNode.href, message = "The use must reference '#x'.")
 
             // PROJECTION phase: renderTree must expand the use.
-            val tree = VektorPipeline.renderTree(document = result.doc)
+            val tree = ProjectAssembly.pipeline().renderTree(document = result.doc)
             // The SVG root is the first (and normally only) Container in the top-level list.
             val svgRoot =
                 tree.filterIsInstance<Container>().firstOrNull().let(block = ::assertNotNull)

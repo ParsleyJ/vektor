@@ -5,7 +5,6 @@ import com.parsleyj.vektor.core.projection.SpliceAnchor
 import com.parsleyj.vektor.core.projection.hitTest
 import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.document.Build
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Length
 import com.parsleyj.vektor.document.geometry.LengthUnit
 import com.parsleyj.vektor.document.geometry.Point
@@ -29,6 +28,7 @@ import com.parsleyj.vektor.document.style.MaskValue
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.document.style.TextAnchor
 import com.parsleyj.vektor.document.style.WritingMode
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.asTextLike
 import com.parsleyj.vektor.testsupport.assertRectCloseTo
@@ -350,7 +350,10 @@ class TextBoxTest {
         unitBoxOf(
             clip =
                 asTextLike(
-                    node = drawn(node = text.withStyleOf(style = text.style.copy(clipPath = ClipPathValue.Ref(id = "c")))),
+                    node =
+                        drawn(
+                            node = text.withStyleOf(style = text.style.copy(clipPath = ClipPathValue.Ref(id = "c"))),
+                        ),
                 ).clip,
         )
 
@@ -395,7 +398,8 @@ class TextBoxTest {
                 node,
             )
         val root =
-            VektorPipeline
+            ProjectAssembly
+                .pipeline()
                 .renderTree(
                     document = Build.document(root = Build.svg(viewBox = null, children = definitions)),
                 ).single()

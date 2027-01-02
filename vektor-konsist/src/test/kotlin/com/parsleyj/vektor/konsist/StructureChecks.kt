@@ -29,7 +29,7 @@ private val nonPlainClassModifiers =
         KtTokens.DATA_KEYWORD,
         KtTokens.INNER_KEYWORD,
     )
-private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.core.projection.internal.domain"
+private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.shared.project.domain"
 
 // These interface methods are callable with operator syntax in the published API.
 private val publishedInvokeSignatures: Set<String> =
@@ -37,7 +37,7 @@ private val publishedInvokeSignatures: Set<String> =
         "$PROJECTION_PACKAGE.ExpandUses.invoke(SvgDocument,IssueSink):SvgDocument",
         "$PROJECTION_PACKAGE.ProjectGeometry.invoke(SvgDocument,Rect?,IssueSink):List<Renderable>",
         "$PROJECTION_PACKAGE.ToCanvas.invoke(List<Renderable>,Affine):List<Renderable>",
-        "com.parsleyj.vektor.core.style.internal.domain.CascadeStyle.invoke(SvgDocument,IssueSink):SvgDocument",
+        "com.parsleyj.vektor.shared.project.domain.CascadeStyle.invoke(SvgDocument,IssueSink):SvgDocument",
     )
 
 internal fun customOperators(source: Source): List<Finding> =

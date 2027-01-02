@@ -9,7 +9,6 @@ import com.parsleyj.vektor.build.lineTo
 import com.parsleyj.vektor.build.moveTo
 import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.rect
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.model.NodeId
@@ -22,6 +21,7 @@ import com.parsleyj.vektor.document.style.FillRule
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.document.style.Visibility
 import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,7 +71,7 @@ class HitTestTest {
                 rect(x = 4f, y = 4f, width = 10f, height = 10f, style = Style(fill = solid))
             }
         val ids = doc.root.children.map { it.nodeId }
-        val hits = VektorPipeline.renderTree(document = doc).hitTestAll(point = Point(x = 5f, y = 5f))
+        val hits = ProjectAssembly.pipeline().renderTree(document = doc).hitTestAll(point = Point(x = 5f, y = 5f))
         assertEquals(expected = listOf(ids[2], ids[1], ids[0]), actual = hits)
     }
 
@@ -269,5 +269,5 @@ class HitTestTest {
         doc: SvgDocument,
         x: Float,
         y: Float,
-    ): NodeId? = VektorPipeline.renderTree(document = doc).hitTest(point = Point(x = x, y = y))
+    ): NodeId? = ProjectAssembly.pipeline().renderTree(document = doc).hitTest(point = Point(x = x, y = y))
 }

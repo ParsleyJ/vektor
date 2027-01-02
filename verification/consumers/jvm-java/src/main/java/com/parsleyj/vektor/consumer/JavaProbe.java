@@ -5,7 +5,8 @@ import static com.parsleyj.vektor.document.CreationBudgetKt.DEFAULT_MAX_CREATED_
 import com.parsleyj.vektor.parse.VektorParser;
 import com.parsleyj.vektor.core.SvgWriteResult;
 import com.parsleyj.vektor.core.SvgWriterKt;
-import com.parsleyj.vektor.core.VektorPipeline;
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly;
+import com.parsleyj.vektor.shared.project.inbound.facade.VektorPipeline;
 import com.parsleyj.vektor.document.geometry.Affine;
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio;
 import com.parsleyj.vektor.document.geometry.Rect;
@@ -67,13 +68,14 @@ public final class JavaProbe {
         line(out, "build.dot", built.getElementById("dot") != null);
 
         AtomicInteger issues = new AtomicInteger();
-        List<Renderable> tree = VektorPipeline.Default.renderTree(built, null, DEFAULT_MAX_CREATED_ELEMENTS, issue -> {
+        VektorPipeline pipeline = ProjectAssembly.INSTANCE.pipeline();
+        List<Renderable> tree = pipeline.renderTree(built, null, DEFAULT_MAX_CREATED_ELEMENTS, issue -> {
             issues.incrementAndGet();
             return Unit.INSTANCE;
         });
         line(out, "pipeline.roots", tree.size());
         line(out, "pipeline.issues", issues.get());
-        Rect bounds = VektorPipeline.Default.intrinsicBounds(built, DEFAULT_MAX_CREATED_ELEMENTS);
+        Rect bounds = pipeline.intrinsicBounds(built, DEFAULT_MAX_CREATED_ELEMENTS);
         line(out, "pipeline.bounds", bounds.getX() + "," + bounds.getY() + "," + bounds.getWidth() + "," + bounds.getHeight());
 
         SvgWriteResult written = SvgWriterKt.writeSvg(built);

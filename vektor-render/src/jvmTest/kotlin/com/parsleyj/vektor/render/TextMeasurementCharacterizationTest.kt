@@ -18,20 +18,20 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.scene.ShaderEffects
-import com.parsleyj.vektor.scene.projection.Renderable
-import com.parsleyj.vektor.render.headless.inkIn
-import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.infra.draw.assembly.FontLookup
 import com.parsleyj.vektor.infra.draw.assembly.SlotPainter
 import com.parsleyj.vektor.infra.draw.assembly.TreeRenderer
 import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.render.headless.inkIn
+import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.scene.ShaderEffects
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -212,7 +212,7 @@ private class RecordingRenderer : TreeRenderer {
 private fun rasterizerWith(renderer: TreeRenderer): VektorRasterizer =
     VektorRasterizer(
         parser = VektorParser.Default,
-        pipeline = VektorPipeline.Default,
+        pipeline = ProjectAssembly.pipeline(),
         treeRenderer = renderer,
         projectionCache = InMemoryDocumentProjectionCache(),
         textHolder = textMeasureCache(),

@@ -157,7 +157,7 @@ jobs:
         run: >-
           xvfb-run -a ./gradlew -Pcomposition
           :core-document:check :core-scene:check
-          :vektor-core:check :vektor-build:check :shared-parse:check :feature-parse:check :lib-parse:check
+          :vektor-core:check :vektor-build:check :shared-parse:check :shared-project:check :feature-parse:check :lib-parse:check
           :vektor-render:check :vektor-test-support:check :vektor-conformance:check
           --no-daemon --stacktrace
 

@@ -1,12 +1,13 @@
 package com.parsleyj.vektor.document.model
 
-import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.tspan
 import com.parsleyj.vektor.build.unaryPlus
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.NoopIssueSink
 import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.model.SvgDocument
@@ -15,23 +16,22 @@ import com.parsleyj.vektor.document.model.SvgText
 import com.parsleyj.vektor.document.model.SvgTextRun
 import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.FontStyle
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.document.style.TextAnchor
 import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.PathLike
 import com.parsleyj.vektor.scene.projection.ResolvedTextRun
 import com.parsleyj.vektor.scene.projection.TextLike
-import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.document.style.FontStyle
-import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.document.style.TextAnchor
-import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
+import com.parsleyj.vektor.shared.project.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.shared.project.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.build.document
 
 /**
  * The `<text>`/`<tspan>` model — DSL, text-property

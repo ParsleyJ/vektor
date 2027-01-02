@@ -1,61 +1,61 @@
 package com.parsleyj.vektor.consumer
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.ImageFormat
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterImage
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.hex
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.projection.SlotSplice
+import com.parsleyj.vektor.core.projection.SpliceAnchor
+import com.parsleyj.vektor.core.projection.hitTest
+import com.parsleyj.vektor.core.projection.hitTestAll
+import com.parsleyj.vektor.core.projection.spliceSlots
+import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.CssPolicy
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size as VektorSize
 import com.parsleyj.vektor.document.geometry.viewBoxFit
+import com.parsleyj.vektor.document.get
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgCircle
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.parse.unsupportedFeatures
+import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.ImageLike
 import com.parsleyj.vektor.scene.projection.PathLike
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.projection.SlotMarker
-import com.parsleyj.vektor.core.projection.SlotSplice
-import com.parsleyj.vektor.core.projection.SpliceAnchor
 import com.parsleyj.vektor.scene.projection.TextLike
-import com.parsleyj.vektor.core.projection.hitTest
-import com.parsleyj.vektor.core.projection.hitTestAll
-import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.scene.projection.walk
-import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.document.get
-import com.parsleyj.vektor.document.CssPolicy
-import com.parsleyj.vektor.parse.unsupportedFeatures
-import com.parsleyj.vektor.render.SlotPainter
-import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import java.nio.ByteBuffer
 import java.util.zip.CRC32
-import androidx.compose.ui.geometry.Size as ComposeSize
-import androidx.compose.ui.graphics.Color as ComposeColor
-import com.parsleyj.vektor.document.geometry.Size as VektorSize
-import com.parsleyj.vektor.build.document
 
 private const val CANVAS_PX: Int = 64
 private const val CANVAS_SIZE: Float = 64f
@@ -216,11 +216,11 @@ private fun probePipeline(
     doc: SvgDocument,
 ) {
     val issues = mutableListOf<SvgIssue>()
-    val tree = VektorPipeline.renderTree(doc, onIssue = { issue -> issues += issue })
-    out.line(PIPELINE_INTRINSIC_BOUNDS, formatRect(VektorPipeline.intrinsicBounds(doc)))
+    val tree = ProjectAssembly.pipeline().renderTree(doc, onIssue = { issue -> issues += issue })
+    out.line(PIPELINE_INTRINSIC_BOUNDS, formatRect(ProjectAssembly.pipeline().intrinsicBounds(doc)))
     out.line(PIPELINE_KINDS, tallyKinds(tree))
     out.line(PIPELINE_ISSUES, issues.map(::formatIssue).sorted())
-    val canvas = VektorPipeline.toCanvas(tree, canvasFit(doc))
+    val canvas = ProjectAssembly.pipeline().toCanvas(tree, canvasFit(doc))
     out.line(HIT_KNOB, svgIdOf(doc, canvas.hitTest(Point(KNOB_CENTER, KNOB_CENTER))))
     out.line(HIT_TILE, svgIdOf(doc, canvas.hitTest(Point(TILE_ORIGIN + 1f, TILE_ORIGIN + 1f))))
     out.line(HIT_CORNER, svgIdOf(doc, canvas.hitTest(Point(CANVAS_SIZE - 1f, 1f))))

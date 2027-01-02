@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.CssPolicy
 import com.parsleyj.vektor.document.geometry.Length
 import com.parsleyj.vektor.document.geometry.LengthUnit
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.parse.ParseResult
 import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -352,7 +352,8 @@ internal suspend fun drawing(
 
 /** What this document draws, without node ids and with its numbers in hundredths. */
 internal fun SvgDocument.roundedDrawing(): String =
-    VektorPipeline
+    ProjectAssembly
+        .pipeline()
         .renderTree(document = this)
         .toString()
         .replace(regex = Regex(pattern = """NodeId\([^)]*\)"""), replacement = "NodeId")

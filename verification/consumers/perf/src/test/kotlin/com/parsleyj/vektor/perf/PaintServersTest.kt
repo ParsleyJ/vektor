@@ -2,20 +2,20 @@ package com.parsleyj.vektor.perf
 
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.model.SpreadMethod
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.scene.paint.ResolvedPaint
-import kotlinx.coroutines.runBlocking
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 
 class PaintServersTest {
     private val parsed = runBlocking { VektorParser.parse(paintServerSvg()) }
-    private val paints = pathPaints(VektorPipeline.renderTree(parsed.doc))
+    private val paints = pathPaints(ProjectAssembly.pipeline().renderTree(parsed.doc))
 
     @Test
     fun `every shape is filled and stroked by a gradient or a pattern`() {
@@ -40,8 +40,8 @@ class PaintServersTest {
     @Test
     fun `each projected document resolves its own paints`() {
         val documents = RecolouredDocuments(parsed.doc)
-        val first = pathPaints(VektorPipeline.renderTree(documents.next()))
-        val second = pathPaints(VektorPipeline.renderTree(documents.next()))
+        val first = pathPaints(ProjectAssembly.pipeline().renderTree(documents.next()))
+        val second = pathPaints(ProjectAssembly.pipeline().renderTree(documents.next()))
         assertEquals(paints.size, first.size)
         for (index in first.indices) {
             assertNotEquals(first[index], second[index])

@@ -5,32 +5,32 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.DataUriAssetResolver
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
-import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.render.toRasterPixelMap
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.build.document
 
 /**
  * Integration tests for the document-keyed projection cache.
@@ -469,7 +469,7 @@ class DocumentProjectionCacheTest {
 private fun rasterizerWith(cache: DocumentProjectionCache) =
     VektorRasterizer(
         parser = VektorParser.Default,
-        pipeline = VektorPipeline.Default,
+        pipeline = ProjectAssembly.pipeline(),
         treeRenderer = ComposeCanvasRenderer(),
         projectionCache = cache,
     )

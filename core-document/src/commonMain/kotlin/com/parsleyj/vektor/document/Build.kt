@@ -772,7 +772,7 @@ public object Build {
      * Mint a fresh [SvgSvg] with a new [NodeId] wrapping the given [children].
      *
      * @param viewBox The `viewBox` attribute value; `null` means no viewBox is
-     *   declared and [VektorPipeline.toCanvas] should receive [Affine.identity].
+     *   declared and [com.parsleyj.vektor.shared.project.inbound.facade.VektorPipeline.toCanvas] should receive [Affine.identity].
      * @param children The direct child nodes, in document order.
      * @param preserveAspectRatio Fit policy applied by [viewBoxFit] when [viewBox]
      *   is non-null. Defaults to [PreserveAspectRatio.DEFAULT] (`xMidYMid meet`).

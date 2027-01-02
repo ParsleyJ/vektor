@@ -1,10 +1,11 @@
 package com.parsleyj.vektor.document.model
 
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.NoopIssueSink
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Rect
@@ -25,19 +26,18 @@ import com.parsleyj.vektor.document.model.SvgStylable
 import com.parsleyj.vektor.document.model.SvgTitle
 import com.parsleyj.vektor.document.model.SvgView
 import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.PathLike
 import com.parsleyj.vektor.scene.projection.Renderable
-import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
-import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.shared.project.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.shared.project.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.fail
-import com.parsleyj.vektor.build.document
 
 /**
  * Contracts for the `<g>` group container ([SvgG]): DSL

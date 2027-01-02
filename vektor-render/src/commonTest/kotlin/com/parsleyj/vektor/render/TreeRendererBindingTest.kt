@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
-import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
-import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.infra.draw.assembly.TreeRenderer
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.matcher.any
@@ -58,7 +58,7 @@ class TreeRendererBindingTest {
             val rasterizer =
                 VektorRasterizer(
                     parser = VektorParser.Default,
-                    pipeline = VektorPipeline.Default,
+                    pipeline = ProjectAssembly.pipeline(),
                     treeRenderer = renderer,
                     projectionCache = InMemoryDocumentProjectionCache(),
                 )

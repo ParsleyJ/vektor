@@ -3,19 +3,19 @@ package com.parsleyj.vektor.render.headless
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.document.Severity
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.model.SvgDocument
+import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.KeptProjection
-import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -261,7 +261,7 @@ private object RefusingDecoder : ImageDecoder {
 private fun rasterizerWith(cache: DocumentProjectionCache): VektorRasterizer =
     VektorRasterizer(
         parser = VektorParser.Default,
-        pipeline = VektorPipeline.Default,
+        pipeline = ProjectAssembly.pipeline(),
         treeRenderer = ComposeCanvasRenderer(),
         projectionCache = cache,
     )

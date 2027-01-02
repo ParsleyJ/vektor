@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertIs
@@ -13,7 +13,7 @@ import kotlin.test.fail
 /**
  * Parse-driven projection tests for `overflow` on `<symbol>`.
  *
- * These tests run the full `VektorParser.parse(xml)` → `VektorPipeline.renderTree(doc)` pipeline and
+ * These tests run the full `VektorParser.parse(xml)` → `ProjectAssembly.pipeline().renderTree(doc)` pipeline and
  * inspect whether the symbol viewport clip was synthesized or suppressed,
  * as controlled by the `overflow` attribute.
  *
@@ -49,7 +49,7 @@ class OverflowProjectionTest {
                             """<use href="#s" x="0" y="0" width="20" height="20"/>""" +
                             """</svg>""",
                 )
-            val tree = VektorPipeline.renderTree(document = result.doc)
+            val tree = ProjectAssembly.pipeline().renderTree(document = result.doc)
             val svgRoot =
                 assertIs<Container>(
                     value = tree.single(),
@@ -95,7 +95,7 @@ class OverflowProjectionTest {
                             """<use href="#s" x="0" y="0" width="20" height="20"/>""" +
                             """</svg>""",
                 )
-            val tree = VektorPipeline.renderTree(document = result.doc)
+            val tree = ProjectAssembly.pipeline().renderTree(document = result.doc)
             val svgRoot =
                 assertIs<Container>(
                     value = tree.single(),

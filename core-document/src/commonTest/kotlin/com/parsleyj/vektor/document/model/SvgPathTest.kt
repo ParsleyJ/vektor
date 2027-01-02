@@ -1,16 +1,17 @@
 package com.parsleyj.vektor.document.model
 
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.PathScope
 import com.parsleyj.vektor.build.arcTo
 import com.parsleyj.vektor.build.close
 import com.parsleyj.vektor.build.cubicTo
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.lineTo
 import com.parsleyj.vektor.build.moveTo
 import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.quadTo
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.NoopIssueSink
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Rect
@@ -21,12 +22,12 @@ import com.parsleyj.vektor.document.model.SvgPath
 import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.document.path.PathCommand
 import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.PathLike
-import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
-import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
-import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.shared.project.domain.BasicShapesProjectGeometry
+import com.parsleyj.vektor.shared.project.domain.InheritingCascadeStyle
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
@@ -35,7 +36,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.fail
-import com.parsleyj.vektor.build.document
 
 /**
  * Contracts for [SvgPath]: the context-parameter command

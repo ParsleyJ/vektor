@@ -2,13 +2,13 @@ package com.parsleyj.vektor.perf
 
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.model.Attributes
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.paint.Color
+import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.ImageLike
@@ -17,7 +17,7 @@ import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.scene.projection.walk
-import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 
 private const val PROJECT_PAINT_SERVERS: String = "project/paint-servers"
 private const val RASTER_PAINT_SERVERS: String = "raster/paint-servers"
@@ -84,8 +84,8 @@ internal suspend fun paintServerWorkloads(): List<Workload> {
         Workload(
             name = PROJECT_PAINT_SERVERS,
             opsPerSample = OPS_PROJECT_PAINT,
-            op = Op.Blocking { VektorPipeline.renderTree(recoloured.next()).size.toLong() },
-            checksum = { paintChecksum(VektorPipeline.renderTree(doc)) },
+            op = Op.Blocking { ProjectAssembly.pipeline().renderTree(recoloured.next()).size.toLong() },
+            checksum = { paintChecksum(ProjectAssembly.pipeline().renderTree(doc)) },
         ),
         rasterWorkload(RASTER_PAINT_SERVERS, OPS_RASTER_PAINT) { VektorRasterizer.rasterize(doc, PixelSize(RASTER_PX, RASTER_PX)) },
     )

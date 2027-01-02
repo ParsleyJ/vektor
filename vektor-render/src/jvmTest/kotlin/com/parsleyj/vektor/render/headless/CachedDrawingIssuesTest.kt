@@ -2,13 +2,13 @@ package com.parsleyj.vektor.render.headless
 
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,7 +23,7 @@ class CachedDrawingIssuesTest {
             val rasterizer =
                 VektorRasterizer(
                     parser = VektorParser,
-                    pipeline = VektorPipeline,
+                    pipeline = ProjectAssembly.pipeline(),
                     treeRenderer = ComposeCanvasRenderer(),
                     projectionCache = cache,
                 )

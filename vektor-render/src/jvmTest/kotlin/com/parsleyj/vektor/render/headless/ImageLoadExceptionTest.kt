@@ -7,19 +7,19 @@ import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
-import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.render.toRasterPixelMap
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
@@ -41,7 +41,7 @@ class ImageLoadExceptionTest {
     private val rasterizer =
         VektorRasterizer(
             parser = VektorParser.Default,
-            pipeline = VektorPipeline.Default,
+            pipeline = ProjectAssembly.pipeline(),
             treeRenderer = ComposeCanvasRenderer(),
             projectionCache = cache,
         )

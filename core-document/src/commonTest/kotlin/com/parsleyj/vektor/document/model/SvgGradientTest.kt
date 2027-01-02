@@ -1,11 +1,12 @@
 package com.parsleyj.vektor.document.model
 
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.ContainerScope
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.linearGradient
 import com.parsleyj.vektor.build.radialGradient
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Length
@@ -22,15 +23,14 @@ import com.parsleyj.vektor.document.model.SvgStop
 import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.scene.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.internal.domain.PaintProjection
-import com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution
+import com.parsleyj.vektor.shared.project.domain.PaintProjection
+import com.parsleyj.vektor.shared.project.domain.ReferenceResolution
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.test.fail
-import com.parsleyj.vektor.build.document
 
 /**
  * Specifies the `sealed interface SvgGradient` abstraction:

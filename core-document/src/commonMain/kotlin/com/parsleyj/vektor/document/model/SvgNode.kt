@@ -130,7 +130,7 @@ public sealed interface SvgContainer : SvgStylable {
  *
  * When [viewBox] is non-null, callers pass it together with
  * [preserveAspectRatio] to [viewBoxFit] to obtain the canvas-mapping affine
- * for [VektorPipeline.toCanvas]. When [viewBox] is null, [VektorPipeline.toCanvas] should receive
+ * for [com.parsleyj.vektor.shared.project.inbound.facade.VektorPipeline.toCanvas]. When [viewBox] is null, [com.parsleyj.vektor.shared.project.inbound.facade.VektorPipeline.toCanvas] should receive
  * [Affine.identity].
  *
  * The primary constructor is `internal`; consumers mint instances via
@@ -393,7 +393,7 @@ public enum class MaskType {
  *
  * The primary constructor is `internal`; mint via [Build.mask].
  *
- * @see com.parsleyj.vektor.core.projection.internal.domain.MaskProjection
+ * @see com.parsleyj.vektor.shared.project.domain.MaskProjection
  * @see com.parsleyj.vektor.scene.projection.MaskSpec
  * @see SvgDocument.maskById
  */

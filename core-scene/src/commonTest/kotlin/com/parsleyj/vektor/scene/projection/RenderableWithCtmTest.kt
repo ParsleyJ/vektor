@@ -9,8 +9,12 @@ import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgCircle
 import com.parsleyj.vektor.document.paint.Color
-import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.document.path.PathData
+import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.document.style.FillRule
+import com.parsleyj.vektor.document.style.FontStyle
+import com.parsleyj.vektor.document.style.TextAnchor
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.ImageLike
 import com.parsleyj.vektor.scene.projection.PathLike
@@ -20,11 +24,8 @@ import com.parsleyj.vektor.scene.projection.ResolvedTextStyle
 import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.SlotUnderlyingKind
 import com.parsleyj.vektor.scene.projection.TextLike
-import com.parsleyj.vektor.core.projection.internal.domain.ToCanvas
-import com.parsleyj.vektor.document.style.FillRule
-import com.parsleyj.vektor.document.style.FontStyle
-import com.parsleyj.vektor.document.style.TextAnchor
-import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
+import com.parsleyj.vektor.shared.project.domain.ToCanvas
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,13 +45,13 @@ import kotlin.test.fail
  *
  * The final test (test 6) exercises `withCtm` through a plain
  * `List<Renderable>` reference, mirroring the `tree.map { it.withCtm(…) }`
- * call that [com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas] will use. An exhaustive `when (r)` with no
+ * call that [com.parsleyj.vektor.shared.project.domain.RootFitToCanvas] will use. An exhaustive `when (r)` with no
  * `else` in the loop body pins that every sealed variant is covered.
  *
  * Integration regression net: [ToCanvasTest] already pins the
  * fit-compose order (`fit * ctm`), multi-root fan-out, child-reference
- * preservation, identity fit, empty tree, and the default `VektorPipeline.toCanvas`
- * plumbing. The [com.parsleyj.vektor.core.projection.internal.domain.RootFitToCanvas] reduction to `tree.map { it.withCtm(…) }`
+ * preservation, identity fit, empty tree, and the default `ProjectAssembly.pipeline().toCanvas`
+ * plumbing. The [com.parsleyj.vektor.shared.project.domain.RootFitToCanvas] reduction to `tree.map { it.withCtm(…) }`
  * is covered there; this file covers the new `withCtm` member directly.
  */
 class RenderableWithCtmTest {

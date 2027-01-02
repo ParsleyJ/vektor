@@ -1,26 +1,25 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
-
 import androidx.compose.ui.graphics.ImageBitmap
 import com.parsleyj.vektor.FontData
 import com.parsleyj.vektor.FontWeight
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.model.SvgImage
 import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
 import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.runBlocking
 import java.util.Base64
 import kotlin.test.Test
@@ -312,7 +311,7 @@ class ImageLoadingCharacterizationTest {
         val rasterizer =
             VektorRasterizer(
                 parser = VektorParser.Default,
-                pipeline = VektorPipeline.Default,
+                pipeline = ProjectAssembly.pipeline(),
                 treeRenderer = ComposeCanvasRenderer(),
                 projectionCache = cache,
             )

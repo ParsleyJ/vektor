@@ -1,7 +1,5 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
-
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -12,25 +10,27 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.core.projection.SlotSplice
+import com.parsleyj.vektor.core.projection.SpliceAnchor
+import com.parsleyj.vektor.core.projection.spliceSlots
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.DataUriAssetResolver
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.geometry.viewBoxFit
-import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.paint.Paint
-import com.parsleyj.vektor.scene.projection.Container
-import com.parsleyj.vektor.core.projection.SlotSplice
-import com.parsleyj.vektor.core.projection.SpliceAnchor
-import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,7 +40,6 @@ import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Paint as ComposePaint
 import com.parsleyj.vektor.document.geometry.Size as CoreSize
 import com.parsleyj.vektor.document.paint.Color as VektorColor
-import com.parsleyj.vektor.build.document
 
 /**
  * Pins for the `PreparedSvg` seam. The seam bundles the
@@ -69,7 +68,7 @@ class PreparedSvgTest {
         // explicit "PreparedSvg ≡ old chain" equivalence pin.
         val expected =
             runBlocking {
-                VektorPipeline.renderTree(
+                ProjectAssembly.pipeline().renderTree(
                     document = loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = DefaultImageDecoder),
                 )
             }
@@ -100,7 +99,7 @@ class PreparedSvgTest {
 
         // The synchronous seed must equal `renderTree` of the UNLOADED doc
         // (no loadAssets) — the immediate-render contract's frame-0 projection.
-        val expected = VektorPipeline.renderTree(document = doc)
+        val expected = ProjectAssembly.pipeline().renderTree(document = doc)
 
         assertTrue(
             actual = prepared.tree.isNotEmpty(),
@@ -215,9 +214,9 @@ class PreparedSvgTest {
 
         assertTrue(actual = canvasTree.isNotEmpty(), message = "canvasTree must be the fitted projection, not empty")
         assertEquals(
-            expected = VektorPipeline.toCanvas(tree = prepared.tree, fit = fit),
+            expected = ProjectAssembly.pipeline().toCanvas(tree = prepared.tree, fit = fit),
             actual = canvasTree,
-            message = "canvasTree(fit) must equal VektorPipeline.toCanvas(tree, fit)",
+            message = "canvasTree(fit) must equal ProjectAssembly.pipeline().toCanvas(tree, fit)",
         )
     }
 

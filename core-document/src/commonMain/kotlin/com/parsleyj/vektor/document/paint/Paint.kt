@@ -6,7 +6,7 @@ package com.parsleyj.vektor.document.paint
  *
  * This is the complete surface; the sealed shape is fixed, so new
  * variants wait for a later version. [CurrentColor] is resolved at paint
- * projection ([com.parsleyj.vektor.core.paint.internal.domain.PaintProjection]),
+ * projection ([com.parsleyj.vektor.shared.project.domain.PaintProjection]),
  * against the `color` of the element that paints, and [Ref] by
  * paint-server lookup there — before anything reaches a renderer.
  */

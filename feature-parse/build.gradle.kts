@@ -28,6 +28,7 @@ kotlin {
             // Shared cross-module test helpers (TestColors, fixture DSL).
             implementation(projects.vektorTestSupport)
             implementation(projects.vektorCore)
+            implementation(projects.sharedProject)
         }
     }
 }

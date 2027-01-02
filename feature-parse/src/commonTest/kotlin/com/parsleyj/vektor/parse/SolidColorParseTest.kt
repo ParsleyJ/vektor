@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.model.SvgDefs
 import com.parsleyj.vektor.document.model.SvgSolidColor
 import com.parsleyj.vektor.document.paint.Color
@@ -12,6 +11,7 @@ import com.parsleyj.vektor.scene.projection.PathLike
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,7 +79,7 @@ class SolidColorParseTest {
                             """<rect x="10" y="10" width="30" height="20" fill="url(#c)"/>""" +
                             """</svg>""",
                 )
-            val svgRoot = extractSvgRoot(tree = VektorPipeline.renderTree(document = result.doc))
+            val svgRoot = extractSvgRoot(tree = ProjectAssembly.pipeline().renderTree(document = result.doc))
             val leaf = extractPathLike(container = svgRoot)
             val fill =
                 when (val f = leaf.fill) {
@@ -127,7 +127,7 @@ class SolidColorParseTest {
                             """<rect x="10" y="10" width="30" height="20" fill="url(#t)"/>""" +
                             """</svg>""",
                 )
-            val svgRoot = extractSvgRoot(tree = VektorPipeline.renderTree(document = result.doc))
+            val svgRoot = extractSvgRoot(tree = ProjectAssembly.pipeline().renderTree(document = result.doc))
             val leaf = extractPathLike(container = svgRoot)
             val fill =
                 when (val f = leaf.fill) {
@@ -171,7 +171,7 @@ class SolidColorParseTest {
                             """<rect x="0" y="0" width="50" height="50" fill="url(#cc)" color="blue"/>""" +
                             """</svg>""",
                 )
-            val svgRoot = extractSvgRoot(tree = VektorPipeline.renderTree(document = result.doc))
+            val svgRoot = extractSvgRoot(tree = ProjectAssembly.pipeline().renderTree(document = result.doc))
             val leaf = extractPathLike(container = svgRoot)
             val fill =
                 when (val f = leaf.fill) {

@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.UnknownPolicy
 import com.parsleyj.vektor.document.model.page
 import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -270,7 +270,8 @@ class IssueMessageTest {
                 )
             for (entry in drawings) {
                 val document = VektorParser.parse(xml = """<svg viewBox="0 0 9 9">${entry.key}</svg>""").doc
-                val issues = buildList<SvgIssue> { VektorPipeline.renderTree(document = document, onIssue = ::add) }
+                val issues =
+                    buildList<SvgIssue> { ProjectAssembly.pipeline().renderTree(document = document, onIssue = ::add) }
                 assertBounded(result = ParseResult(doc = document, issues = issues), expected = entry.value)
             }
         }

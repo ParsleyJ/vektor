@@ -20,18 +20,6 @@ public final class com/parsleyj/vektor/core/SvgWriterKt {
 	public static final fun writeSvg (Lcom/parsleyj/vektor/document/model/SvgDocument;)Lcom/parsleyj/vektor/core/SvgWriteResult;
 }
 
-public class com/parsleyj/vektor/core/VektorPipeline {
-	public static final field Default Lcom/parsleyj/vektor/core/VektorPipeline$Default;
-	public final fun intrinsicBounds (Lcom/parsleyj/vektor/document/model/SvgDocument;I)Lcom/parsleyj/vektor/document/geometry/Rect;
-	public static synthetic fun intrinsicBounds$default (Lcom/parsleyj/vektor/core/VektorPipeline;Lcom/parsleyj/vektor/document/model/SvgDocument;IILjava/lang/Object;)Lcom/parsleyj/vektor/document/geometry/Rect;
-	public final fun renderTree (Lcom/parsleyj/vektor/document/model/SvgDocument;Lcom/parsleyj/vektor/document/geometry/Rect;ILkotlin/jvm/functions/Function1;)Ljava/util/List;
-	public static synthetic fun renderTree$default (Lcom/parsleyj/vektor/core/VektorPipeline;Lcom/parsleyj/vektor/document/model/SvgDocument;Lcom/parsleyj/vektor/document/geometry/Rect;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
-	public final fun toCanvas (Ljava/util/List;Lcom/parsleyj/vektor/document/geometry/Affine;)Ljava/util/List;
-}
-
-public final class com/parsleyj/vektor/core/VektorPipeline$Default : com/parsleyj/vektor/core/VektorPipeline {
-}
-
 public final class com/parsleyj/vektor/core/projection/FramedClip {
 	public fun <init> (Lcom/parsleyj/vektor/scene/projection/ClipDefinition;Lcom/parsleyj/vektor/document/geometry/Affine;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/scene/projection/ClipDefinition;

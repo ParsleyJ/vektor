@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.scene.projection.TextLinePaint
 import com.parsleyj.vektor.scene.projection.forEachNode
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -140,7 +140,7 @@ class TextDecorationPaintTest {
     private suspend fun texts(content: String): List<TextLike> {
         val found = mutableListOf<TextLike>()
         val doc = VektorParser.parse(xml = """<svg viewBox="0 0 100 100">$content</svg>""").doc
-        VektorPipeline.renderTree(document = doc).forEachNode(descendMaskContent = true) { node ->
+        ProjectAssembly.pipeline().renderTree(document = doc).forEachNode(descendMaskContent = true) { node ->
             (node as? TextLike)?.let { found += it }
         }
         return found

@@ -8,14 +8,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.viewBoxFit
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.render.drawTree
 import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.render.drawTree
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.runBlocking
 import kotlin.system.measureNanoTime
 import kotlin.test.Test
@@ -53,11 +53,11 @@ class PerfProbe {
         val canvas = Canvas(image = bitmap)
         val drawSize = Size(width = RENDER_PX.toFloat(), height = RENDER_PX.toFloat())
 
-        val tree = VektorPipeline.renderTree(document = doc)
-        val canvasTree = VektorPipeline.toCanvas(tree = tree, fit = fit)
+        val tree = ProjectAssembly.pipeline().renderTree(document = doc)
+        val canvasTree = ProjectAssembly.pipeline().toCanvas(tree = tree, fit = fit)
 
-        val renderTreeMs = timeMillis { VektorPipeline.renderTree(document = doc) }
-        val toCanvasMs = timeMillis { VektorPipeline.toCanvas(tree = tree, fit = fit) }
+        val renderTreeMs = timeMillis { ProjectAssembly.pipeline().renderTree(document = doc) }
+        val toCanvasMs = timeMillis { ProjectAssembly.pipeline().toCanvas(tree = tree, fit = fit) }
         // Isolate VektorRasterizer.draw inside one persistent draw scope so the figure
         // reflects per-frame draw cost, not per-iteration CanvasDrawScope setup.
         val drawMs = ArrayList<Double>(DRAW_ITERS)

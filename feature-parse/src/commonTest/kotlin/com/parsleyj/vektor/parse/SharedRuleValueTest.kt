@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.model.SvgCircle
 import com.parsleyj.vektor.document.model.SvgG
 import com.parsleyj.vektor.document.model.SvgLinearGradient
@@ -13,6 +12,7 @@ import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -207,7 +207,7 @@ class SharedRuleValueTest {
         groups: String,
     ): List<PathLike> {
         val document = parse(content = "<style>$css</style>$groups").doc
-        val root = assertIs<Container>(value = VektorPipeline.renderTree(document = document).single())
+        val root = assertIs<Container>(value = ProjectAssembly.pipeline().renderTree(document = document).single())
         return root.children.map { assertIs<PathLike>(value = assertIs<Container>(value = it).children.single()) }
     }
 

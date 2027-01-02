@@ -685,7 +685,9 @@ public class ReviewRuleTest {
             expected = emptyList(),
             actual = magicLiterals(source = container.copy(path = "$PARSER_INTERNAL_PATH/ContainerHandlers.kt")),
         )
-        val mapping = fixture(text = """
+        val mapping =
+            fixture(
+                text = """
             fun parseFeColorMatrix(token: String) = when (token) {
                 "saturate" -> ColorMatrixType.Saturate(
                     s = read(),
@@ -695,11 +697,13 @@ public class ReviewRuleTest {
                 )
                 else -> null
             }
-        """)
+        """,
+            )
         assertEquals(
-            expected = listOf("\"alias\""),
-            actual = magicLiterals(source = mapping.copy(path = "$PARSER_INTERNAL_PATH/FilterColorHandlers.kt"))
-                .map { it.element.text },
+            expected = listOf(element = "\"alias\""),
+            actual =
+                magicLiterals(source = mapping.copy(path = "$PARSER_INTERNAL_PATH/FilterColorHandlers.kt"))
+                    .map { it.element.text },
         )
     }
 
@@ -720,8 +724,12 @@ public class ReviewRuleTest {
         val path = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/internal/outbound/AssetBindings.kt"
         assertEquals(expected = emptyList(), actual = broadCatches(text = resolver, path = path))
         assertEquals(
-            expected = listOf("Exception"),
-            actual = broadCatches(text = resolver.replace("throw cancellation", "throw other"), path = path),
+            expected = listOf(element = "Exception"),
+            actual =
+                broadCatches(
+                    text = resolver.replace(oldValue = "throw cancellation", newValue = "throw other"),
+                    path = path,
+                ),
         )
         val nested = """
             package com.parsleyj.vektor.render.internal.outbound
@@ -736,8 +744,12 @@ public class ReviewRuleTest {
         val nestedPath = "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/NestedSvgBindings.kt"
         assertEquals(expected = emptyList(), actual = broadCatches(text = nested, path = nestedPath))
         assertEquals(
-            expected = listOf("Exception"),
-            actual = broadCatches(text = nested.replace("parser(text)", "parser(other)"), path = nestedPath),
+            expected = listOf(element = "Exception"),
+            actual =
+                broadCatches(
+                    text = nested.replace(oldValue = "parser(text)", newValue = "parser(other)"),
+                    path = nestedPath,
+                ),
         )
     }
 
@@ -1277,7 +1289,7 @@ public class ReviewRuleTest {
                 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
                 import com.parsleyj.vektor.render.internal.inbound.SvgAwareImageDecoder
                 import com.parsleyj.vektor.render.internal.outbound.HeadlessTextMeasurement
-                import com.parsleyj.vektor.core.VektorPipeline
+                import com.parsleyj.vektor.shared.project.inbound.facade.VektorPipeline
                 import org.koin.core.Koin
                 """,
             )

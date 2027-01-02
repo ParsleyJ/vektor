@@ -74,10 +74,10 @@ package.
      │  VektorParser.parse()                 vektor-parser
      ▼
   SvgDocument  (immutable model)             see §2
-     │  VektorPipeline.renderTree()          vektor-core
+     │  ProjectAssembly.pipeline().renderTree()  shared-project
      ▼
   List<Renderable>  (render tree)            see §3
-     │  VektorPipeline.toCanvas(tree, fit)
+     │  ProjectAssembly.pipeline().toCanvas(tree, fit)
      ▼
   ComposeCanvasRenderer → pixels / PNG       vektor-render
      │
@@ -137,45 +137,44 @@ by the pure edit API (`doc.set/get/append/remove/replace` in `vektor-build`'s
 backed by the `internal` copy kernels in `model/internal/domain/`:
 `DocumentAttributeEdits.kt` and `DocumentEdits.kt`).
 
-### 3. [Projection](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/)
+### 3. [Projection](shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/)
 
-Paths in this section are relative to [core](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/)
+Paths in this section are relative to [shared-project domain](shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/)
 unless marked otherwise. Within a group of sibling files, only the first
 path includes the directory.
 
 Entry: `VektorPipeline.renderTree(document, ...)` in `VektorPipeline.kt` (class
-`VektorPipeline`, called through its `Default` companion or an injected
-instance). `pipeline.intrinsicBounds(document)` measures that same instance's
+`VektorPipeline`, obtained from `ProjectAssembly.pipeline()`). `pipeline.intrinsicBounds(document)` measures that same instance's
 projected content in viewBox space, without slots or viewport culling. The
 engine is `BasicShapesProjectGeometry` in
-`projection/internal/domain/ProjectGeometry.kt`, which owns only the *walk*: the
+`ProjectGeometry.kt`, which owns only the *walk*: the
 memo cache, the recursion, and the node-type dispatch. Every per-concern
 lowering was split out into stateless collaborators that take a
 `ProjectionScope` (the `ctx` + `parentCtm` + `visited` + recursion back-edge
-bundle, `projection/internal/domain/ProjectionScope.kt`): the file-level
-`projectText` in `projection/internal/domain/ProjectGeometry.kt` and the
-siblings in `projection/internal/domain/`: `ShapeProjection.kt` (the seven shape
+bundle, `ProjectionScope.kt`): the file-level
+`projectText` in `ProjectGeometry.kt` and the
+siblings in ``: `ShapeProjection.kt` (the seven shape
 leaves), `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`
 (the clip/filter/mask/marker wrap tail) and `TransformPivot.kt`. The
-memo-key/cull machinery lives in `projection/internal/domain/DefsEpoch.kt` and
-`projection/internal/domain/ViewportCulling.kt`. Every collaborator that needs
+memo-key/cull machinery lives in `DefsEpoch.kt` and
+`ViewportCulling.kt`. Every collaborator that needs
 to re-enter the walk (clip-path children, mask children, `feImage` fragments,
 `<marker>` bodies) does so through the single seam `ProjectionScope.lower`
 rather than holding a reference to the projector — see its KDoc for the
 Rendered-vs-ClipSilhouette rule. Together they:
 
 - resolve CTMs and the style cascade to concrete values,
-- expand `<use>` (`projection/internal/domain/ExpandUses.kt`) and synthesize
+- expand `<use>` (`ExpandUses.kt`) and synthesize
   `<marker>` instances (ADR-0016),
 - resolve paints — one owner, `PaintProjection` in
-  `paint/internal/domain/PaintProjection.kt`: `projectPaint(paint, currentColor, …)` is
+  `PaintProjection.kt`: `projectPaint(paint, currentColor, …)` is
   the single entry point (`projectFill` / `projectStroke` are its style-driven
   façades), and `url(#id)` server lookup — gradients/patterns/`solidColor` — plus
   the `<paint>` fallback grammar are file-private helpers beneath it,
-- flatten text to positioned runs (`projection/internal/domain/TextFlattening.kt`,
+- flatten text to positioned runs (`TextFlattening.kt`,
   incl. `<textPath>` arc-length placement, ADR-0015),
 - project filters / clips / masks
-  (`projection/internal/domain/{Filter,Clip,Mask}Projection.kt`, ADR-0014; the
+  (`{Filter,Clip,Mask}Projection.kt`, ADR-0014; the
   filter side is itself split into `FilterProjection.kt` — the entry object and
   its region/padding policy — plus `FilterGraphBuilder.kt`,
   `FilterPrimitiveLowering.kt`, `FilterRegion.kt` and
@@ -199,9 +198,9 @@ overlay, mask-content-aware effect scanning, …) shares one traversal seam —
 `walk` / `anyNode` / `forEachNode` in `projection/Renderable.kt`
 — instead of hand-rolling the recursion per site.
 
-`projection/internal/domain/ToCanvas.kt` applies the viewport fit (`viewBox` ×
+`ToCanvas.kt` applies the viewport fit (`viewBox` ×
 `preserveAspectRatio`) as one affine. Projection results are cached
-(`projection/internal/domain/ProjectionCache.kt` in core;
+(`ProjectionCache.kt` in core;
 `internal/outbound/DocumentProjectionBindings.kt` / `PreparedSvg.kt` in
 [render](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/)).
 
@@ -302,12 +301,12 @@ Things that appear everywhere and must be learned once:
 | CSS cascade | [Parser CSS](vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg/css/): `CssStyleSheet.kt` (stylesheet + selector parsing), `CssSelectorModel.kt`, `MediaConditions.kt` (`@media` and `<style media>`), `CssCascade.kt` (specificity, matching, merge) (ADR-0011) |
 | Node types & lenses | [Model](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/model/) (`SvgNode.kt`, `Shapes.kt`, …) |
 | Style values & cascade semantics | [Style](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/style/) (`Style.kt`; the cascade is `internal/domain/CascadeStyle.kt`) |
-| Paint resolution (gradients, patterns, fallback) | [PaintProjection.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/domain/PaintProjection.kt) — entry point `PaintProjection.projectPaint(…)`. See also `GradientResolution.kt` and `PatternResolution.kt`. |
+| Paint resolution (gradients, patterns, fallback) | [PaintProjection.kt](shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/PaintProjection.kt) — entry point `PaintProjection.projectPaint(…)`. See also `GradientResolution.kt` and `PatternResolution.kt`. |
 | Path math | [Path](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/path/) (`PathData.kt`, `ArcGeometry.kt`, `PathLength.kt`) |
-| Projection engine | [ProjectGeometry.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ProjectGeometry.kt) (the walk and `projectText`) + [projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/) (`ShapeProjection.kt`, `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`) |
-| Projection memo key & viewport cull | [ProjectionCache.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/ProjectionCache.kt), `DefsEpoch.kt`, `ViewportCulling.kt` |
-| Filters / clip / mask projection | [Projection internals](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/) |
-| Text layout & flattening | [TextFlattening.kt](vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/internal/domain/TextFlattening.kt) and [renderer](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/) (`TextLayoutHorizontal.kt`, `TextLayoutVertical.kt`, `TextPathLayout.kt`) |
+| Projection engine | [ProjectGeometry.kt](shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/ProjectGeometry.kt) (the walk and `projectText`) + [projection internals](shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/) (`ShapeProjection.kt`, `ImageProjection.kt`, `ContainerProjection.kt`, `EffectWrapping.kt`) |
+| Projection memo key & viewport cull | [ProjectionCache.kt](shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/ProjectionCache.kt), `DefsEpoch.kt`, `ViewportCulling.kt` |
+| Filters / clip / mask projection | [Projection internals](shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/) |
+| Text layout & flattening | [TextFlattening.kt](shared-project/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/project/domain/TextFlattening.kt) and [renderer](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/) (`TextLayoutHorizontal.kt`, `TextLayoutVertical.kt`, `TextPathLayout.kt`) |
 | Drawing to canvas | [ComposeCanvasRenderer.kt](vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/ComposeCanvasRenderer.kt) |
 | Platform effects / brushes / encode | `vektor-render/src/{skikoMain,androidMain}/` |
 | Compose integration & slots | [Compose](vektor-compose/src/commonMain/kotlin/com/parsleyj/vektor/compose/) |

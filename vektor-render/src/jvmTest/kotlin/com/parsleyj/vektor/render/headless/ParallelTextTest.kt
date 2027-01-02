@@ -8,14 +8,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.render.drawTree
 import com.parsleyj.vektor.render.headless.RenderTestSupport.rasterizeToPixels
 import com.parsleyj.vektor.render.suite.resvgRasterFontResolver
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import java.nio.file.Path
@@ -85,7 +85,7 @@ internal class ParallelTextTest {
                 inside.decrementAndGet()
                 null
             }
-        val tree = runBlocking { VektorPipeline.renderTree(document = document(texts = text())) }
+        val tree = runBlocking { ProjectAssembly.pipeline().renderTree(document = document(texts = text())) }
         inParallel(workers = 2) { drawTree(tree = tree, resolver = resolver) }
         assertEquals(expected = 1, actual = mostInside.get())
     }

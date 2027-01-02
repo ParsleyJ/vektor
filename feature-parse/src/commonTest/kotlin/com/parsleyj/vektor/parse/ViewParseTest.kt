@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.ParAlignment
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.model.SvgDefs
 import com.parsleyj.vektor.document.model.SvgView
 import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -121,8 +121,8 @@ class ViewParseTest {
                             """<circle cx="50" cy="50" r="10" fill="red"/>""" +
                             """</svg>""",
                 )
-            val withViewTree = VektorPipeline.renderTree(document = withView.doc)
-            val withoutViewTree = VektorPipeline.renderTree(document = withoutView.doc)
+            val withViewTree = ProjectAssembly.pipeline().renderTree(document = withView.doc)
+            val withoutViewTree = ProjectAssembly.pipeline().renderTree(document = withoutView.doc)
             assertEquals(
                 expected = 1,
                 actual = withViewTree.size,

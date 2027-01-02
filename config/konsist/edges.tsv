@@ -1,22 +1,22 @@
 consumer	provider	sourceSet	variant	signature	access	owner	reason
 androidApp	vektor-samples	main	implementation	-	module	O11	host shell launches the sample catalog
+core-document	shared-project	commonTest	implementation	-	module	O1	core module dependency after the split
+core-document	shared-project/domain	commonTest	implementation	-	module	O1	core module dependency after the split
 core-document	vektor-build	commonTest	implementation	-	module	O1	core module dependency after the S4 split
-core-document	vektor-core	commonTest	-	com.parsleyj.vektor.core.paint.internal.domain.PaintProjection	internal	O4	core vocabulary shared across the split modules
-core-document	vektor-core	commonTest	-	com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry	internal	O4	core vocabulary shared across the split modules
-core-document	vektor-core	commonTest	-	com.parsleyj.vektor.core.projection.internal.domain.ReferenceResolution	internal	O4	core vocabulary shared across the split modules
-core-document	vektor-core	commonTest	-	com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle	internal	O4	core vocabulary shared across the split modules
 core-document	vektor-core	commonTest	implementation	-	module	O1	core module dependency after the S4 split
 core-document	vektor-test-support	commonTest	implementation	-	module	O1	core module dependency after the S4 split
 core-scene	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry	internal	O1	core vocabulary shared across the split modules
 core-scene	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.pathTightBounds	internal	O1	core vocabulary shared across the split modules
 core-scene	core-document	commonMain	api	-	module	O1	core module dependency after the S4 split
 core-scene	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withStyleOf	internal	O1	core vocabulary shared across the split modules
-core-scene	vektor-core	commonTest	-	com.parsleyj.vektor.core.projection.internal.domain.ToCanvas	internal	O4	core vocabulary shared across the split modules
+core-scene	shared-project	commonTest	implementation	-	module	O1	core module dependency after the split
+core-scene	shared-project/domain	commonTest	implementation	-	module	O1	core module dependency after the split
 core-scene	vektor-core	commonTest	implementation	-	module	O1	core module dependency after the S4 split
 core-scene	vektor-test-support	commonTest	implementation	-	module	O1	core module dependency after the S4 split
 desktopApp	vektor-samples	main	implementation	-	module	O11	host shell launches the sample catalog
 feature-parse	feature-parse/in-facade	commonMain	api	-	module	O3	feature parser root exposes its in-facade API
 feature-parse	shared-parse	commonMain	implementation	-	module	O3	feature parser fronts the shared parser
+feature-parse	shared-project	commonTest	implementation	-	module	O3	parser tests exercise projection
 feature-parse	vektor-core	commonTest	implementation	-	module	O3	parser tests exercise projection and writing
 feature-parse	vektor-test-support	commonTest	implementation	-	module	O3	test fixtures and document builders for tests
 feature-parse/in-facade	core-document	commonMain	api	-	module	O3	feature parse facade exposes core document and parse option types
@@ -28,25 +28,122 @@ lib-parse	feature-parse	commonMain	api	-	module	O3	flat parse facade re-exposes 
 shared-parse	shared-parse/domain	commonMain	implementation	-	module	O3	shared parser assembly wires the domain parser
 shared-parse	shared-parse/in-facade	commonMain	api	-	module	O3	shared parser assembly exposes the inbound facade
 shared-parse/domain	core-document	commonMain	implementation	-	module	O3	shared parser domain uses core document types
+shared-parse/domain	shared-project	commonTest	implementation	-	module	O3	parser tests exercise projection
 shared-parse/domain	vektor-core	commonTest	implementation	-	module	O3	parser tests exercise projection and writing
 shared-parse/domain	vektor-test-support	commonTest	implementation	-	module	O3	test fixtures and document builders for tests
 shared-parse/in-facade	core-document	commonMain	api	-	module	O3	shared parse facade exposes core document and parse option types
+shared-project	shared-project/domain	commonMain	implementation	-	module	O1	shared project assembly wiring
+shared-project	shared-project/in-facade	commonMain	api	-	module	O1	shared project assembly wiring
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.PERCENT_SCALE	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.drawableCoordinate	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.drawableSize	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.inverseOrNull	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.isCollapsed	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.DATA_URI_SCHEME	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.FRAGMENT_PREFIX	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.issueValue	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.asContainerOrNull	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.asGroupOrNull	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.colorInterpolationOverrideOrNull	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.pathFromRoot	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.svgG	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.svgPattern	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withChildren	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withChildrenOf	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withData	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withEdits	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withEffectOf	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withId	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withInlineValues	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withNodeId	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withPrimitivesAndColorInterpolation	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withRuns	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withStopsAndColorInterpolation	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withStyle	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withStyleOf	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withTile	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withTransform	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withTransformOf	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withViewport	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.pathBounds	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.pathTightBounds	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.SYMBOL_HEIGHT_KEY	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.SYMBOL_WIDTH_KEY	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.ctmOf	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.nestedViewportOf	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.pivotedCtm	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.rootViewportOf	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.viewportInside	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.withFoldedOrigin	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.withoutTransformOrigin	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.StyleAccumulator	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.StyleProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.SvgInitialValues	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.clipPathProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.colorProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.displayProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.fillProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.linePainters	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.mapPainters	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.markerEndProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.markerMidProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.markerStartProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.maskProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.maskTypeProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.opacityProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.painters	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.paintsOnly	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.presentationProps	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.resolved	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.strokeProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.viewportFillProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.withLines	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.within	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonMain	implementation	-	module	O1	shared project assembly wiring
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.svgG	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withChildrenOf	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withId	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withNodeId	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withPatternTransform	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withStyleOf	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withTransform	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withViewport	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.StyleAccumulator	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.StyleProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.SvgInitialValues	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.filterColorInterpolationProp	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.presentationProps	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.resolved	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.GLYPH_CLIP_REGION	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.geometryChildren	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.objectBoundingBox	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.objectBoundingBoxOf	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-scene	commonMain	-	com.parsleyj.vektor.scene.projection.internal.domain.TextBounds	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-scene	commonMain	-	com.parsleyj.vektor.scene.projection.internal.domain.estimatedTextBounds	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	core-scene	commonMain	implementation	-	module	O1	shared project assembly wiring
+shared-project/domain	core-scene	commonTest	-	com.parsleyj.vektor.scene.projection.internal.domain.estimatedTextBounds	internal	O1	core vocabulary shared across the split modules
+shared-project/domain	shared-project	commonTest	implementation	-	module	O1	shared project assembly wiring
+shared-project/domain	vektor-core	commonTest	implementation	-	module	O1	shared project assembly wiring
+shared-project/domain	vektor-test-support	commonTest	implementation	-	module	O1	shared project assembly wiring
+shared-project/in-facade	core-document	commonMain	api	-	module	O1	shared project assembly wiring
+shared-project/in-facade	core-scene	commonMain	api	-	module	O1	shared project assembly wiring
+shared-project/in-facade	shared-project/domain	commonMain	implementation	-	module	O1	shared project assembly wiring
 vektor-build	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.DslTwin	internal	O1	core vocabulary shared across the split modules
 vektor-build	core-document	commonMain	api	-	module	O1	core module dependency after the S4 split
 vektor-build	vektor-core	commonMain	api	-	module	O2	The DSL re-exposes core pipeline and document types
 vektor-build	vektor-test-support	commonTest	implementation	-	module	O2	test fixtures and document builders for tests
 vektor-compose	feature-parse	commonMain	implementation	-	module	O8	Compose display parses SVG strings
 vektor-compose	infra-draw	commonMain	implementation	-	module	O8	Compose uses the drawing module until feature-display split
+vektor-compose	shared-project	commonMain	implementation	-	module	O7	renderer and compose front the projection engine
 vektor-compose	vektor-build	commonTest	implementation	-	module	O8	test fixtures and document builders for tests
 vektor-compose	vektor-render	commonMain	api	-	module	O8	provider types appear in the consumer public API
 vektor-compose	vektor-test-support	commonTest	implementation	-	module	O8	test fixtures and document builders for tests
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.PERCENT_SCALE	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.drawableCoordinate	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.drawableSize	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.inverseOrNull	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.geometry.internal.domain.isCollapsed	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.CURRENT_COLOR_KEYWORD	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.DATA_URI_SCHEME	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.FRAGMENT_PREFIX	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.HEX_COLOR_PREFIX	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.internal.domain.RGBA_FUNCTION_PREFIX	internal	O1	core vocabulary shared across the split modules
@@ -56,44 +153,21 @@ vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.intern
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.asGroupOrNull	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.asStylableOrNull	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.colorInterpolationOverrideOrNull	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.pathFromRoot	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.setAttrInternal	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.svgG	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.svgPattern	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withChildren	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withChildrenOf	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withData	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withEdits	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withEffectOf	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withHref	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withId	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withInlineValues	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withNodeId	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withPrimitivesAndColorInterpolation	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withRuns	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withStopsAndColorInterpolation	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withStyle	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withStyleOf	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withTile	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withTransform	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withTransformOf	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.model.internal.domain.withViewport	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.flattenedChords	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.pathBounds	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.path.internal.domain.pathTightBounds	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.SYMBOL_HEIGHT_KEY	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.SYMBOL_WIDTH_KEY	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.ctmOf	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.nestedViewportOf	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.pivotedCtm	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.rootViewportOf	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.viewportInside	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.withFoldedOrigin	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.projection.internal.domain.withoutTransformOrigin	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.StyleAccumulator	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.StyleProp	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.SvgInitialValues	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.alignmentBaselineProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.baselineShiftProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.clipPathProp	internal	O1	core vocabulary shared across the split modules
@@ -120,8 +194,6 @@ vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.intern
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.imageRenderingProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.isolationProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.letterSpacingProp	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.linePainters	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.mapPainters	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.markerEndProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.markerMidProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.markerStartProp	internal	O1	core vocabulary shared across the split modules
@@ -131,10 +203,6 @@ vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.intern
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.opacityProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.overflowProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.paintOrderProp	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.painters	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.paintsOnly	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.presentationProps	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.resolved	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.shapeRenderingProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.strokeDashArrayProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.strokeDashOffsetProp	internal	O1	core vocabulary shared across the split modules
@@ -152,31 +220,17 @@ vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.intern
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.viewportFillOpacityProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.viewportFillProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.visibilityProp	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.withLines	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.within	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.wordSpacingProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	-	com.parsleyj.vektor.document.style.internal.domain.writingModeProp	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonMain	api	-	module	O1	core module dependency after the S4 split
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.svgG	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withChildrenOf	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withId	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withNodeId	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withPatternTransform	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withStyleOf	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withTransform	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.model.internal.domain.withViewport	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.path.internal.domain.ShapeGeometry	internal	O1	core vocabulary shared across the split modules
 vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.path.internal.domain.flattenedChords	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.StyleAccumulator	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.StyleProp	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.SvgInitialValues	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.filterColorInterpolationProp	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.presentationProps	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-document	commonTest	-	com.parsleyj.vektor.document.style.internal.domain.resolved	internal	O1	core vocabulary shared across the split modules
-vektor-core	core-scene	commonMain	-	com.parsleyj.vektor.scene.projection.internal.domain.TextBounds	internal	O4	core vocabulary shared across the split modules
-vektor-core	core-scene	commonMain	-	com.parsleyj.vektor.scene.projection.internal.domain.estimatedTextBounds	internal	O4	core vocabulary shared across the split modules
+vektor-core	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.GLYPH_CLIP_REGION	internal	O4	core vocabulary shared across the split modules
+vektor-core	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.geometryChildren	internal	O4	core vocabulary shared across the split modules
+vektor-core	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.objectBoundingBox	internal	O4	core vocabulary shared across the split modules
 vektor-core	core-scene	commonMain	api	-	module	O1	core module dependency after the S4 split
-vektor-core	core-scene	commonTest	-	com.parsleyj.vektor.scene.projection.internal.domain.estimatedTextBounds	internal	O4	core vocabulary shared across the split modules
+vektor-core	shared-project	commonTest	implementation	-	module	O1	core module dependency after the split
+vektor-core	shared-project/domain	commonTest	implementation	-	module	O1	core module dependency after the split
 vektor-core	vektor-build	commonTest	implementation	-	module	O1	test fixtures and document builders for tests
 vektor-core	vektor-test-support	commonTest	implementation	-	module	O1	test fixtures and document builders for tests
 vektor-render	core-document	commonMain	api	-	module	O7	provider types appear in the consumer public API
@@ -184,6 +238,7 @@ vektor-render	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.
 vektor-render	feature-parse	commonMain	implementation	-	module	O7	Rasterization parses nested SVG strings
 vektor-render	feature-parse	jvmTest	implementation	-	module	O7	test fixtures and document builders for tests
 vektor-render	infra-draw	commonMain	implementation	-	module	O7	renderer uses the drawing module
+vektor-render	shared-project	commonMain	implementation	-	module	O7	renderer and compose front the projection engine
 vektor-render	vektor-build	commonTest	implementation	-	module	O7	test fixtures and document builders for tests
 vektor-render	vektor-build	jvmTest	implementation	-	module	O7	test fixtures and document builders for tests
 vektor-render	vektor-core	commonMain	api	-	module	O7	provider types appear in the consumer public API
@@ -196,11 +251,14 @@ vektor-test-support	vektor-core	commonMain	api	-	module	O10	shared test helpers 
 verification/consumers/jvm-kotlin	vektor-build	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/jvm-kotlin	vektor-parse	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/jvm-kotlin	vektor-render	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
+verification/consumers/jvm-kotlin	vektor-shared-project-internal	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/perf	vektor-build	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/perf	vektor-compose	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/perf	vektor-parse	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/perf	vektor-render	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
+verification/consumers/perf	vektor-shared-project-internal	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/replay	vektor-build	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/replay	vektor-parse	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 verification/consumers/replay	vektor-render	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
+verification/consumers/replay	vektor-shared-project-internal	main	implementation	-	module	O10	published-artifact consumer compiled against the release coordinates
 webApp	vektor-samples	commonMain	implementation	-	module	O11	host shell launches the sample catalog

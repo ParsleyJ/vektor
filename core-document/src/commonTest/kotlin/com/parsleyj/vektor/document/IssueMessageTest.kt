@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.document
 
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.defs
 import com.parsleyj.vektor.build.filter
 import com.parsleyj.vektor.build.g
@@ -11,6 +10,9 @@ import com.parsleyj.vektor.build.radialGradient
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.use
+import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.core.writeSvg
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Length
 import com.parsleyj.vektor.document.geometry.LengthUnit
@@ -19,9 +21,10 @@ import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.model.Attributes
 import com.parsleyj.vektor.document.model.FilterPrimitive
 import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.document.style.FilterValue
 import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.svgDoc
 import com.parsleyj.vektor.testsupport.svgDocOf
@@ -30,9 +33,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.loadAssets
-import com.parsleyj.vektor.core.writeSvg
 
 class IssueMessageTest {
     private val payload = "PRIVATE0".repeat(n = 25_000)
@@ -45,7 +45,7 @@ class IssueMessageTest {
                 use(href = longId)
                 rect(x = 0f, y = 0f, width = 4f, height = 4f, style = Style(fill = Paint.Ref(id = longId)))
             }
-        val issues = buildList<SvgIssue> { VektorPipeline.renderTree(document = doc, onIssue = ::add) }
+        val issues = buildList<SvgIssue> { ProjectAssembly.pipeline().renderTree(document = doc, onIssue = ::add) }
         assertTrue(actual = issues.any { "unresolved use" in it.message })
         assertTrue(actual = issues.any { "unresolved paint" in it.message })
         assertBounded(issues = issues)
@@ -94,7 +94,8 @@ class IssueMessageTest {
                     },
             )
         for (entry in drawings) {
-            val issues = buildList<SvgIssue> { VektorPipeline.renderTree(document = entry.value, onIssue = ::add) }
+            val issues =
+                buildList<SvgIssue> { ProjectAssembly.pipeline().renderTree(document = entry.value, onIssue = ::add) }
             assertTrue(actual = issues.any { entry.key in it.message }, message = "no issue with '${entry.key}'")
             assertBounded(issues = issues)
         }
@@ -180,7 +181,7 @@ class IssueMessageTest {
             }
         val messages =
             buildList<SvgIssue> {
-                VektorPipeline.renderTree(
+                ProjectAssembly.pipeline().renderTree(
                     document = doc,
                     onIssue = ::add,
                 )

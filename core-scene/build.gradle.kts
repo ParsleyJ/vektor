@@ -29,6 +29,8 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(projects.vektorTestSupport)
             implementation(projects.vektorCore)
+            implementation(projects.sharedProject)
+            implementation(project(":shared-project:domain"))
         }
     }
 }

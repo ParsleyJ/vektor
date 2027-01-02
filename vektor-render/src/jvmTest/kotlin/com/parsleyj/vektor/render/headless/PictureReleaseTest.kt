@@ -1,12 +1,13 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.document.ImageRef
-import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
+import com.parsleyj.vektor.shared.project.inbound.facade.VektorPipeline
 import kotlinx.coroutines.runBlocking
 import java.lang.ref.WeakReference
 import kotlin.test.Test
@@ -63,7 +64,7 @@ class PictureReleaseTest {
                 )
             }
         val issues = mutableListOf<String>()
-        VektorPipeline.Default.renderTree(document = loaded, onIssue = { issues += it.message })
+        ProjectAssembly.pipeline().renderTree(document = loaded, onIssue = { issues += it.message })
         assertEquals(expected = emptyList(), actual = issues, message = "the document draws without a warning")
         return WeakReference(key)
     }
@@ -77,7 +78,7 @@ class PictureReleaseTest {
                     .parse(
                         xml = document(body = """<g><image href="$href" width="8" height="8"/></g>"""),
                     ).doc
-            VektorPipeline.Default.renderTree(document = document)
+            ProjectAssembly.pipeline().renderTree(document = document)
             // The resolver is given the very string that the document holds.
             var text = WeakReference("")
             loadAssets(

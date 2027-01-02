@@ -1,8 +1,6 @@
 package com.parsleyj.vektor.render.internal.domain
 
 import com.parsleyj.vektor.document.Build
-import com.parsleyj.vektor.infra.draw.assembly.largePatternCells
-import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Length
 import com.parsleyj.vektor.document.geometry.LengthUnit
@@ -13,11 +11,13 @@ import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgNode
 import com.parsleyj.vektor.document.model.SvgTextRun
 import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.infra.draw.assembly.largePatternCells
 import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.MaskSpec
 import com.parsleyj.vektor.scene.projection.Renderable
-import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
@@ -198,7 +198,7 @@ class PatternCellsTest {
                 style = Style(stroke = Paint.Ref(id = "p")),
             )
         val tree =
-            VektorPipeline.renderTree(
+            ProjectAssembly.pipeline().renderTree(
                 document = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(defs, text))),
             )
         val tile = pattern(*tree.toTypedArray())

@@ -1,24 +1,24 @@
 package com.parsleyj.vektor.perf
 
-import com.parsleyj.vektor.document.Build
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.hex
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.writeSvg
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.model.Attributes
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgCircle
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.paint.Paint
-import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlin.system.exitProcess
-import com.parsleyj.vektor.build.document
 
 // Diagnostic projection-edit microbenchmark: public API only, never gates. See verification/edit-bench.sh.
 
@@ -128,7 +128,7 @@ private fun benchCases(
     parsed: SvgDocument,
 ): List<BenchCase> =
     listOf(
-        BenchCase(CASE_SAME) { doc, _, _ -> BenchFrame(doc, VektorPipeline.renderTree(doc).size) },
+        BenchCase(CASE_SAME) { doc, _, _ -> BenchFrame(doc, ProjectAssembly.pipeline().renderTree(doc).size) },
         BenchCase(CASE_LEAF_GEOMETRY) { doc, fixture, frame ->
             val radius =
                 if (frame % 2 == 0) {
@@ -137,7 +137,7 @@ private fun benchCases(
                     LEAF_RADIUS_SMALL
                 }
             val edited = doc.set(fixture.leaf, SvgCircle.R, radius)
-            BenchFrame(edited, VektorPipeline.renderTree(edited).size)
+            BenchFrame(edited, ProjectAssembly.pipeline().renderTree(edited).size)
         },
         BenchCase(CASE_LEAF_STROKE) { doc, fixture, frame ->
             val stroke =
@@ -148,7 +148,7 @@ private fun benchCases(
                 }
             val style = Style(fill = Paint.Solid(hex(LEAF_FILL)), stroke = Paint.Solid(hex(stroke)))
             val edited = doc.set(fixture.leaf, Attributes.Style, style)
-            BenchFrame(edited, VektorPipeline.renderTree(edited).size)
+            BenchFrame(edited, ProjectAssembly.pipeline().renderTree(edited).size)
         },
         BenchCase(CASE_ROOT_FILL) { doc, fixture, frame ->
             val fill =
@@ -158,7 +158,7 @@ private fun benchCases(
                     ROOT_FILL_B
                 }
             val edited = doc.set(fixture.rootGroup, Attributes.Style, Style(fill = Paint.Solid(hex(fill))))
-            BenchFrame(edited, VektorPipeline.renderTree(edited).size)
+            BenchFrame(edited, ProjectAssembly.pipeline().renderTree(edited).size)
         },
         BenchCase(CASE_PAN_IN_BUCKET) { doc, _, frame ->
             val x =
@@ -167,7 +167,7 @@ private fun benchCases(
                 } else {
                     PAN_NEAR_X_ALT
                 }
-            BenchFrame(doc, VektorPipeline.renderTree(doc, Rect(x, PAN_NEAR_X, VIEWPORT_SIDE, VIEWPORT_SIDE)).size)
+            BenchFrame(doc, ProjectAssembly.pipeline().renderTree(doc, Rect(x, PAN_NEAR_X, VIEWPORT_SIDE, VIEWPORT_SIDE)).size)
         },
         BenchCase(CASE_PAN_ACROSS_BUCKETS) { doc, _, frame ->
             val x =
@@ -176,7 +176,7 @@ private fun benchCases(
                 } else {
                     PAN_FAR_X
                 }
-            BenchFrame(doc, VektorPipeline.renderTree(doc, Rect(x, PAN_NEAR_X, VIEWPORT_SIDE, VIEWPORT_SIDE)).size)
+            BenchFrame(doc, ProjectAssembly.pipeline().renderTree(doc, Rect(x, PAN_NEAR_X, VIEWPORT_SIDE, VIEWPORT_SIDE)).size)
         },
         BenchCase(CASE_PARSE_STYLE) { doc, _, _ ->
             BenchFrame(

@@ -8,20 +8,18 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.CreationBudget
 import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.document.DataUriAssetResolver
 import com.parsleyj.vektor.document.ImageDecoder
-import com.parsleyj.vektor.scene.ProjectionCache
 import com.parsleyj.vektor.document.Severity
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.scene.TextMeasureCache
-import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.document.UnknownPolicy
 import com.parsleyj.vektor.document.chain
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.viewBoxFit
-import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.document.model.SvgDesc
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.model.SvgFilter
@@ -32,17 +30,14 @@ import com.parsleyj.vektor.document.model.SvgSolidColor
 import com.parsleyj.vektor.document.model.SvgStylable
 import com.parsleyj.vektor.document.model.SvgTitle
 import com.parsleyj.vektor.document.model.SvgView
-import com.parsleyj.vektor.scene.projection.Container
-import com.parsleyj.vektor.scene.projection.ImageLike
-import com.parsleyj.vektor.scene.projection.PathLike
-import com.parsleyj.vektor.scene.projection.Renderable
-import com.parsleyj.vektor.scene.projection.SlotMarker
-import com.parsleyj.vektor.scene.projection.TextLike
-import com.parsleyj.vektor.document.UnknownPolicy
-import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
+import com.parsleyj.vektor.infra.draw.assembly.RenderTextMeasureCache
+import com.parsleyj.vektor.infra.draw.assembly.TreeRenderer
+import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
+import com.parsleyj.vektor.infra.draw.assembly.warningImageDecoder
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.render.PreparedSvg
-import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.render.imageDecoder
 import com.parsleyj.vektor.render.internal.di.nestedSvgParser
 import com.parsleyj.vektor.render.internal.di.projectDocument
@@ -56,25 +51,31 @@ import com.parsleyj.vektor.render.internal.domain.NoProjectionCache
 import com.parsleyj.vektor.render.internal.domain.ProjectDocument
 import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
-import com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode
 import com.parsleyj.vektor.render.internal.domain.inverseFit
-import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.LoadFailures
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
 import com.parsleyj.vektor.render.internal.outbound.RasterImageImpl
 import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
-import com.parsleyj.vektor.infra.draw.assembly.RenderTextMeasureCache
-import com.parsleyj.vektor.infra.draw.assembly.TreeRenderer
 import com.parsleyj.vektor.render.internal.outbound.asComposeFontResolver
 import com.parsleyj.vektor.render.internal.outbound.asFontLookup
-import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.projectionCache
 import com.parsleyj.vektor.render.reportUnresolvedFonts
-import com.parsleyj.vektor.scene.shaderEffectsOf
 import com.parsleyj.vektor.render.textMeasureCache
-import com.parsleyj.vektor.infra.draw.assembly.warningImageDecoder
+import com.parsleyj.vektor.scene.ProjectionCache
+import com.parsleyj.vektor.scene.ShaderEffects
+import com.parsleyj.vektor.scene.TextMeasureCache
+import com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.scene.projection.Renderable
+import com.parsleyj.vektor.scene.projection.SlotMarker
+import com.parsleyj.vektor.scene.projection.TextLike
+import com.parsleyj.vektor.scene.shaderEffectsOf
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
+import com.parsleyj.vektor.shared.project.inbound.facade.VektorPipeline
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.math.roundToInt
@@ -133,7 +134,7 @@ public open class VektorRasterizer internal constructor(
         textMeasureCache: TextMeasureCache = textMeasureCache(),
     ) : this(
         parser = VektorParser.Default,
-        pipeline = VektorPipeline.Default,
+        pipeline = ProjectAssembly.pipeline(),
         treeRenderer = ComposeCanvasRenderer(),
         projectionCache = documentsOf(projectionCache = projectionCache),
         projectionHolder = projectionCache,
@@ -788,7 +789,7 @@ public open class VektorRasterizer internal constructor(
     /** The default rasterizer retains no cache between calls. */
     public companion object Default : VektorRasterizer(
         parser = VektorParser.Default,
-        pipeline = VektorPipeline.Default,
+        pipeline = ProjectAssembly.pipeline(),
         treeRenderer = ComposeCanvasRenderer(),
         projectionCache = NoProjectionCache,
     )

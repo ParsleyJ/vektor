@@ -7,33 +7,33 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterImage
 import com.parsleyj.vektor.RasterizeResult
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.hex
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.document.AssetResolver
-import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.document.geometry.Rect
+import com.parsleyj.vektor.document.geometry.Size as VektorSize
 import com.parsleyj.vektor.document.geometry.viewBoxFit
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.paint.Paint
+import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.projection.walk
-import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.render.PreparedSvg
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import java.nio.ByteBuffer
 import java.util.Locale
 import java.util.zip.CRC32
-import com.parsleyj.vektor.document.geometry.Size as VektorSize
-import com.parsleyj.vektor.build.document
 
 private const val NODE_COUNT: Int = 100
 private const val RENDER_PX: Int = 256
@@ -116,8 +116,8 @@ internal suspend fun allWorkloads(): List<Workload> {
     val syntheticSvg = buildSyntheticSvg(NODE_COUNT)
     val synthetic = VektorParser.parse(syntheticSvg).doc
     val fit = canvasFit(synthetic)
-    val tree = VektorPipeline.renderTree(synthetic)
-    val canvasTree = VektorPipeline.toCanvas(tree, fit)
+    val tree = ProjectAssembly.pipeline().renderTree(synthetic)
+    val canvasTree = ProjectAssembly.pipeline().toCanvas(tree, fit)
     val prepared = VektorRasterizer.prepareSvgUnloaded(synthetic)
     val textDoc = VektorParser.parse(labelSvg(withText = true)).doc
     val textFreeDoc = VektorParser.parse(labelSvg(withText = false)).doc
@@ -135,8 +135,8 @@ internal suspend fun allWorkloads(): List<Workload> {
             },
             { countNodes(buildDocument()) },
         ),
-        Workload(PROJECT_RENDER_TREE, OPS_RENDER_TREE, Op.Blocking { VektorPipeline.renderTree(synthetic).size.toLong() }, {
-            countRenderables(VektorPipeline.renderTree(synthetic))
+        Workload(PROJECT_RENDER_TREE, OPS_RENDER_TREE, Op.Blocking { ProjectAssembly.pipeline().renderTree(synthetic).size.toLong() }, {
+            countRenderables(ProjectAssembly.pipeline().renderTree(synthetic))
         }),
         // No standalone toCanvas workload: see "dropped" in verification/policy/perf.json.
         drawWorkload(prepared, canvasTree),

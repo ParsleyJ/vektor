@@ -8,9 +8,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.projection.SlotSplice
+import com.parsleyj.vektor.core.projection.SpliceAnchor
+import com.parsleyj.vektor.core.projection.hitTest
+import com.parsleyj.vektor.core.projection.spliceSlots
+import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.geometry.Rect
@@ -18,16 +21,13 @@ import com.parsleyj.vektor.document.geometry.Size
 import com.parsleyj.vektor.document.model.Attributes
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgG
+import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.document.style.Overflow
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.RenderEffectSpec
 import com.parsleyj.vektor.scene.projection.Renderable
-import com.parsleyj.vektor.core.projection.SlotSplice
-import com.parsleyj.vektor.core.projection.SpliceAnchor
-import com.parsleyj.vektor.core.projection.hitTest
-import com.parsleyj.vektor.core.projection.spliceSlots
-import com.parsleyj.vektor.document.style.Overflow
-import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,7 +51,7 @@ class NestedSvgFrameRenderTest {
                <rect width="1000" height="1000"/></svg></svg>""",
                     ).doc
             val tree =
-                VektorPipeline.renderTree(
+                ProjectAssembly.pipeline().renderTree(
                     document = doc,
                     viewport = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
                 )
@@ -210,7 +210,8 @@ class NestedSvgFrameRenderTest {
                     ).doc
             assertTrue(
                 actual =
-                    VektorPipeline
+                    ProjectAssembly
+                        .pipeline()
                         .renderTree(
                             document = doc,
                             viewport = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
@@ -315,7 +316,7 @@ class NestedSvgFrameRenderTest {
                    <rect id="target" width="50" height="50" fill="red"/></svg></svg>""",
                     ).doc
             val target = doc.getElementById(svgId = "target").let(block = ::assertNotNull).nodeId
-            val tree = VektorPipeline.renderTree(document = doc)
+            val tree = ProjectAssembly.pipeline().renderTree(document = doc)
             assertNull(actual = tree.hitTest(point = Point(x = 115f, y = 25f)))
             assertEquals(expected = target, actual = tree.hitTest(point = Point(x = 125f, y = 25f)))
             assertNull(actual = tree.hitTest(point = Point(x = 145f, y = 25f)))

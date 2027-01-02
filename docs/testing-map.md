@@ -51,8 +51,8 @@ submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 | Attribute coercion / element parsing | `vektor-parser` unit tests | parser tests; resvg suite if the feature is rendered |
 | SVG writer | `SvgWriterTest` (markup), `SvgWriterStyleTest` (every style property) and `SvgWriterProjectionTest` (drawing) in `vektor-parser`; `WrittenTextRenderTest` (text pixels) in `vektor-render` | the same four, and `SvgWriterCorpusRoundTripTest` over the resvg suite |
 | Model types, edit lenses, `Build` DSL | `vektor-core` (+ `vektor-build`) unit tests | core tests; every suite downstream |
-| Style cascade / inheritance | [Style unit tests](../vektor-core/src/commonTest/kotlin/com/parsleyj/vektor/core/style/) | `CascadeStyleTest` + resvg suite |
-| Projection (geometry, paint, text, clip/mask/filter) | [Projection unit tests](../vektor-core/src/commonTest/kotlin/com/parsleyj/vektor/core/projection/) + a pixel proof | resvg suite + corpora — most fixture floors live here |
+| Style cascade / inheritance | [Style unit tests](../shared-project/domain/src/commonTest/kotlin/com/parsleyj/vektor/shared/project/domain/) | `CascadeStyleTest` + resvg suite |
+| Projection (geometry, paint, text, clip/mask/filter) | [Projection unit tests](../shared-project/domain/src/commonTest/kotlin/com/parsleyj/vektor/shared/project/domain/) + a pixel proof | resvg suite + corpora — most fixture floors live here |
 | Renderer / platform actuals | headless `*RenderTest` | resvg suite (JVM/Skiko path); **note Android actuals have no pixel oracle in CI — test on device/emulator** |
 | Compose layer (Vektor, slots, painter) | `vektor-compose` tests | compose tests only — pixel suites don't exercise composition |
 | New rendered feature | see the ADR-0013 decision tree in [`adding-a-feature.md`](adding-a-feature.md#c-prove-it-which-tests-adr-0013-decision-tree) | — |

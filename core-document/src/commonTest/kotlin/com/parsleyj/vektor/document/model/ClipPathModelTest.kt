@@ -1,11 +1,12 @@
 package com.parsleyj.vektor.document.model
 
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.clipPath
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.NoopIssueSink
 import com.parsleyj.vektor.document.model.ClipPathUnits
 import com.parsleyj.vektor.document.model.NodeId
@@ -23,18 +24,17 @@ import com.parsleyj.vektor.document.model.SvgSolidColor
 import com.parsleyj.vektor.document.model.SvgStylable
 import com.parsleyj.vektor.document.model.SvgTitle
 import com.parsleyj.vektor.document.model.SvgView
+import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.document.style.ClipPathValue
 import com.parsleyj.vektor.document.style.FillRule
 import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.core.style.internal.domain.InheritingCascadeStyle
-import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.shared.project.domain.InheritingCascadeStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.fail
-import com.parsleyj.vektor.build.document
 
 /**
  * Model + cascade contracts for `<clipPath>`: the DSL, the

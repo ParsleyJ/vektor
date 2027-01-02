@@ -1,15 +1,16 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
+import com.parsleyj.vektor.core.projection.hitTest
 import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.geometry.Rect
-import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.document.path.internal.domain.flattenedChords
+import com.parsleyj.vektor.scene.internal.domain.GLYPH_CLIP_REGION
+import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.ImageLike
 import com.parsleyj.vektor.scene.projection.PathLike
 import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.TextLike
-import com.parsleyj.vektor.core.projection.hitTest
 
 // Per-variant hit predicates for hit testing (ADR-0032). Each takes the point already
 // mapped into the node's local space; the traversal in HitTest.kt does the mapping.

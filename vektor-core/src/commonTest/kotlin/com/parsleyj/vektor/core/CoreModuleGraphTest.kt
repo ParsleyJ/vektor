@@ -1,34 +1,23 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.image
-import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.document.geometry.Affine
-import com.parsleyj.vektor.core.internal.di.corePipeline
 import com.parsleyj.vektor.core.internal.domain.LoadAssets
 import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
 import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import com.parsleyj.vektor.build.document
-import com.parsleyj.vektor.document.AssetResolver
-import com.parsleyj.vektor.document.ImageDecoder
-import com.parsleyj.vektor.document.DecodedImage
 
 /**
- * The core factory builds a working pipeline and asset loader.
+ * The core asset loader binds one LoadAssets that reaches each call's own resolver.
  */
 class CoreModuleGraphTest {
-    @Test
-    fun `core modules provide everything VektorPipeline needs`() {
-        val pipeline = corePipeline()
-        val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        val tree = pipeline.toCanvas(tree = pipeline.renderTree(document = doc), fit = Affine.identity())
-        assertEquals(expected = 1, actual = tree.size)
-    }
-
     @Test
     fun `assets module binds one LoadAssets that reaches each call's own resolver`() =
         runTest {

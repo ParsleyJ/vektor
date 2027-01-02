@@ -51,6 +51,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.vektorCore)
+            implementation(projects.sharedProject)
             implementation(projects.infraDraw)
             // UnknownPolicy (now in core-document) appears in the public rasterizeSvg
             // signatures, so core-document is an `api` dependency; the parser itself is

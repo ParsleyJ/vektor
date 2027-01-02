@@ -1,12 +1,20 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.filter
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.document.AssetResolver
+import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.document.DataUriAssetResolver
+import com.parsleyj.vektor.document.DecodedImage
+import com.parsleyj.vektor.document.ImageDecoder
+import com.parsleyj.vektor.document.ImageRef
+import com.parsleyj.vektor.document.NoopIssueSink
 import com.parsleyj.vektor.document.Severity
+import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.chain
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Length
@@ -18,11 +26,11 @@ import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.model.SvgG
 import com.parsleyj.vektor.document.model.SvgImage
 import com.parsleyj.vektor.document.model.SvgPattern
-import com.parsleyj.vektor.scene.projection.Container
-import com.parsleyj.vektor.scene.projection.ImageLike
-import com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry
 import com.parsleyj.vektor.document.style.FilterValue
 import com.parsleyj.vektor.document.style.Style
+import com.parsleyj.vektor.scene.projection.Container
+import com.parsleyj.vektor.scene.projection.ImageLike
+import com.parsleyj.vektor.shared.project.domain.BasicShapesProjectGeometry
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -46,14 +54,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
-import com.parsleyj.vektor.build.document
-import com.parsleyj.vektor.document.DataUriAssetResolver
-import com.parsleyj.vektor.document.ImageRef
-import com.parsleyj.vektor.document.AssetResolver
-import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.document.ImageDecoder
-import com.parsleyj.vektor.document.DecodedImage
-import com.parsleyj.vektor.document.NoopIssueSink
 
 /**
  * The `<image>` asset machinery — [DataUriAssetResolver]

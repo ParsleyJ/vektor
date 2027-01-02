@@ -42,6 +42,8 @@ kotlin {
             // No cycle: core's *test* set → support → core's *main*.
             implementation(projects.vektorTestSupport)
             implementation(projects.vektorBuild)
+            implementation(projects.sharedProject)
+            implementation(project(":shared-project:domain"))
         }
     }
 }
