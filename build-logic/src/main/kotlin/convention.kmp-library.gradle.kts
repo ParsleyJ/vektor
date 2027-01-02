@@ -65,13 +65,27 @@ kotlin {
 
     // executable() bundles the Skiko runtime for Compose UI tests (CMP-4906).
     js {
-        browser()
+        browser {
+            testTask {
+                useKarma {
+                    useChromeHeadless()
+                    useConfigDirectory(rootProject.file("config/karma"))
+                }
+            }
+        }
         binaries.executable()
     }
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
-        browser()
+        browser {
+            testTask {
+                useKarma {
+                    useChromeHeadless()
+                    useConfigDirectory(rootProject.file("config/karma"))
+                }
+            }
+        }
         binaries.executable()
     }
 
@@ -95,8 +109,7 @@ kotlin {
 // controlled environment" — was actually a Vektor recomposition-loop bug
 // (composable defaults minting fresh produceState keys per pass); with that
 // fixed, the suite is green headless on JVM and the iOS simulator in seconds.
-// The gate remains because the browser targets' Skiko/Karma environment is
-// still broken (#286); whether to un-gate by default is a #286 decision.
+// The gate remains opt-in via -Pcomposition on every target.
 tasks.withType<AbstractTestTask>().configureEach {
     val composition = providers.gradleProperty("composition").isPresent
     if (!composition) {
