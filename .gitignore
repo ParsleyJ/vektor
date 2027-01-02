@@ -23,7 +23,9 @@ kotlin-js-store/
 .claude/*
 !.claude/rules/
 .claude/rules/*
-!.claude/rules/talkative-*.md
+!.claude/rules/*.md
+!.claude/skills/
+!.claude/skills/**
 
 # Python bytecode
 __pycache__/

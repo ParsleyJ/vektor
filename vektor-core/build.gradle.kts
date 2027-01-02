@@ -25,7 +25,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(libs.kotlinx.coroutinesCore)
+            implementation(libs.kotlinx.coroutines.core)
             // Multiplatform monitor lock (SynchronizedObject) for the
             // thread-safe ProjectionCache: real on JVM/Native, no-op on
             // single-threaded JS/Wasm.

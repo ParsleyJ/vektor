@@ -12,7 +12,7 @@ java {
 dependencies {
     implementation("com.parsleyj:vektor-parser:$vektorVersion")
     implementation("com.parsleyj:vektor-build:$vektorVersion")
-    implementation(libs.kotlinx.coroutinesCore)
+    implementation(libs.kotlinx.coroutines.core)
 }
 
 application {

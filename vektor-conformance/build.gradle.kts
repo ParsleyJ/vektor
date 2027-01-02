@@ -4,6 +4,7 @@
 // keeps it out of the Android/iOS/JS/Wasm compilation the KMP convention plugin
 // would otherwise pull in for code that never ships to those targets.
 plugins {
+    alias(libs.plugins.knotary.lint)
     alias(libs.plugins.kotlinJvm)
 }
 

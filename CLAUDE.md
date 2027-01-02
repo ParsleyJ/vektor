@@ -1,19 +1,21 @@
-## Kotlin style
+# Working on Knotary v2.3.0
 
-Follow the Talkative Code rules in `.claude/rules/talkative-*.md`; project-specific
-interpretations and baseline instructions are in `docs/talkative-code.md`.
+4-tier supermodule hexagonal architecture methodology for Kotlin (core, `kmp`, `compose-ui`, `immutable-collections`, and `library` packs), automated enforcer suite, and self-verifying starter.
 
-### Explicit visibility — write `public`
+## Commands
+The four check lanes (`FV-06`); `<m>` is a module's Gradle path, and every check of a lane must pass.
+- **edit**, while working: `./gradlew :<m>:fix` names missing arguments, puts in braces, takes out unused imports and formats. It writes files, so run it in a Gradle call of its own; for `build-logic` use `./gradlew -p build-logic fix`.
+- **module**, before push: `./gradlew :<m>:gate` (ktlint, Detekt, compile, host tests, the graph check, Konsist, `build-logic`'s gate). Static checks run first; tests only once they pass.
+- **repo**, before merging: `./gate.sh` (`GV-01`, every module's gate, `SM-06` orphans, trigger tests, TLC, Apalache when a model or test changed). For a PR onto another branch than the default one: `KNOTARY_BASE_REF=origin/<branch> ./gate.sh`.
+- **full**, nightly and before a release: `./gate.sh --full` (every target, `build-logic`'s TestKit tests, Apalache every time, device test packages).
+- No lane updates goldens: `-PupdateGoldens=true` goes in a call of its own, and a person inspects the diff.
 
-Write explicit visibility on non-private main-source declarations and explicit
-types on their expression-body functions and properties. Follow the
-`explicitApi()` exemptions documented in `docs/talkative-code.md`. Write `public`
-for intentional API and `internal` for implementation details. Strict
-`explicitApi()` enforces the public API where enabled; Konsist K-01 also covers internal signatures and
-modules without strict mode. Overrides and local declarations are exempt.
-If a change moves the public surface, run
-`./gradlew apiDump` and commit the updated `<module>/api/*.api` dumps in the
-same commit. Test source sets are exempt.
+## Operational Rules
+- **Clean commit hygiene (`GV-04`):** Never add `Co-Authored-By`, `Generated with`, or AI tool/model attribution lines in commits.
+- **Rule-change isolation (`GV-01`):** Any change to rules, packs, cookbook samples (`cookbook/**`), enforcers, Detekt config, `gate.sh`, or adding/raising an exemption (`KnownEntries.kt`, `config/detekt/known.txt`) must be in its own dedicated PR with zero production code edits. The exceptions are a project's first Knotary PR and a PR that raises `knotary.version` in `gradle.properties`; a person still approves every added exemption.
+- **New exemptions need a person (`GV-01`):** Never add or raise one by yourself. Ask first, naming the rule, the place and the reason. A judgment-trigger verdict may instead come from an independent judge through `verdict`; the gate checks the fingerprint only, not who judged or independence. The PR reviewer checks every new judge approval `gate.sh` lists.
+- **Adapter patterns:** Consult `docs/cookbook.md` before creating a new adapter; when none fit, add a sample module under `cookbook/<recipe>/` in its own PR (a new sample is a rule change), with a numbered KDoc heading, plant its counterexample in the check that catches it, and run `./gradlew writeCookbook`.
+- **No ADRs, no `docs/architecture.md` (`GV-02`):** the rule registry in `build-logic/` is the sole canonical source of normative rules. Edit a rule there and run `./gradlew writeRules`, which writes `.claude/rules/*.md`.
 
 ### Never use `!!`
 
@@ -43,9 +45,7 @@ evaluation), `needs-info` (awaiting reporter), `ready-for-agent`,
 
 ### Domain docs
 
-Single-context: read `CONTEXT.md` and relevant `docs/adr/` entries before
-exploring. Use the glossary's vocabulary and flag conflicts with ADRs. If either
-is missing, proceed silently; note genuine vocabulary gaps.
+Read `CONTEXT.md` before exploring; use its glossary and note genuine vocabulary gaps.
 
 ### Conformance traceability
 

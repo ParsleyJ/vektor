@@ -1,9 +1,14 @@
 plugins {
+    alias(libs.plugins.knotary.lint)
     alias(libs.plugins.kotlinJvm)
 }
 
 kotlin {
     jvmToolchain(17)
+}
+
+tasks.named<JavaExec>("detektRules") {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
 }
 
 dependencies {

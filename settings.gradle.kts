@@ -46,3 +46,9 @@ include(":vektor-konsist")
 include(":vektor-samples")
 include(":vektor-test-support")
 include(":webApp")
+include(":architecture-tests", ":test-clock", ":samples:cookbook")
+project(":samples:cookbook").projectDir = file("cookbook")
+file("cookbook").listFiles()?.filter { it.isDirectory && it.resolve("build.gradle.kts").isFile }?.forEach {
+    include(":samples:cookbook:${it.name}")
+    project(":samples:cookbook:${it.name}").projectDir = it
+}

@@ -3,6 +3,7 @@ agp = "9.5.3"
 atomicfu = "0.32.1"
 binaryCompatibilityValidator = "0.18.0"
 android-compileSdk = "37"
+android-compileSdkMinor = "2"
 android-minSdk = "24"
 android-targetSdk = "36"
 androidx-activity = "1.13.0"
@@ -15,7 +16,7 @@ androidx-testRunner = "1.7.0"
 # Matches the androidx.compose.ui that Compose Multiplatform resolves on Android.
 androidx-composeUiTestManifest = "1.12.1"
 composeMultiplatform = "1.12.2"
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.7"
 junit = "4.13.2"
 ktlint = "1.8.0"
 koin = "4.2.1"
@@ -36,6 +37,9 @@ material3 = "1.12.0-alpha03"
 navigation3 = "1.1.1"
 savedstate = "1.4.0"
 spotless = "8.6.0"
+kotest = "6.2.6"
+junit5 = "5.13.4"
+asm = "9.9.1"
 
 [libraries]
 ksp-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
@@ -69,13 +73,29 @@ compose-components-resources = { module = "org.jetbrains.compose.components:comp
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
 compose-uiTest = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
 kotlinx-coroutinesSwing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
-kotlinx-coroutinesCore = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlinx-collectionsImmutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlinx-collections-immutable" }
 kotlinx-serializationCore = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 ktoml-core = { module = "com.akuleshov7:ktoml-core", version.ref = "ktoml" }
 wrappers-browser = { module = "org.jetbrains.kotlin-wrappers:kotlin-browser", version.ref = "kotlin-wrappers" }
+koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
+lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel", version.ref = "androidx-lifecycle" }
+lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
+kotest-property = { module = "io.kotest:kotest-property", version.ref = "kotest" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit5" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
+kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
+detekt-cli = { module = "dev.detekt:detekt-cli", version.ref = "detekt" }
+detekt-api = { module = "dev.detekt:detekt-api", version.ref = "detekt" }
+detekt-core = { module = "dev.detekt:detekt-core", version.ref = "detekt" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-serialization-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+compose-gradle-plugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "composeMultiplatform" }
+compose-compiler-gradle-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 
 [plugins]
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
@@ -90,3 +110,12 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 mokkery = { id = "dev.mokkery", version.ref = "mokkery" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+knotary-kmp-core = { id = "knotary.kmp.core" }
+knotary-kmp-domain = { id = "knotary.kmp.domain" }
+knotary-kmp-inbound = { id = "knotary.kmp.inbound" }
+knotary-kmp-inbound-compose = { id = "knotary.kmp.inbound.compose" }
+knotary-kmp-outbound = { id = "knotary.kmp.outbound" }
+knotary-kmp-supermodule = { id = "knotary.kmp.supermodule" }
+knotary-kmp-app = { id = "knotary.kmp.app" }
+knotary-lint = { id = "knotary.lint" }
+knotary-graph = { id = "knotary.graph" }

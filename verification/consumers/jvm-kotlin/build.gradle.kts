@@ -22,7 +22,7 @@ kotlin {
 dependencies {
     implementation("com.parsleyj:vektor-render:$vektorVersion")
     implementation("com.parsleyj:vektor-build:$vektorVersion")
-    implementation(libs.kotlinx.coroutinesCore)
+    implementation(libs.kotlinx.coroutines.core)
     runtimeOnly("org.jetbrains.compose.desktop:desktop-jvm-$skikoHost:${libs.versions.composeMultiplatform.get()}")
     testImplementation(libs.kotlin.testJunit)
 }

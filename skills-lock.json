@@ -1,0 +1,21 @@
+{
+  "skills": {
+    "knotary": {
+      "commit": "66849e68aada9c4a44cfd756a8bf71aadbf6e084",
+      "computedHash": "8e33f8897429bb4f37701d77fc937685fa39454846f6203af740f1edacf5f0e0",
+      "ref": "v2.3.0",
+      "skillPath": "skills/knotary/SKILL.md",
+      "source": "ParsleyJ/knotary",
+      "sourceType": "github"
+    },
+    "knotary-arch-decision-judge": {
+      "commit": "66849e68aada9c4a44cfd756a8bf71aadbf6e084",
+      "computedHash": "936a643dbcce5bd2be98bb5f26134621f5b47ffd316a58e5903372be1df970a3",
+      "ref": "v2.3.0",
+      "skillPath": "skills/knotary-arch-decision-judge/SKILL.md",
+      "source": "ParsleyJ/knotary",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

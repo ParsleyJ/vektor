@@ -3,6 +3,8 @@ import dev.detekt.gradle.DetektCreateBaselineTask
 import org.gradle.api.file.FileTreeElement
 import org.gradle.api.specs.Spec
 import java.io.File
+import knotary.buildlogic.KnotaryMode
+import knotary.buildlogic.SupermoduleTier
 
 plugins {
     // this is necessary to avoid the plugins to be loaded multiple times
@@ -22,6 +24,25 @@ plugins {
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
     alias(libs.plugins.binaryCompatibilityValidator)
+    alias(libs.plugins.knotary.graph)
+}
+
+knotary {
+    mode(KnotaryMode.LIBRARY)
+    module(":test-clock") { tier(SupermoduleTier.TESTING); packageName("knotary.testclock") }
+    module(":vektor-core") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor") }
+    module(":vektor-build") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
+    module(":vektor-parser") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
+    module(":vektor-render") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
+    module(":vektor-compose") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
+    module(":vektor-build-ksp") { tier(SupermoduleTier.VERIFICATION) }
+    module(":vektor-conformance") { tier(SupermoduleTier.VERIFICATION) }
+    module(":vektor-konsist") { tier(SupermoduleTier.VERIFICATION) }
+    module(":vektor-test-support") { tier(SupermoduleTier.TESTING) }
+    module(":vektor-samples") { tier(SupermoduleTier.SAMPLE) }
+    module(":androidApp") { tier(SupermoduleTier.SAMPLE) }
+    module(":desktopApp") { tier(SupermoduleTier.SAMPLE) }
+    module(":webApp") { tier(SupermoduleTier.SAMPLE) }
 }
 
 // ---- group + version -------------------------------------
@@ -63,9 +84,9 @@ spotless {
 }
 
 // ---- detekt (KDoc gate + size/complexity ratchet) --------------------------
-// Two focused gates (config/detekt/detekt.yml): the `comments`
+// Two focused gates (config/detekt/kdoc.yml): the `comments`
 // UndocumentedPublic* rules (public-API KDoc) and the `complexity` size rules.
-// Existing size violations are grandfathered in config/detekt/baseline.xml —
+// Existing size violations are grandfathered in config/detekt/kdoc-baseline.xml —
 // the ratchet only stops NEW oversized units; shrinking the grandfathered ones
 // is tracked in the maintainability-audit epic.
 // Scope is the *Main source sets of the library + samples modules ONLY: test
@@ -80,33 +101,6 @@ spotless {
 // its build.gradle.kts). The provider resolves when the Detekt task snapshots
 // its sources, i.e. after all subprojects are evaluated.
 //
-// detekt is pinned to a 2.0.0 ALPHA (issue #320). 1.23.8 is the last stable
-// release and its bundled Kotlin compiler predates context parameters, so it
-// false-positived UndocumentedPublicFunction on every `context(...)` function
-// in vektor-build — which forced four file-wide suppressions and left that
-// whole DSL surface outside the gate. 2.0.0-alpha.6 is built against Kotlin
-// 2.4.10 and parses them correctly, so the suppressions are gone and the KDoc
-// gate covers the DSL for real. Upstream warns of further breaking changes
-// before 2.0.0 stable; detekt is a build-only quality gate here, never a
-// shipped dependency. Changelog: https://detekt.dev/changelog-2.0.0
-//
-// SCOPE LIMIT of this task, by construction: it has no `classpath` — there is
-// no coherent single one for an aggregate of six modules' commonMain plus every
-// platform source set — so it runs in detekt's `light` analysis mode, and
-// `dev.detekt.core.RuleDescriptor` deactivates every rule upstream annotates
-// `RequiresAnalysisApi` in that mode. The deactivation is silent; adding
-// `debug = true` to the extension below surfaces "The rule '<X>' requires type
-// resolution but it was run without it." — with the config as committed there
-// are zero such lines, i.e. nothing this gate configures is being dropped.
-// The Analysis-API rules therefore live in config/detekt/detekt-analysis.yml
-// and run from per-module full-mode tasks that the detekt Gradle plugin wires
-// to real compilation classpaths — see the detekt block in
-// build-logic/src/main/kotlin/convention.kmp-library.gradle.kts (issue #322).
-// `LongParameterList` is the only such rule this repo activates; audited
-// 2026-08-06 against detekt 2.0.0-alpha.6, where 93 rules carry the marker but
-// only 4 of them (`LongParameterList`, `NamedArguments`, `NestedScopeFunctions`,
-// `ReplaceSafeCallChainWithRun`) sit in the `comments` / `complexity` sets this
-// config draws from.
 val kdocGateExcludedModules = setOf("vektor-test-support")
 val kdocGateMainSourceDirs =
     provider {
@@ -124,9 +118,9 @@ val kdocGateMainSourceDirs =
 
 detekt {
     buildUponDefaultConfig = false
-    config.setFrom(files("config/detekt/detekt.yml"))
+    config.setFrom(files("config/detekt/kdoc.yml"))
     source.setFrom(kdocGateMainSourceDirs)
-    baseline = file("config/detekt/baseline.xml")
+    baseline = file("config/detekt/kdoc-baseline.xml")
 }
 
 // Detekt must never analyse Gradle build OUTPUT (generated + compiled sources).
@@ -214,21 +208,10 @@ apiValidation {
 // dependency here additionally makes the ROOT `check` (`./gradlew :check`)
 // cover them, so no invocation of `check` can skip the API gate.
 //
-// The same applies to the Analysis-API detekt gate (issue #322): the convention
-// plugin hangs each module's full-mode `detektMain<Target>` tasks off that
-// module's own NO-SOURCE `detekt` task, which the detekt plugin already wires
-// into the module's `check`. Depending on those here extends the same guarantee
-// to `./gradlew :check`. The module list is the same derived one the KDoc gate
-// uses, resolved late enough for every subproject to have been evaluated.
 tasks.named("check") {
     dependsOn("spotlessCheck", tasks.withType<Detekt>())
     dependsOn(":vektor-konsist:check")
     dependsOn(apiValidatedModules.map { ":$it:apiCheck" })
-    dependsOn(
-        provider {
-            subprojects
-                .filter { it.plugins.hasPlugin("convention.kmp-library") }
-                .map { "${it.path}:detekt" }
-        },
-    )
 }
+
+tasks.named("gate") { dependsOn(tasks.withType<Detekt>()) }

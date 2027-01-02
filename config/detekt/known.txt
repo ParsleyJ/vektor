@@ -1,0 +1,2 @@
+# Old findings that a module still has: module, rule, count, reason. The count must be exact, so it can only go down.
+# A new line or a higher count is a change to the rules (GV-01). `./gradlew detekt` says what to write here.

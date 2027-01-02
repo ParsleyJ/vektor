@@ -22,7 +22,7 @@ kotlin {
 dependencies {
     implementation("com.parsleyj:vektor-render:$vektorVersion")
     implementation("com.parsleyj:vektor-build:$vektorVersion")
-    implementation(libs.kotlinx.coroutinesCore)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.compose.uiText)
     // JsonElement API only; no serialization compiler plugin.
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:${libs.versions.kotlinx.serialization.get()}")

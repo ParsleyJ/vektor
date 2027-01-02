@@ -1,88 +1,214 @@
-# Quality gates for vektor: public-API KDoc + a size/complexity ratchet.
-#
-# The root build sets `buildUponDefaultConfig = false`, so ONLY the rules
-# listed here run. Two gates:
-#
-# 1. KDoc gate (`comments`): every public symbol in the library/samples
-#    modules must have KDoc. Overridden members are skipped (docs inherit).
-# 2. Size/complexity ratchet (`complexity`): existing violations are
-#    grandfathered in config/detekt/baseline.xml (see the maintainability
-#    audit epic); NEW oversized units fail the build. Do not add to the
-#    baseline — shrink the unit instead. Regenerate the baseline only when
-#    a grandfathered finding is fixed: ./gradlew detektBaseline
-#
-# This file drives the ROOT project's aggregate `detekt` task, which has no
-# classpath and therefore runs in detekt's `light` analysis mode. Rules that
-# upstream annotates `RequiresAnalysisApi` cannot run there at all, so they
-# live in config/detekt/detekt-analysis.yml instead, driven by the per-module
-# full-mode tasks (issue #322). Keep the two files DISJOINT — a rule active in
-# both would be reported twice.
-
 config:
   validation: true
-  warningsAsErrors: false
+  warningsAsErrors: true
 
-comments:
+# --- K-02, CT-02 ---
+potential-bugs:
   active: true
-  UndocumentedPublicClass:
+  UnsafeCallOnNullableType: # K-02: ban !!
     active: true
-    searchInNestedClass: true
-    searchInInnerClass: true
-    searchInInnerObject: true
-    searchInInnerInterface: true
-    searchInProtectedClass: false
-  UndocumentedPublicFunction:
+  UnsafeCast: # a cast that can never succeed; knotary's UnsafeAs finds the others
     active: true
-    searchProtectedFunction: false
-  UndocumentedPublicProperty:
+  NullableToStringCall:
     active: true
-    searchProtectedProperty: false
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt']
 
-# detekt 2.0 replaced every `threshold`-style key with an `allowed…` key AND
-# flipped the comparison from `value >= threshold` to `value > allowed`. The
-# numbers below are therefore the old thresholds MINUS ONE, which reproduces the
-# 1.23.8 gate exactly. (Upstream's own 2.0 defaults are NOT a faithful
-# translation of the 1.x defaults for every rule — LongMethod/LargeClass/
-# NestedBlockDepth/TooManyFunctions kept the old number under the new, looser
-# comparison, which loosens each of those four by one. Spelling the values out
-# here keeps this repo's ratchet where it was.)
-#
-# `LargeClass` reports nothing today — no class in the tree reaches 600 lines —
-# but stays `active: true` so it fires the moment one does.
-complexity:
+# --- Knotary's own rules (build-logic) ---
+knotary:
+  DomainDestructuring: # K-08: no destructuring in :domain, except a map entry in a for loop or a lambda
+    active: true
+    includes: ['**/domain/src/**']
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt']
+  LongComments: # GL-03: ktlint limits lines of code, but not comments
+    active: true
+    excludes: ['**/generated/**'] # GV-03
+  MagicNumberInProperty: # K-07: MagicNumber passes a property's value, this rule its getters, lambdas and functions
+    active: true
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt', '**/generated/**']
+  MandatoryBraces: # K-10: braces on if/else/for/while/do, a loop's body on its own line; detektFix puts them in
+    active: true
+    autoCorrect: true
+  NamedCallArguments: # K-03: every argument of every call has its name
+    active: true
+    autoCorrect: true
+    excludes: ['**/build/generated/**']
+  SealedWhenElse: # GL-01: no else in a when over a sealed type
+    active: true
+  UnsafeAs: # K-02: ban as
+    active: true
+  UnseededRandom: # CT-05: random() and shuffled() get their Random
+    active: true
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt']
+
+# --- K-07, K-09, K-12, K-14, CT-04, CT-05, KMP-01 ---
+style:
   active: true
-  LongMethod:
+
+  MagicNumber: # K-07: ban magic numbers (exempt the numbers below, local variables, tests, and generated data: GV-03)
     active: true
-    # was `threshold: 60`
-    allowedLines: 59
-    # Composables legitimately grow long (layout trees are code).
-    ignoreAnnotated: ['Composable']
-  LargeClass:
-    active: true
-    # was `threshold: 600`
-    allowedLines: 599
-  # `LongParameterList` is the one rule of this gate that upstream annotates
-  # `RequiresAnalysisApi`, so it CANNOT run from this file: the root task has no
-  # classpath and `light` mode drops such rules. It is therefore off here and
-  # active in config/detekt/detekt-analysis.yml, which the per-module full-mode
-  # tasks run (issue #322). Turning it back on here would not restore it — it
-  # would only re-create the silent deactivation.
-  LongParameterList:
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt', '**/generated/**']
+    ignoreNumbers: # MagicNumberInProperty reads this list too
+      - '-1'
+      - '0'
+      - '1'
+      - '2'
+      - '0.5'
+      - '100'
+      - '180'
+      - '360'
+    ignoreHashCodeFunction: true
+    ignorePropertyDeclaration: true
+    ignoreLocalVariableDeclaration: true # the variable's name names the number
+    ignoreConstantDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: false
+    ignoreNamedArgument: true
+    ignoreEnums: true
+
+  ReturnCount: # K-09: an early return that keeps a function simple and flat is fine, however many it has
     active: false
+
+  ClassOrdering: # K-12: properties/init -> secondary ctors -> methods -> companion
+    active: true
+
+  WildcardImport: # GL-03: explicit imports
+    active: true
+    excludeImports: []
+
+  ForbiddenImport: # K-14: ban runtime reflection in production code
+    active: true
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt']
+    forbiddenImports:
+      - value: 'kotlin.reflect.*'
+        reason: 'K-14: Runtime reflection is banned in production code.'
+      - value: 'java.lang.reflect.*'
+        reason: 'K-14: Java reflection is banned in production code.'
+
+  ForbiddenMethodCall: # K-09, CT-04, CT-05, Area 1
+    active: true
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt']
+    methods:
+      - value: 'kotlin.takeUnless'
+        reason: 'K-09: Use explicit if/else with positive boolean naming.'
+      - value: 'kotlin.takeIf'
+        reason: 'K-09: Use explicit if/else with positive boolean naming.'
+      - value: 'kotlinx.coroutines.runBlocking'
+        reason: 'CT-04: runBlocking is banned in production code.'
+      - value: 'kotlin.time.Clock.System.now'
+        reason: 'CT-05: Inject Clock instead of reading system clock directly.'
+      - value: 'java.lang.System.currentTimeMillis'
+        reason: 'CT-05: Inject Clock instead of reading system clock directly.'
+      - value: 'java.lang.System.nanoTime'
+        reason: 'CT-05: Inject Clock instead of reading system clock directly.'
+      - value: 'java.time.Instant.now'
+        reason: 'CT-05: Inject Clock instead of reading system clock directly.'
+      - value: 'java.time.LocalDate.now'
+        reason: 'CT-05: Inject Clock instead of reading system clock directly.'
+      - value: 'java.time.LocalDateTime.now'
+        reason: 'CT-05: Inject Clock instead of reading system clock directly.'
+      - value: 'java.util.UUID.randomUUID'
+        reason: 'CT-05: Inject an ID generator instead.'
+      - value: 'kotlin.uuid.Uuid.Companion.random'
+        reason: 'CT-05: Inject an ID generator instead.'
+      - value: 'kotlin.random.Random.Default.nextBits'
+        reason: 'CT-05: Inject Random instead.'
+      - value: 'kotlin.random.Random.Default.nextBoolean'
+        reason: 'CT-05: Inject Random instead.'
+      - value: 'kotlin.random.Random.Default.nextBytes'
+        reason: 'CT-05: Inject Random instead.'
+      - value: 'kotlin.random.Random.Default.nextDouble'
+        reason: 'CT-05: Inject Random instead.'
+      - value: 'kotlin.random.Random.Default.nextFloat'
+        reason: 'CT-05: Inject Random instead.'
+      - value: 'kotlin.random.Random.Default.nextInt'
+        reason: 'CT-05: Inject Random instead.'
+      - value: 'kotlin.random.Random.Default.nextLong'
+        reason: 'CT-05: Inject Random instead.'
+      - value: 'java.lang.Math.random'
+        reason: 'CT-05: Inject Random instead.'
+
+  ForbiddenMethodCall/commonMain: # KMP-01: the same rule once more, for these folders only
+    active: true
+    includes: ['**/commonMain/**']
+    methods:
+      - value: 'kotlin.synchronized'
+        reason: 'KMP-01: JVM synchronized is banned in commonMain; use Mutex or confine state.'
+
+  ForbiddenAnnotation: # KMP-01
+    active: true
+    includes: ['**/commonMain/**']
+    annotations:
+      - value: 'kotlin.jvm.Synchronized'
+        reason: 'KMP-01: JVM synchronized is banned in commonMain; use Mutex or confine state.'
+
+  MaxLineLength: # ktlint does it; Detekt also finds a line that holds only a string and a comma
+    active: false
+
+  UnusedImport: # ktlint does it, and the edit lane's ktlintFormat takes them out (FV-06)
+    active: false
+
+  StringShouldBeRawString:
+    active: true
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt']
+
+  AbstractClassCanBeConcreteClass:
+    active: true
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt']
+
+# --- K-18: size and complexity limits ---
+complexity:
+  CyclomaticComplexMethod: # GL-01: a when that names every subtype counts once while its branches are single expressions
+    active: true
+    ignoreSimpleWhenEntries: true
+
   TooManyFunctions:
     active: true
-    # 1.23.8 defaulted every `thresholdIn*` to 11 under `>=`; the same gate is
-    # `> 10` in 2.0. Spelled out because 2.0's default (11) is one looser.
-    allowedFunctionsPerFile: 10
-    allowedFunctionsPerClass: 10
-    allowedFunctionsPerInterface: 10
-    allowedFunctionsPerObject: 10
-    allowedFunctionsPerEnum: 10
-  CyclomaticComplexMethod:
+    ignorePrivate: true # a class keeps its helpers private instead of spreading them over files (FV-04)
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt']
+
+  LongParameterList: # a default value is there so that a call can leave the parameter out
     active: true
-    # was `threshold: 15`
-    allowedComplexity: 14
-  NestedBlockDepth:
+    ignoreDefaultParameters: true
+
+# --- CT-02: Narrow catch & no empty/swallowed blocks ---
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
     active: true
-    # was `threshold: 4`
-    allowedDepth: 3
+    exceptionNames:
+      - 'Error'
+      - 'Exception'
+      - 'RuntimeException'
+      - 'Throwable'
+  SwallowedException:
+    active: true
+  RethrowCaughtException:
+    active: true
+
+empty-blocks:
+  active: true
+  EmptyCatchBlock:
+    active: true
+    allowedExceptionNameRegex: ''
+
+# --- CT-04: Structured concurrency ---
+coroutines:
+  active: true
+  GlobalCoroutineUsage:
+    active: true
+  InjectDispatcher:
+    active: true
+    dispatcherNames:
+      - 'IO'
+      - 'Default'
+      - 'Unconfined'
+  SuspendFunSwallowedCancellation:
+    active: true
+
+naming:
+  excludes: ['**/generated/**'] # GV-03
+  MatchingDeclarationName: # FP-03: Konsist alone decides file names
+    active: false
+  FunctionNaming:
+    excludes: ['**/src/test/**', '**/src/*Test/**', '**/*Test.kt']
+    ignoreAnnotated: ['Composable']
