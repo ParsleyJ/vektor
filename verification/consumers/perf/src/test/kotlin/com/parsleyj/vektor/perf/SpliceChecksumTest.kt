@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.perf
 
-import com.parsleyj.vektor.core.projection.spliceSlots
+import com.parsleyj.vektor.feature.display.domain.spliceSlots
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals

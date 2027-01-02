@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.raster.PixelSize
 import com.parsleyj.vektor.raster.VektorRasterizer
-import com.parsleyj.vektor.core.projection.hitTest
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.model.SvgText
@@ -229,11 +228,6 @@ class UnicodeTextPositioningTest {
             val actualText = text(body = positioned)
             val expectedText = text(body = explicit)
             assertEquals(expected = expectedText.localBounds, actual = actualText.localBounds)
-            assertEquals(
-                expected = actualText.nodeId,
-                actual = listOf(element = actualText).hitTest(point = Point(x = 75f, y = 50f)),
-            )
-            assertNull(actual = listOf(element = actualText).hitTest(point = Point(x = 150f, y = 50f)))
         }
 }
 

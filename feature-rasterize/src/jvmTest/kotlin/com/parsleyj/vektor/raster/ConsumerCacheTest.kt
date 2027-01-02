@@ -24,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -286,7 +287,7 @@ class ConsumerCacheTest {
 
     @Test
     fun `text measure cache keeps a bounded set of environments`() {
-        val cache: TextMeasureCache = textMeasureCache()
+        val cache: RenderTextMeasureCache = assertIs<RenderTextMeasureCache>(value = textMeasureCache())
         val resolver = createFontFamilyResolver()
         val first: TextMeasurer =
             cache.measurer(

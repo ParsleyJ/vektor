@@ -61,7 +61,6 @@ includeBuild(vektorRoot) {
             "core-document" to "core-document",
             "core-scene" to "core-scene",
             "infra-draw" to "infra-draw",
-            "vektor-core" to "vektor-core",
             "vektor-build" to "lib-build",
             "vektor-write" to "lib-write",
             "vektor-parse" to "lib-parse",
@@ -70,7 +69,9 @@ includeBuild(vektorRoot) {
             "vektor-shared-project-internal" to "shared-project",
             "vektor-shared-render-internal" to "shared-render",
             "vektor-raster" to "lib-raster",
-            "vektor-compose" to "vektor-compose",
+            "vektor-compose" to "lib-compose",
+            "vektor-feature-display" to "feature-display",
+            "vektor-feature-display-domain-internal" to "feature-display:domain",
         ).forEach { (module, projectPath) ->
             substitute(module("com.parsleyj:$module")).using(project(":$projectPath"))
         }

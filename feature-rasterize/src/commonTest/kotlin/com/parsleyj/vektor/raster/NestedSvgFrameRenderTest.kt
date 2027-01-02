@@ -10,10 +10,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.raster.PixelSize
 import com.parsleyj.vektor.raster.VektorRasterizer
-import com.parsleyj.vektor.core.projection.SlotSplice
-import com.parsleyj.vektor.core.projection.SpliceAnchor
-import com.parsleyj.vektor.core.projection.hitTest
-import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.geometry.Rect
@@ -302,63 +298,6 @@ class NestedSvgFrameRenderTest {
                     assertEquals(expected = 0f, actual = pixels[75, 20].alpha)
                 }
             }
-        }
-
-    @Test
-    fun `nested svg clip gates hits and replacement slots in viewBox coordinates`() =
-        runTest {
-            val doc =
-                VektorParser
-                    .parse(
-                        xml = """<svg viewBox="0 0 300 140"><defs>
-                   <clipPath id="c"><rect x="10" width="10" height="20"/></clipPath></defs>
-                   <svg id="frame" x="100" y="20" width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
-                   <rect id="target" width="50" height="50" fill="red"/></svg></svg>""",
-                    ).doc
-            val target = doc.getElementById(svgId = "target").let(block = ::assertNotNull).nodeId
-            val tree = ProjectAssembly.pipeline().renderTree(document = doc)
-            assertNull(actual = tree.hitTest(point = Point(x = 115f, y = 25f)))
-            assertEquals(expected = target, actual = tree.hitTest(point = Point(x = 125f, y = 25f)))
-            assertNull(actual = tree.hitTest(point = Point(x = 145f, y = 25f)))
-            val marker = NodeId.mint()
-            val spliced =
-                tree.spliceSlots(
-                    slots =
-                        listOf(
-                            element =
-                                SlotSplice(
-                                    markerId = marker,
-                                    anchor = SpliceAnchor.Replace(target = target),
-                                    order = 0,
-                                    declarationIndex = 0,
-                                    unclipped = false,
-                                ),
-                        ),
-                )
-            assertTrue(actual = spliced.missingAnchors.isEmpty())
-            assertNull(actual = spliced.tree.hitTest(point = Point(x = 115f, y = 25f)))
-            assertEquals(expected = marker, actual = spliced.tree.hitTest(point = Point(x = 125f, y = 25f)))
-            assertNull(actual = spliced.tree.hitTest(point = Point(x = 145f, y = 25f)))
-            val frame = doc.getElementById(svgId = "frame").let(block = ::assertNotNull).nodeId
-            val groupMarker = NodeId.mint()
-            val groupSlot =
-                tree.spliceSlots(
-                    slots =
-                        listOf(
-                            element =
-                                SlotSplice(
-                                    markerId = groupMarker,
-                                    anchor = SpliceAnchor.Replace(target = frame),
-                                    order = 0,
-                                    declarationIndex = 0,
-                                    unclipped = false,
-                                ),
-                        ),
-                )
-            assertTrue(actual = groupSlot.missingAnchors.isEmpty())
-            assertNull(actual = groupSlot.tree.hitTest(point = Point(x = 115f, y = 25f)))
-            assertEquals(expected = groupMarker, actual = groupSlot.tree.hitTest(point = Point(x = 125f, y = 25f)))
-            assertNull(actual = groupSlot.tree.hitTest(point = Point(x = 145f, y = 25f)))
         }
 
     /**

@@ -30,7 +30,8 @@ kotlin {
             // document/node model the fixture DSL returns. `api` so that a
             // consuming `commonTest` sees the model types the DSL exposes
             // without re-declaring the dependency.
-            api(projects.vektorCore)
+            api(projects.coreDocument)
+            api(projects.coreScene)
             // The `svgDoc { ... }` fixture DSL is thin sugar over `Build` /
             // `BuildDsl`, and its callers write `svg { circle(...) }` with
             // those very builders — so the dependency has to be `api`.

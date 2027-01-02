@@ -1,21 +1,14 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.projection.SlotSplice
-import com.parsleyj.vektor.core.projection.SpliceAnchor
-import com.parsleyj.vektor.core.projection.hitTest
-import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.Severity
 import com.parsleyj.vektor.document.geometry.MeetOrSlice
 import com.parsleyj.vektor.document.geometry.ParAlignment
-import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.document.geometry.Rect
-import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgPattern
 import com.parsleyj.vektor.document.replace
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.write.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -99,54 +92,5 @@ class PatternViewBoxParsingTest {
                             "viewBox" in it.message
                     },
             )
-        }
-
-    @Test
-    fun `pattern filled shape keeps hit testing and slot bounds after definition edit`() =
-        runTest {
-            val doc =
-                VektorParser
-                    .parse(
-                        xml =
-                            """<svg><pattern id="p" width="1" height="1" viewBox="0 0 10 10"><rect width="10" height="10"/></pattern>""" +
-                                """<rect id="shape" x="2" y="3" width="40" height="20" fill="url(#p)"/></svg>""",
-                    ).doc
-            val pattern = assertIs<SvgPattern>(value = doc.getElementById(svgId = "p"))
-            val edited =
-                doc.replace(
-                    nodeId = pattern.nodeId,
-                    new =
-                        Build.pattern(
-                            id = "p",
-                            tile = pattern.tile,
-                            width = pattern.width,
-                            height = pattern.height,
-                            viewBox = Rect(x = 0f, y = 0f, width = 20f, height = 10f),
-                            preserveAspectRatio = PreserveAspectRatio.DEFAULT,
-                        ),
-                )
-            val shape = requireNotNull(value = edited.getElementById(svgId = "shape"))
-            val tree = ProjectAssembly.pipeline().renderTree(document = edited)
-            assertEquals(expected = shape.nodeId, actual = tree.hitTest(point = Point(x = 10f, y = 10f)))
-            val slot = NodeId.mint()
-            val replaced =
-                tree.spliceSlots(
-                    slots =
-                        listOf(
-                            element =
-                                SlotSplice(
-                                    markerId = slot,
-                                    anchor = SpliceAnchor.Replace(target = shape.nodeId),
-                                    order = 0,
-                                    declarationIndex = 0,
-                                    unclipped = false,
-                                ),
-                        ),
-                )
-            assertEquals(
-                expected = Rect(x = 2f, y = 3f, width = 40f, height = 20f),
-                actual = replaced.elementBoxes[slot],
-            )
-            assertEquals(expected = slot, actual = replaced.tree.hitTest(point = Point(x = 10f, y = 10f)))
         }
 }

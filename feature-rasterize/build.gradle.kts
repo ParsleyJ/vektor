@@ -49,7 +49,6 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.featureRasterize.inFacade)
-            api(projects.featureRasterize.inPresentation)
             implementation(projects.featureRasterize.outRender)
             implementation(projects.sharedProject)
             implementation(projects.sharedRender)
@@ -61,7 +60,6 @@ kotlin {
             implementation(libs.kotlinx.coroutinesTest)
             // Shared cross-module test helpers (TestColors, fixture DSL).
             implementation(projects.vektorTestSupport)
-            implementation(projects.vektorCore)
             implementation(projects.sharedParse)
             implementation(projects.sharedProject)
         }

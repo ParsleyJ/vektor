@@ -1,0 +1,18 @@
+public final class com/parsleyj/vektor/compose/CacheFactoriesKt {
+	public static final fun projectionCache (JII)Lcom/parsleyj/vektor/scene/ProjectionCache;
+	public static synthetic fun projectionCache$default (JIIILjava/lang/Object;)Lcom/parsleyj/vektor/scene/ProjectionCache;
+	public static final fun textMeasureCache ()Lcom/parsleyj/vektor/scene/TextMeasureCache;
+}
+
+public final class com/parsleyj/vektor/compose/SvgPreparer {
+	public fun <init> ()V
+	public fun <init> (Lcom/parsleyj/vektor/scene/ProjectionCache;Lcom/parsleyj/vektor/scene/TextMeasureCache;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/scene/ProjectionCache;Lcom/parsleyj/vektor/scene/TextMeasureCache;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun imageDecoder (Lcom/parsleyj/vektor/document/AssetResolver;ILkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/FontResolver;Lcom/parsleyj/vektor/document/ImageDecoder;)Lcom/parsleyj/vektor/document/ImageDecoder;
+	public static synthetic fun imageDecoder$default (Lcom/parsleyj/vektor/compose/SvgPreparer;Lcom/parsleyj/vektor/document/AssetResolver;ILkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/FontResolver;Lcom/parsleyj/vektor/document/ImageDecoder;ILjava/lang/Object;)Lcom/parsleyj/vektor/document/ImageDecoder;
+	public final fun prepareSvg (Lcom/parsleyj/vektor/document/model/SvgDocument;Lcom/parsleyj/vektor/document/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/FontResolver;ILcom/parsleyj/vektor/document/ImageDecoder;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun prepareSvg$default (Lcom/parsleyj/vektor/compose/SvgPreparer;Lcom/parsleyj/vektor/document/model/SvgDocument;Lcom/parsleyj/vektor/document/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/FontResolver;ILcom/parsleyj/vektor/document/ImageDecoder;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun prepareSvgUnloaded (Lcom/parsleyj/vektor/document/model/SvgDocument;ILkotlin/jvm/functions/Function1;)Lcom/parsleyj/vektor/compose/PreparedSvg;
+	public static synthetic fun prepareSvgUnloaded$default (Lcom/parsleyj/vektor/compose/SvgPreparer;Lcom/parsleyj/vektor/document/model/SvgDocument;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/parsleyj/vektor/compose/PreparedSvg;
+}
+

@@ -15,7 +15,6 @@ import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.raster.FontResolver
 import com.parsleyj.vektor.raster.PixelSize
 import com.parsleyj.vektor.raster.RasterFontResolver
 import com.parsleyj.vektor.raster.VektorRasterizer

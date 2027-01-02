@@ -20,7 +20,8 @@ kotlin {
 }
 
 dependencies {
-    implementation("com.parsleyj:vektor-core:$vektorVersion")
+    implementation("com.parsleyj:vektor-feature-display:$vektorVersion")
+    implementation("com.parsleyj:vektor-feature-display-domain-internal:$vektorVersion")
     implementation("com.parsleyj:vektor-raster:$vektorVersion")
     implementation("com.parsleyj:vektor-parse:$vektorVersion")
     implementation("com.parsleyj:vektor-build:$vektorVersion")

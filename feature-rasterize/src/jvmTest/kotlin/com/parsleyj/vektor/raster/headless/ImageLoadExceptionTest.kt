@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.raster.headless
 
+import com.parsleyj.vektor.raster.prepareSvg
+import com.parsleyj.vektor.raster.prepareSvgUnloaded
+
 import com.parsleyj.vektor.raster.rasterizeSvgTo
 
 import com.parsleyj.vektor.raster.rasterizeSvg

@@ -6,14 +6,12 @@ import com.parsleyj.vektor.feature.rasterize.outbound.render.RasterFormat
 import com.parsleyj.vektor.feature.rasterize.outbound.render.RasterImageImpl
 import com.parsleyj.vektor.feature.rasterize.outbound.render.fontLookupOf
 import com.parsleyj.vektor.document.InternalVektorApi
-import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.document.geometry.Rect
-import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.infra.draw.assembly.FontLookup
+import com.parsleyj.vektor.document.SvgIssue
+import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.infra.draw.assembly.RenderTextMeasureCache
 import com.parsleyj.vektor.scene.ProjectionCache
 import com.parsleyj.vektor.scene.TextMeasureCache
-import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.shared.render.assembly.RenderAssembly
 import com.parsleyj.vektor.shared.render.inbound.facade.DocumentProjectionCache
 import com.parsleyj.vektor.shared.render.inbound.facade.inverseFit
@@ -59,22 +57,6 @@ import com.parsleyj.vektor.shared.render.inbound.facade.inverseFit
         quality: Int,
     ): EncodedImage = encodedImageOf(data = backing.encode(format = format.toRasterFormat(), quality = quality))
 }
-
-@InternalVektorApi public fun VektorRasterizer.preparedSvg(
-    viewBox: Rect?,
-    tree: List<Renderable>,
-    resolved: SvgDocument,
-    dependsOnFontResolver: Boolean = false,
-): PreparedSvg =
-    PreparedSvg(
-        viewBox = viewBox,
-        tree = tree,
-        resolved = resolved,
-        dependsOnFontResolver = dependsOnFontResolver,
-        fitTree = { tree, fit -> pipeline.toCanvas(tree = tree, fit = fit) },
-        renderer = treeRenderer,
-        toDocument = ::inverseFit,
-    )
 
 @InternalVektorApi public fun documentsOf(projectionCache: ProjectionCache): DocumentProjectionCache =
     RenderAssembly.documentsOf(holder = projectionCache)

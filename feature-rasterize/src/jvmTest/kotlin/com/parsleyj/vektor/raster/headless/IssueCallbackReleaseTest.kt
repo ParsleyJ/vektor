@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.raster.headless
 
+import com.parsleyj.vektor.raster.prepareSvg
+import com.parsleyj.vektor.raster.prepareSvgUnloaded
+
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.raster.PixelSize
 import com.parsleyj.vektor.raster.VektorParser

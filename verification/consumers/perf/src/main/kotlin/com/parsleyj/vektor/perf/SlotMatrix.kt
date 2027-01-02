@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.perf
 
-import com.parsleyj.vektor.core.projection.SlotSplice
-import com.parsleyj.vektor.core.projection.SpliceAnchor
-import com.parsleyj.vektor.core.projection.SplicedTree
-import com.parsleyj.vektor.core.projection.spliceSlots
+import com.parsleyj.vektor.feature.display.domain.SlotSplice
+import com.parsleyj.vektor.feature.display.domain.SpliceAnchor
+import com.parsleyj.vektor.feature.display.domain.SplicedTree
+import com.parsleyj.vektor.feature.display.domain.spliceSlots
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgDocument

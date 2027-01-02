@@ -41,7 +41,6 @@ knotary {
     module(":feature-parse") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.parse") }
     module(":feature-parse:in-facade") { packageName("com.parsleyj.vektor.parse") }
     module(":lib-parse") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.parse") }
-    module(":vektor-core") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor") }
     module(":lib-build") { packageName("com.parsleyj.vektor.build") }
     module(":feature-build") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.build") }
     module(":feature-build:in-dsl") { packageName("com.parsleyj.vektor.build") }
@@ -50,9 +49,10 @@ knotary {
     module(":feature-write:in-facade") { packageName("com.parsleyj.vektor.write") }
     module(":feature-rasterize") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.raster") }
     module(":feature-rasterize:in-facade") { packageName("com.parsleyj.vektor.raster") }
-    module(":feature-rasterize:in-presentation") { packageName("com.parsleyj.vektor.raster") }
     module(":lib-raster") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.raster") }
-    module(":vektor-compose") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
+    module(":feature-display") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.compose") }
+    module(":feature-display:in-presentation") { packageName("com.parsleyj.vektor.compose") }
+    module(":lib-compose") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.compose") }
     module(":vektor-build-ksp") { tier(SupermoduleTier.VERIFICATION) }
     module(":vektor-conformance") { tier(SupermoduleTier.VERIFICATION) }
     module(":vektor-konsist") { tier(SupermoduleTier.VERIFICATION) }
@@ -199,11 +199,7 @@ tasks.withType<Detekt>().configureEach {
 // at all, so none of them carries a dump. `explicitApi()` is NOT scoped this way —
 // the compiler gate applies to every module using the `convention.kmp-library`
 // plugin; only the ABI dump is publication-scoped.
-val legacyPublicModules: Set<String> =
-    setOf(
-        ":vektor-core",
-        ":vektor-compose",
-    )
+val legacyPublicModules: Set<String> = emptySet()
 
 fun isPublicApiModule(path: String): Boolean {
     val segments = path.removePrefix(prefix = ":").split(":")

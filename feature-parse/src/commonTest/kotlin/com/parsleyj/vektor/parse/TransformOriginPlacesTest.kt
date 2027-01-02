@@ -1,11 +1,9 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.projection.hitTest
-import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.geometry.Rect
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -106,24 +104,6 @@ class TransformOriginPlacesTest {
                     message = placement.key,
                 )
             }
-        }
-
-    @Test
-    fun `a copy with an origin is one shape and a hit finds the use`() =
-        runTest {
-            val doc =
-                document(
-                    content = """<defs>${SHAPE.replace(
-                        oldValue = "<rect",
-                        newValue = "<rect id=\"shape\"",
-                    )}</defs><use id="use" href="#shape"/>""",
-                )
-            val tree = ProjectAssembly.pipeline().renderTree(document = doc)
-            assertIs<PathLike>(value = assertIs<Container>(value = tree.single()).children.single())
-            assertEquals(
-                expected = doc.getElementById(svgId = "use")?.nodeId,
-                actual = tree.hitTest(point = Point(x = -9f, y = -4f)),
-            )
         }
 
     private suspend fun assertSameDrawing(

@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.raster.FontResolver
+import com.parsleyj.vektor.infra.draw.assembly.FontLookup
 import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.raster.VektorParser
@@ -78,7 +78,7 @@ internal class ParallelTextTest {
         val mostInside = AtomicInteger()
         val bothInside = CountDownLatch(2)
         val resolver =
-            FontResolver { _, _, _ ->
+            FontLookup { _, _, _ ->
                 mostInside.accumulateAndGet(inside.incrementAndGet(), ::maxOf)
                 bothInside.countDown()
                 bothInside.await(OVERLAP_WAIT_SECONDS, TimeUnit.SECONDS)
@@ -92,7 +92,7 @@ internal class ParallelTextTest {
 
     private fun drawTree(
         tree: List<Renderable>,
-        resolver: FontResolver,
+        resolver: FontLookup,
     ) {
         val canvas = Canvas(image = ImageBitmap(width = CANVAS.width, height = CANVAS.height))
         val size = Size(width = CANVAS.width.toFloat(), height = CANVAS.height.toFloat())

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.perf
 
+import com.parsleyj.vektor.compose.SvgPreparer
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -27,7 +28,7 @@ import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.raster.PreparedSvg
+import com.parsleyj.vektor.compose.PreparedSvg
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.projection.walk
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
@@ -118,7 +119,7 @@ internal suspend fun allWorkloads(): List<Workload> {
     val fit = canvasFit(synthetic)
     val tree = ProjectAssembly.pipeline().renderTree(synthetic)
     val canvasTree = ProjectAssembly.pipeline().toCanvas(tree, fit)
-    val prepared = VektorRasterizer.prepareSvgUnloaded(synthetic)
+    val prepared = SvgPreparer().prepareSvgUnloaded(synthetic)
     val textDoc = VektorParser.parse(labelSvg(withText = true)).doc
     val textFreeDoc = VektorParser.parse(labelSvg(withText = false)).doc
     val assets = nestedAssets()

@@ -23,6 +23,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.featureRasterize)
+            api(projects.coreScene)
             implementation(projects.featureParse)
         }
     }

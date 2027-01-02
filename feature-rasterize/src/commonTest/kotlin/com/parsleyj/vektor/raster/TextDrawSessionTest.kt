@@ -16,7 +16,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.raster.FontResolver
+import com.parsleyj.vektor.infra.draw.assembly.FontLookup
+import com.parsleyj.vektor.infra.draw.assembly.SlotPainter
 import com.parsleyj.vektor.raster.VektorParser
 import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.document.geometry.Affine
@@ -258,7 +259,7 @@ class TextDrawSessionTest {
 }
 
 /** Counts every lookup; serves `Brand` as monospace and misses every other family. */
-private class CountingResolver : FontResolver {
+private class CountingResolver : FontLookup {
     var calls: Int = 0
 
     override fun resolve(

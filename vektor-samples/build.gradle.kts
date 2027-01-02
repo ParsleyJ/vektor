@@ -22,7 +22,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(projects.vektorCompose)
+            implementation(projects.libCompose)
             implementation(projects.libBuild)
             implementation(projects.libWrite)
             implementation(libs.compose.runtime)
@@ -45,6 +45,7 @@ kotlin {
         jvmTest.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(projects.libParse)
+            implementation(projects.libRaster)
         }
     }
 }

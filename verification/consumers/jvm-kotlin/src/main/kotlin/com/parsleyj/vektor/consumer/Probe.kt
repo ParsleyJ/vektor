@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.consumer
 
+import com.parsleyj.vektor.compose.SvgPreparer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Canvas
@@ -20,11 +21,11 @@ import com.parsleyj.vektor.build.hex
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.projection.SlotSplice
-import com.parsleyj.vektor.core.projection.SpliceAnchor
-import com.parsleyj.vektor.core.projection.hitTest
-import com.parsleyj.vektor.core.projection.hitTestAll
-import com.parsleyj.vektor.core.projection.spliceSlots
+import com.parsleyj.vektor.feature.display.domain.SlotSplice
+import com.parsleyj.vektor.feature.display.domain.SpliceAnchor
+import com.parsleyj.vektor.feature.display.domain.hitTest
+import com.parsleyj.vektor.feature.display.domain.hitTestAll
+import com.parsleyj.vektor.feature.display.domain.spliceSlots
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.CssPolicy
@@ -44,7 +45,7 @@ import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.parse.unsupportedFeatures
-import com.parsleyj.vektor.raster.SlotPainter
+import com.parsleyj.vektor.compose.SlotPainter
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.ImageLike
 import com.parsleyj.vektor.scene.projection.PathLike
@@ -247,7 +248,7 @@ private suspend fun probeSlots(
     doc: SvgDocument,
     tilePng: ByteArray,
 ) {
-    val prepared = VektorRasterizer.prepareSvg(doc, probeResolver(tilePng, mutableListOf()))
+    val prepared = SvgPreparer().prepareSvg(doc, probeResolver(tilePng, mutableListOf()))
     val knob = doc.getElementById(KNOB)?.nodeId ?: error("built document lost #knob")
     val bg = doc.getElementById(BG)?.nodeId ?: error("built document lost #bg")
     val slots =

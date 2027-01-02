@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.replay
 
+import com.parsleyj.vektor.compose.SvgPreparer
 import com.parsleyj.vektor.raster.PixelSize
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -20,7 +21,7 @@ import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.geometry.viewBoxFit
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.style.FontStyle
-import com.parsleyj.vektor.raster.PreparedSvg
+import com.parsleyj.vektor.compose.PreparedSvg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -138,12 +139,12 @@ internal suspend fun assetFirstFrame(
 ) {
     val doc = parseFixture(fixture, INPUT_FIXTURE)
     val unloadedIssues = mutableListOf<SvgIssue>()
-    val unloaded = VektorRasterizer.prepareSvgUnloaded(doc, onIssue = { issue -> unloadedIssues += issue })
+    val unloaded = SvgPreparer().prepareSvgUnloaded(doc, onIssue = { issue -> unloadedIssues += issue })
     issueRows(trace, STEP_UNLOADED, KIND_ISSUE, unloadedIssues)
     treeRows(trace, STEP_UNLOADED, doc, unloaded.tree)
 
     val loaded =
-        VektorRasterizer.prepareSvg(
+        SvgPreparer().prepareSvg(
             doc,
             FixtureResolver(fixture, STEP_LOAD, trace),
             onIssue = { issue -> trace.add(STEP_LOAD, KIND_CALLBACK, formatIssue(issue)) },
@@ -180,7 +181,7 @@ internal suspend fun textDefaultAndExplicit(
         val result = VektorRasterizer.rasterize(doc, PixelSize(TEXT_WIDTH_PX, TEXT_HEIGHT_PX))
         issueRows(trace, name + HEADLESS_SUFFIX, KIND_ISSUE, result.issues)
         trace.add(name + HEADLESS_SUFFIX, KIND_PIXELS, pixelHash(result.bitmap))
-        val prepared = VektorRasterizer.prepareSvg(doc, AssetResolver { null })
+        val prepared = SvgPreparer().prepareSvg(doc, AssetResolver { null })
         MeasurerChoice.entries.forEach { choice ->
             trace.add(name + DRAW_SUFFIX, choice.name, pixelHash(drawWith(prepared, choice, explicit)))
         }
@@ -221,7 +222,7 @@ private suspend fun delayedLoad(
     val slow = parseFixture(fixture, SLOW_FIXTURE)
     val gate = GatedResolver(fixture, STEP_DELAYED, trace)
     coroutineScope {
-        val pending = async { VektorRasterizer.prepareSvg(slow, gate) }
+        val pending = async { SvgPreparer().prepareSvg(slow, gate) }
         try {
             // A load that finishes without asking the resolver records completed-before-release=true.
             val entered = withTimeoutOrNull(PROBE_TIMEOUT_MILLIS) { firstOf(gate.requested, pending) }
@@ -252,7 +253,7 @@ private suspend fun cancelledLoad(
     val slow = parseFixture(fixture, SLOW_FIXTURE)
     val gate = GatedResolver(fixture, STEP_CANCELLED, trace)
     coroutineScope {
-        val pending = async { VektorRasterizer.prepareSvg(slow, gate) }
+        val pending = async { SvgPreparer().prepareSvg(slow, gate) }
         try {
             // A load that finishes before the cancel records is-cancelled=false.
             val entered = withTimeoutOrNull(PROBE_TIMEOUT_MILLIS) { firstOf(gate.requested, pending) }
@@ -270,7 +271,7 @@ private suspend fun cancelledLoad(
             gate.release()
             val replacement =
                 withTimeoutOrNull(PROBE_TIMEOUT_MILLIS) {
-                    VektorRasterizer.prepareSvg(slow, FixtureResolver(fixture, STEP_REPLACEMENT, trace))
+                    SvgPreparer().prepareSvg(slow, FixtureResolver(fixture, STEP_REPLACEMENT, trace))
                 }
             if (replacement == null) {
                 trace.add(STEP_REPLACEMENT, KIND_TIMEOUT, WAIT_COMPLETION)

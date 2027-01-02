@@ -6,9 +6,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import com.parsleyj.vektor.raster.FontData
-import com.parsleyj.vektor.raster.FontResolver
 import com.parsleyj.vektor.raster.RasterFontResolver
-import com.parsleyj.vektor.raster.fontResolverOf
+import com.parsleyj.vektor.infra.draw.assembly.FontLookup
 import java.nio.file.Files
 import java.nio.file.Path
 import com.parsleyj.vektor.document.style.FontStyle as VektorFontStyle
@@ -64,7 +63,10 @@ internal val resvgFamilies: Map<String, FontFamily> by lazy {
 }
 
 /** The resolver [ResvgSuiteTest] renders the suite with. */
-internal val resvgFontResolver: FontResolver by lazy { fontResolverOf(families = resvgFamilies) }
+internal val resvgFontResolver: FontLookup by lazy {
+    val byName = resvgFamilies.mapKeys { (name, _) -> name.trim().lowercase() }
+    FontLookup { family, _, _ -> byName[family.trim().lowercase()] }
+}
 
 private data class RasterFace(
     val file: String,

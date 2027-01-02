@@ -30,8 +30,7 @@ private const val TEXT_MEASURE_CACHE_MESSAGE: String =
 
 /**
  * The `:feature-rasterize` entry points: headless rasterization ([rasterize],
- * [rasterizeTo], [rasterizeToPng]) and draw preparation ([prepareSvg],
- * [prepareSvgUnloaded]).
+ * [rasterizeTo], [rasterizeToPng]).
  *
  * Use the default instance through the companion,
  * `VektorRasterizer.rasterize(doc, size)`. A constructed rasterizer owns its
@@ -274,106 +273,6 @@ public open class VektorRasterizer internal constructor(
             effects = effects,
             timeSeconds = timeSeconds,
         ).bitmap.encode(format = ImageFormat.PNG).toByteArray()
-
-    /**
-     * Prepare [document] for drawing: resolve `<image>` assets through [resolver]
-     * (using [imageDecoder] or the built-in decoder) and project to a viewBox-space
-     * renderable tree.
-     *
-     * Lenient: asset problems report through [onIssue] and never throw. `suspend`
-     * because asset resolution is asynchronous.
-     *
-     * [fontResolver] reaches only the SVG-in-image decoder: text
-     * inside a nested-SVG `<image>` is rasterized at load time with it, and
-     * [PreparedSvg.dependsOnFontResolver] reports whether that happened. Text in
-     * [document] itself resolves fonts at draw time ([PreparedSvg.draw]). Font
-     * misses inside a nested SVG are not reported (of the inner rasterize's issues
-     * only the errors and the warning for an image whose loading threw are passed on).
-     *
-     * [maxCreatedElements] limits what references create, as in [rasterize].
-     * [imageDecoder]: `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
-     *
-     * Also the seam where the platform's silent filter degradation is surfaced:
-     * [reportDroppedEffectPrimitives] names any filter primitive the
-     * backend will drop, once per projection instead of once per frame.
-     *
-     * @see PreparedSvg.draw
-     * @see prepareSvgUnloaded
-     */
-    public suspend fun prepareSvg(
-        document: SvgDocument,
-        resolver: AssetResolver,
-        onIssue: (SvgIssue) -> Unit = {},
-        fontResolver: FontResolver? = null,
-        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
-        imageDecoder: ImageDecoder? = null,
-    ): PreparedSvg {
-        val prepared =
-            engine.prepare(
-                document = document,
-                resolver = resolver,
-                onIssue = onIssue,
-                fontLookup = fontResolver?.asFontLookup(),
-                maxCreatedElements = maxCreatedElements,
-                imageDecoder = imageDecoder,
-            )
-        return preparedSvg(
-            viewBox = prepared.viewBox,
-            tree = prepared.tree,
-            resolved = prepared.resolved,
-            dependsOnFontResolver = prepared.dependsOnFontResolver,
-        )
-    }
-
-    /**
-     * The decoder that [prepareSvg] loads pictures with: raster images through
-     * [DefaultImageDecoder], and SVG pictures drawn off-screen, for a caller that runs
-     * `loadAssets` itself. With a custom [imageDecoder], returns it unchanged and ignores the other
-     * parameters. The built-in path throws when an SVG picture cannot be drawn, and `loadAssets` says why.
-     *
-     * @param resolver supplies the images inside an SVG picture.
-     * @param onIssue receives the errors of the SVG pictures, and a warning for each image inside one
-     *   whose loading threw.
-     * @param fontResolver supplies blocking fonts by name to the text inside an SVG picture.
-     * @param maxCreatedElements limits what the references inside the SVG pictures create, as in
-     *   [rasterize]. One decoder counts all pictures that it ever decodes, so make one for each load: one that
-     *   is kept leaves out every repeated picture once the limit is reached.
-     * @param imageDecoder `DefaultImageDecoder` or `withMaxPixels` keeps SVG `<image>` pictures and warnings; any other decoder replaces them.
-     */
-    public fun imageDecoder(
-        resolver: AssetResolver,
-        onIssue: (SvgIssue) -> Unit = {},
-        fontResolver: FontResolver? = null,
-        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
-        imageDecoder: ImageDecoder? = null,
-    ): ImageDecoder =
-        engine.imageDecoder(
-            resolver = resolver,
-            budget = CreationBudget(maxCreatedElements = maxCreatedElements),
-            onIssue = onIssue,
-            fontLookup = fontResolver?.asFontLookup(),
-            imageDecoder = imageDecoder,
-        )
-
-    /**
-     * Synchronous projection of [document] as it is, without an asset load:
-     * unresolved `<image>` nodes reserve their bounds and paint nothing. The Compose
-     * surfaces draw a new document with it at once, before its asset load completes.
-     *
-     * [maxCreatedElements] limits what references create, as in [rasterize].
-     *
-     * @see prepareSvg
-     */
-    public fun prepareSvgUnloaded(
-        document: SvgDocument,
-        maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
-        onIssue: (SvgIssue) -> Unit = {},
-    ): PreparedSvg =
-        prepareSvgUnloaded(
-            document = document,
-            budget = CreationBudget(maxCreatedElements = maxCreatedElements),
-            onIssue = onIssue,
-        )
 
     /** This rasterizer for the pictures inside a document: they use up its [budget], whatever limit a call names, and are not cached. */
     internal fun forPictures(budget: CreationBudget): VektorRasterizer =

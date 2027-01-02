@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.text.TextMeasurer
-import com.parsleyj.vektor.raster.FontResolver
 import com.parsleyj.vektor.raster.ImageFormat
 import com.parsleyj.vektor.raster.RasterImage
 import com.parsleyj.vektor.raster.VektorRasterizer
@@ -17,6 +16,7 @@ import com.parsleyj.vektor.feature.rasterize.outbound.render.encodeImage
 import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.shaderEffectsOf
+import com.parsleyj.vektor.infra.draw.assembly.FontLookup
 import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
 import com.parsleyj.vektor.infra.draw.assembly.SlotPainter as InfraSlotPainter
 
@@ -61,8 +61,8 @@ internal fun drawTree(
     scope: DrawScope,
     tree: List<Renderable>,
     textMeasurer: TextMeasurer? = platformTextMeasurer(),
-    fontResolver: FontResolver? = null,
-    slotPainter: SlotPainter? = null,
+    fontResolver: FontLookup? = null,
+    slotPainter: InfraSlotPainter? = null,
     initialAmbientScale: Float = 1f,
     effects: ShaderEffects = shaderEffectsOf(),
     onIssue: (SvgIssue) -> Unit = {},
@@ -73,11 +73,8 @@ internal fun drawTree(
         scope = scope,
         tree = tree,
         textMeasurer = textMeasurer,
-        fontResolver = fontResolver?.asFontLookup(),
-        slotPainter =
-            slotPainter?.let { painter ->
-                InfraSlotPainter { slotScope, marker -> painter.paint(scope = slotScope, marker = marker) }
-            },
+        fontResolver = fontResolver,
+        slotPainter = slotPainter,
         initialAmbientScale = initialAmbientScale,
         effects = effects,
         onIssue = onIssue,

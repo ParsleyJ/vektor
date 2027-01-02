@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.replay
 
+import com.parsleyj.vektor.compose.SvgPreparer
 import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.document.geometry.Rect
@@ -7,9 +8,9 @@ import com.parsleyj.vektor.document.geometry.Size
 import com.parsleyj.vektor.document.geometry.viewBoxFit
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.core.projection.SlotSplice
-import com.parsleyj.vektor.core.projection.SpliceAnchor
-import com.parsleyj.vektor.core.projection.spliceSlots
+import com.parsleyj.vektor.feature.display.domain.SlotSplice
+import com.parsleyj.vektor.feature.display.domain.SpliceAnchor
+import com.parsleyj.vektor.feature.display.domain.spliceSlots
 import java.io.File
 
 private const val LEAF_CANVAS_WIDTH: Float = 80f
@@ -102,7 +103,7 @@ private fun spliceFixture(
     canvas: Size,
     targets: List<String>,
 ) {
-    val prepared = VektorRasterizer.prepareSvgUnloaded(doc)
+    val prepared = SvgPreparer().prepareSvgUnloaded(doc)
     val viewBox = prepared.viewBox ?: Rect(0f, 0f, canvas.width, canvas.height)
     val fit = viewBoxFit(viewBox, canvas, PreserveAspectRatio.DEFAULT)
     trace.add(step, KEY_FIT, CANVAS_PX, affineFloats(KEY_FIT, fit))
