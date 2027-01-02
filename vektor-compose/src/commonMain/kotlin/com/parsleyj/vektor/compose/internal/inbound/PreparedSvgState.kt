@@ -162,11 +162,12 @@ internal fun producePreparedSvg(
     maxCreatedElements: Int,
     onIssue: (SvgIssue) -> Unit,
     imageDecoder: ImageDecoder? = null,
+    rasterizer: VektorRasterizer = VektorRasterizer.Default,
 ): State<PreparedDocument> {
-    val lastLoad: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
+    val lastLoad: MutableState<LoadStamp?> = remember(rasterizer) { mutableStateOf(null) }
     val instrumentation = LocalVektorInstrumentation.current
     // Derived, so that a finished load composes the caller again only when the answer changes.
-    val dependsOnFontResolver by remember { derivedStateOf { lastLoad.value?.pictures?.dependsOnFontResolver == true } }
+    val dependsOnFontResolver by remember(lastLoad) { derivedStateOf { lastLoad.value?.pictures?.dependsOnFontResolver == true } }
     val fontKey: FontResolver? =
         if (dependsOnFontResolver) {
             fontResolver
@@ -176,7 +177,7 @@ internal fun producePreparedSvg(
     val shown = remember { ShownDocument() }
     val loadIssues = remember(assetResolver) { LoadIssues() }
     val state: MutableState<PreparedDocument> =
-        remember(document, maxCreatedElements) {
+        remember(document, maxCreatedElements, rasterizer) {
             // Not observed: the caller would be composed again when the load ends.
             val last = Snapshot.withoutReadObservation { lastLoad.value }
             val before = Snapshot.withoutReadObservation { shown.state?.value }
@@ -185,13 +186,13 @@ internal fun producePreparedSvg(
                     last.result
                 } else {
                     val source = document.withPictures(last?.picturesFor(document, assetResolver).orEmpty())
-                    firstProjection(source, maxCreatedElements, instrumentation).also { first ->
+                    firstProjection(source, maxCreatedElements, instrumentation, rasterizer).also { first ->
                         first.issuesNotIn(before).forEach(onIssue)
                     }
                 },
             ).also { shown.state = it }
         }
-    LaunchedEffect(document, assetResolver, fontKey, maxCreatedElements, imageDecoder) {
+    LaunchedEffect(document, assetResolver, fontKey, maxCreatedElements, imageDecoder, rasterizer) {
         if (lastLoad.value?.sameInputs(document, assetResolver, fontResolver, maxCreatedElements, imageDecoder) == true) {
             return@LaunchedEffect
         }
@@ -203,9 +204,9 @@ internal fun producePreparedSvg(
                 onIssue(issue)
             }
         }
-        val pictures = PictureLoad(assetResolver, fontResolver, budget, giveNew, imageDecoder)
+        val pictures = PictureLoad(assetResolver, fontResolver, budget, giveNew, imageDecoder, rasterizer)
         val loaded = loadAssets(document, pictures, pictures, giveNew)
-        val result = finishLoad(state.value, loaded, budget, giveNew, instrumentation)
+        val result = finishLoad(state.value, loaded, budget, giveNew, instrumentation, rasterizer)
         loadIssues.end()
         state.value = result
         lastLoad.value = LoadStamp(document, assetResolver, fontResolver, maxCreatedElements, pictures, result)
@@ -218,10 +219,11 @@ private fun firstProjection(
     source: SvgDocument,
     maxCreatedElements: Int,
     instrumentation: VektorInstrumentation?,
+    rasterizer: VektorRasterizer,
 ): PreparedDocument {
     val issues = mutableListOf<SvgIssue>()
     instrumentation?.countProjection()
-    val prepared = VektorRasterizer.prepareSvgUnloaded(source, maxCreatedElements, issues::add)
+    val prepared = rasterizer.prepareSvgUnloaded(source, maxCreatedElements, issues::add)
     return PreparedDocument(source, prepared, isLoaded = false, issues = issues)
 }
 
@@ -251,13 +253,14 @@ private fun finishLoad(
     budget: CreationBudget,
     onIssue: (SvgIssue) -> Unit,
     instrumentation: VektorInstrumentation?,
+    rasterizer: VektorRasterizer,
 ): PreparedDocument {
     if (loaded === current.source) {
         return PreparedDocument(loaded, current.prepared, isLoaded = true, issues = current.issues)
     }
     val issues = mutableListOf<SvgIssue>()
     instrumentation?.countProjection()
-    val prepared = VektorRasterizer.prepareSvgUnloaded(loaded, budget, issues::add)
+    val prepared = rasterizer.prepareSvgUnloaded(loaded, budget, issues::add)
     val unreported = issues.without(current.issues)
     unreported.forEach(onIssue)
     return PreparedDocument(loaded, prepared, isLoaded = true, issues = current.issues + unreported)

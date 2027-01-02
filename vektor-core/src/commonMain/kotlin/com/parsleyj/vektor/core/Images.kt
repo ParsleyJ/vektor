@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.core.internal.di.CoreKoin
+import com.parsleyj.vektor.core.internal.domain.LoadAssets
 import com.parsleyj.vektor.core.internal.domain.DATA_URI_SCHEME
 import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
 import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
@@ -271,4 +271,4 @@ public suspend fun loadAssets(
     resolver: AssetResolver,
     decoder: ImageDecoder,
     onIssue: (SvgIssue) -> Unit = {},
-): SvgDocument = CoreKoin.loadAssets(doc, ResolverAssetSource(resolver), DecoderImageCodec(decoder), onIssue)
+): SvgDocument = LoadAssets()(doc, ResolverAssetSource(resolver), DecoderImageCodec(decoder), onIssue)

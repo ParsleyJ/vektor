@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.ProjectionCacheBudget
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.KeptProjection
@@ -46,22 +47,42 @@ import kotlinx.atomicfu.locks.synchronized
 internal class InMemoryDocumentProjectionCache(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
     private val maxBytes: Long = DEFAULT_MAX_BYTES,
+    private val budget: ProjectionCacheBudget? = null,
 ) : DocumentProjectionCache {
     private val map: LinkedHashMap<DocProjectionKey, CachedProjection> = LinkedHashMap()
     private val lock = SynchronizedObject()
     private var missCount: Int = 0
     private var keptBytes: Long = 0L
 
+    init {
+        budget?.register(::oldestUse, ::evictOldest)
+    }
+
+    private fun <T> locked(action: () -> T): T =
+        if (budget == null) synchronized(lock, action) else budget.locked(action)
+
+    private fun nextUse(): Long = budget?.nextUse() ?: 0L
+
+    private fun oldestUse(): Long = map.values.firstOrNull()?.lastUse ?: Long.MAX_VALUE
+
+    private fun evictOldest(): Boolean {
+        val eldest = map.keys.firstOrNull() ?: return false
+        val before = keptBytes
+        removeEntry(eldest)
+        budget?.changed(keptBytes - before)
+        return true
+    }
+
     /**
      * Number of projections actually computed (missed) since construction or
      * the last [resetMisses] call. See class-level miss-counting contract.
      */
     internal val misses: Int
-        get() = synchronized(lock) { missCount }
+        get() = locked { missCount }
 
     /** Reset [misses] to zero. */
     internal fun resetMisses() {
-        synchronized(lock) { missCount = 0 }
+        locked { missCount = 0 }
     }
 
     /**
@@ -80,10 +101,10 @@ internal class InMemoryDocumentProjectionCache(
         key: DocProjectionKey,
         fontResolver: Any?,
     ): KeptProjection? {
-        if (maxEntries == 0) {
+        if (maxEntries == 0 || maxBytes == 0L) {
             return null
         }
-        return synchronized(lock) {
+        return locked {
             val entry =
                 touchEntry(key)?.projection?.let {
                     if (!it.dependsOnFonts || it.fontResolver == fontResolver) {
@@ -110,23 +131,27 @@ internal class InMemoryDocumentProjectionCache(
         projection: KeptProjection,
         drawn: SvgDocument,
     ) {
-        if (maxEntries == 0) {
-            synchronized(lock) { missCount++ }
+        if (maxEntries == 0 || maxBytes == 0L) {
+            locked { missCount++ }
             return
         }
         val entry = CachedProjection(projection, drawingSizeInBytes(drawn, projection))
-        synchronized(lock) {
+        locked {
+            val before = keptBytes
             removeEntry(key)
             if (entry.bytes <= maxBytes) {
+                entry.lastUse = nextUse()
                 map[key] = entry
                 keptBytes += entry.bytes
                 evictEldest()
             }
+            budget?.changed(keptBytes - before)
         }
     }
 
     private fun touchEntry(key: DocProjectionKey): CachedProjection? {
         val entry = map.remove(key) ?: return null
+        entry.lastUse = nextUse()
         map[key] = entry
         return entry
     }
@@ -159,4 +184,6 @@ internal class InMemoryDocumentProjectionCache(
 private class CachedProjection(
     val projection: KeptProjection,
     val bytes: Long,
-)
+) {
+    var lastUse: Long = 0L
+}

@@ -30,6 +30,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -43,9 +44,9 @@ import kotlin.test.assertTrue
  */
 class TextMeasurementCharacterizationTest {
     @Test
-    fun `the headless measurer is one shared instance across calls`() {
+    fun `platform measurers are not process shared`() {
         val first = platformTextMeasurer().let(::assertNotNull)
-        assertSame(first, platformTextMeasurer())
+        assertNotSame(first, platformTextMeasurer())
     }
 
     @Test
@@ -68,21 +69,20 @@ class TextMeasurementCharacterizationTest {
         rasterizer.draw(CanvasDrawScope(), tree, textMeasurer = own)
 
         assertEquals(3, recorder.measurers.size)
-        assertSame(platformTextMeasurer(), recorder.measurers[0])
+        assertNotNull(recorder.measurers[0])
         assertNull(recorder.measurers[1])
         assertSame(own, recorder.measurers[2])
     }
 
     @Test
-    fun `two rasterizers share the default measurer`() {
+    fun `two rasterizers do not share the default measurer`() {
         val first = RecordingRenderer()
         val second = RecordingRenderer()
 
         rasterizerWith(first).draw(CanvasDrawScope(), emptyList())
         rasterizerWith(second).draw(CanvasDrawScope(), emptyList())
 
-        assertSame(first.measurers.single(), second.measurers.single())
-        assertSame(platformTextMeasurer(), first.measurers.single())
+        assertNotSame(first.measurers.single(), second.measurers.single())
     }
 
     @Test
@@ -100,7 +100,7 @@ class TextMeasurementCharacterizationTest {
         }
 
         assertEquals(3, recorder.measurers.size)
-        recorder.measurers.forEach { assertSame(platformTextMeasurer(), it) }
+        recorder.measurers.forEach { assertSame(recorder.measurers.first(), it) }
         assertEquals(3, recorder.fontResolvers.size)
         assertSame(first, recorder.fontResolvers[0])
         assertSame(second, recorder.fontResolvers[1])
@@ -160,7 +160,13 @@ private class RecordingRenderer : TreeRenderer {
 }
 
 private fun rasterizerWith(renderer: TreeRenderer): VektorRasterizer =
-    VektorRasterizer(VektorParser.Default, VektorPipeline.Default, renderer, InMemoryDocumentProjectionCache())
+    VektorRasterizer(
+        VektorParser.Default,
+        VektorPipeline.Default,
+        renderer,
+        InMemoryDocumentProjectionCache(),
+        textHolder = textMeasureCache(),
+    )
 
 private fun textDocument(family: String): SvgDocument =
     runBlocking {

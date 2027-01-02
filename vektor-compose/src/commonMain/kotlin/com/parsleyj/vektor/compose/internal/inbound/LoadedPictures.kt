@@ -44,6 +44,7 @@ internal class PictureLoad(
     budget: CreationBudget,
     onIssue: (SvgIssue) -> Unit,
     internal val imageDecoder: ImageDecoder?,
+    rasterizer: VektorRasterizer = VektorRasterizer.Default,
 ) : AssetResolver,
     ImageDecoder {
     private val rasterIssues: MutableList<SvgIssue> = mutableListOf()
@@ -54,7 +55,7 @@ internal class PictureLoad(
         }, imageDecoder)
     private val rasterDecoder: ImageDecoder = builtIn ?: requireNotNull(imageDecoder) { "custom decoder is required" }
     private val svgDecoder: ImageDecoder =
-        VektorRasterizer.imageDecoder(assetResolver, budget, { issue ->
+        rasterizer.imageDecoder(assetResolver, budget, { issue ->
             if (!rasterIssues.remove(issue)) {
                 onIssue(issue)
             }

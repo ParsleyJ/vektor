@@ -23,16 +23,17 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
 import com.parsleyj.vektor.compose.internal.domain.viewZoom
 import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
 import com.parsleyj.vektor.compose.internal.inbound.FlashRect
-import com.parsleyj.vektor.compose.internal.inbound.KEPT_TEXT_LAYOUTS
 import com.parsleyj.vektor.compose.internal.inbound.LinkOverlayBox
 import com.parsleyj.vektor.compose.internal.inbound.LocalIsDocumentCurrent
 import com.parsleyj.vektor.compose.internal.inbound.LocalVektorInstrumentation
@@ -57,6 +58,8 @@ import com.parsleyj.vektor.compose.internal.inbound.withView
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.core.ProjectionCache
+import com.parsleyj.vektor.core.TextMeasureCache
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.description
 import com.parsleyj.vektor.core.geometry.Affine
@@ -70,6 +73,7 @@ import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.ShaderEffects
 import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.render.measurer
 
 /**
  * Compose entry point — draw [document] into a [Canvas].
@@ -216,8 +220,11 @@ public fun Vektor(
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
     imageDecoder: ImageDecoder? = null,
     effects: ShaderEffects = shaderEffectsOf(),
+    projectionCache: ProjectionCache = rememberProjectionCache(),
+    textMeasureCache: TextMeasureCache = rememberTextMeasureCache(),
     slots: @Composable VektorSlotScope.() -> Unit = NoSlots,
 ) {
+    val rasterizer = remember(projectionCache, textMeasureCache) { VektorRasterizer(projectionCache, textMeasureCache) }
     val eff: String? =
         when {
             contentDescription == "" -> {
@@ -254,7 +261,7 @@ public fun Vektor(
     // composition that brings the document, without the pictures that are still loading, and
     // replaced when their load ends. Keyed on what it depends on and nothing else, so a resize
     // never re-projects.
-    val preparationState = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue, imageDecoder)
+    val preparationState = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue, imageDecoder, rasterizer)
     val preparation by preparationState
     val prepared = preparation.prepared
     val animated = remember(prepared, effects) { effects.hasAnimatedEffect(prepared.tree) }
@@ -273,7 +280,7 @@ public fun Vektor(
     }
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
-    val textMeasurer = rememberTextMeasurer(cacheSize = KEPT_TEXT_LAYOUTS)
+    val textMeasurer = textMeasureCache.measurer(LocalFontFamilyResolver.current, LocalDensity.current, LocalLayoutDirection.current)
     val instrumentation = LocalVektorInstrumentation.current
     val hasSlots = slots !== NoSlots
     // Link activation: the tree scan (anyLink) runs regardless
@@ -678,6 +685,8 @@ public fun Vektor(
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
     imageDecoder: ImageDecoder? = null,
     effects: ShaderEffects = shaderEffectsOf(),
+    projectionCache: ProjectionCache = rememberProjectionCache(),
+    textMeasureCache: TextMeasureCache = rememberTextMeasureCache(),
     slots: @Composable VektorSlotScope.() -> Unit = NoSlots,
 ) {
     val currentOnIssue by rememberUpdatedState(onIssue)
@@ -722,6 +731,8 @@ public fun Vektor(
                     onPointerEvent = onPointerEvent,
                     imageDecoder = imageDecoder,
                     effects = effects,
+                    projectionCache = projectionCache,
+                    textMeasureCache = textMeasureCache,
                     slots = slots,
                 )
             }

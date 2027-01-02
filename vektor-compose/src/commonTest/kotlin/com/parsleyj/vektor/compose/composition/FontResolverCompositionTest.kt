@@ -13,13 +13,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.unaryPlus
 import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.compose.internal.inbound.PreparedDocument
+import com.parsleyj.vektor.compose.internal.inbound.ReportUnresolvedFonts
 import com.parsleyj.vektor.compose.rememberSvgPainter
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
@@ -95,6 +99,21 @@ internal class FontResolverCompositionTest {
             setContent { Vektor(doc, Modifier.size(60.dp), onIssue = issues::add) }
             waitForIdle()
             assertTrue(issues.fontWarnings().isEmpty())
+        }
+
+    @Test
+    public fun `font report uses the prepared tree without projecting the source again`() =
+        runComposeUiTest {
+            val source = document("Missing")
+            val prepared = VektorRasterizer().prepareSvgUnloaded(document("Brand"))
+            val preparation = mutableStateOf(PreparedDocument(source, prepared, isLoaded = true, issues = emptyList()))
+            val resolver = RecordingResolver()
+            val issues = mutableListOf<SvgIssue>()
+            setContent {
+                ReportUnresolvedFonts(source, preparation, resolver, DEFAULT_MAX_CREATED_ELEMENTS, issues::add)
+            }
+            waitForIdle()
+            assertTrue(issues.fontWarnings().isEmpty(), issues.toString())
         }
 
     @Test

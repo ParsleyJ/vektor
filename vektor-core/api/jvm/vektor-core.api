@@ -92,6 +92,9 @@ public final class com/parsleyj/vektor/core/IssuesKt {
 	public static final fun getNoopIssueSink ()Lcom/parsleyj/vektor/core/IssueSink;
 }
 
+public abstract interface class com/parsleyj/vektor/core/ProjectionCache {
+}
+
 public final class com/parsleyj/vektor/core/Severity : java/lang/Enum {
 	public static final field Error Lcom/parsleyj/vektor/core/Severity;
 	public static final field Info Lcom/parsleyj/vektor/core/Severity;
@@ -147,6 +150,9 @@ public final class com/parsleyj/vektor/core/SvgWriteResult {
 
 public final class com/parsleyj/vektor/core/SvgWriterKt {
 	public static final fun writeSvg (Lcom/parsleyj/vektor/core/model/SvgDocument;)Lcom/parsleyj/vektor/core/SvgWriteResult;
+}
+
+public abstract interface class com/parsleyj/vektor/core/TextMeasureCache {
 }
 
 public class com/parsleyj/vektor/core/VektorPipeline {

@@ -14,9 +14,7 @@ import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 
-// One for the process: creating the fonts behind a measurer costs milliseconds.
-// Threads may share it only because ComposeCanvasRenderer draws one text at a time.
-private val sharedMeasurer: TextMeasurer? by lazy {
+internal actual fun platformTextMeasurer(): TextMeasurer? =
     runCatching {
         TextMeasurer(
             defaultFontFamilyResolver = createFontFamilyResolver(),
@@ -25,9 +23,6 @@ private val sharedMeasurer: TextMeasurer? by lazy {
             cacheSize = KEPT_TEXT_LAYOUTS,
         )
     }.getOrNull()
-}
-
-internal actual fun platformTextMeasurer(): TextMeasurer? = sharedMeasurer
 
 // The engine rounds a line's height to a whole unit and moves the reported baseline and the boxes of
 // the letters by the difference, but not the glyphs.

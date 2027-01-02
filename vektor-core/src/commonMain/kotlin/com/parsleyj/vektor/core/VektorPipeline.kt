@@ -3,7 +3,10 @@ package com.parsleyj.vektor.core
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.internal.di.CoreKoin
+import com.parsleyj.vektor.core.internal.di.coreCascadeStyle
+import com.parsleyj.vektor.core.internal.di.coreExpandUses
+import com.parsleyj.vektor.core.internal.di.coreProjectGeometry
+import com.parsleyj.vektor.core.internal.di.coreToCanvas
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.projection.Container
@@ -13,6 +16,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.internal.domain.ExpandUses
+import com.parsleyj.vektor.core.projection.internal.domain.SubtreeMemo
 import com.parsleyj.vektor.core.projection.internal.domain.Expansion
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
 import com.parsleyj.vektor.core.projection.internal.domain.ToCanvas
@@ -41,8 +45,7 @@ public const val DEFAULT_MAX_CREATED_ELEMENTS: Int = 20_000
  * [Renderable]s ([renderTree]) and maps them into canvas space ([toCanvas]).
  *
  * Use the default instance through the companion, `VektorPipeline.renderTree(doc)`.
- * The constructor is internal; collaborators are injected by the module's
- * Koin declaration (ADR-0030).
+ * The constructor is internal; the module factory supplies collaborators.
  */
 public open class VektorPipeline internal constructor(
     private val expandUses: ExpandUses,
@@ -65,7 +68,7 @@ public open class VektorPipeline internal constructor(
      *
      * **Canonical stage order:** [ExpandUses] (1) → [CascadeStyle] (2) →
      * [ProjectGeometry] (3), with [limitReferences] in front of the last, encoded HERE and
-     * only here — the Koin module binds the stage implementations but not their order. Each stage interface's
+     * only here — the factory supplies the stage implementations but not their order. Each stage interface's
      * KDoc states its precondition; calling a stage directly (as
      * stage-isolation tests do) skips the upstream guarantees. The violations
      * fail soft but loud: stage 3 reports a Warning [SvgIssue] when a raw
@@ -111,11 +114,22 @@ public open class VektorPipeline internal constructor(
         viewport: Rect?,
         budget: CreationBudget,
         issues: IssueSink,
+        projectionCache: ProjectionCache? = null,
     ): List<Renderable> {
         val expansion = Expansion(document, issues, budget)
         val expanded = expandUses.expand(expansion)
         val cascaded = cascadeStyle(expanded, expansion.onIssue)
-        return projectGeometry(limitReferences(cascaded, expansion), viewport, expansion.onIssue)
+        val projector =
+            if (projectionCache == null) {
+                projectGeometry
+            } else {
+                val memo: Any = projectionCache.subtreeMemo()
+                require(memo is SubtreeMemo) {
+                    "projectionCache must come from the render module's projectionCache() factory"
+                }
+                projectGeometry.withCache(memo)
+            }
+        return projector(limitReferences(cascaded, expansion), viewport, expansion.onIssue)
     }
 
     /**
@@ -166,12 +180,12 @@ public open class VektorPipeline internal constructor(
         fit: Affine,
     ): List<Renderable> = fitToCanvas(tree, fit)
 
-    /** The default pipeline, wired from the `:vektor-core` Koin module. */
+    /** The default pipeline, without a retained memo. */
     public companion object Default : VektorPipeline(
-        CoreKoin.koin.get(),
-        CoreKoin.koin.get(),
-        CoreKoin.koin.get(),
-        CoreKoin.koin.get(),
+        coreExpandUses(),
+        coreCascadeStyle(),
+        coreProjectGeometry(),
+        coreToCanvas(),
     )
 }
 

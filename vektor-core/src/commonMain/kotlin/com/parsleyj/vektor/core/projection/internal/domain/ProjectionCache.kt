@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.ProjectionCacheBudget
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -59,9 +60,12 @@ import kotlinx.atomicfu.locks.synchronized
  * @property maxEntries bounded-LRU capacity; `0` disables caching.
  * @property maxBytes how much the parts and definitions in the keys may take together, as [sizeInBytes] counts them.
  */
-internal class ProjectionCache(
+internal typealias ProjectionCache = SubtreeMemo
+
+internal class SubtreeMemo(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
     private val maxBytes: Long = DEFAULT_MAX_BYTES,
+    private val budget: ProjectionCacheBudget? = null,
 ) {
     /**
      * Distinguishes "cached null result" from "key absent" in the backing map.
@@ -71,7 +75,9 @@ internal class ProjectionCache(
         val result: Renderable?,
         val issues: List<WalkIssue>,
         val part: KeptPart,
-    )
+    ) {
+        var lastUse: Long = 0L
+    }
 
     /**
      * Backing insertion-ordered map. Access-order LRU is emulated manually
@@ -96,6 +102,25 @@ internal class ProjectionCache(
     /** What the entries of [map] take together; guarded by [lock]. */
     private var keptBytes: Long = 0L
 
+    init {
+        budget?.register(::oldestUse, ::evictOldest)
+    }
+
+    private fun <T> locked(action: () -> T): T =
+        if (budget == null) synchronized(lock, action) else budget.locked(action)
+
+    private fun nextUse(): Long = budget?.nextUse() ?: 0L
+
+    private fun oldestUse(): Long = map.values.firstOrNull()?.lastUse ?: Long.MAX_VALUE
+
+    private fun evictOldest(): Boolean {
+        val eldest = map.keys.firstOrNull() ?: return false
+        val before = keptBytes
+        map.remove(eldest)?.let(::release)
+        budget?.changed(keptBytes - before)
+        return true
+    }
+
     /**
      * Number of times the `compute` lambda was actually invoked since
      * construction or the last [resetMisses] call. Test spy: after a
@@ -103,7 +128,7 @@ internal class ProjectionCache(
      * length — unchanged siblings produce hits, not misses.
      */
     internal val misses: Int
-        get() = synchronized(lock) { missCount }
+        get() = locked { missCount }
 
     /**
      * Reset [misses] to zero. Call after the warm-up projection and before
@@ -111,7 +136,7 @@ internal class ProjectionCache(
      * incremental pass.
      */
     internal fun resetMisses() {
-        synchronized(lock) { missCount = 0 }
+        locked { missCount = 0 }
     }
 
     /**
@@ -128,11 +153,11 @@ internal class ProjectionCache(
         issues: WalkIssues,
         compute: () -> Renderable?,
     ): Renderable? {
-        if (maxEntries == 0) {
-            synchronized(lock) { missCount++ }
+        if (maxEntries == 0 || maxBytes == 0L) {
+            locked { missCount++ }
             return compute()
         }
-        val existing = synchronized(lock) { touch(key) }
+        val existing = locked { touch(key) }
         if (existing != null) {
             existing.issues.forEach(issues::report)
             return existing.result
@@ -144,7 +169,7 @@ internal class ProjectionCache(
         // No part with a picture comes here (see PictureParts).
         val bytes = key.subtree.sizeInBytes(pictureBytes = { 0L }) + ownIssues.sumOf { it.issue.sizeInBytes() }
         val part = KeptPart(bytes)
-        synchronized(lock) {
+        locked {
             if (!map.containsKey(key)) {
                 missCount++
                 keep(CacheEntry(key, result, ownIssues, part), issues.partsAfter(partsBefore))
@@ -165,6 +190,7 @@ internal class ProjectionCache(
      */
     private fun touch(key: ProjectionKey): CacheEntry? {
         val entry = map.remove(key) ?: return null
+        entry.lastUse = nextUse()
         map[entry.key] = entry
         return entry
     }
@@ -182,11 +208,13 @@ internal class ProjectionCache(
         entry: CacheEntry,
         inside: List<KeptPart>,
     ) {
+        val before = keptBytes
         val epoch = entry.key.defsEpoch
         if (entry.part.size + epoch.size > maxBytes) {
             return
         }
         map[entry.key] = entry
+        entry.lastUse = nextUse()
         keptBytes += entry.part.keepAround(inside)
         if (epoch.entries++ == 0) {
             keptBytes += epoch.size
@@ -195,6 +223,7 @@ internal class ProjectionCache(
             val eldest = map.keys.firstOrNull() ?: break
             map.remove(eldest)?.let(::release)
         }
+        budget?.changed(keptBytes - before)
     }
 
     /** Take [evicted] off [keptBytes]. Must be called under [lock], after its removal. */

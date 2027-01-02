@@ -57,7 +57,7 @@ kotlin {
             // the new public functions' signatures and transitively reach
             // :vektor-compose and :vektor-samples through the existing
             // api(vektorRender) chain. Clean DAG: render -> parser -> core (the
-            // parser depends only on core + koin, no compose.runtime.*, so the
+            // parser depends only on core and build, no compose.runtime.*, so the
             // HeadlessJvmRasterizeTest tier-boundary sentinel still holds).
             api(projects.vektorParser)
             api(libs.compose.uiGraphics)
@@ -66,7 +66,6 @@ kotlin {
             implementation(libs.compose.foundation)
             // Internal DI only — Koin types must never leak into the
             // public API surface, hence implementation not api.
-            implementation(libs.koin.core)
             // Multiplatform monitor lock (SynchronizedObject) for the
             // thread-safe DocumentProjectionCache: real on JVM/Native,
             // no-op on single-threaded JS/Wasm. Mirrors vektor-core's usage.

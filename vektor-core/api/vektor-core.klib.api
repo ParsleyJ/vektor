@@ -514,6 +514,10 @@ abstract interface com.parsleyj.vektor.core/ImageDecoder { // com.parsleyj.vekto
     abstract suspend fun decode(kotlin/ByteArray): com.parsleyj.vektor.core/DecodedImage? // com.parsleyj.vektor.core/ImageDecoder.decode|decode(kotlin.ByteArray){}[0]
 }
 
+abstract interface com.parsleyj.vektor.core/ProjectionCache // com.parsleyj.vektor.core/ProjectionCache|null[0]
+
+abstract interface com.parsleyj.vektor.core/TextMeasureCache // com.parsleyj.vektor.core/TextMeasureCache|null[0]
+
 sealed interface com.parsleyj.vektor.core.model/ColorMatrixType { // com.parsleyj.vektor.core.model/ColorMatrixType|null[0]
     final class HueRotate : com.parsleyj.vektor.core.model/ColorMatrixType { // com.parsleyj.vektor.core.model/ColorMatrixType.HueRotate|null[0]
         constructor <init>(kotlin/Float) // com.parsleyj.vektor.core.model/ColorMatrixType.HueRotate.<init>|<init>(kotlin.Float){}[0]

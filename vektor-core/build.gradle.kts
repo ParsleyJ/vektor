@@ -31,9 +31,6 @@ kotlin {
             // single-threaded JS/Wasm.
             implementation(libs.atomicfu)
             api(libs.kotlinx.collectionsImmutable)
-            // Internal DI only — Koin types must never leak into the
-            // public API surface, hence implementation not api.
-            implementation(libs.koin.core)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

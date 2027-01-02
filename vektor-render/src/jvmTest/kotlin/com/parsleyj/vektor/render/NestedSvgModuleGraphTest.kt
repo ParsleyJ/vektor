@@ -5,36 +5,28 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.render.internal.di.nestedSvgRasterizer
-import com.parsleyj.vektor.render.internal.di.renderModule
-import com.parsleyj.vektor.render.internal.di.renderNestedSvgModule
 import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.ResolveNestedSvg
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
 import kotlinx.coroutines.test.runTest
-import org.koin.dsl.koinApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertSame
 
 /**
- * Graph check for [renderNestedSvgModule] (ADR-0030): resolves the one
- * stateless [ResolveNestedSvg] twice from a fresh container and runs it with
- * per-call ports, proving each call reaches its own resolver and its own
- * platform decoder.
+ * Nested SVG resolution reaches each call's resolver and decoder.
  */
 class NestedSvgModuleGraphTest {
     @Test
     fun `nested svg module binds one ResolveNestedSvg that reaches each call's own resolver and platform decoder`() =
         runTest {
-            val koin = koinApplication { modules(renderModule, renderNestedSvgModule) }.koin
-            val rasterizer = VektorRasterizer(koin.get(), koin.get(), koin.get(), koin.get())
+            val rasterizer = VektorRasterizer()
             val first = SentinelResolver("first")
             val second = SentinelResolver("second")
             val firstPlatform = RecordingDecoder()
             val secondPlatform = RecordingDecoder()
-            val firstResolve = koin.get<ResolveNestedSvg>()
-            val secondResolve = koin.get<ResolveNestedSvg>()
+            val firstResolve = ResolveNestedSvg()
+            val secondResolve = ResolveNestedSvg()
             val parser = VektorNestedSvgParser { text -> rasterizer.parser.parse(text).doc }
 
             assertNotNull(
@@ -46,8 +38,6 @@ class NestedSvgModuleGraphTest {
                 ),
             )
 
-            assertEquals(1, koin.getAll<ResolveNestedSvg>().size)
-            assertSame(firstResolve, secondResolve)
             assertEquals(emptyList(), first.hrefs)
             assertEquals(listOf("file:a.png"), second.hrefs)
             assertEquals(emptyList(), firstPlatform.payloads)
