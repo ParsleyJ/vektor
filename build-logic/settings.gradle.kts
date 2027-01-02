@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 rootProject.name = "build-logic"
 
 include(":convention")
+include("build-twins-ksp")

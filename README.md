@@ -76,7 +76,8 @@ and skip the Compose runtime.
 The rest of the repo: `:vektor-samples` (one shared Compose `App()`),
 `:androidApp`, `:desktopApp` and `:webApp` (thin hosts for it), `iosApp/` (an
 Xcode project), plus `:vektor-conformance`, `:vektor-konsist`,
-`:vektor-test-support` and `:vektor-build-ksp` for tests and code generation.
+`:vektor-test-support` for tests, and `build-logic/build-twins-ksp` (an
+included-build project, not a Gradle module) for code generation.
 
 ## Run the example catalog
 

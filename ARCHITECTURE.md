@@ -30,13 +30,14 @@ Supporting pieces:
 
 - **`vektor-conformance`** — JVM tooling for requirement-to-test traceability.
 - **`vektor-konsist`** — JVM tests enforcing code structure and module boundaries.
-- **`vektor-build-ksp`** — build-time processor generating build DSL twins.
 - **`vektor-test-support`** — cross-module test helpers: the `svgDoc { … }` fixture DSL (`SvgDocFixtures.kt`,
   prefer it over hand-rolling `Build.document { svg { … } }`),
   `IssueRecorder`, `NodeQueries`, the float/renderable assertions, and
   `TestColors`. Not published, excluded from quality gates.
-- **`build-logic`** (included build) — one convention plugin,
-  `convention.kmp-library`, declaring the common KMP target set.
+- **`build-logic`** (included build) — the `convention.kmp-library` convention
+  plugin declaring the common KMP target set, plus `build-twins-ksp`, the
+  build-time KSP processor generating the build DSL twins; `:vektor-build`
+  consumes it via a `ksp(...)` coordinate substituted by the included build.
 - **`iosApp/`** is *deliberately not a Gradle module*: a plain Xcode project
   that links `:vektor-samples`'s framework (baseName `Vektor`) via the
   `:vektor-samples:embedAndSignAppleFrameworkForXcode` task in a Run Script

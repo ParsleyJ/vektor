@@ -2,14 +2,15 @@
 
 The agent-facing rules live in `.claude/rules/talkative-*.md`. Konsist scans
 `src/main`, `src/*Main`, `src/test`, `src/*Test` and `src/testFixtures` in
-vektor-core, vektor-build, vektor-build-ksp, vektor-parser, vektor-render,
+vektor-core, vektor-build, vektor-parser, vektor-render,
 vektor-compose, vektor-conformance, vektor-konsist, vektor-test-support,
 vektor-samples, androidApp, desktopApp and webApp, plus the published-artifact
 consumers `verification/consumers/jvm-kotlin`, `verification/consumers/replay` and
-`verification/consumers/perf`. `jvm-java` is not scanned. This includes platform actuals,
-the KSP processor, and the conformance and test harnesses. Generated outputs
+`verification/consumers/perf`. `jvm-java` is not scanned. This includes platform actuals
+and the conformance and test harnesses. Generated outputs
 (including KSP) and vendored submodules live outside these authored roots.
-Gradle build logic and the Swift iOS launcher are outside the Kotlin source-set
+Gradle build logic (including the `build-twins-ksp` processor in `build-logic`)
+and the Swift iOS launcher are outside the Kotlin source-set
 scan. The Kotlin/Native sample sources are included.
 
 ## Rule scope for tests, samples and demo apps
@@ -68,8 +69,8 @@ K-03 checks literal arguments, including parenthesized ones. Where Java prevents
 named arguments, prefer a clearly named Kotlin wrapper or a named value.
 
 - **K-01:** Require explicit visibility and types on applicable non-private
-  declarations, including `internal`, even in `vektor-build-ksp` and
-  `vektor-conformance`, which lack `explicitApi()`. Require result types on
+  declarations, including `internal`, even in
+  `vektor-conformance`, which lacks `explicitApi()`. Require result types on
   expression-body functions and properties; block-body functions may omit
   `Unit`. Skip overrides, private and local scopes, enum entries, init blocks,
   accessors, primary constructors and ordinary constructor parameters. As in
@@ -238,7 +239,7 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
 ## Baseline workflow
 
 Run `./gradlew :vektor-konsist:test` to check the baselines. Main source sets in
-the five published libraries, vektor-build-ksp and vektor-conformance must stay
+the five published libraries and vektor-conformance must stay
 baseline-free; findings there fail even in regeneration mode. Test sources,
 test-only support, samples and their demo launchers may carry the migration debt.
 Both new findings

@@ -82,7 +82,7 @@ private val dataTableFiles: Set<String> =
     )
 
 internal const val BUILD_TWINS_PROCESSOR_PATH: String =
-    "vektor-build-ksp/src/main/kotlin/com/parsleyj/vektor/buildksp/BuildTwinsProcessor.kt"
+    "build-logic/build-twins-ksp/src/main/kotlin/com/parsleyj/vektor/buildksp/BuildTwinsProcessor.kt"
 
 private val codeGenerationFunctions: Set<String> = setOf("append", "appendLine", "buildString")
 private val codeGenerationInitializers: Set<String> =

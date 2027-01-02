@@ -4,7 +4,8 @@
 // in the Kotlin sources declares this; see CONTEXT.md and that build file.
 //
 // The factories below are the source of truth for the generated builders, read
-// by :vektor-build-ksp from these parameter lists, one parameter per line:
+// by the build-twins-ksp processor in build-logic from these parameter lists,
+// one parameter per line:
 // - `@DetachedBlock` list overloads get their detached-block form
 //   `Build.name(..., block)` as an extension on `Build` (BuildDetached.kt);
 // - `@DslTwin` factories, and those detached forms unless `twin = false`, get
