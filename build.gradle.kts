@@ -41,7 +41,12 @@ knotary {
     module(":feature-parse:in-facade") { packageName("com.parsleyj.vektor.parse") }
     module(":lib-parse") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.parse") }
     module(":vektor-core") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor") }
-    module(":vektor-build") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
+    module(":lib-build") { packageName("com.parsleyj.vektor.build") }
+    module(":feature-build") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.build") }
+    module(":feature-build:in-dsl") { packageName("com.parsleyj.vektor.build") }
+    module(":lib-write") { packageName("com.parsleyj.vektor.write") }
+    module(":feature-write") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.write") }
+    module(":feature-write:in-facade") { packageName("com.parsleyj.vektor.write") }
     module(":vektor-render") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
     module(":vektor-compose") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
     module(":vektor-build-ksp") { tier(SupermoduleTier.VERIFICATION) }
@@ -137,7 +142,7 @@ detekt {
 // patterns on a `SourceTask` are matched against paths RELATIVE to each source
 // root, so the glob also matched
 // `…/src/commonMain/kotlin/com/parsleyj/vektor/build/`, the package directory of
-// the vektor-build DSL. Those six files therefore never reached the gate at all
+// the build DSL. Those six files therefore never reached the gate at all
 // (issue #307). The exclusion is anchored on the absolute build-output
 // directories instead, so it cannot alias a source package named `build`.
 // The prefixes are captured in a local so the Spec closes over plain strings
@@ -193,7 +198,6 @@ tasks.withType<Detekt>().configureEach {
 val legacyPublicModules: Set<String> =
     setOf(
         ":vektor-core",
-        ":vektor-build",
         ":vektor-render",
         ":vektor-compose",
     )
@@ -243,7 +247,7 @@ subprojects
 // wires each module's `apiCheck` into that module's own `check`; the explicit
 // dependency here additionally makes the ROOT `check` (`./gradlew :check`)
 // cover them, so no invocation of `check` can skip the API gate.
-//
+
 tasks.named("check") {
     dependsOn("spotlessCheck", tasks.withType<Detekt>())
     dependsOn(":vektor-konsist:check")

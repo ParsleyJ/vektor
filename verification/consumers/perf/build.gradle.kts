@@ -26,6 +26,7 @@ dependencies {
     implementation("com.parsleyj:vektor-parse:$vektorVersion")
     implementation("com.parsleyj:vektor-build:$vektorVersion")
     implementation("com.parsleyj:vektor-shared-project-internal:$vektorVersion")
+    implementation("com.parsleyj:vektor-write:$vektorVersion")
     implementation("com.parsleyj:vektor-compose:$vektorVersion")
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)

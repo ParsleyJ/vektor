@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.get
 import com.parsleyj.vektor.document.model.Attributes
 import com.parsleyj.vektor.document.model.SvgRect
@@ -9,6 +8,7 @@ import com.parsleyj.vektor.document.model.SvgTextRun
 import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

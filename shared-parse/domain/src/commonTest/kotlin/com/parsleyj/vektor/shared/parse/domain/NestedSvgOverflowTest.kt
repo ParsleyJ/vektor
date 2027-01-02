@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.shared.parse.domain
 
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.document.geometry.Size
@@ -11,6 +10,7 @@ import com.parsleyj.vektor.document.model.SvgNode
 import com.parsleyj.vektor.document.style.Overflow
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.document.viewportG
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

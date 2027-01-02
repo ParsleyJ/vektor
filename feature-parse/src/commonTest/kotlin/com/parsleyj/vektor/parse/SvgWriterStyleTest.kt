@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.geometry.Length
 import com.parsleyj.vektor.document.geometry.LengthUnit
 import com.parsleyj.vektor.document.model.Attributes
@@ -11,6 +10,7 @@ import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.document.style.TransformOrigin
 import com.parsleyj.vektor.document.style.presentationPropertyNames
 import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

@@ -23,7 +23,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.vektorCompose)
-            implementation(projects.vektorBuild)
+            implementation(projects.libBuild)
+            implementation(projects.libWrite)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)

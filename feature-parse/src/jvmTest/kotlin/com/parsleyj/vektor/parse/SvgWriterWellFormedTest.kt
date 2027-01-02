@@ -1,7 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.SvgWriteResult
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.model.Attributes
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.paint.Color
@@ -9,6 +7,8 @@ import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.write.SvgWriteResult
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.runBlocking
 import org.xml.sax.InputSource

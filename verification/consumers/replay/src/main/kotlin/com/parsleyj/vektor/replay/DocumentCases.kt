@@ -9,7 +9,6 @@ import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.hex
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.CssPolicy
 import com.parsleyj.vektor.document.SvgIssue
@@ -32,6 +31,7 @@ import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.parse.ParseResult
 import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
+import com.parsleyj.vektor.write.writeSvg
 import java.io.File
 
 private const val POLICY_CANVAS_PX: Int = 64

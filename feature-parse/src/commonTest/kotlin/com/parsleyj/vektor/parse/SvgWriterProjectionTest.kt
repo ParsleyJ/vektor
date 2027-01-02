@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.parse.VektorParser
@@ -17,6 +16,7 @@ import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.scene.projection.TextLinePaint
 import com.parsleyj.vektor.scene.projection.withCtm
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest

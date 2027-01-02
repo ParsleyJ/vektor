@@ -23,6 +23,7 @@ koin = "4.2.1"
 konsist = "1.0.0-beta.1"
 kotlin = "2.5.0"
 ksp = "2.3.15"
+buildTwinsKsp = "1.0.0"
 # Test mocks (ADR-0030).
 mokkery = "3.7.0"
 kotlin-wrappers = "2026.6.1"
@@ -43,6 +44,7 @@ asm = "9.9.1"
 
 [libraries]
 ksp-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
+build-twins-ksp = { module = "com.parsleyj.vektor.buildlogic:build-twins-ksp", version.ref = "buildTwinsKsp" }
 atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }

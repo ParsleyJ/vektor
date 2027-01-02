@@ -3,9 +3,9 @@ package com.parsleyj.vektor.render
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.core.writeSvg
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

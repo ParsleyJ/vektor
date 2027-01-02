@@ -49,7 +49,7 @@ private const val DOCUMENT_PATH: String = "core-document/src/commonMain/kotlin/c
 private const val SCENE_PATH: String = "core-scene/src/commonMain/kotlin/com/parsleyj/vektor/scene"
 internal const val TEST_SUPPORT_PATH: String = "vektor-test-support/src/commonMain/kotlin/com/parsleyj/vektor/testsupport"
 internal const val CORE_STYLE_PROPS_PATH: String = "$DOCUMENT_PATH/style/internal/domain/PresentationProps.kt"
-internal const val CORE_WRITER_PATH: String = "$CORE_PATH/writer/internal/inbound"
+internal const val CORE_WRITER_PATH: String = "feature-write/domain/src/commonMain/kotlin/com/parsleyj/vektor/feature/write/domain"
 
 private val writerMarkupFiles: Set<String> =
     setOf(
@@ -179,7 +179,8 @@ private fun isExemptStringUsage(
             source.path.startsWith(prefix = "$CORE_PATH/") ||
                 source.path.startsWith(prefix = "$DOCUMENT_PATH/") ||
                 source.path.startsWith(prefix = "$SCENE_PATH/") ||
-                source.path.startsWith(prefix = "$PROJECT_DOMAIN_PATH/")
+                source.path.startsWith(prefix = "$PROJECT_DOMAIN_PATH/") ||
+                source.path.startsWith(prefix = "$CORE_WRITER_PATH/")
         ) &&
         (
             isInlineVocabulary(source = source, literal = literal) ||

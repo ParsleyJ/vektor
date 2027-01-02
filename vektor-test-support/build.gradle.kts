@@ -35,12 +35,14 @@ kotlin {
             // `BuildDsl`, and its callers write `svg { circle(...) }` with
             // those very builders — so the dependency has to be `api`.
             //
-            // Direction check: :vektor-build depends on :vektor-core (main)
-            // and on :vektor-test-support only from `commonTest`. Adding
-            // test-support → build therefore closes no cycle: nothing's
+            // Direction check: :lib-build depends on :feature-build (main)
+            // and :lib-write on :feature-write (main), while build and write
+            // use :vektor-test-support only from `commonTest`. Adding
+            // test-support → build/write therefore closes no cycle: nothing's
             // *main* configuration depends on test-support, so the main
-            // graph stays core ← build ← test-support.
-            api(projects.vektorBuild)
+            // graph stays core ← feature ← lib ← test-support.
+            api(projects.libBuild)
+            api(projects.libWrite)
             // Helpers ARE assertions — `assertCloseTo`, `asPathLike`,
             // `IssueRecorder.assertNone` all call into kotlin.test, and
             // `nodeAs` is inline, so its body compiles at the call site.

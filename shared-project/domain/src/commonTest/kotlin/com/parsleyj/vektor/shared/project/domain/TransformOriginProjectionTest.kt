@@ -5,7 +5,6 @@ import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.NoopIssueSink
 import com.parsleyj.vektor.document.geometry.Affine
@@ -18,6 +17,7 @@ import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.document.style.TransformOrigin
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.PathLike
+import com.parsleyj.vektor.write.writeSvg
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test

@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test

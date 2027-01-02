@@ -24,6 +24,7 @@ dependencies {
     implementation("com.parsleyj:vektor-parse:$vektorVersion")
     implementation("com.parsleyj:vektor-build:$vektorVersion")
     implementation("com.parsleyj:vektor-shared-project-internal:$vektorVersion")
+    implementation("com.parsleyj:vektor-write:$vektorVersion")
     implementation(libs.kotlinx.coroutines.core)
     runtimeOnly("org.jetbrains.compose.desktop:desktop-jvm-$skikoHost:${libs.versions.composeMultiplatform.get()}")
     testImplementation(libs.kotlin.testJunit)

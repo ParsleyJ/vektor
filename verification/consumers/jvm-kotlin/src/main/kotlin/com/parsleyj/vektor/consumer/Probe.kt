@@ -25,7 +25,6 @@ import com.parsleyj.vektor.core.projection.SpliceAnchor
 import com.parsleyj.vektor.core.projection.hitTest
 import com.parsleyj.vektor.core.projection.hitTestAll
 import com.parsleyj.vektor.core.projection.spliceSlots
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.CssPolicy
@@ -54,6 +53,7 @@ import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.scene.projection.walk
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
+import com.parsleyj.vektor.write.writeSvg
 import java.nio.ByteBuffer
 import java.util.zip.CRC32
 

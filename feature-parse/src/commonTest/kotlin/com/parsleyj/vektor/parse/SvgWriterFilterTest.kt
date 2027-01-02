@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parse
 
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.document.model.Attributes
@@ -13,6 +12,7 @@ import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.document.style.FilterValue
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest

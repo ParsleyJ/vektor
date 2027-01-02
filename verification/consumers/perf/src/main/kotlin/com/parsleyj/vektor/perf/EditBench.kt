@@ -6,7 +6,6 @@ import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.hex
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.model.Attributes
@@ -18,6 +17,7 @@ import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
+import com.parsleyj.vektor.write.writeSvg
 import kotlin.system.exitProcess
 
 // Diagnostic projection-edit microbenchmark: public API only, never gates. See verification/edit-bench.sh.

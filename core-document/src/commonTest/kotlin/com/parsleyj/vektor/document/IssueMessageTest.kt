@@ -11,7 +11,6 @@ import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.loadAssets
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Length
@@ -28,6 +27,7 @@ import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.svgDoc
 import com.parsleyj.vektor.testsupport.svgDocOf
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

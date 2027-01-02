@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.shared.parse.domain
 
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.model.SvgG
 import com.parsleyj.vektor.document.style.EnableBackground
 import com.parsleyj.vektor.document.style.ResolvedStyle
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

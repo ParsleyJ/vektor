@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.document.Severity
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.UnknownPolicy
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.render.headless.RenderTestSupport.rasterizeToPixels
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals

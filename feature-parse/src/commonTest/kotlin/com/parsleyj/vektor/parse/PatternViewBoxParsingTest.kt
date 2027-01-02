@@ -4,7 +4,6 @@ import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SpliceAnchor
 import com.parsleyj.vektor.core.projection.hitTest
 import com.parsleyj.vektor.core.projection.spliceSlots
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.document.Severity
 import com.parsleyj.vektor.document.geometry.MeetOrSlice
@@ -17,6 +16,7 @@ import com.parsleyj.vektor.document.model.SvgPattern
 import com.parsleyj.vektor.document.replace
 import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

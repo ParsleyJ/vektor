@@ -18,7 +18,7 @@ dependencies {
 }
 
 val productionModules =
-    listOf("vektor-core", "vektor-build", "vektor-render", "vektor-compose", "vektor-conformance") +
+    listOf("vektor-core", "vektor-render", "vektor-compose", "vektor-conformance") +
         listOf(
             "core-document",
             "core-scene",
@@ -32,11 +32,42 @@ val productionModules =
             "feature-parse",
             "feature-parse/in-facade",
             "lib-parse",
+            "lib-build",
+            "feature-build",
+            "feature-build/in-dsl",
+            "lib-write",
+            "feature-write",
+            "feature-write/in-facade",
+            "feature-write/domain",
         )
 val consumerModules =
     listOf("verification/consumers/jvm-kotlin", "verification/consumers/replay", "verification/consumers/perf")
 val scannedModules =
-    productionModules +
+    listOf(
+        "core-document",
+        "core-scene",
+        "infra-draw",
+        "shared-parse",
+        "shared-parse/in-facade",
+        "shared-parse/domain",
+        "shared-project",
+        "shared-project/in-facade",
+        "shared-project/domain",
+        "feature-parse",
+        "feature-parse/in-facade",
+        "lib-parse",
+        "feature-build",
+        "feature-build/in-dsl",
+        "feature-write",
+        "feature-write/in-facade",
+        "feature-write/domain",
+        "lib-build",
+        "lib-write",
+        "vektor-core",
+        "vektor-render",
+        "vektor-compose",
+        "vektor-conformance",
+    ) +
         listOf("vektor-konsist", "vektor-test-support", "vektor-samples", "androidApp", "desktopApp", "webApp") +
         consumerModules
 val sourceSets = listOf("main", "*Main", "test", "*Test", "testFixtures")

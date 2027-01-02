@@ -1,0 +1,25 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.parsleyj:in-facade>
+final class com.parsleyj.vektor.write/SvgWriteResult { // com.parsleyj.vektor.write/SvgWriteResult|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue>) // com.parsleyj.vektor.write/SvgWriteResult.<init>|<init>(kotlin.String;kotlin.collections.List<com.parsleyj.vektor.document.SvgIssue>){}[0]
+
+    final val issues // com.parsleyj.vektor.write/SvgWriteResult.issues|{}issues[0]
+        final fun <get-issues>(): kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue> // com.parsleyj.vektor.write/SvgWriteResult.issues.<get-issues>|<get-issues>(){}[0]
+    final val svg // com.parsleyj.vektor.write/SvgWriteResult.svg|{}svg[0]
+        final fun <get-svg>(): kotlin/String // com.parsleyj.vektor.write/SvgWriteResult.svg.<get-svg>|<get-svg>(){}[0]
+
+    final fun component1(): kotlin/String // com.parsleyj.vektor.write/SvgWriteResult.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue> // com.parsleyj.vektor.write/SvgWriteResult.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue> = ...): com.parsleyj.vektor.write/SvgWriteResult // com.parsleyj.vektor.write/SvgWriteResult.copy|copy(kotlin.String;kotlin.collections.List<com.parsleyj.vektor.document.SvgIssue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.write/SvgWriteResult.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.write/SvgWriteResult.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.write/SvgWriteResult.toString|toString(){}[0]
+}
+
+final fun com.parsleyj.vektor.write/writeSvg(com.parsleyj.vektor.document.model/SvgDocument): com.parsleyj.vektor.write/SvgWriteResult // com.parsleyj.vektor.write/writeSvg|writeSvg(com.parsleyj.vektor.document.model.SvgDocument){}[0]

@@ -79,10 +79,8 @@ kotlin {
             implementation(libs.kotlinx.coroutinesTest)
             // Shared cross-module test helpers (TestColors, fixture DSL).
             implementation(projects.vektorTestSupport)
-            implementation(projects.vektorBuild)
         }
         jvmTest.dependencies {
-            implementation(projects.vektorBuild)
             implementation(libs.ktoml.core)
             // Skiko native binaries for the current host. Required so JVM
             // tests can actually instantiate ImageBitmap (Skia-backed on

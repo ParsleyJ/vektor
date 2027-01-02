@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -13,7 +14,6 @@ import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SpliceAnchor
 import com.parsleyj.vektor.core.projection.hitTest
 import com.parsleyj.vektor.core.projection.spliceSlots
-import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Point
 import com.parsleyj.vektor.document.geometry.Rect
@@ -28,6 +28,7 @@ import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.RenderEffectSpec
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +36,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import androidx.compose.ui.geometry.Size as ComposeSize
 
 class NestedSvgFrameRenderTest {
     @Test

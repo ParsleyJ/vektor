@@ -378,5 +378,5 @@ private fun isJvmParityReflection(
     path: String,
 ): Boolean =
     // The test compares compiled JVM method signatures, not the behavior of domain objects.
-    source.path == "vektor-build/src/jvmTest/kotlin/com/parsleyj/vektor/BuildDslParityTest.kt" &&
+    source.path == "feature-build/in-dsl/src/jvmTest/kotlin/com/parsleyj/vektor/BuildDslParityTest.kt" &&
         path in setOf("java.lang.reflect.Method", "java.lang.reflect.Modifier")

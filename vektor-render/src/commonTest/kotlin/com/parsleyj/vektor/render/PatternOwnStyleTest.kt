@@ -4,13 +4,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.document.get
 import com.parsleyj.vektor.document.model.Attributes
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.document.get
 import com.parsleyj.vektor.document.set
+import com.parsleyj.vektor.parse.VektorParser
+import com.parsleyj.vektor.write.writeSvg
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
