@@ -64,7 +64,7 @@ kotlin {
 // The friend-path artifact must match what the target's classpath resolves:
 //  • JVM/Android: a JAR (jvmJar / bundleAndroidMainClassesToCompileJar outputs)
 //  • JS/WasmJs: the klib output directory (destinationDirectory of compileKotlinJs/WasmJs)
-//  • iOS Native: the klib output directory (destinationDirectory of compileKotlinIos*)
+//  • iOS Native: the unpacked klib within the compileKotlinIos* destination directory
 //
 // Configuration-cache safety: all artifact paths are resolved to plain String
 // values inside afterEvaluate (configuration is complete by then), so no live
@@ -175,7 +175,9 @@ afterEvaluate {
             .get()
             .destinationDirectory
             .get()
-            .asFile.absolutePath,
+            .asFile
+            .resolve("vektor-core")
+            .absolutePath,
     )
 
     // iOS Simulator Arm64: same pattern as Arm64.
@@ -191,7 +193,9 @@ afterEvaluate {
             .get()
             .destinationDirectory
             .get()
-            .asFile.absolutePath,
+            .asFile
+            .resolve("vektor-core")
+            .absolutePath,
     )
 
     // Android: the Android KMP compile task (compileAndroidMain) resolves its

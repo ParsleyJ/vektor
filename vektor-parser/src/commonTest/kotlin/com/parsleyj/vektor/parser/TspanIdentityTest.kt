@@ -33,7 +33,7 @@ class TspanIdentityTest {
             val runs = assertIs<SvgText>(doc.root.children.single()).runs.map { assertIs<SvgTextRun.Tspan>(it) }
 
             assertEquals(listOf("o", "l", null), runs.map { it.id })
-            assertEquals(listOf(mapOf("Kind" to " a "), mapOf("n" to "2"), emptyMap()), runs.map { it.data })
+            assertEquals<List<Map<String, String>>>(listOf(mapOf("Kind" to " a "), mapOf("n" to "2"), emptyMap()), runs.map { it.data })
             val inner = assertIs<SvgTextRun.Tspan>(runs.first().runs[1])
             assertEquals("i", inner.id)
             assertEquals(emptyMap(), inner.data)
